@@ -12,7 +12,7 @@ signal check_finished(found_update: bool)
 
 const API_URL := "https://api.github.com/repos/%s/releases/latest"
 
-@export var repository: String = "NefeleS1993/rpg-apk"
+@export var repository: String = "jmblanco-dev/rpg-apk"
 ## Nombre fijo del APK en cada release (lo genera el workflow de GitHub Actions).
 @export var apk_asset_name: String = "project-aether.apk"
 @export var timeout_seconds: float = 8.0

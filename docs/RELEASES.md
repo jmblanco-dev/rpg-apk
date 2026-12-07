@@ -7,7 +7,7 @@
    (Godot 4.7.2 + plantillas oficiales + Android SDK del runner), ejecuta los tests y publica una
    **Release** con el archivo `project-aether.apk`.
 3. Al abrir el juego en Android, `UpdateChecker` consulta
-   `https://api.github.com/repos/NefeleS1993/rpg-apk/releases/latest`. Si `tag_name` es mayor que
+   `https://api.github.com/repos/jmblanco-dev/rpg-apk/releases/latest`. Si `tag_name` es mayor que
    la versión instalada, `UpdateDialog` muestra las novedades y el botón **Actualizar**, que abre la
    descarga del APK. Android pide confirmación para instalar encima de la versión actual.
 
@@ -27,7 +27,7 @@ como artefacto descargable, sin crear una release.
 
 ## Instalar en el móvil
 
-1. En el móvil, abre `https://github.com/NefeleS1993/rpg-apk/releases/latest` y descarga `project-aether.apk`.
+1. En el móvil, abre `https://github.com/jmblanco-dev/rpg-apk/releases/latest` y descarga `project-aether.apk`.
 2. Ábrelo. La primera vez Android pedirá permiso para "instalar apps desconocidas" desde el navegador.
 3. Las siguientes versiones se instalan desde el aviso del propio juego.
 

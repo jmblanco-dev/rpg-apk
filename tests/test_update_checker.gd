@@ -3,7 +3,7 @@ extends "res://tests/test_case.gd"
 
 const SAMPLE := """{
 	"tag_name": "v0.2.0",
-	"html_url": "https://github.com/NefeleS1993/rpg-apk/releases/tag/v0.2.0",
+	"html_url": "https://github.com/jmblanco-dev/rpg-apk/releases/tag/v0.2.0",
 	"body": "Nuevo enemigo: arquero.",
 	"assets": [
 		{"name": "notes.txt", "browser_download_url": "https://example.com/notes.txt"},
@@ -47,7 +47,7 @@ func test_parse_release_picks_apk_asset() -> void:
 
 func test_parse_release_without_apk_falls_back_to_page() -> void:
 	var info := UpdateChecker.parse_release(SAMPLE, "otro.apk")
-	assert_eq(info.download_url, "https://github.com/NefeleS1993/rpg-apk/releases/tag/v0.2.0")
+	assert_eq(info.download_url, "https://github.com/jmblanco-dev/rpg-apk/releases/tag/v0.2.0")
 
 
 func test_parse_release_rejects_invalid_payloads() -> void:

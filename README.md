@@ -37,7 +37,7 @@ Captura de vídeo con piloto automático (genera PNG + WAV):
 
 ## Instalar en Android
 
-Descarga `project-aether.apk` desde [la última release](https://github.com/NefeleS1993/rpg-apk/releases/latest).
+Descarga `project-aether.apk` desde [la última release](https://github.com/jmblanco-dev/rpg-apk/releases/latest).
 El juego avisa de nuevas versiones al arrancar. Cómo publicar una versión: [docs/RELEASES.md](docs/RELEASES.md).
 
 ## Documentación
