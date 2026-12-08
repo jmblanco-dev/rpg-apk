@@ -1,12 +1,30 @@
 class_name UpdateDialog
 extends Control
-## Aviso de actualización disponible. Pausa el juego mientras está abierto.
-## "Actualizar" abre la URL del APK: Android lo descarga y, al abrirlo desde
-## la notificación, pregunta si se quiere actualizar la app.
+## Aviso de actualización. Pausa el juego mientras está abierto.
+##
+##   OFFER        novedades, tamaño y tipo de actualización.
+##   DOWNLOADING  barra de progreso; se puede cancelar.
+##   READY        parche: se aplicará al volver a abrir el juego.
+##                APK: se abre el instalador de Android (hay que confirmar).
+##   FAILED       motivo y "Reintentar".
 
 signal closed
 
+enum Step { OFFER, DOWNLOADING, READY, FAILED }
+
 const MAX_NOTES_LENGTH := 420
+const PANEL_WIDTH := 560.0
+
+var _info: UpdateChecker.ReleaseInfo
+var _downloader: UpdateDownloader
+var _step: Step = Step.OFFER
+var _downloaded: int = 0
+var _total: int = -1
+
+var _message: Label
+var _progress: Control
+var _progress_label: Label
+var _buttons: HBoxContainer
 
 
 func _init() -> void:
@@ -15,8 +33,135 @@ func _init() -> void:
 
 
 func open(info: UpdateChecker.ReleaseInfo) -> void:
+	_info = info
+	# Fuera de Android no se puede instalar un APK: se abre la página.
+	if info.kind == UpdateChecker.Kind.APK and not OS.has_feature("android"):
+		info.kind = UpdateChecker.Kind.PAGE
+		info.download_url = info.page_url
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = true
+	_downloader = UpdateDownloader.new()
+	_downloader.progress.connect(_on_progress)
+	_downloader.finished.connect(_on_download_finished)
+	add_child(_downloader)
+	_build()
+	_show(Step.OFFER)
+
+
+func close() -> void:
+	if _downloader:
+		_downloader.cancel()
+	get_tree().paused = false
+	closed.emit()
+	queue_free()
+
+
+# --- Pasos -------------------------------------------------------------------------
+
+func _show(step: Step, detail: String = "") -> void:
+	_step = step
+	_progress.visible = step == Step.DOWNLOADING
+	_progress_label.visible = step == Step.DOWNLOADING
+	for child in _buttons.get_children():
+		_buttons.remove_child(child)
+		child.queue_free()
+	match step:
+		Step.OFFER:
+			_message.text = _offer_text()
+			_add_button("Más tarde", Color(0.42, 0.42, 0.56), close)
+			_add_button("Actualizar", UiStyle.GOLD, _start)
+		Step.DOWNLOADING:
+			_message.text = "Descargando la actualización…"
+			_on_progress(0, _info.size)
+			_add_button("Cancelar", Color(0.42, 0.42, 0.56), func() -> void:
+				_downloader.cancel()
+				_show(Step.OFFER))
+		Step.READY:
+			if _info.kind == UpdateChecker.Kind.PATCH:
+				_message.text = "¡Listo! La versión %s se aplicará la próxima vez que abras el juego." % _info.version
+				_add_button("Seguir jugando", Color(0.42, 0.42, 0.56), close)
+				_add_button("Cerrar juego", UiStyle.GOLD, func() -> void: get_tree().quit())
+			else:
+				_message.text = "Confirma la instalación en la ventana de Android.\nSi no aparece, pulsa «Instalar»."
+				_add_button("Más tarde", Color(0.42, 0.42, 0.56), close)
+				_add_button("Instalar", UiStyle.GOLD, _open_installer)
+		Step.FAILED:
+			_message.text = "No se pudo completar la descarga.\n%s" % detail
+			_add_button("Más tarde", Color(0.42, 0.42, 0.56), close)
+			_add_button("Reintentar", UiStyle.GOLD, _start)
+
+
+func _offer_text() -> String:
+	match _info.kind:
+		UpdateChecker.Kind.PATCH:
+			return "Actualización rápida%s. Se aplica al volver a abrir el juego, sin reinstalar." % _size_suffix()
+		UpdateChecker.Kind.APK:
+			return "Actualización completa%s. Android te pedirá confirmar la instalación." % _size_suffix()
+	return "Se abrirá la página de descarga en el navegador."
+
+
+func _size_suffix() -> String:
+	return "" if _info.size <= 0 else " · %s" % _megabytes(_info.size)
+
+
+func _start() -> void:
+	match _info.kind:
+		UpdateChecker.Kind.PAGE:
+			OS.shell_open(_info.download_url)
+			close()
+		UpdateChecker.Kind.APK:
+			# Si ya se descargó antes (y está íntegra), no se repite.
+			var apk := UpdateStore.apk_path(_info.version)
+			if not _info.sha256.is_empty() and UpdateDownloader.verify(apk, _info.size, _info.sha256).is_empty():
+				_on_download_finished("")
+			else:
+				_show(Step.DOWNLOADING)
+				_downloader.start(_info.download_url, apk, _info.size, _info.sha256)
+		UpdateChecker.Kind.PATCH:
+			_show(Step.DOWNLOADING)
+			_downloader.start(_info.download_url, UpdateStore.base_dir.path_join("download.pck"), _info.size, _info.sha256)
+
+
+func _on_progress(downloaded: int, total: int) -> void:
+	_downloaded = downloaded
+	_total = total
+	if total > 0:
+		_progress_label.text = "%s / %s  ·  %d %%" % [_megabytes(downloaded), _megabytes(total), int(100.0 * downloaded / total)]
+	else:
+		_progress_label.text = _megabytes(downloaded)
+	_progress.queue_redraw()
+
+
+func _on_download_finished(error_message: String) -> void:
+	if not error_message.is_empty():
+		_show(Step.FAILED, error_message)
+		return
+	if _info.kind == UpdateChecker.Kind.PATCH:
+		var error := UpdateStore.install_patch(UpdateStore.base_dir.path_join("download.pck"), _info.version, _info.native_build)
+		if error != OK:
+			_show(Step.FAILED, "No se pudo guardar la actualización (error %d)." % error)
+			return
+		_show(Step.READY)
+	else:
+		_show(Step.READY)
+		_open_installer()
+
+
+func _open_installer() -> void:
+	var path := ProjectSettings.globalize_path(UpdateStore.apk_path(_info.version))
+	# En Android, Godot abre las rutas locales con su FileProvider: se lanza
+	# el instalador del sistema (requiere REQUEST_INSTALL_PACKAGES).
+	if OS.shell_open(path) != OK:
+		_show(Step.FAILED, "No se pudo abrir el instalador de Android.")
+
+
+static func _megabytes(bytes: int) -> String:
+	return ("%.1f MB" % (bytes / 1048576.0)).replace(".", ",")
+
+
+# --- Construcción ------------------------------------------------------------------
+
+func _build() -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0.02, 0.02, 0.06, 0.7)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -26,75 +171,73 @@ func open(info: UpdateChecker.ReleaseInfo) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(540, 0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.1, 0.1, 0.18, 0.97)
-	style.border_color = Color(1.0, 0.8, 0.32)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(22)
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	var style := UiStyle.box(Color(0.17, 0.14, 0.28, 0.98), 26, UiStyle.INK, 5).duplicate() as StyleBoxFlat
 	style.set_content_margin_all(28)
+	style.border_width_bottom = 10
 	panel.add_theme_stylebox_override("panel", style)
 	center.add_child(panel)
 
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 14)
 	panel.add_child(box)
-	box.add_child(_label("¡Actualización disponible!", 32, Color(1.0, 0.82, 0.35)))
-	box.add_child(_label("Versión %s  ·  tienes la %s" % [info.version, UpdateChecker.current_version()], 18, Color(0.8, 0.85, 0.95)))
-	if not info.notes.is_empty():
-		var notes := info.notes
+	box.add_child(_label("¡Actualización disponible!", 34, UiStyle.GOLD, 12))
+	box.add_child(_label("Versión %s  ·  tienes la %s" % [_info.version, UpdateChecker.current_version()], 18, Color(0.82, 0.86, 0.98), 6))
+	if not _info.notes.is_empty():
+		var notes := _info.notes
 		if notes.length() > MAX_NOTES_LENGTH:
 			notes = notes.substr(0, MAX_NOTES_LENGTH) + "…"
-		var notes_label := _label(notes, 17, Color(0.92, 0.92, 0.95))
+		var notes_label := _label(notes, 18, Color.WHITE, 6)
 		notes_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 		box.add_child(notes_label)
-	box.add_child(_label("Se descargará el APK. Ábrelo desde la notificación para instalar.", 14, Color(0.65, 0.7, 0.8)))
+	_message = _label("", 16, Color(0.78, 0.82, 0.95), 5)
+	box.add_child(_message)
 
-	var buttons := HBoxContainer.new()
-	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
-	buttons.add_theme_constant_override("separation", 18)
-	box.add_child(buttons)
-	var later := _button("Más tarde", Color(0.3, 0.32, 0.42), Color(1, 1, 1))
-	later.pressed.connect(close)
-	buttons.add_child(later)
-	var update := _button("Actualizar", Color(0.95, 0.72, 0.25), Color(0.15, 0.08, 0.05))
-	update.pressed.connect(func() -> void:
-		OS.shell_open(info.download_url)
-		close())
-	buttons.add_child(update)
+	_progress = Control.new()
+	_progress.custom_minimum_size = Vector2(PANEL_WIDTH - 80.0, 34)
+	_progress.draw.connect(func() -> void:
+		var ratio := clampf(float(_downloaded) / _total, 0.0, 1.0) if _total > 0 else 0.0
+		UiStyle.bar(_progress, Rect2(Vector2(4, 5), _progress.size - Vector2(8, 10)), UiStyle.HP, ratio))
+	box.add_child(_progress)
+	_progress_label = _label("", 18, Color.WHITE, 6)
+	box.add_child(_progress_label)
 
-
-func close() -> void:
-	get_tree().paused = false
-	closed.emit()
-	queue_free()
+	_buttons = HBoxContainer.new()
+	_buttons.alignment = BoxContainer.ALIGNMENT_CENTER
+	_buttons.add_theme_constant_override("separation", 18)
+	box.add_child(_buttons)
 
 
-func _label(text: String, font_size: int, color: Color) -> Label:
+func _label(text: String, font_size: int, color: Color, outline: int) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(480, 0)
+	label.custom_minimum_size = Vector2(PANEL_WIDTH - 60.0, 0)
+	label.add_theme_font_override("font", UiStyle.font())
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_color_override("font_color", color)
+	label.add_theme_constant_override("outline_size", outline)
+	label.add_theme_color_override("font_outline_color", UiStyle.INK)
 	return label
 
 
-func _button(text: String, background: Color, font_color: Color) -> Button:
+func _add_button(text: String, color: Color, action: Callable) -> void:
 	var button := Button.new()
 	button.text = text
-	button.custom_minimum_size = Vector2(200, 64)
+	button.custom_minimum_size = Vector2(210, 70)
+	button.add_theme_font_override("font", UiStyle.font())
 	button.add_theme_font_size_override("font_size", 24)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = background
-	normal.set_corner_radius_all(32)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = background.lightened(0.15)
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
+	button.add_theme_constant_override("outline_size", 8)
+	button.add_theme_color_override("font_outline_color", UiStyle.INK)
+	var pressed := UiStyle.button_box(color.darkened(0.08))
+	pressed.border_width_bottom = 4
+	pressed.content_margin_top = 15
+	button.add_theme_stylebox_override("normal", UiStyle.button_box(color))
+	button.add_theme_stylebox_override("hover", UiStyle.button_box(color.lightened(0.12)))
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
-		button.add_theme_color_override(state, font_color)
-	return button
+		button.add_theme_color_override(state, Color.WHITE)
+	button.pressed.connect(action)
+	_buttons.add_child(button)

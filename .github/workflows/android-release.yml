@@ -1,5 +1,6 @@
-# Compila el APK de Android y, si se ha subido una etiqueta vX.Y.Z,
-# lo publica como Release de GitHub (el juego busca ahí las actualizaciones).
+# Compila el APK de Android y el parche de contenido (.pck) y, si se ha subido
+# una etiqueta vX.Y.Z, los publica como Release de GitHub junto con update.json
+# (el juego busca ahí las actualizaciones; ver docs/RELEASES.md).
 #
 #   Publicar:  git tag -a v0.2.0 -m "Novedades…" && git push origin v0.2.0
 #   Probar:    Actions → "Android release" → Run workflow (sólo genera el artefacto)
@@ -23,6 +24,7 @@ concurrency:
 env:
   GODOT_VERSION: "4.7.2"
   APK_NAME: project-aether.apk
+  PCK_NAME: project-aether.pck
 
 jobs:
   build:
@@ -53,10 +55,21 @@ jobs:
           fi
           IFS=. read -r MAJOR MINOR PATCH <<< "$BASE"
           CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          # Huella nativa: todo lo que va en el APK y un parche .pck no puede
+          # cambiar (motor, configuración del proyecto y de exportación, icono y
+          # el arranque que monta el parche). Si coincide con la del APK
+          # instalado, el juego se actualiza sólo con el .pck.
+          NATIVE=$( {
+            echo "godot=$GODOT_VERSION"
+            grep -v -E '^config/(version|native_build)=' project.godot
+            grep -v -E '^version/(code|name)=' export_presets.cfg
+            cat icon.svg scenes/boot/boot.tscn scripts/boot/boot.gd
+          } | sha256sum | cut -c1-16)
+          echo "native=$NATIVE" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
-          echo "Versión $NAME (versionCode $CODE)"
+          echo "Versión $NAME (versionCode $CODE, huella nativa $NATIVE)"
 
       - name: Instalar Godot y plantillas de exportación
         run: |
@@ -83,6 +96,8 @@ jobs:
       - name: Estampar versión
         run: |
           sed -i "s/^config\/version=.*/config\/version=\"${{ steps.version.outputs.name }}\"/" project.godot
+          sed -i "s/^config\/native_build=.*/config\/native_build=\"${{ steps.version.outputs.native }}\"/" project.godot
+          grep -q "^config/native_build=\"${{ steps.version.outputs.native }}\"" project.godot
           sed -i "s/^version\/code=.*/version\/code=${{ steps.version.outputs.code }}/" export_presets.cfg
           sed -i "s/^version\/name=.*/version\/name=\"${{ steps.version.outputs.name }}\"/" export_presets.cfg
 
@@ -106,12 +121,40 @@ jobs:
           godot --headless --path . --export-release "Android" "build/$APK_NAME"
           rm -f "$GODOT_ANDROID_KEYSTORE_RELEASE_PATH"
           test -s "build/$APK_NAME"
+
+      - name: Exportar parche de contenido y update.json
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          NATIVE: ${{ steps.version.outputs.native }}
+        run: |
+          godot --headless --path . --export-pack "Android" "build/$PCK_NAME"
+          test -s "build/$PCK_NAME"
+          python3 - <<'PY'
+          import hashlib, json, os
+          def entry(name):
+              path = os.path.join("build", name)
+              with open(path, "rb") as f:
+                  digest = hashlib.sha256(f.read()).hexdigest()
+              return {"name": name, "size": os.path.getsize(path), "sha256": digest}
+          manifest = {
+              "version": os.environ["NAME"],
+              "native_build": os.environ["NATIVE"],
+              "apk": entry(os.environ["APK_NAME"]),
+              "pck": entry(os.environ["PCK_NAME"]),
+          }
+          with open("build/update.json", "w") as f:
+              json.dump(manifest, f, indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
           ls -lh build/
 
       - uses: actions/upload-artifact@v4
         with:
           name: project-aether-${{ steps.version.outputs.name }}
-          path: build/${{ env.APK_NAME }}
+          path: |
+            build/${{ env.APK_NAME }}
+            build/${{ env.PCK_NAME }}
+            build/update.json
 
       - name: Publicar release
         if: github.ref_type == 'tag'
@@ -123,7 +166,7 @@ jobs:
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           NOTES="$(git for-each-ref "refs/tags/$TAG" --format='%(contents)')"
           if [[ -n "$NOTES" ]]; then
-            gh release create "$TAG" "build/$APK_NAME" --title "Project Aether $NAME" --notes "$NOTES" --latest
+            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Project Aether $NAME" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" "build/$APK_NAME" --title "Project Aether $NAME" --generate-notes --latest
+            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Project Aether $NAME" --generate-notes --latest
           fi

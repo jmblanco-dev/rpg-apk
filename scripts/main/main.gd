@@ -11,6 +11,8 @@ extends Node3D
 
 func _ready() -> void:
 	Engine.time_scale = 1.0
+	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
+	UpdateStore.confirm_boot()
 	camera.target = player
 	camera.snap_to_target()
 	spawner.setup(player, arena)

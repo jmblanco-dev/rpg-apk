@@ -29,6 +29,7 @@ resources/
   enemies/           # EnemyData (.tres): una por tipo de enemigo.
   stats/             # StatBlock (.tres): estadísticas base del jugador.
 scenes/
+  boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a main.
   main/main.tscn     # Escena de juego: luz, entorno, arena, cámara, jugador, enemigos, HUD.
   player/player.tscn
   enemies/slime.tscn
@@ -43,15 +44,19 @@ scripts/
                      #        EnemySpawner.
   combat/            # TargetFinder.
   camera/            # IsoCamera.
-  ui/                # Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay.
+  ui/                # Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay,
+                     #        UpdateDialog.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel).
   world/             # ArenaBuilder, PropFactory, MeshBatcher.
+  boot/              # boot.gd: aplica el parche .pck antes de cargar el juego (sólo API del motor).
+  update/            # UpdateChecker (parche o APK), UpdateDownloader (progreso + SHA-256),
+                     #        UpdateStore (archivos en user://updates). Ver docs/RELEASES.md.
   main/              # main.gd: cableado de la escena de juego.
   debug/             # demo_driver.gd: piloto automático para capturas (argumento --demo).
 shaders/             # toon (+ toon_light.gdshaderinc), outline, ground y ground_marker
                      # (telegrafía, anillo de objetivo, ondas).
-tests/               # run_tests.gd (reglas de armas) y smoke_main.gd (escena de juego).
+tests/               # run_tests.gd (armas, actualizaciones) y smoke_main.gd (escena de juego).
 ```
 
 ## 3. Componentes y responsabilidades
@@ -146,6 +151,7 @@ Añadir una arma nueva = crear un `.tres` con otro `variant_id`. La fusión no c
 | Shader *cel* propio (`toon.gdshader` + `toon_light.gdshaderinc`) y contorno en espacio de pantalla (`outline.gdshader`) | Banda de luz suave con sombra fría, *rim* y brillo opcional; el contorno tiene grosor constante en píxeles y extruye por la posición local para no abrir grietas en aristas duras. Un único shader para personajes, decorado (color por instancia, convertido de sRGB a lineal) y suelo. |
 | Suelo coloreado por píxel con una máscara horneada (`ground.gdshader`) | `ArenaBuilder` hornea camino/variación/manchas/exterior en una textura de 3 px/m (~90 ms en PC, una vez). Umbrales sobre la máscara interpolada → bordes de camino nítidos y redondeados sin geometría extra. |
 | Sombra circular bajo personajes (`ToonMaterials.make_blob_shadow`) | Los personajes no proyectan sombra direccional (en piezas pequeñas se ve ruidosa); la del slime se encoge al saltar. |
+| Actualizaciones híbridas: parche `.pck` o APK completo | La mayoría de cambios son de contenido y se aplican montando un `.pck` al arrancar, sin reinstalar. Lo nativo (motor, `project.godot`, exportación, arranque) se detecta con una huella y se distribuye como APK. Instalación con el `FileProvider` que ya trae Godot: sin plugin nativo ni Gradle. Ver `docs/RELEASES.md`. |
 | HUD dibujado con `UiStyle` | Fuente gruesa redondeada del sistema (con respaldo), texto con contorno, barras y botones con borde oscuro y brillo. Un solo sitio para el estilo de la interfaz. |
 | Decoración con `MultiMeshInstance3D` (`MeshBatcher`) | Cientos de elementos en pocas llamadas de dibujo. |
 | Una sola luz direccional con sombras ortogonales; sin luces puntuales | Rendimiento en gama media. El brillo del cristal es emisión + glow. |
