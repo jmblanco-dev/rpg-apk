@@ -281,8 +281,10 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 		deal_damage(enemy, multiplier, knockback, origin, _kind(data))
 		hits += 1
 	if hits > 0:
-		CombatFX.hitstop(hitstop_duration * (1.6 if _finisher else 1.0))
-		CombatFX.shake(0.35 if _finisher else 0.22)
+		# El peso del arma decide cuánto "se nota" el golpe: pausa y sacudida.
+		var weight := data.hit_weight * (1.6 if _finisher else 1.0)
+		CombatFX.hitstop(hitstop_duration * weight)
+		CombatFX.shake(clampf(0.22 * weight, 0.12, 0.6))
 	return hits
 
 

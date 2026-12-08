@@ -81,5 +81,5 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("6_skill")
 radius = 52.0
-offset_from_anchor = Vector2(26, -150)
+offset_from_anchor = Vector2(26, -183)
 is_main = true

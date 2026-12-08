@@ -34,10 +34,18 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Nuevo enemigo: **hongo lanzaesporas**, mantiene la distancia, apunta con aviso y dispara.
 - Animación más viva: estelas de arma, squash/stretch al golpear, polvo y aterrizaje al rodar.
 
+## Animación articulada ✅
+
+- Héroe con cintura, codos y rodillas; `AnimationPlayer` + `AnimationTree` (locomoción en 8
+  direcciones, ataques del torso mientras se corre, acciones de cuerpo entero, muerte).
+- Golpes con carga, impacto sincronizado con el daño e inercia; pausa y sacudida según el peso del arma.
+- Enemigos con rebote elástico al recibir golpes y muertes propias (charco del slime, sombrero del hongo).
+- Botones de acción más separados (sus zonas táctiles ya no se solapan).
+
 ## Después del MVP (orden propuesto)
 
-1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`),
-   animaciones esqueléticas con `AnimationTree`.
+1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`).
+   Opcional: personajes con esqueleto (p. ej. KayKit, CC0) si la animación articulada se queda corta.
 2. **Audio**: golpes, esquiva, muerte de slime, música ambiente.
 3. **Inventario y equipamiento**: UI sobre `WeaponInventory`, cambio de arma en `Equipment`.
 4. **Mejora y fusión**: UI sobre `WeaponUpgrade` y `WeaponFusion` (la lógica ya existe y está testeada).

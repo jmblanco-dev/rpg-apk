@@ -47,7 +47,7 @@ scripts/
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
-                     #        PlayerAnimator, Equipment.
+                     #        PlayerAnimator, HeroAnimations, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
                      #        SporeCasterAI, SporeCasterAnimator, EnemyProjectile, EnemySpawner.
   combat/            # TargetFinder, WorldQuery, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
@@ -86,7 +86,7 @@ tests/               # run_tests.gd (armas, actualizaciones, progresión, guarda
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
 | `Combat` | `player_combat.gd` | Selección de objetivo, ataque con botón (búfer y asistencia de puntería), combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |
 | `Skill` | `player_skill.gd` | Habilidades del arma (secundaria y principal): enfriamientos, energía y el `SkillAction` en curso. |
-| `Animator` | `player_animator.gd` | Animación procedural a partir del estado (reposo, correr, ataque, esquiva, daño, muerte). |
+| `Animator` | `player_animator.gd` | Crea un `AnimationPlayer` (biblioteca de `HeroAnimations`, una por arma) y un `AnimationTree`; reacciona a las señales de combate, esquiva y habilidades. Encima, capa procedural: squash/stretch, estelas, polvo. |
 
 El modelo se orienta con `+Z` como "delante". El cuerpo físico no rota; sólo rota `Model`.
 
@@ -130,7 +130,35 @@ obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_s
 - Mientras ataca, el jugador se mueve más lento (`WeaponData.attack_move_multiplier`) y la esquiva
   cancela el ataque y el combo. Así, atacar tiene coste y esquivar a tiempo es la decisión clave.
 - Retroalimentación: tajo visual, chispas, número de daño (crítico en grande), destello, retroceso,
-  *hitstop* de 50 ms y sacudida de cámara.
+  *hitstop* (~45 ms × peso del arma) y sacudida de cámara.
+
+### Animación
+
+**Héroe.** `KnightModel` es una jerarquía articulada:
+`Rig → Body → {LegL/R → KneeL/R, Chest → {Head, Cape, ArmL/R → ElbowL/R → Offhand/Sword}}`.
+`PlayerAnimator` monta:
+
+```
+BlendSpace2D "loco" (idle + correr adelante/atrás/izquierda/derecha; posición = velocidad
+                     en el espacio del modelo → 8 direcciones, de lado o de espaldas al atacar)
+  → OneShot "upper" (filtrado al torso: ataques y respingo; las piernas siguen corriendo)
+  → OneShot "full"  (cuerpo entero: voltereta, habilidades, torbellino)
+  → Blend2 "death"  (se queda en la pose de muerte)
+```
+
+- Los clips de ataque duran 1 s y se reproducen a la duración real del golpe; su impacto cae en
+  `impact_point / swing_portion`, el mismo instante en que se aplica el daño.
+- Los clips de habilidad usan los tiempos de la propia habilidad (p. ej. el Salto del Juicio cae
+  justo en `jump_time`, cuando golpea).
+- `Rig` queda fuera del árbol: lo usa la capa procedural (squash/stretch al golpear, recibir daño
+  y aterrizar).
+- Las vueltas completas (voltereta, torbellino…) saltan de 2π a 0 antes del fundido de salida
+  (`HeroAnimations._snap_turn`): si no, la mezcla con la locomoción desharía el giro hacia atrás.
+
+**Enemigos.** Procedural por estado de su IA (`SlimeAnimator`, `SporeCasterAnimator`) más
+muelles `SquashSpring` para el rebote de gelatina e inclinarse hacia el lado del golpe
+(`Enemy.hit_reacted`). Si el nodo `Animator` de un enemigo tiene `play_death()`, `Enemy` lo usa:
+el slime revienta en un charco y al hongo se le vuela el sombrero.
 
 ### Entrada
 
@@ -182,7 +210,7 @@ a `catalog.tres`. La fusión no cambia. Detalles de combate en `docs/WEAPONS.md`
 |---|---|
 | El joystick se llama `TouchJoystick` | Godot 4.7 ya trae una clase nativa `VirtualJoystick`. |
 | Modelos provisionales construidos por código (primitivas suaves, proporciones *chibi*, sombreado *cel* + contorno) | Validar mecánicas sin depender de descargas; el aspecto es coherente y estilizado. Se sustituirán por `.glb` CC0 manteniendo la interfaz de pivotes del modelo. |
-| Animación procedural | Sin esqueletos todavía. `PlayerAnimator` sólo lee estado; al pasar a `AnimationTree` se reemplaza ese script sin tocar el resto. |
+| Animación del héroe con `AnimationTree` sin esqueleto | El modelo es jerárquico (cadera, cintura, hombros, codos, rodillas) y los clips animan esos nodos por ruta: animación real, mezclas y filtros sin `Skeleton3D` ni archivos externos. Los clips se generan por código (`HeroAnimations`) porque dependen del arma y de los tiempos de sus habilidades. Si algún día se usa un modelo con esqueleto, sólo cambian las rutas de las pistas. |
 | Shader *cel* propio (`toon.gdshader` + `toon_light.gdshaderinc`) y contorno en espacio de pantalla (`outline.gdshader`) | Banda de luz suave con sombra fría, *rim* y brillo opcional; el contorno tiene grosor constante en píxeles y extruye por la posición local para no abrir grietas en aristas duras. Un único shader para personajes, decorado (color por instancia, convertido de sRGB a lineal) y suelo. |
 | Suelo coloreado por píxel con una máscara horneada (`ground.gdshader`) | `ArenaBuilder` hornea camino/variación/manchas/exterior en una textura de 3 px/m (~90 ms en PC, una vez). Umbrales sobre la máscara interpolada → bordes de camino nítidos y redondeados sin geometría extra. |
 | Sombra circular bajo personajes (`ToonMaterials.make_blob_shadow`) | Los personajes no proyectan sombra direccional (en piezas pequeñas se ve ruidosa); la del slime se encoge al saltar. |

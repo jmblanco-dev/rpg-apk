@@ -9,7 +9,7 @@ signal pressed
 @export var radius: float = 50.0
 @export var margin: Vector2 = Vector2(70.0, 72.0)
 ## Si hay botón de ataque, se coloca a `offset` de su centro.
-@export var offset: Vector2 = Vector2(-147.0, -39.0)
+@export var offset: Vector2 = Vector2(-182.0, -32.0)
 
 var anchor: AttackButton
 ## Zona de toque más generosa que el dibujo (dedos imprecisos).

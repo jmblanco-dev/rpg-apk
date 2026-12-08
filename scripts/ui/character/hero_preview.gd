@@ -89,6 +89,8 @@ func _pose() -> void:
 	var pose := PlayerAnimator.rest_pose(_model.style)
 	_model.arm_r.rotation = pose[0]
 	_model.arm_l.rotation = pose[1]
+	_model.elbow_r.rotation = pose[2]
+	_model.elbow_l.rotation = pose[3]
 
 
 func _build_world() -> void:

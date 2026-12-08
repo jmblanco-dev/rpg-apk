@@ -3,12 +3,15 @@ extends Node3D
 ## Modelo provisional del caballero, construido con primitivas suaves con
 ## contorno (proporciones "chibi": cabeza grande, ojos grandes, cuerpo compacto).
 ##
-## Interfaz pública para el animador (se mantendrá al cambiar a un .glb):
-##   rig   → balanceo, inclinación y aplastamiento de todo el cuerpo.
-##   body  → pivote central para la voltereta de la esquiva.
-##   head, cape, leg_l, leg_r, arm_l (mano izquierda), arm_r (mano derecha),
-##   sword (arma principal) y offhand (escudo o segunda arma).
-## Mira hacia +Z.
+## Jerarquía articulada (la animan AnimationPlayer/AnimationTree por ruta):
+##   Rig                     → sólo código: aplastamiento/estiramiento (scale).
+##   └ Body                  → centro del cuerpo (voltereta, saltos, balanceo).
+##     ├ LegL/LegR → KneeL/KneeR       (cadera y rodilla)
+##     └ Chest                 → cintura: el torso gira respecto a las piernas.
+##       ├ Head, Cape
+##       ├ ArmL → ElbowL → Offhand    (escudo o segunda arma)
+##       └ ArmR → ElbowR → Sword      (arma principal)
+## Mira hacia +Z. Los nombres de nodo son parte del contrato con HeroAnimations.
 
 const CENTER_Y := 0.7
 
@@ -25,12 +28,17 @@ const CENTER_Y := 0.7
 
 var rig: Node3D
 var body: Node3D
+var chest: Node3D
 var head: Node3D
 var cape: Node3D
 var leg_l: Node3D
 var leg_r: Node3D
 var arm_l: Node3D
 var arm_r: Node3D
+var elbow_l: Node3D
+var elbow_r: Node3D
+var knee_l: Node3D
+var knee_r: Node3D
 ## Mano derecha (arma principal) y mano izquierda (escudo, segunda daga…).
 var sword: Node3D
 var offhand: Node3D
@@ -186,31 +194,48 @@ static func _y(height: float) -> float:
 	return height - CENTER_Y
 
 
+## Altura de la cintura (pivote `chest`).
+const WAIST_Y := 0.5
+
+
+## Convierte una altura sobre el suelo en coordenada local del pivote `chest`.
+static func _c(height: float) -> float:
+	return height - WAIST_Y
+
+
 func _build() -> void:
 	add_child(ToonMaterials.make_blob_shadow(0.62))
 	rig = _pivot(self, "Rig", Vector3.ZERO)
 	body = _pivot(rig, "Body", Vector3(0, CENTER_Y, 0))
 	var boot := leather_color.darkened(0.35)
 
-	# Piernas cortas y rechonchas (pivote en la cadera).
+	# Piernas cortas y rechonchas: muslo (pivote en la cadera) y espinilla con bota (rodilla).
 	leg_l = _pivot(body, "LegL", Vector3(0.14, _y(0.42), 0))
 	leg_r = _pivot(body, "LegR", Vector3(-0.14, _y(0.42), 0))
+	var trousers := leather_color.darkened(0.1)
 	for leg in [leg_l, leg_r]:
-		_part(leg, _capsule(0.115, 0.36), leather_color.darkened(0.1), Vector3(0, -0.14, 0))
-		_part(leg, _sphere(0.13), boot, Vector3(0, -0.33, 0.05), Vector3(1.0, 0.72, 1.35))
+		_part(leg, _capsule(0.115, 0.24), trousers, Vector3(0, -0.04, 0))
+		var knee := _pivot(leg, "Knee" + ("L" if leg == leg_l else "R"), Vector3(0, -0.14, 0))
+		_part(knee, _capsule(0.11, 0.22), trousers, Vector3(0, -0.06, 0))
+		_part(knee, _sphere(0.13), boot, Vector3(0, -0.19, 0.05), Vector3(1.0, 0.72, 1.35))
+		if leg == leg_l:
+			knee_l = knee
+		else:
+			knee_r = knee
 
-	# Torso compacto con peto, cinturón y hebilla.
-	_part(body, _capsule(0.31, 0.7), tunic_color, Vector3(0, _y(0.7), 0), Vector3(1, 1, 0.88) * torso_scale)
-	_part(body, _sphere(0.28), metal_color, Vector3(0, _y(0.8), 0.07), Vector3(1.08, 0.92, 0.74) * torso_scale, Vector3.ZERO, true, 0.5, 0.6)
+	# Cinturón y hebilla en la cadera; el resto del torso cuelga de la cintura.
 	_part(body, _cylinder(0.3, 0.32, 0.1), leather_color, Vector3(0, _y(0.5), 0), Vector3(1, 1, 0.9), Vector3.ZERO, false)
 	_part(body, _box(Vector3(0.13, 0.1, 0.05)), gold_color, Vector3(0, _y(0.5), 0.28), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	chest = _pivot(body, "Chest", Vector3(0, _y(WAIST_Y), 0))
+	_part(chest, _capsule(0.31, 0.7), tunic_color, Vector3(0, _c(0.7), 0), Vector3(1, 1, 0.88) * torso_scale)
+	_part(chest, _sphere(0.28), metal_color, Vector3(0, _c(0.8), 0.07), Vector3(1.08, 0.92, 0.74) * torso_scale, Vector3.ZERO, true, 0.5, 0.6)
 
 	# Capa.
-	cape = _pivot(body, "Cape", Vector3(0, _y(0.98), -0.22))
+	cape = _pivot(chest, "Cape", Vector3(0, _c(0.98), -0.22))
 	_part(cape, _capsule(0.27, 0.72), cape_color, Vector3(0, -0.3, -0.03), Vector3(1.0, 1.0, 0.12), Vector3(0.12, 0, 0))
 
 	# Cabeza grande (chibi): cara, casco redondo con visera abierta y penacho.
-	head = _pivot(body, "Head", Vector3(0, _y(1.0), 0))
+	head = _pivot(chest, "Head", Vector3(0, _c(1.0), 0))
 	_part(head, _sphere(0.4), skin_color, Vector3(0, 0.37, 0.02), Vector3(1.0, 0.96, 0.96), Vector3.ZERO, true, 0.25)
 	_part(head, _sphere(0.45), metal_color, Vector3(0, 0.47, -0.06), Vector3(1.05, 0.86, 1.02), Vector3.ZERO, true, 0.5, 0.7)
 	_part(head, _cylinder(0.47, 0.47, 0.06), metal_color.darkened(0.18), Vector3(0, 0.4, -0.06), Vector3(1.0, 1.0, 0.98), Vector3(0.18, 0, 0), true, 0.3, 0.4)
@@ -229,19 +254,25 @@ func _build() -> void:
 	_build_hair(head, ink)
 
 	# Brazo izquierdo: escudo o segunda arma (+X es la izquierda del personaje al mirar a +Z).
-	arm_l = _pivot(body, "ArmL", Vector3(0.37, _y(0.9), 0))
-	_part(arm_l, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
-	_part(arm_l, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
-	_part(arm_l, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
-	offhand = _pivot(arm_l, "Offhand", Vector3(0, -0.35, 0.02))
+	# Brazo = hombrera + brazo (pivote en el hombro) y antebrazo + mano (codo).
+	arm_l = _pivot(chest, "ArmL", Vector3(0.37, _c(0.9), 0))
+	elbow_l = _build_arm(arm_l, "ElbowL")
+	offhand = _pivot(elbow_l, "Offhand", Vector3(0, -0.18, 0.02))
 
 	# Brazo derecho: arma principal (más grande y legible a distancia).
-	arm_r = _pivot(body, "ArmR", Vector3(-0.37, _y(0.9), 0))
-	_part(arm_r, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
-	_part(arm_r, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
-	_part(arm_r, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
-	sword = _pivot(arm_r, "Sword", Vector3(0, -0.35, 0.02))
+	arm_r = _pivot(chest, "ArmR", Vector3(-0.37, _c(0.9), 0))
+	elbow_r = _build_arm(arm_r, "ElbowR")
+	sword = _pivot(elbow_r, "Sword", Vector3(0, -0.18, 0.02))
 	_build_weapon()
+
+
+func _build_arm(shoulder: Node3D, elbow_name: String) -> Node3D:
+	_part(shoulder, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
+	_part(shoulder, _capsule(0.095, 0.22), tunic_color, Vector3(0, -0.08, 0))
+	var elbow := _pivot(shoulder, elbow_name, Vector3(0, -0.17, 0))
+	_part(elbow, _capsule(0.09, 0.2), tunic_color, Vector3(0, -0.05, 0))
+	_part(elbow, _sphere(0.1), leather_color, Vector3(0, -0.17, 0))
+	return elbow
 
 
 # --- Armas ------------------------------------------------------------------------

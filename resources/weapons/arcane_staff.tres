@@ -90,3 +90,4 @@ ultimate = SubResource("Ultimate")
 blade_color = Color(0.55, 0.8, 1, 1)
 accent_color = Color(0.55, 0.38, 0.25, 1)
 slash_color = Color(0.55, 0.8, 1, 1)
+hit_weight = 0.8

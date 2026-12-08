@@ -49,7 +49,7 @@ func bind(player: Player, camera: Camera3D) -> void:
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	_build_profile_button()
 	player.died.connect(_on_player_died)
-	var hint := "Joystick para moverte · botón grande para atacar" if OS.has_feature("mobile") else "WASD mover · J atacar · ESPACIO rodar · E/Q habilidades"
+	var hint := "Joystick para moverte\nBotón grande para atacar" if OS.has_feature("mobile") else "WASD mover · J atacar · ESPACIO rodar\nE secundaria · Q principal · C ficha"
 	show_toast(hint, Color(1, 1, 1), 3.5)
 
 

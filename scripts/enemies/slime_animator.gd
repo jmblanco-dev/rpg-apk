@@ -2,7 +2,9 @@ class_name SlimeAnimator
 extends Node
 ## Animación procedural del slime según el estado de SlimeAI:
 ## gelatina en reposo, saltitos al perseguir, carga temblorosa en la
-## telegrafía, estiramiento en el salto y mareo al recuperarse.
+## telegrafía, estiramiento en el salto y mareo al recuperarse. Encima, un
+## muelle (SquashSpring) añade el rebote de gelatina al recibir golpes y la
+## inclinación hacia el lado del empujón. Al morir revienta en un charco.
 
 @export var ai_path: NodePath = ^"../AI"
 @export var model_path: NodePath = ^"../Model"
@@ -11,6 +13,10 @@ var _ai: SlimeAI
 var _model: SlimeModel
 var _time: float = 0.0
 var _windup_overlay: StandardMaterial3D
+## Deformación elástica extra (golpes, aterrizajes) e inclinación por impacto (x, z).
+var _jelly := SquashSpring.new(240.0, 9.0)
+var _lean := SquashSpring.new(160.0, 10.0)
+var _dead := false
 
 
 func _ready() -> void:
@@ -18,14 +24,18 @@ func _ready() -> void:
 	_model = get_node(model_path) as SlimeModel
 	_windup_overlay = ToonMaterials.unshaded(Color(1.0, 0.2, 0.15, 0.35), true)
 	_ai.state_changed.connect(_on_state_changed)
+	# El cerebro aún no conoce a su Enemy (se configura en Enemy._ready, después).
+	(get_parent() as Enemy).hit_reacted.connect(_on_hit)
 	_time = randf() * 10.0
 
 
 func _process(delta: float) -> void:
-	if _model.rig == null:
+	if _model.rig == null or _dead:
 		return
 	_time += delta
 	var rig := _model.rig
+	var jelly := _jelly.tick(delta)
+	var lean := _lean.tick(delta)
 	var squash := Vector3.ONE
 	var height := 0.0
 	var tilt := 0.0
@@ -73,15 +83,42 @@ func _process(delta: float) -> void:
 	if _ai.state != SlimeAI.State.RECOVER:
 		rig.rotation.y = lerpf(rig.rotation.y, 0.0, 1.0 - exp(-10.0 * delta))
 	var blend := 1.0 - exp(-18.0 * delta)
-	rig.scale = rig.scale.lerp(squash, blend)
+	rig.scale = rig.scale.lerp(squash, blend) + jelly * blend
 	rig.position.y = lerpf(rig.position.y, height, blend)
-	rig.rotation.x = lerpf(rig.rotation.x, tilt, blend)
+	rig.rotation.x = lerpf(rig.rotation.x, tilt + lean.x, blend)
+	rig.rotation.z = lerpf(rig.rotation.z, lean.z, blend)
+
+
+## Golpe recibido: se aplasta, rebota como gelatina y se inclina hacia donde le empujan.
+func _on_hit(push: Vector3, critical: bool) -> void:
+	var k := 1.5 if critical else 1.0
+	_jelly.kick(Vector3(0.28, -0.32, 0.28) * k)
+	var local := _model.global_basis.inverse() * push
+	_lean.impulse(Vector3(local.z, 0, -local.x) * 7.0 * k)
+
+
+## Muerte: se hincha, salta un poco estirado y revienta en un charco plano.
+## Devuelve la duración (Enemy encoge el modelo después).
+func play_death() -> float:
+	_dead = true
+	_model.set_overlay(null)
+	var rig := _model.rig
+	rig.rotation = Vector3.ZERO
+	var tween := create_tween()
+	tween.tween_property(rig, "scale", Vector3(1.35, 0.7, 1.35), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(rig, "scale", Vector3(0.8, 1.35, 0.8), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(rig, "position:y", 0.35, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(rig, "scale", Vector3(1.9, 0.07, 1.9), 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(rig, "position:y", 0.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(rig, "scale", Vector3(2.1, 0.05, 2.1), 0.2)
+	return 0.44
 
 
 func _on_state_changed(state: SlimeAI.State) -> void:
 	if state != SlimeAI.State.WINDUP:
 		_model.set_overlay(null)
 	if state == SlimeAI.State.RECOVER:
-		# Aplastamiento instantáneo al aterrizar.
+		# Aplastamiento instantáneo al aterrizar y rebote de gelatina.
 		_model.rig.scale = Vector3(1.45, 0.55, 1.45)
 		_model.rig.position.y = 0.0
+		_jelly.impulse(Vector3(-2.5, 3.0, -2.5))

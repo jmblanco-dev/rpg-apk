@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## (un EnemyBrain) y el aspecto el nodo `Model`.
 
 signal died(enemy: Enemy)
+## Recibió un golpe. `push`: dirección horizontal (unitaria) en la que le empuja.
+signal hit_reacted(push: Vector3, critical: bool)
 
 @export var data: EnemyData
 
@@ -61,6 +63,7 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	CombatFX.hit_sparks(hit_point, data.body_color.lightened(0.3), critical)
 	if model.has_method("flash"):
 		model.call("flash", Color(1, 1, 1, 0.9), 0.09)
+	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)
 	brain.on_hit()
 
 
@@ -95,9 +98,16 @@ func _on_died() -> void:
 	CombatFX.burst(center, Color(1.4, 1.4, 1.2), 8, 8.0, 0.08, 0.25, 0.0, 180.0)
 	CombatFX.splat(global_position, data.body_color, data.body_radius * 1.5)
 	CombatFX.shake(0.3)
+	# Cada tipo de enemigo puede tener su propia muerte (nodo Animator con play_death()).
+	var animator := get_node_or_null(^"Animator")
 	var tween := create_tween()
-	tween.tween_property(model, "scale", Vector3(1.35, 0.6, 1.35), 0.07)
-	tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	if animator and animator.has_method("play_death"):
+		var duration: float = animator.call("play_death")
+		tween.tween_interval(duration)
+		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	else:
+		tween.tween_property(model, "scale", Vector3(1.35, 0.6, 1.35), 0.07)
+		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 
 

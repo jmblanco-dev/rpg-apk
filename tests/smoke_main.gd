@@ -87,8 +87,10 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 		if enemy and is_instance_valid(enemy):
 			enemy.global_position = player.global_position + Vector3(0, 0, minf(1.6, data.attack_range - 0.2))
 		await physics_frame
+	var animating := player.animator.is_playing_action()
 	player.set_attack_pressed(false)
 	_check(player.combat.attack_count > attacks_before, "%s: ataca con el botón" % data.display_name)
+	_check(animating, "%s: el golpe se anima (AnimationTree)" % data.display_name)
 	await _frames(30)
 	# Habilidad.
 	enemy = _enemy_in_front(player, 2.0)
@@ -213,6 +215,7 @@ func _run() -> void:
 	player.request_dodge()
 	await _frames(2)
 	_check(player.dodge.is_active or player.stamina < stamina_before, "la esquiva se activa y consume resistencia")
+	_check(player.animator.current_action(&"full") == &"roll", "la esquiva reproduce la voltereta")
 	_check(cost < player.dodge.stamina_cost and player.stamina <= stamina_before - cost + 1.0, "la Agilidad abarata la esquiva (%.2f)" % cost)
 
 	# 3. Experiencia derrotando enemigos.
@@ -227,6 +230,16 @@ func _run() -> void:
 
 	# 4. Ficha y talentos.
 	var hud := main.get_node("HUD") as Hud
+	# Botones de acción: las zonas táctiles no se solapan entre sí.
+	var zones := []
+	for button: Control in [hud.attack_button, hud.dodge_button, hud.skill_button, hud.main_skill_button]:
+		zones.append([button.get_center(), button.radius * button.touch_scale, button.name])
+	var overlap := ""
+	for i in zones.size():
+		for j in range(i + 1, zones.size()):
+			if (zones[i][0] as Vector2).distance_to(zones[j][0]) < float(zones[i][1]) + float(zones[j][1]):
+				overlap += " %s/%s" % [zones[i][2], zones[j][2]]
+	_check(overlap == "", "las zonas táctiles de los botones no se solapan%s" % overlap)
 	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")

@@ -61,6 +61,9 @@ enum DamageType { PHYSICAL, MAGIC }
 @export var accent_color: Color = Color(1.0, 0.78, 0.3)
 ## Color del tajo (efecto visual) al atacar.
 @export var slash_color: Color = Color(0.75, 0.92, 1.0)
+## Peso del golpe: escala la pausa al impacto (hit stop), la sacudida de cámara
+## y el aplastamiento del cuerpo. 1 = espada; mandoble > 1; dagas < 1.
+@export_range(0.3, 2.5) var hit_weight: float = 1.0
 
 
 func is_valid() -> bool:

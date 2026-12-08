@@ -10,7 +10,7 @@ signal pressed
 
 @export var radius: float = 46.0
 ## Desplazamiento respecto al centro del botón de ataque.
-@export var offset_from_anchor: Vector2 = Vector2(-87.0, -124.0)
+@export var offset_from_anchor: Vector2 = Vector2(-109.0, -150.0)
 @export var touch_scale: float = 1.3
 
 ## Habilidad principal: aro dorado y algo más grande.
