@@ -78,4 +78,4 @@ func _draw() -> void:
 		var y := face.y - 11.0 + i * 11.0
 		var length := 10.0 - (i % 2) * 4.0
 		UiStyle.icon_line(self, PackedVector2Array([Vector2(face.x - 38, y), Vector2(face.x - 38 + length, y)]), Color(icon, icon.a * 0.85), 4.0)
-	UiStyle.text(self, Vector2(center.x - 70, center.y + r + 34), "ESQUIVA", 19, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 140, 7)
+	UiStyle.text(self, Vector2(center.x - 70, center.y + r + 34), "RODAR", 19, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 140, 7)

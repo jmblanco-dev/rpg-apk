@@ -9,6 +9,9 @@ const MOVE_RIGHT := &"move_right"
 const MOVE_UP := &"move_up"
 const MOVE_DOWN := &"move_down"
 const DODGE := &"dodge"
+## Habilidades del arma equipada: secundaria y principal (la fuerte).
+const SKILL := &"skill"
+const ULTIMATE := &"ultimate"
 ## Abrir/cerrar la ficha del héroe.
 const CHARACTER := &"character"
 
@@ -20,6 +23,8 @@ const _KEYS := {
 	&"move_up": [KEY_W, KEY_UP],
 	&"move_down": [KEY_S, KEY_DOWN],
 	&"dodge": [KEY_SPACE, KEY_SHIFT],
+	&"skill": [KEY_E],
+	&"ultimate": [KEY_Q, KEY_R],
 	&"character": [KEY_C, KEY_TAB],
 }
 
@@ -53,6 +58,12 @@ static func ensure_actions() -> void:
 	var pad_button := InputEventJoypadButton.new()
 	pad_button.button_index = JOY_BUTTON_A
 	InputMap.action_add_event(DODGE, pad_button)
+	var skill_button := InputEventJoypadButton.new()
+	skill_button.button_index = JOY_BUTTON_X
+	InputMap.action_add_event(SKILL, skill_button)
+	var ultimate_button := InputEventJoypadButton.new()
+	ultimate_button.button_index = JOY_BUTTON_RIGHT_SHOULDER
+	InputMap.action_add_event(ULTIMATE, ultimate_button)
 	var menu_button := InputEventJoypadButton.new()
 	menu_button.button_index = JOY_BUTTON_Y
 	InputMap.action_add_event(CHARACTER, menu_button)

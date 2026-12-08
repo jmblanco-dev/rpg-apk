@@ -19,6 +19,14 @@ héroe y guardado local versionado. Ver `docs/CHARACTER.md`.
 Siguiente relacionado: **guardado en la nube con cuenta de Google** (Play Games Saved Games o Firebase).
 Requiere un build con Gradle, un plugin nativo y registrar el juego en Play Console.
 
+## TASK 003 — Armas y habilidades ✅
+
+Cuatro armas que se juegan distinto (espada y escudo, mandoble, dagas dobles, bastón arcano): combo con
+remate, movilidad al atacar, pasiva, habilidad secundaria y principal, rodar más suave, daño mágico y energía. Se eligen en
+la ficha (pestaña Armas) y el arma equipada se guarda. Ver `docs/WEAPONS.md`.
+
+Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el móvil.
+
 ## Después del MVP (orden propuesto)
 
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`),
@@ -29,5 +37,5 @@ Requiere un build con Gradle, un plugin nativo y registrar el juego en Play Cons
    Requiere un `Wallet` (oro y materiales).
 5. **Guardado del inventario**: el perfil ya se guarda (`SaveSystem`). Falta añadir el inventario de
    armas (y el contador de `uid`) como un campo nuevo del formato.
-6. **Habilidades especiales**: botón(es) adicionales junto a la esquiva.
+6. ~~Habilidades especiales~~: hecho en TASK 003 (una por arma).
 7. **Nuevos enemigos** (arquero, carga) y oleadas; después mazmorras y regiones.

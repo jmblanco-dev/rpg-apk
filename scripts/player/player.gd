@@ -6,8 +6,10 @@ extends CharacterBody3D
 ## Cada responsabilidad concreta vive en su propio nodo hijo.
 
 signal stamina_changed(current: float, maximum: float)
+signal energy_changed(current: float, maximum: float)
 signal died
 
+## Arma si el perfil no tiene una válida (escena suelta, tests).
 @export var starting_weapon: WeaponData
 @export var turn_sharpness: float = 16.0
 @export var hurt_invulnerability: float = 0.6
@@ -20,6 +22,7 @@ signal died
 @onready var movement: PlayerMovement = $Movement
 @onready var dodge: PlayerDodge = $Dodge
 @onready var combat: PlayerCombat = $Combat
+@onready var skills: PlayerSkill = $Skill
 @onready var animator: PlayerAnimator = $Animator
 
 ## Progresión del héroe (perfil, nivel, talentos, estadísticas). La aporta
@@ -27,6 +30,8 @@ signal died
 var progression: CharacterProgression
 var stats: CharacterStats
 var stamina: float = 0.0
+## Energía: la gastan las habilidades mágicas. Máximo por Espíritu.
+var energy: float = 0.0
 ## Dirección de movimiento deseada en el mundo (longitud 0..1).
 var move_input: Vector3 = Vector3.ZERO
 ## Dirección hacia la que mira el personaje.
@@ -36,6 +41,8 @@ var _move_velocity: Vector3 = Vector3.ZERO
 var _knockback: Vector3 = Vector3.ZERO
 var _stamina_regen_wait: float = 0.0
 var _dodge_requested: bool = false
+## Ranura de habilidad pedida (PlayerSkill.Slot) o -1.
+var _skill_requested: int = -1
 
 
 func _ready() -> void:
@@ -48,20 +55,22 @@ func _ready() -> void:
 	level.bind(progression.experience)
 	model.apply_appearance(HeroAppearance.for_sex(progression.profile.sex))
 	_sync_equipment_modifiers()
-	if starting_weapon:
-		equipment.equip(WeaponInstance.create(starting_weapon))
+	_equip_profile_weapon()
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
+	energy = get_max_energy()
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	progression.leveled_up.connect(_on_leveled_up)
 	progression.talents_changed.connect(_on_stats_changed)
 	progression.attributes_changed.connect(_on_stats_changed)
 	equipment.modifiers_changed.connect(_sync_equipment_modifiers)
-	equipment.weapon_changed.connect(model.set_weapon_visual)
+	equipment.weapon_changed.connect(_on_weapon_changed)
+	progression.weapon_changed.connect(_on_profile_weapon_changed)
 	model.set_weapon_visual(equipment.weapon)
 	dodge.setup(self)
 	combat.setup(self)
+	skills.setup(self)
 	animator.setup(self)
 
 
@@ -79,6 +88,35 @@ func get_move_speed() -> float:
 	return stats.get_value(Stat.MOVE_SPEED)
 
 
+func get_max_energy() -> float:
+	return maxf(1.0, stats.get_value(Stat.MAX_ENERGY))
+
+
+# --- Arma ------------------------------------------------------------------------
+
+## Equipa el arma guardada en el perfil (o `starting_weapon` si no existe).
+func _equip_profile_weapon() -> void:
+	var data := WeaponCatalog.get_default().find(StringName(progression.profile.equipped_weapon))
+	if data == null:
+		data = starting_weapon
+	if data == null:
+		data = WeaponCatalog.get_default().get_fallback()
+	if data and (equipment.weapon == null or equipment.weapon.data != data):
+		equipment.equip(WeaponInstance.create(data))
+
+
+func _on_profile_weapon_changed(_weapon_id: StringName) -> void:
+	_equip_profile_weapon()
+
+
+func _on_weapon_changed(weapon: WeaponInstance) -> void:
+	model.set_weapon_visual(weapon)
+	if is_node_ready():
+		combat.reset_weapon_state()
+		skills.reset()
+		animator.on_weapon_changed()
+
+
 func _sync_equipment_modifiers() -> void:
 	stats.set_source(&"equipment", equipment.get_modifiers())
 	if is_node_ready():
@@ -93,6 +131,8 @@ func _on_stats_changed() -> void:
 		health.set_max_health(get_max_health(), false)
 	stamina = minf(stamina, get_max_stamina())
 	stamina_changed.emit(stamina, get_max_stamina())
+	energy = minf(energy, get_max_energy())
+	energy_changed.emit(energy, get_max_energy())
 
 
 # --- Bucle principal -------------------------------------------------------------
@@ -100,11 +140,24 @@ func _on_stats_changed() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputSetup.DODGE) and not event.is_echo():
 		request_dodge()
+	elif event.is_action_pressed(InputSetup.SKILL) and not event.is_echo():
+		request_skill(PlayerSkill.Slot.SECONDARY)
+	elif event.is_action_pressed(InputSetup.ULTIMATE) and not event.is_echo():
+		request_skill(PlayerSkill.Slot.MAIN)
 
 
 ## Punto de entrada común para teclado, mando y botón táctil.
 func request_dodge() -> void:
 	_dodge_requested = true
+
+
+func request_skill(slot: PlayerSkill.Slot = PlayerSkill.Slot.SECONDARY) -> void:
+	_skill_requested = slot
+
+
+## Impulso externo (estocadas, golpes): se amortigua como el retroceso.
+func push(impulse: Vector3) -> void:
+	_knockback += Vector3(impulse.x, 0.0, impulse.z)
 
 
 func _physics_process(delta: float) -> void:
@@ -114,15 +167,22 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	move_input = _read_move_input()
+	if _skill_requested >= 0:
+		var slot := _skill_requested as PlayerSkill.Slot
+		_skill_requested = -1
+		skills.try_use(slot)
 	if _dodge_requested:
 		_dodge_requested = false
-		if dodge.try_dodge(move_input):
-			combat.cancel_attack()
+		if not skills.is_active() and dodge.try_dodge(move_input):
+			combat.on_dodge()
 	dodge.tick(delta)
+	skills.tick(delta)
 	if dodge.is_active:
 		_move_velocity = dodge.get_velocity()
+	elif skills.locks_movement():
+		_move_velocity = skills.get_velocity()
 	else:
-		var speed := get_move_speed() * combat.get_move_multiplier()
+		var speed := get_move_speed() * combat.get_move_multiplier() * skills.get_move_multiplier()
 		_move_velocity = movement.compute_velocity(_move_velocity, move_input, speed, delta)
 	velocity = _move_velocity + _knockback
 	velocity.y = 0.0
@@ -132,6 +192,7 @@ func _physics_process(delta: float) -> void:
 	combat.tick(delta)
 	_update_facing(delta)
 	_regen_stamina(delta)
+	_regen_energy(delta)
 
 
 func _read_move_input() -> Vector3:
@@ -153,6 +214,8 @@ func _update_facing(delta: float) -> void:
 	var aim := combat.get_aim_direction()
 	if dodge.is_active:
 		desired = dodge.direction
+	elif skills.is_active():
+		desired = facing
 	elif aim != Vector3.ZERO:
 		desired = aim
 	elif move_input.length_squared() > 0.01:
@@ -182,6 +245,24 @@ func _regen_stamina(delta: float) -> void:
 		stamina_changed.emit(stamina, get_max_stamina())
 
 
+# --- Energía -----------------------------------------------------------------------
+
+func consume_energy(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	if energy < amount:
+		return false
+	energy -= amount
+	energy_changed.emit(energy, get_max_energy())
+	return true
+
+
+func _regen_energy(delta: float) -> void:
+	if energy < get_max_energy():
+		energy = minf(get_max_energy(), energy + stats.base.energy_regen * delta)
+		energy_changed.emit(energy, get_max_energy())
+
+
 # --- Recibir daño ------------------------------------------------------------------
 
 ## Llamado por los ataques enemigos. Devuelve true si el golpe se aplicó.
@@ -192,7 +273,14 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 		if dodge.is_active:
 			CombatFX.floating_text(global_position + Vector3(0, 1.8, 0), "¡Esquivado!", Color(0.55, 0.95, 1.0))
 		return false
-	var final_damage := stats.incoming_damage(amount)
+	var raw := amount
+	var passive := equipment.get_weapon_data().passive if equipment.get_weapon_data() else null
+	if passive:
+		var multiplier := passive.incoming_multiplier(self, source_position)
+		if multiplier < 1.0:
+			raw = maxi(1, roundi(amount * multiplier))
+			_show_block(source_position)
+	var final_damage := stats.incoming_damage(raw)
 	if not health.take_damage(final_damage, source_position):
 		return false
 	var away := global_position - source_position
@@ -203,6 +291,15 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 	return true
 
 
+## Feedback de Guardia: chispas doradas en el escudo.
+func _show_block(source_position: Vector3) -> void:
+	var toward := source_position - global_position
+	toward.y = 0.0
+	var at := global_position + Vector3(0, 0.9, 0) + toward.normalized() * 0.5
+	CombatFX.hit_sparks(at, Color(1.0, 0.85, 0.4), false)
+	CombatFX.floating_text(global_position + Vector3(0, 2.1, 0), "Bloqueo", Color(1.0, 0.85, 0.45))
+
+
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)
@@ -211,6 +308,7 @@ func _on_damaged(amount: int, _source_position: Vector3) -> void:
 
 func _on_died() -> void:
 	combat.cancel_attack()
+	skills.cancel()
 	animator.play_death()
 	died.emit()
 
@@ -221,4 +319,6 @@ func _on_leveled_up(_new_level: int, _rewards: LevelRewards) -> void:
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	stamina_changed.emit(stamina, get_max_stamina())
+	energy = get_max_energy()
+	energy_changed.emit(energy, get_max_energy())
 	CombatFX.level_up(global_position)

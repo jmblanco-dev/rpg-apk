@@ -14,6 +14,7 @@ var _hp: float = 1.0
 var _hp_trail: float = 1.0
 var _trail_wait: float = 0.0
 var _stamina: float = 1.0
+var _energy: float = 1.0
 var _xp: float = 0.0
 var _stamina_flash: float = 0.0
 var _level_pop: float = 0.0
@@ -43,6 +44,7 @@ func _process(delta: float) -> void:
 	if _hp_trail < _hp:
 		_hp_trail = _hp
 	_stamina = lerpf(_stamina, _player.stamina / _player.get_max_stamina(), smooth)
+	_energy = lerpf(_energy, _player.energy / _player.get_max_energy(), smooth)
 	_xp = lerpf(_xp, _player.level.get_progress(), smooth)
 	_stamina_flash = maxf(0.0, _stamina_flash - delta * 2.5)
 	_level_pop = maxf(0.0, _level_pop - delta * 1.5)
@@ -93,3 +95,27 @@ func _draw() -> void:
 		var x := stamina_rect.position.x + stamina_rect.size.x * mark
 		draw_line(Vector2(x, stamina_rect.position.y), Vector2(x, stamina_rect.end.y), UiStyle.INK, 3.0)
 		mark += cost_ratio
+
+	# Energía (habilidades mágicas).
+	var energy_rect := Rect2(bar_x, stamina_rect.end.y + 6.0, stamina_width, 10.0)
+	UiStyle.bar(self, energy_rect, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 3.0)
+	var weapon := _player.equipment.get_weapon_data()
+	for skill: WeaponSkill in ([weapon.skill, weapon.ultimate] if weapon else []):
+		if skill and skill.energy_cost > 0.0:
+			var cost := skill.get_energy_cost(_player.stats) / _player.get_max_energy()
+			if cost < 1.0:
+				var x := energy_rect.position.x + energy_rect.size.x * cost
+				draw_line(Vector2(x, energy_rect.position.y - 2), Vector2(x, energy_rect.end.y + 2), Color.WHITE, 2.0)
+
+	# Cargas de la pasiva del arma (Impulso, Sobrecarga…).
+	var passive := weapon.passive if weapon else null
+	if passive and passive.get_max_stacks() > 0:
+		var stacks := passive.get_display_stacks(_player.combat)
+		var maximum := passive.get_max_stacks()
+		var y := energy_rect.end.y + 16.0
+		UiStyle.text(self, Vector2(bar_x, y + 6), passive.display_name.to_upper(), 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		var pip_x := bar_x + 108.0
+		for i in maximum:
+			var center := Vector2(pip_x + i * 19.0, y)
+			draw_circle(center, 7.5, UiStyle.INK)
+			draw_circle(center, 5.0, UiStyle.GOLD if i < stacks else Color(0.3, 0.27, 0.38))

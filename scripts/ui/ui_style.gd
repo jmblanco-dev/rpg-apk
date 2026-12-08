@@ -12,6 +12,7 @@ const HP_LOW := Color(0.98, 0.3, 0.3)
 const STAMINA := Color(0.32, 0.82, 1.0)
 const XP := Color(0.62, 0.5, 1.0)
 const ACCENT := Color(0.36, 0.8, 1.0)
+const ENERGY := Color(0.72, 0.5, 1.0)
 
 static var _font: Font
 static var _boxes: Dictionary = {}

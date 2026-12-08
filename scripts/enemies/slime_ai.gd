@@ -9,8 +9,10 @@ extends EnemyBrain
 ## En WINDUP marca en el suelo dónde caerá; el círculo se rellena hasta el
 ## impacto. Esa es la ventana del jugador para esquivar o apartarse.
 ## Tras el salto queda un momento vulnerable (RECOVER).
+## Un aturdimiento (STUNNED) lo detiene en cualquier estado salvo en el aire,
+## e interrumpe la preparación del salto.
 
-enum State { IDLE, CHASE, WINDUP, LEAP, RECOVER, STAGGER }
+enum State { IDLE, CHASE, WINDUP, LEAP, RECOVER, STAGGER, STUNNED }
 
 signal state_changed(state: State)
 
@@ -29,6 +31,7 @@ var hop_phase: float = 0.0
 var leap_progress: float = 0.0
 
 var _cooldown: float = 0.0
+var _stun_time: float = 0.0
 var _leap_from: Vector3
 var _leap_to: Vector3
 var _telegraph: MeshInstance3D
@@ -86,7 +89,19 @@ func physics_tick(delta: float) -> Vector3:
 			if state_time >= stagger_time:
 				_set_state(State.CHASE)
 			return Vector3.ZERO
+		State.STUNNED:
+			if state_time >= _stun_time:
+				_set_state(State.CHASE)
+			return Vector3.ZERO
 	return Vector3.ZERO
+
+
+func stun(duration: float) -> bool:
+	if state == State.LEAP:
+		return false
+	_stun_time = maxf(duration, _stun_time - state_time if state == State.STUNNED else 0.0)
+	_set_state(State.STUNNED)
+	return true
 
 
 func on_hit() -> void:

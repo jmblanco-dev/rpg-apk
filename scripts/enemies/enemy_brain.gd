@@ -21,6 +21,11 @@ func on_hit() -> void:
 	pass
 
 
+## Aturdimiento: devuelve true si se aplicó (p. ej. no en mitad de un salto).
+func stun(_duration: float) -> bool:
+	return false
+
+
 func on_death() -> void:
 	pass
 

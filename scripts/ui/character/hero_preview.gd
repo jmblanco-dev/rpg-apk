@@ -34,6 +34,10 @@ func _init() -> void:
 	_build_world()
 
 
+## Arma que se muestra (null: la predeterminada del catálogo). Fijar antes de set_appearance.
+var weapon_data: WeaponData
+
+
 func _ready() -> void:
 	if _pending:
 		set_appearance(_pending)
@@ -45,8 +49,9 @@ func set_appearance(appearance: HeroAppearance) -> void:
 		return
 	_pending = null
 	_model.apply_appearance(appearance)
+	var shown := weapon_data if weapon_data else WeaponCatalog.get_default().get_fallback()
+	_model.set_weapon_visual(WeaponInstance.create(shown))
 	_pose()
-	_model.set_weapon_visual(WeaponInstance.create(load("res://resources/weapons/knight_sword.tres") as WeaponData))
 	# Pequeño salto al cambiar, para que se note.
 	_model.scale = Vector3(1.12, 0.88, 1.12)
 	var tween := create_tween()
@@ -81,8 +86,9 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _pose() -> void:
-	_model.arm_r.rotation = PlayerAnimator.REST_ARM_R
-	_model.arm_l.rotation = PlayerAnimator.REST_ARM_L
+	var pose := PlayerAnimator.rest_pose(_model.style)
+	_model.arm_r.rotation = pose[0]
+	_model.arm_l.rotation = pose[1]
 
 
 func _build_world() -> void:

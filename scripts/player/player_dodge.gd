@@ -11,10 +11,10 @@ signal dodge_failed
 
 ## Coste base. El real lo ajustan Agilidad y talentos: get_stamina_cost().
 @export var stamina_cost: float = 25.0
-@export var distance: float = 4.2
-@export var duration: float = 0.26
-@export var invulnerability_time: float = 0.34
-@export var cooldown: float = 0.35
+@export var distance: float = 3.6
+@export var duration: float = 0.44
+@export var invulnerability_time: float = 0.44
+@export var cooldown: float = 0.3
 
 const ENEMY_LAYER := 3
 
@@ -58,10 +58,10 @@ func tick(delta: float) -> void:
 		dodge_ended.emit()
 
 
-## Velocidad con salida explosiva y final suave (media = distance/duration).
+## Rodar: arranque firme que se frena con suavidad (media = distance/duration).
 func get_velocity() -> Vector3:
-	var t := 1.0 - _time_left / duration
-	var speed := distance / duration * lerpf(1.5, 0.5, t)
+	var t := clampf(1.0 - _time_left / duration, 0.0, 1.0)
+	var speed := distance / duration * lerpf(1.3, 0.7, t)
 	return direction * speed
 
 

@@ -1,17 +1,18 @@
 class_name CharacterSheet
 extends Control
-## Ficha del héroe: marco, cabecera y pestañas («Héroe» y «Talentos»).
+## Ficha del héroe: marco, cabecera y pestañas («Héroe», «Talentos» y «Armas»).
 ## Pausa el juego mientras está abierta. El contenido de cada pestaña vive en
-## HeroTab y TalentsTab; ninguna calcula nada: leen y llaman a CharacterProgression.
+## HeroTab, TalentsTab y WeaponsTab; ninguna calcula nada: leen y llaman a CharacterProgression.
 
 signal closed
 
-enum Tab { HERO, TALENTS }
+enum Tab { HERO, TALENTS, WEAPONS }
 
-const TAB_TITLES := {Tab.HERO: "Héroe", Tab.TALENTS: "Talentos"}
+const TAB_TITLES := {Tab.HERO: "Héroe", Tab.TALENTS: "Talentos", Tab.WEAPONS: "Armas"}
 
 var hero_tab: HeroTab
 var talents_tab: TalentsTab
+var weapons_tab: WeaponsTab
 
 var _progression: CharacterProgression
 var _tab: Tab = Tab.HERO
@@ -46,6 +47,7 @@ func show_tab(tab: Tab) -> void:
 	_tab = tab
 	hero_tab.visible = tab == Tab.HERO
 	talents_tab.visible = tab == Tab.TALENTS
+	weapons_tab.visible = tab == Tab.WEAPONS
 	if tab == Tab.TALENTS:
 		talents_tab.show_overview()
 	_refresh_header()
@@ -69,6 +71,8 @@ func _refresh_header() -> void:
 func _tab_has_points(tab: Tab) -> bool:
 	if tab == Tab.HERO:
 		return _progression.attributes.points_available() > 0
+	if tab == Tab.WEAPONS:
+		return false
 	return _progression.is_feature_unlocked(&"talents") and _progression.talents.points_available() > 0
 
 
@@ -112,7 +116,7 @@ func _build() -> void:
 	tabs_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(tabs_holder)
 	_tabs = Control.new()
-	_tabs.custom_minimum_size = Vector2(380, 54)
+	_tabs.custom_minimum_size = Vector2(480, 54)
 	_tabs.mouse_filter = Control.MOUSE_FILTER_STOP
 	_tabs.draw.connect(_draw_tabs)
 	_tabs.gui_input.connect(_on_tabs_input)
@@ -133,11 +137,13 @@ func _build() -> void:
 	column.add_child(body)
 	hero_tab = HeroTab.new()
 	talents_tab = TalentsTab.new()
-	for tab: Control in [hero_tab, talents_tab]:
+	weapons_tab = WeaponsTab.new()
+	for tab: Control in [hero_tab, talents_tab, weapons_tab]:
 		tab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		body.add_child(tab)
 	hero_tab.setup(_progression)
 	talents_tab.setup(_progression)
+	weapons_tab.setup(_progression)
 
 
 ## Control segmentado: pista oscura y segmento activo dorado.
@@ -168,7 +174,10 @@ func _on_tabs_input(event: InputEvent) -> void:
 
 func _draw_pill() -> void:
 	var rect := Rect2(Vector2(0, 2), _pill.size - Vector2(0, 6))
-	if _tab == Tab.HERO:
+	if _tab == Tab.WEAPONS:
+		var weapon := WeaponCatalog.get_default().find(StringName(_progression.profile.equipped_weapon))
+		UiStyle.text(_pill, Vector2(0, rect.get_center().y + 7), weapon.display_name if weapon else "", 19, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 6)
+	elif _tab == Tab.HERO:
 		UiStyle.counter_pill(_pill, rect, &"burst", "Puntos de atributo", _progression.attributes.points_available(), UiStyle.GOLD)
 	else:
 		UiStyle.counter_pill(_pill, rect, &"rune", "Puntos de talento", _progression.talents.points_available(), Color(0.74, 0.5, 1.0))

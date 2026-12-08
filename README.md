@@ -26,7 +26,8 @@ Desde terminal (macOS):
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tests/smoke_main.gd
 ```
 
-- `run_tests.gd`: armas, actualizaciones, progresión del héroe (nombre, XP, atributos, talentos) y guardado.
+- `run_tests.gd`: armas (fusión, mejora, pasivas, habilidades, tipos de daño), actualizaciones, progresión del
+  héroe (nombre, XP, atributos, talentos) y guardado.
 - `smoke_main.gd`: creación del héroe, escena de juego, enemigos, esquiva, XP, ficha y talentos,
   guardado y recarga, derrota y reinicio. Usa una carpeta de guardado aparte (`user://tests`).
 
@@ -48,5 +49,6 @@ El juego avisa de nuevas versiones al arrancar. Cómo publicar una versión: [do
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): estructura, componentes, sistema de armas y decisiones técnicas.
 - [docs/CHARACTER.md](docs/CHARACTER.md): creación del héroe, nivel, atributos, talentos y guardado.
+- [docs/WEAPONS.md](docs/WEAPONS.md): las armas, sus pasivas y habilidades, y la fórmula de daño.
 - [docs/ROADMAP.md](docs/ROADMAP.md): etapas del MVP y siguientes pasos.
 - [docs/ASSETS.md](docs/ASSETS.md): recursos gráficos necesarios, fuentes y licencias.

@@ -12,6 +12,8 @@ extends RefCounted
 
 signal changed
 
+enum DamageKind { PHYSICAL, MAGIC, ELEMENTAL }
+
 var base: StatBlock
 var rules: AttributeRules
 var level: int = 1
@@ -82,17 +84,24 @@ func get_mitigation() -> float:
 
 # --- Combate: única fórmula de daño saliente y entrante ----------------------------
 
-func roll_critical(roll: float) -> bool:
-	return roll < get_value(Stat.CRIT_CHANCE)
+## `bonus` suma probabilidad de crítico a este golpe (p. ej. puñalada por la espalda).
+func roll_critical(roll: float, bonus: float = 0.0) -> bool:
+	return roll < minf(1.0, get_value(Stat.CRIT_CHANCE) + bonus)
 
 
-## Daño de un golpe del héroe. El arma aporta el daño base.
-##   físico = arma × daño físico × (daño crítico si es crítico)
-##   mágico = arma × daño rúnico × daño mágico × potencia mágica
-func outgoing_damage(weapon_damage: int, critical: bool) -> int:
-	var physical := weapon_damage * get_value(Stat.PHYSICAL_DAMAGE)
-	if critical:
-		physical *= get_value(Stat.CRIT_DAMAGE)
+## Daño de un golpe del héroe. El arma aporta el daño base (ya escalado por
+## el golpe: remate, habilidad…).
+##   PHYSICAL  = arma × daño físico × crítico + arma × daño rúnico × daño mágico × potencia
+##   MAGIC     = arma × daño mágico × crítico
+##   ELEMENTAL = arma × daño mágico × potencia mágica × crítico  (novas, orbes)
+func outgoing_damage(weapon_damage: float, critical: bool, kind: DamageKind = DamageKind.PHYSICAL) -> int:
+	var crit := get_value(Stat.CRIT_DAMAGE) if critical else 1.0
+	match kind:
+		DamageKind.MAGIC:
+			return maxi(1, roundi(weapon_damage * get_value(Stat.MAGIC_DAMAGE) * crit))
+		DamageKind.ELEMENTAL:
+			return maxi(1, roundi(weapon_damage * get_value(Stat.MAGIC_DAMAGE) * get_value(Stat.EFFECT_POWER) * crit))
+	var physical := weapon_damage * get_value(Stat.PHYSICAL_DAMAGE) * crit
 	var magic := weapon_damage * get_value(Stat.ON_HIT_MAGIC) * get_value(Stat.MAGIC_DAMAGE) * get_value(Stat.EFFECT_POWER)
 	return maxi(1, roundi(physical + magic))
 

@@ -27,7 +27,8 @@ project.godot
 art/                 # Recursos gráficos importados (modelos .glb, texturas, audio). Vacío en el MVP.
 docs/                # Arquitectura, hoja de ruta, recursos gráficos.
 resources/
-  weapons/           # WeaponData (.tres): una por variante de arma.
+  weapons/           # WeaponData (.tres): una por variante de arma, con su pasiva y habilidad.
+                     #        catalog.tres: armas elegibles (WeaponCatalog).
   enemies/           # EnemyData (.tres): una por tipo de enemigo.
   stats/             # StatBlock (.tres): valores base del héroe (vida, resistencia…).
   progression/       # ProgressionConfig, AttributeRules, talents/ (TalentData + catalog).
@@ -44,15 +45,17 @@ scripts/
   save/              # SaveSystem: JSON versionado y atómico en user://save.
   session/           # GameSession: héroe activo entre escenas y política de guardado.
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
-                     #        WeaponFusion, WeaponUpgrade.
-  player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat,
+                     #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
+  player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
                      #        EnemySpawner.
-  combat/            # TargetFinder.
+  combat/            # TargetFinder, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
+                     #        SkillAction (+ skills/). Ver docs/WEAPONS.md.
   camera/            # IsoCamera.
   ui/                # character/: CharacterCreation, CharacterSheet, HeroPreview. UiIcons.
-                     #        Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay,
+                     #        WeaponsTab. Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton,
+                     #        SkillButton, EnemyBarsOverlay,
                      #        UpdateDialog.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel).
@@ -64,7 +67,7 @@ scripts/
   debug/             # demo_driver.gd: piloto automático para capturas (argumento --demo).
 shaders/             # toon (+ toon_light.gdshaderinc), outline, ground y ground_marker
                      # (telegrafía, anillo de objetivo, ondas).
-tests/               # run_tests.gd (armas, actualizaciones) y smoke_main.gd (escena de juego).
+tests/               # run_tests.gd (armas, actualizaciones, progresión, guardado) y smoke_main.gd (escena de juego).
 ```
 
 ## 3. Componentes y responsabilidades
@@ -74,13 +77,14 @@ tests/               # run_tests.gd (armas, actualizaciones) y smoke_main.gd (es
 | Nodo | Script | Responsabilidad |
 |---|---|---|
 | `Player` (CharacterBody3D) | `player.gd` | Lee la entrada, ordena la actualización, resistencia, recibir golpes. Toma el héroe de `GameSession` y sus estadísticas de `CharacterStats`. |
-| `Model` | `knight_model.gd` | Construye el modelo y expone sus *pivotes* (piernas, brazos, espada). |
+| `Model` | `knight_model.gd` | Construye el modelo y expone sus *pivotes* (piernas, brazos, arma y mano izquierda). Las piezas del arma dependen de su estilo. |
 | `Health` | `health_component.gd` | Vida, invulnerabilidad, señales `damaged`/`died`. |
 | `Level` | `level_component.gd` | Fachada de `ExperienceSystem` para el HUD (nivel, XP, señales). |
 | `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`) y 8 ranuras que aportan modificadores. |
 | `Movement` | `player_movement.gd` | Aceleración/frenado hacia la velocidad objetivo. |
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
-| `Combat` | `player_combat.gd` | Selección de objetivo, ataque automático, resolución del golpe en arco. |
+| `Combat` | `player_combat.gd` | Selección de objetivo, ataque automático con combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |
+| `Skill` | `player_skill.gd` | Habilidades del arma (secundaria y principal): enfriamientos, energía y el `SkillAction` en curso. |
 | `Animator` | `player_animator.gd` | Animación procedural a partir del estado (reposo, correr, ataque, esquiva, daño, muerte). |
 
 El modelo se orienta con `+Z` como "delante". El cuerpo físico no rota; sólo rota `Model`.
@@ -95,7 +99,8 @@ la velocidad deseada en `physics_tick(delta)`. Para un nuevo enemigo basta con:
 2. Crear un `EnemyBrain` nuevo (p. ej. `archer_ai.gd`) si el comportamiento difiere.
 3. Crear la escena con su modelo y añadirla a `EnemySpawner.enemy_scenes`.
 
-`SlimeAI` es una máquina de estados: `IDLE → CHASE → WINDUP → LEAP → RECOVER`. Durante
+`SlimeAI` es una máquina de estados: `IDLE → CHASE → WINDUP → LEAP → RECOVER` (+ `STAGGER` al
+recibir un golpe y `STUNNED` al ser aturdido; en el aire no se le puede aturdir). Durante
 `WINDUP` dibuja en el suelo el área donde caerá; el jugador tiene tiempo de esquivar o salir.
 
 ### Combate híbrido
@@ -103,19 +108,22 @@ la velocidad deseada en `physics_tick(delta)`. Para un nuevo enemigo basta con:
 - `PlayerCombat` elige el enemigo vivo más cercano dentro de `acquire_range`, con histéresis
   para no cambiar de objetivo constantemente.
 - Si el objetivo está al alcance del arma, ataca automáticamente según `attacks_per_second`.
+- Cada arma tiene su forma de ataque, remate de combo, pasiva y habilidad (segundo botón):
+  ver `docs/WEAPONS.md`.
 - El golpe se resuelve en el *frame de impacto* (no al iniciar el ataque) y afecta a **todos** los
   enemigos dentro del arco del arma → el posicionamiento importa.
-- Mientras ataca, el jugador se mueve más lento (`attack_move_multiplier`) y la esquiva cancela el
-  ataque. Así, atacar tiene coste y esquivar a tiempo es la decisión clave.
+- Mientras ataca, el jugador se mueve más lento (`WeaponData.attack_move_multiplier`) y la esquiva
+  cancela el ataque y el combo. Así, atacar tiene coste y esquivar a tiempo es la decisión clave.
 - Retroalimentación: tajo visual, chispas, número de daño (crítico en grande), destello, retroceso,
   *hitstop* de 50 ms y sacudida de cámara.
 
 ### Entrada
 
-`InputSetup` registra las acciones por código (`move_*`, `dodge`) con teclado y mando.
+`InputSetup` registra las acciones por código (`move_*`, `dodge`, `skill`, `ultimate`, `character`) con teclado y mando.
 El joystick virtual **inyecta** su vector con `Input.action_press(acción, intensidad)`: el
 jugador lee siempre `Input.get_vector(...)` y no sabe si la entrada viene del teclado o de la
-pantalla táctil. El botón de esquiva emite una señal que `Hud` conecta a `Player.request_dodge()`.
+pantalla táctil. Los botones de esquiva y habilidad emiten una señal que `Hud` conecta a `Player.request_dodge()` y
+`Player.request_skill()`.
 
 ### Interfaz
 
@@ -147,7 +155,8 @@ WeaponData (Resource, definición estática)   WeaponInstance (Resource, ejempla
   - Decisión: el resultado conserva el **nivel más alto** de las tres para que el jugador no pierda
     lo invertido. Cambiarlo es una línea en `WeaponFusion._result_level()`.
 
-Añadir una arma nueva = crear un `.tres` con otro `variant_id`. La fusión no cambia.
+Añadir una arma nueva = crear un `.tres` con otro `variant_id` (con su pasiva y habilidad) y añadirla
+a `catalog.tres`. La fusión no cambia. Detalles de combate en `docs/WEAPONS.md`.
 
 ## 5. Decisiones técnicas
 

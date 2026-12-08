@@ -9,6 +9,8 @@ signal restart_requested
 @onready var status_panel: StatusPanel = $StatusPanel
 @onready var joystick: TouchJoystick = $Joystick
 @onready var dodge_button: DodgeButton = $DodgeButton
+@onready var skill_button: SkillButton = $SkillButton
+@onready var main_skill_button: SkillButton = $MainSkillButton
 
 var _player: Player
 var _vignette: TextureRect
@@ -18,6 +20,8 @@ var _counter_pill: Control
 var _fps: Label
 var _game_over: Control
 var _kills: int = 0
+## Por ranura: ¿estaba en enfriamiento el frame anterior? (para el destello de "lista").
+var _skill_was_cooling: Array[bool] = [false, false]
 
 
 func _ready() -> void:
@@ -32,11 +36,16 @@ func bind(player: Player, camera: Camera3D) -> void:
 	status_panel.bind(player)
 	dodge_button.pressed.connect(player.request_dodge)
 	player.dodge.dodge_failed.connect(dodge_button.flash_denied)
+	skill_button.dodge_button = dodge_button
+	main_skill_button.dodge_button = dodge_button
+	skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.SECONDARY))
+	main_skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.MAIN))
+	player.skills.skill_failed.connect(_on_skill_failed)
 	player.health.damaged.connect(_on_player_damaged)
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	_build_profile_button()
 	player.died.connect(_on_player_died)
-	var hint := "Muévete con el joystick · Pulsa ESQUIVA" if OS.has_feature("mobile") else "WASD para moverte · ESPACIO para esquivar"
+	var hint := "Muévete con el joystick · ESQUIVA y HABILIDAD" if OS.has_feature("mobile") else "WASD: moverte · ESPACIO: rodar · E / Q: habilidades"
 	show_toast(hint, Color(1, 1, 1), 3.5)
 
 
@@ -76,8 +85,32 @@ func _process(_delta: float) -> void:
 	if _player:
 		dodge_button.cooldown_ratio = _player.dodge.get_cooldown_ratio()
 		dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
+		_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
+		_update_skill_button(main_skill_button, PlayerSkill.Slot.MAIN)
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()
+
+
+func _update_skill_button(button: SkillButton, slot: PlayerSkill.Slot) -> void:
+	var skills := _player.skills
+	var skill := skills.get_skill(slot)
+	button.skill = skill
+	if skill == null:
+		return
+	button.cooldown_ratio = skills.get_cooldown_ratio(slot)
+	button.cooldown_left = skills.get_cooldown_left(slot)
+	button.energy_cost = skill.get_energy_cost(_player.stats)
+	button.can_afford = skills.has_energy_for_skill(slot) and _player.stamina >= skill.stamina_cost
+	var cooling := skills.get_cooldown_left(slot) > 0.0
+	if _skill_was_cooling[slot] and not cooling:
+		button.flash_ready()
+	_skill_was_cooling[slot] = cooling
+
+
+func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:
+	(main_skill_button if slot == PlayerSkill.Slot.MAIN else skill_button).flash_denied()
+	if reason in ["Sin energía", "Sin objetivo"]:
+		show_toast(reason, UiStyle.ENERGY, 0.6)
 
 
 # --- Avisos -----------------------------------------------------------------------
@@ -134,6 +167,8 @@ func _on_player_damaged(_amount: int, _source: Vector3) -> void:
 func _on_player_died() -> void:
 	joystick.visible = false
 	dodge_button.visible = false
+	skill_button.visible = false
+	main_skill_button.visible = false
 	await get_tree().create_timer(1.0).timeout
 	_build_game_over()
 

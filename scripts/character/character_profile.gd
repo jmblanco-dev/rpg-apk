@@ -6,6 +6,7 @@ extends RefCounted
 
 enum Sex { MALE, FEMALE }
 
+const DEFAULT_WEAPON := "knight_sword"
 const SEX_KEYS := {Sex.MALE: "male", Sex.FEMALE: "female"}
 
 var character_id: String = ""
@@ -22,6 +23,8 @@ var bonus_attribute_points: int = 0
 var bonus_talent_points: int = 0
 ## id de talento (String) → rango invertido.
 var talents: Dictionary = {}
+## variant_id del arma equipada ("" = la predeterminada del catálogo).
+var equipped_weapon: String = DEFAULT_WEAPON
 
 
 static func create(hero_name: String, hero_sex: Sex) -> CharacterProfile:
@@ -53,6 +56,7 @@ func to_dict() -> Dictionary:
 		"bonus_attribute_points": bonus_attribute_points,
 		"bonus_talent_points": bonus_talent_points,
 		"talents": talents.duplicate(),
+		"equipped_weapon": equipped_weapon,
 	}
 
 
@@ -76,6 +80,7 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 			var points := int(raw_attributes[key])
 			if points > 0:
 				profile.attributes[str(key)] = points
+	profile.equipped_weapon = str(data.get("equipped_weapon", DEFAULT_WEAPON))
 	var raw_talents: Variant = data.get("talents", {})
 	if raw_talents is Dictionary:
 		for key: Variant in raw_talents:

@@ -1,19 +1,79 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_data"]
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="2_pattern"]
+[ext_resource type="Script" path="res://scripts/combat/passives/guard_passive.gd" id="3_passive"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shield_bash_skill.gd" id="4_skill"]
+[ext_resource type="Script" path="res://scripts/combat/skills/judgment_leap_skill.gd" id="5_ultimate"]
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("2_pattern")
+display_name = "Estocada"
+motion = 1
+range_bonus = 0.8
+arc_degrees = 55.0
+damage_multiplier = 1.7
+knockback_multiplier = 1.6
+duration_multiplier = 1.1
+lunge = 1.2
+
+[sub_resource type="Resource" id="Passive"]
+script = ExtResource("3_passive")
+display_name = "Guardia"
+description = "Recibes un 25 % menos de daño frontal mientras no atacas."
+reduction = 0.25
+front_arc_degrees = 120.0
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("4_skill")
+display_name = "Embestida"
+description = "Carga con el escudo, golpea a todo lo que encuentra y lo aturde 1 s. Interrumpe los saltos de los slimes."
+icon = 0
+color = Color(1, 0.76, 0.3, 1)
+cooldown = 6.0
+damage_multiplier = 1.2
+knockback = 9.0
+distance = 4.5
+duration = 0.28
+hit_radius = 1.1
+stun_time = 1.0
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("5_ultimate")
+display_name = "Salto del Juicio"
+description = "Saltas hacia el objetivo (invulnerable) y caes con la espada: daño enorme en área y aturde 1,5 s a todos."
+icon = 4
+color = Color(1, 0.85, 0.35, 1)
+cooldown = 16.0
+damage_multiplier = 3.0
+knockback = 10.0
+max_distance = 6.0
+jump_time = 0.45
+recover = 0.25
+impact_radius = 3.2
+stun_time = 1.5
 
 [resource]
 script = ExtResource("1_data")
 variant_id = &"knight_sword"
 family_id = &"sword"
-display_name = "Espada del Caballero"
-description = "Hoja equilibrada de los guardianes del Éter. Fiable y rápida."
+display_name = "Espada y escudo"
+description = "Hoja equilibrada y escudo de los guardianes del Éter. Fiable y versátil."
+style = 0
+scaling_text = "Fuerza y Agilidad"
 base_damage = 12
 damage_per_level = 2
 attacks_per_second = 1.6
 attack_range = 2.3
 arc_degrees = 150.0
 knockback = 5.0
+damage_type = 0
+attack_move_multiplier = 0.5
+combo_length = 3
+finisher = SubResource("Finisher")
+passive = SubResource("Passive")
+skill = SubResource("Skill")
+ultimate = SubResource("Ultimate")
 blade_color = Color(0.86, 0.92, 1, 1)
 accent_color = Color(1, 0.78, 0.3, 1)
 slash_color = Color(0.75, 0.92, 1, 1)

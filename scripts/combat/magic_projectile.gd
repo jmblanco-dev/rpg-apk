@@ -1,0 +1,128 @@
+class_name MagicProjectile
+extends Node3D
+## Proyectil mágico sin física: avanza en línea recta y busca enemigos por
+## distancia (barato en móvil). Dos modos según ProjectileData:
+##   - normal: al tocar a un enemigo (o al llegar al final) explota en área;
+##   - `pierce`: atraviesa y daña cada `tick_interval` a todo lo que toca.
+## El daño lo calcula siempre PlayerCombat.deal_damage (una sola fórmula).
+
+const HEIGHT := 1.0
+
+var spec: ProjectileData
+var direction: Vector3 = Vector3.FORWARD
+var damage_multiplier: float = 1.0
+var knockback: float = 3.0
+var kind: CharacterStats.DamageKind = CharacterStats.DamageKind.MAGIC
+
+var _combat: PlayerCombat
+var _traveled: float = 0.0
+var _tick_left: float = 0.0
+var _trail: float = 0.0
+var _core: MeshInstance3D
+var _shell: MeshInstance3D
+var _done: bool = false
+
+static var _core_mesh: SphereMesh
+static var _materials: Dictionary = {}
+
+
+## Crea el proyectil y lo añade a la escena actual. null si no hay escena.
+static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, aim: Vector3, multiplier: float, push: float, damage_kind: CharacterStats.DamageKind) -> MagicProjectile:
+	var scene := combat.get_tree().current_scene
+	if scene == null or data == null:
+		return null
+	var projectile := MagicProjectile.new()
+	projectile._combat = combat
+	projectile.spec = data
+	projectile.direction = Vector3(aim.x, 0, aim.z).normalized()
+	projectile.damage_multiplier = multiplier
+	projectile.knockback = push
+	projectile.kind = damage_kind
+	scene.add_child(projectile)
+	projectile.global_position = Vector3(origin.x, HEIGHT, origin.z)
+	return projectile
+
+
+func _ready() -> void:
+	if _core_mesh == null:
+		_core_mesh = SphereMesh.new()
+		_core_mesh.radius = 1.0
+		_core_mesh.height = 2.0
+		_core_mesh.radial_segments = 14
+		_core_mesh.rings = 7
+	_core = _make_sphere(Color(1, 1, 1), spec.size * 0.4)
+	_shell = _make_sphere(spec.color, spec.size)
+	_shell.transparency = 0.15
+
+
+func _make_sphere(color: Color, radius: float) -> MeshInstance3D:
+	var key := color.to_html()
+	if not _materials.has(key):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.albedo_color = Color(color.r * 1.5, color.g * 1.5, color.b * 1.5)
+		_materials[key] = material
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _core_mesh
+	mesh.material_override = _materials[key]
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.scale = Vector3.ONE * radius
+	add_child(mesh)
+	return mesh
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	if not is_instance_valid(_combat):
+		queue_free()
+		return
+	var step := spec.speed * delta
+	global_position += direction * step
+	_traveled += step
+	_animate(delta)
+	if spec.pierce:
+		_tick_left -= delta
+		if _tick_left <= 0.0:
+			_tick_left = spec.tick_interval
+			for enemy in _combat.enemies_in_radius(_ground(), spec.hit_radius):
+				_combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind)
+		if _traveled >= spec.max_distance:
+			_fade()
+		return
+	if not _combat.enemies_in_radius(_ground(), spec.hit_radius).is_empty() or _traveled >= spec.max_distance:
+		_explode()
+
+
+func _ground() -> Vector3:
+	return Vector3(global_position.x, 0.0, global_position.z)
+
+
+func _animate(delta: float) -> void:
+	var pulse := 1.0 + 0.12 * sin(_traveled * 6.0)
+	_shell.scale = Vector3.ONE * spec.size * pulse
+	_trail -= delta
+	if _trail <= 0.0:
+		_trail = 0.05 if spec.pierce else 0.035
+		CombatFX.burst(global_position, spec.color * 1.3, 2, 0.6, spec.size * 0.45, 0.3, 0.0, 180.0)
+
+
+func _explode() -> void:
+	_done = true
+	var center := _ground()
+	var radius := maxf(spec.explosion_radius, spec.hit_radius)
+	for enemy in _combat.enemies_in_radius(center, radius):
+		_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind)
+	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
+	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
+	queue_free()
+
+
+func _fade() -> void:
+	_done = true
+	CombatFX.burst(global_position, spec.color * 1.4, 16, 3.0, 0.14, 0.45, 0.0, 180.0)
+	var tween := create_tween()
+	tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.2).set_ease(Tween.EASE_IN)
+	tween.tween_callback(queue_free)

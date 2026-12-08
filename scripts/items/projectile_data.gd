@@ -1,0 +1,17 @@
+class_name ProjectileData
+extends Resource
+## Proyectil mágico (ataque básico del bastón, orbes de habilidades).
+
+@export var speed: float = 14.0
+## Distancia máxima antes de explotar o desvanecerse.
+@export var max_distance: float = 7.5
+## Radio en el que toca a un enemigo.
+@export var hit_radius: float = 0.45
+## Radio de la explosión al impactar (0: sólo al enemigo tocado).
+@export var explosion_radius: float = 1.2
+## Atraviesa enemigos y daña periódicamente a todo lo que toca.
+@export var pierce: bool = false
+## Segundos entre daños cuando atraviesa.
+@export var tick_interval: float = 0.3
+@export var size: float = 0.22
+@export var color: Color = Color(0.6, 0.75, 1.0)

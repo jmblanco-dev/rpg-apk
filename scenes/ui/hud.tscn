@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/ui/status_panel.gd" id="3_status"]
 [ext_resource type="Script" path="res://scripts/ui/touch_joystick.gd" id="4_joystick"]
 [ext_resource type="Script" path="res://scripts/ui/dodge_button.gd" id="5_dodge"]
+[ext_resource type="Script" path="res://scripts/ui/skill_button.gd" id="6_skill"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
@@ -48,3 +49,26 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("5_dodge")
+
+[node name="SkillButton" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_skill")
+
+[node name="MainSkillButton" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("6_skill")
+radius = 54.0
+offset_from_dodge = Vector2(-112, -150)
+is_main = true

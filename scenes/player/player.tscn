@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://scripts/player/player_dodge.gd" id="9_dodge"]
 [ext_resource type="Script" path="res://scripts/player/player_combat.gd" id="10_combat"]
 [ext_resource type="Script" path="res://scripts/player/player_animator.gd" id="11_animator"]
+[ext_resource type="Script" path="res://scripts/player/player_skill.gd" id="12_skill"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.38
@@ -47,6 +48,9 @@ script = ExtResource("9_dodge")
 
 [node name="Combat" type="Node" parent="."]
 script = ExtResource("10_combat")
+
+[node name="Skill" type="Node" parent="."]
+script = ExtResource("12_skill")
 
 [node name="Animator" type="Node" parent="."]
 script = ExtResource("11_animator")

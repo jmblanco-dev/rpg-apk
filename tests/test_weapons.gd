@@ -1,0 +1,145 @@
+extends "res://tests/test_case.gd"
+## Armas: catálogo, combo, tipos de daño, pasivas, habilidades y arma equipada.
+
+var catalog: WeaponCatalog
+var progression: CharacterProgression
+
+
+func before_each() -> void:
+	catalog = WeaponCatalog.get_default()
+	progression = CharacterProgression.create(CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE))
+
+
+func _near(a: float, b: float, message: String = "") -> void:
+	assert_true(absf(a - b) < 0.0001, "%s (obtenido %f, esperado %f)" % [message, a, b])
+
+
+# --- Catálogo ---------------------------------------------------------------------
+
+func test_catalog_has_four_complete_weapons() -> void:
+	assert_eq(catalog.weapons.size(), 4)
+	var ids := {}
+	for weapon in catalog.weapons:
+		assert_true(weapon.is_valid(), "%s es válida" % weapon.variant_id)
+		assert_true(weapon.passive != null and not weapon.passive.display_name.is_empty(), "%s tiene pasiva" % weapon.variant_id)
+		assert_true(weapon.skill != null and weapon.skill.cooldown > 0.0, "%s tiene habilidad secundaria" % weapon.variant_id)
+		assert_true(weapon.ultimate != null and weapon.ultimate.cooldown > weapon.skill.cooldown, "%s: la principal tarda más en recargar" % weapon.variant_id)
+		assert_true(weapon.get_skill(PlayerSkill.Slot.MAIN) == weapon.ultimate and weapon.get_skill(PlayerSkill.Slot.SECONDARY) == weapon.skill)
+		ids[weapon.variant_id] = true
+	assert_eq(ids.size(), 4, "ids únicos")
+	assert_eq(catalog.get_fallback().variant_id, &"knight_sword")
+
+
+func test_weapons_play_differently() -> void:
+	var sword := catalog.find(&"knight_sword")
+	var greatsword := catalog.find(&"greatsword")
+	var daggers := catalog.find(&"twin_daggers")
+	var staff := catalog.find(&"arcane_staff")
+	assert_true(greatsword.attack_range > sword.attack_range and greatsword.attacks_per_second < sword.attacks_per_second, "mandoble: más alcance, más lento")
+	assert_true(greatsword.attack_move_multiplier < sword.attack_move_multiplier, "mandoble: más lento al atacar")
+	_near(daggers.attack_move_multiplier, 1.0, "dagas: sin penalización al moverse")
+	assert_true(daggers.attacks_per_second > 3.0)
+	assert_true(staff.is_ranged() and staff.is_magic(), "bastón: proyectil mágico")
+	assert_false(sword.is_ranged() or sword.is_magic())
+	assert_true(staff.skill.energy_cost > 0.0, "la Esfera de Éter gasta energía")
+
+
+func test_combo_finisher_every_third_hit() -> void:
+	var sword := catalog.find(&"knight_sword")
+	assert_false(sword.is_finisher_step(0))
+	assert_false(sword.is_finisher_step(1))
+	assert_true(sword.is_finisher_step(2))
+	assert_true(sword.is_finisher_step(5))
+	assert_eq(catalog.find(&"greatsword").finisher.arc_degrees, 360.0, "remate del mandoble: giro completo")
+	var staff := catalog.find(&"arcane_staff")
+	for i in 6:
+		assert_false(staff.is_finisher_step(i), "el bastón no tiene combo")
+
+
+# --- Daño ------------------------------------------------------------------------
+
+func test_damage_kinds_use_their_attribute() -> void:
+	var stats := progression.stats
+	var physical := stats.outgoing_damage(20, false)
+	var magic := stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC)
+	progression.profile.bonus_attribute_points = 3
+	assert_eq(progression.allocate_attributes({Stat.SPIRIT: 3}), "")
+	assert_eq(stats.outgoing_damage(20, false), physical, "el Espíritu no cambia el daño físico")
+	assert_true(stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC) > magic, "el Espíritu aumenta el daño mágico")
+	var elemental := stats.outgoing_damage(20, false, CharacterStats.DamageKind.ELEMENTAL)
+	assert_true(elemental >= stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC), "lo elemental suma la potencia mágica")
+	assert_eq(stats.outgoing_damage(20, true, CharacterStats.DamageKind.MAGIC), roundi(20 * stats.get_value(Stat.MAGIC_DAMAGE) * stats.get_value(Stat.CRIT_DAMAGE)), "la magia también hace crítico")
+
+
+func test_crit_bonus_adds_to_chance() -> void:
+	var stats := progression.stats
+	var chance := stats.get_value(Stat.CRIT_CHANCE)
+	assert_false(stats.roll_critical(chance + 0.1))
+	assert_true(stats.roll_critical(chance + 0.1, 0.5), "la puñalada suma probabilidad")
+	assert_true(stats.roll_critical(0.99, 5.0), "con bonificación enorme, siempre crítico")
+
+
+# --- Pasivas ----------------------------------------------------------------------
+
+func test_guard_only_covers_the_front() -> void:
+	var facing := Vector3(0, 0, 1)
+	assert_true(GuardPassive.is_frontal(Vector3.ZERO, facing, Vector3(0.3, 0, 2), 120.0))
+	assert_false(GuardPassive.is_frontal(Vector3.ZERO, facing, Vector3(0, 0, -2), 120.0), "por la espalda no bloquea")
+	assert_false(GuardPassive.is_frontal(Vector3.ZERO, facing, Vector3(2, 0, 0), 120.0), "de lado no bloquea")
+
+
+func test_momentum_stacks_and_resets() -> void:
+	var momentum := catalog.find(&"greatsword").passive as MomentumPassive
+	var combat := PlayerCombat.new()
+	momentum.on_attack_resolved(combat, 0)
+	assert_eq(combat.passive_stacks, 0, "fallar no suma")
+	for i in 8:
+		momentum.on_attack_resolved(combat, 2)
+	assert_eq(combat.passive_stacks, momentum.max_stacks, "tope de cargas")
+	_near(momentum.damage_multiplier(combat), 1.0 + momentum.damage_per_stack * momentum.max_stacks)
+	momentum.on_dodge(combat)
+	assert_eq(combat.passive_stacks, 0, "se pierde al esquivar")
+	momentum.on_attack_resolved(combat, 1)
+	momentum.tick(combat, momentum.decay_time + 0.1)
+	assert_eq(combat.passive_stacks, 0, "se pierde sin acertar")
+	combat.free()
+
+
+func test_overload_counts_attacks() -> void:
+	var overload := catalog.find(&"arcane_staff").passive as OverloadPassive
+	var combat := PlayerCombat.new()
+	combat.attack_count = 3
+	assert_eq(overload.get_display_stacks(combat), 3)
+	assert_eq(overload.get_max_stacks(), 3, "al 4.º ataque se libera")
+	combat.free()
+
+
+# --- Habilidades ------------------------------------------------------------------
+
+func test_energy_cost_respects_spell_cost() -> void:
+	var skill := catalog.find(&"arcane_staff").skill
+	var stats := progression.stats
+	_near(skill.get_energy_cost(stats), skill.energy_cost)
+	stats.set_source(&"test", [StatModifier.make(Stat.SPELL_COST, -0.2, StatModifier.Op.FLAT)])
+	_near(skill.get_energy_cost(stats), skill.energy_cost * 0.8, "Coste de hechizos abarata la habilidad")
+
+
+# --- Arma equipada -----------------------------------------------------------------
+
+func test_equip_weapon_updates_profile_and_signals() -> void:
+	var seen: Array[StringName] = []
+	progression.weapon_changed.connect(func(id: StringName) -> void: seen.append(id))
+	assert_eq(progression.profile.equipped_weapon, CharacterProfile.DEFAULT_WEAPON)
+	assert_true(progression.equip_weapon(&"twin_daggers"))
+	assert_false(progression.equip_weapon(&"twin_daggers"), "repetir no hace nada")
+	assert_eq(progression.profile.equipped_weapon, "twin_daggers")
+	assert_eq(seen.size(), 1)
+
+
+func test_equipped_weapon_round_trip_and_old_saves() -> void:
+	var profile := CharacterProfile.create("Kael", CharacterProfile.Sex.MALE)
+	profile.equipped_weapon = "arcane_staff"
+	assert_eq(CharacterProfile.from_dict(profile.to_dict()).equipped_weapon, "arcane_staff")
+	var old := profile.to_dict()
+	old.erase("equipped_weapon")
+	assert_eq(CharacterProfile.from_dict(old).equipped_weapon, CharacterProfile.DEFAULT_WEAPON, "partidas antiguas usan la espada")

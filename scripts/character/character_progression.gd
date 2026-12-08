@@ -10,6 +10,8 @@ signal changed
 signal leveled_up(new_level: int, rewards: LevelRewards)
 signal talents_changed
 signal attributes_changed
+## El jugador ha cambiado de arma equipada.
+signal weapon_changed(weapon_id: StringName)
 
 const DEFAULT_CONFIG := "res://resources/progression/progression_config.tres"
 const DEFAULT_RULES := "res://resources/progression/attribute_rules.tres"
@@ -78,6 +80,17 @@ func allocate_attributes(changes: Dictionary) -> String:
 
 func reset_attributes() -> int:
 	return attributes.reset()
+
+
+## Cambia el arma equipada (por su variant_id). Devuelve false si ya lo estaba.
+## Quién valida que el arma existe es el que la ofrece (WeaponCatalog).
+func equip_weapon(weapon_id: StringName) -> bool:
+	if weapon_id == &"" or String(weapon_id) == profile.equipped_weapon:
+		return false
+	profile.equipped_weapon = String(weapon_id)
+	changed.emit()
+	weapon_changed.emit(weapon_id)
+	return true
 
 
 ## Puntos sin gastar (atributos + talentos ya desbloqueados): para avisos en el HUD.

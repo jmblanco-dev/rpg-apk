@@ -1,0 +1,162 @@
+class_name SkillButton
+extends Control
+## Botón táctil de una habilidad del arma, alrededor de ESQUIVA: la secundaria
+## a la izquierda y la principal (más grande, con aro dorado) encima.
+## Muestra el icono y el color de la habilidad, el enfriamiento (sector y
+## segundos) y el coste de energía. Igual que DodgeButton, gestiona su propio
+## índice de toque para funcionar a la vez que el joystick.
+
+signal pressed
+
+@export var radius: float = 50.0
+## Desplazamiento respecto al centro del botón de esquiva.
+@export var offset_from_dodge: Vector2 = Vector2(-168.0, 44.0)
+@export var touch_scale: float = 1.3
+
+## Habilidad principal: aro dorado y algo más grande.
+@export var is_main: bool = false
+
+var dodge_button: DodgeButton
+var skill: WeaponSkill
+var cooldown_ratio: float = 0.0
+var cooldown_left: float = 0.0
+var can_afford: bool = true
+var energy_cost: float = 0.0
+
+var _touch_index: int = -1
+var _press_anim: float = 0.0
+var _deny_anim: float = 0.0
+var _ready_flash: float = 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func get_center() -> Vector2:
+	var base := dodge_button.get_center() if dodge_button else size - Vector2(132, 134)
+	return base + offset_from_dodge
+
+
+func flash_denied() -> void:
+	_deny_anim = 1.0
+
+
+## Destello al terminar el enfriamiento.
+func flash_ready() -> void:
+	_ready_flash = 1.0
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or skill == null or not event is InputEventScreenTouch:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
+		_touch_index = touch.index
+		_press_anim = 1.0
+		pressed.emit()
+		get_viewport().set_input_as_handled()
+	elif not touch.pressed and touch.index == _touch_index:
+		_touch_index = -1
+
+
+func _process(delta: float) -> void:
+	_press_anim = maxf(0.0, _press_anim - delta * 5.0)
+	_deny_anim = maxf(0.0, _deny_anim - delta * 3.0)
+	_ready_flash = maxf(0.0, _ready_flash - delta * 2.5)
+	queue_redraw()
+
+
+func _draw() -> void:
+	if skill == null:
+		return
+	var center := get_center()
+	var r := radius * (1.0 - 0.06 * _press_anim)
+	var ready_ := cooldown_ratio <= 0.0 and can_afford
+	var color := skill.color if ready_ else Color(0.55, 0.58, 0.68)
+	if _deny_anim > 0.0:
+		color = color.lerp(UiStyle.HP_LOW, _deny_anim)
+	if is_main:
+		draw_arc(center + Vector2(0, 6.0 * _press_anim), r + 5.0, 0.0, TAU, 56, UiStyle.INK, 9.0, true)
+		draw_arc(center + Vector2(0, 6.0 * _press_anim), r + 5.0, 0.0, TAU, 56, UiStyle.GOLD if ready_ else Color(0.6, 0.55, 0.45), 5.0, true)
+	UiStyle.round_button(self, center, r, color, _press_anim)
+	var face := center + Vector2(0, 6.0 * _press_anim)
+	var icon_color := Color(1, 1, 1, 1.0 if ready_ else 0.65)
+	_draw_icon(face, r, icon_color)
+	if cooldown_ratio > 0.0:
+		var points := PackedVector2Array([face])
+		var steps := 32
+		for i in steps + 1:
+			var angle := -PI * 0.5 + TAU * cooldown_ratio * float(i) / steps
+			points.append(face + Vector2(cos(angle), sin(angle)) * r)
+		draw_colored_polygon(points, Color(UiStyle.INK, 0.5))
+		UiStyle.text(self, face + Vector2(-40, 11), str(ceili(cooldown_left)), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 80, 9)
+	if _ready_flash > 0.0:
+		draw_arc(face, r + 6.0 + 16.0 * (1.0 - _ready_flash), 0.0, TAU, 48, Color(skill.color.lightened(0.4), _ready_flash), 5.0, true)
+	if _press_anim > 0.0:
+		draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.8), 5.0, true)
+	# Coste de energía: píldora morada arriba a la derecha.
+	if energy_cost > 0.0:
+		var pill := Rect2(center + Vector2(r * 0.45, -r - 6), Vector2(50, 26))
+		draw_style_box(UiStyle.box(UiStyle.ENERGY if can_afford else Color(0.45, 0.42, 0.55), 13, UiStyle.INK, 3), pill)
+		UiStyle.text(self, pill.position + Vector2(0, 20), str(roundi(energy_cost)), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 5)
+	UiStyle.text(self, Vector2(center.x - 90, center.y + r + 28), skill.display_name.to_upper(), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180, 6)
+
+
+## Icono de cada habilidad, dibujado con trazos blancos con contorno.
+func _draw_icon(c: Vector2, r: float, color: Color) -> void:
+	var k := r / 50.0
+	match skill.icon:
+		WeaponSkill.Icon.SHIELD:
+			# Escudo con flecha de carga.
+			var shield := PackedVector2Array([c + Vector2(-14, -18) * k, c + Vector2(14, -18) * k, c + Vector2(14, 2) * k, c + Vector2(0, 20) * k, c + Vector2(-14, 2) * k, c + Vector2(-14, -18) * k])
+			UiStyle.icon_line(self, shield, color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-30, -6) * k, c + Vector2(-22, -6) * k]), color, 5.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-32, 6) * k, c + Vector2(-22, 6) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.QUAKE:
+			# Espada clavada hacia abajo y grietas.
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(0, -24) * k, c + Vector2(0, 8) * k]), color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-10, -14) * k, c + Vector2(10, -14) * k]), color, 6.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-26, 20) * k, c + Vector2(-14, 12) * k, c + Vector2(-6, 18) * k]), color, 5.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(26, 20) * k, c + Vector2(14, 12) * k, c + Vector2(6, 18) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.DAGGERS:
+			# Dos dagas cruzadas con estela.
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-18, 18) * k, c + Vector2(16, -16) * k]), color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(18, 18) * k, c + Vector2(-16, -16) * k]), color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-22, 8) * k, c + Vector2(-10, 20) * k]), color, 5.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(22, 8) * k, c + Vector2(10, 20) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.LEAP:
+			# Arco de salto y espada que cae.
+			draw_arc(c + Vector2(0, 8) * k, 22.0 * k, PI * 1.05, PI * 1.95, 20, UiStyle.INK, 9.0 * k, true)
+			draw_arc(c + Vector2(0, 8) * k, 22.0 * k, PI * 1.05, PI * 1.95, 20, color, 5.0 * k, true)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(0, -6) * k, c + Vector2(0, 24) * k]), color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-9, 0) * k, c + Vector2(9, 0) * k]), color, 6.0 * k)
+		WeaponSkill.Icon.STORM:
+			# Remolino de tres arcos.
+			for i in 3:
+				var start := TAU * i / 3.0
+				draw_arc(c, (10.0 + i * 7.0) * k, start, start + PI * 1.1, 16, UiStyle.INK, 9.0 * k, true)
+				draw_arc(c, (10.0 + i * 7.0) * k, start, start + PI * 1.1, 16, color, 5.0 * k, true)
+		WeaponSkill.Icon.EXECUTE:
+			# Daga hacia abajo con tres marcas de corte.
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-4, -24) * k, c + Vector2(-4, 14) * k]), color, 7.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-13, -12) * k, c + Vector2(5, -12) * k]), color, 6.0 * k)
+			for i in 3:
+				var y := -8.0 + i * 11.0
+				UiStyle.icon_line(self, PackedVector2Array([c + Vector2(8, y) * k, c + Vector2(22, y - 7) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.METEOR:
+			# Meteoro con estela.
+			draw_circle(c + Vector2(6, 8) * k, 13.0 * k, UiStyle.INK)
+			draw_circle(c + Vector2(6, 8) * k, 9.5 * k, color)
+			for i in 3:
+				var off := Vector2(-6 + i * 8, -6 - i * 2) * k
+				UiStyle.icon_line(self, PackedVector2Array([c + off + Vector2(-8, -14) * k, c + off]), color, 5.0 * k)
+		_:
+			# Orbe con anillo.
+			draw_circle(c, 16.0 * k, UiStyle.INK)
+			draw_circle(c, 12.0 * k, color)
+			draw_arc(c, 24.0 * k, -0.4, PI * 0.9, 24, UiStyle.INK, 9.0 * k, true)
+			draw_arc(c, 24.0 * k, -0.4, PI * 0.9, 24, color, 5.0 * k, true)
+			draw_arc(c, 24.0 * k, PI * 1.1, PI * 1.7, 16, UiStyle.INK, 9.0 * k, true)
+			draw_arc(c, 24.0 * k, PI * 1.1, PI * 1.7, 16, color, 5.0 * k, true)

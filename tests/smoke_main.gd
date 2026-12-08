@@ -40,6 +40,77 @@ func _abort(message: String) -> void:
 	quit(1)
 
 
+## Pone un enemigo delante del jugador (o null si no hay).
+func _enemy_in_front(player: Player, distance: float) -> Enemy:
+	var enemies := get_nodes_in_group(&"enemies")
+	if enemies.is_empty():
+		return null
+	var enemy := enemies[0] as Enemy
+	# Mejor uno que no esté saltando (en el aire no se le puede aturdir).
+	for node in enemies:
+		var slime := (node as Enemy).brain as SlimeAI
+		if slime and slime.state in [SlimeAI.State.IDLE, SlimeAI.State.CHASE, SlimeAI.State.RECOVER]:
+			enemy = node as Enemy
+			break
+	player.facing = Vector3(0, 0, 1)
+	enemy.global_position = player.global_position + Vector3(0, 0, distance)
+	enemy.health.invulnerable = false
+	return enemy
+
+
+func _try_weapon(player: Player, weapon_id: StringName) -> void:
+	player.progression.equip_weapon(weapon_id)
+	await _frames(2)
+	var data := player.equipment.get_weapon_data()
+	_check(data.variant_id == weapon_id, "%s: equipada" % data.display_name)
+	# Ataque básico.
+	var attacks_before := player.combat.attack_count
+	var enemy := _enemy_in_front(player, minf(1.6, data.attack_range - 0.2))
+	for i in 90:
+		if player.combat.attack_count > attacks_before:
+			break
+		if enemy and is_instance_valid(enemy):
+			enemy.global_position = player.global_position + Vector3(0, 0, minf(1.6, data.attack_range - 0.2))
+		await physics_frame
+	_check(player.combat.attack_count > attacks_before, "%s: ataca solo" % data.display_name)
+	await _frames(30)
+	# Habilidad.
+	enemy = _enemy_in_front(player, 2.0)
+	if enemy == null:
+		await _frames(120)
+		enemy = _enemy_in_front(player, 2.0)
+	await _use_skill(player, data, enemy, PlayerSkill.Slot.SECONDARY)
+	await _frames(20)
+	enemy = _enemy_in_front(player, 2.0)
+	if enemy == null:
+		await _frames(120)
+		enemy = _enemy_in_front(player, 2.0)
+	await _use_skill(player, data, enemy, PlayerSkill.Slot.MAIN)
+	player.skills.reset()
+
+
+func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkill.Slot) -> void:
+	var skill := data.get_skill(slot)
+	var health_before := enemy.health.current if enemy else 0
+	player.energy = player.get_max_energy()
+	player.stamina = player.get_max_stamina()
+	var energy_before := player.energy
+	player.combat.target = enemy
+	player.request_skill(slot)
+	await _frames(2)
+	_check(player.skills.get_cooldown_left(slot) > 0.0, "%s: se usa %s" % [data.display_name, skill.display_name])
+	if skill.energy_cost > 0.0:
+		_check(player.energy < energy_before - skill.energy_cost + 1.0, "%s: %s gasta energía" % [data.display_name, skill.display_name])
+	if skill is ShieldBashSkill:
+		await _frames(8)
+		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
+		_check(stunned, "Embestida aturde")
+	await _frames(160)
+	var hurt := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before
+	_check(hurt, "%s: %s hace daño" % [data.display_name, skill.display_name])
+	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
+
+
 func _run() -> void:
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.get_storage().delete_all()
@@ -113,16 +184,28 @@ func _run() -> void:
 	await process_frame
 	_check(player.health.max_health > max_before, "el talento aumenta la vida máxima del jugador")
 	sheet.talents_tab.show_overview()
+	sheet.show_tab(CharacterSheet.Tab.WEAPONS)
+	await process_frame
+	_check(sheet.weapons_tab.visible and sheet.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "la pestaña Armas muestra las 4 armas")
+	_check(sheet.weapons_tab.equip(&"twin_daggers"), "se equipan las dagas desde la ficha")
+	await process_frame
+	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
 	sheet.show_tab(CharacterSheet.Tab.HERO)
 	await process_frame
 	sheet.close()
 	await process_frame
 	_check(not paused, "al cerrar la ficha se reanuda el juego")
 
+	_check(not GameSession.is_dirty(), "atributos, talentos y arma se guardan al momento")
+
+	# 4b. Cada arma: ataque básico y habilidad sobre un enemigo delante.
+	for weapon_id: StringName in [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff"]:
+		await _try_weapon(player, weapon_id)
+
 	# 5. Guardado y recarga ("cerrar y abrir").
-	await _frames(2)
-	_check(not GameSession.is_dirty(), "atributos y talentos se guardan al momento")
+	GameSession.save_now()
 	var reloaded := SaveSystem.new(SAVE_DIR).load_profile()
+	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
 	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
 
 	# 6. Derrota y reinicio sin perder el progreso.
@@ -144,6 +227,7 @@ func _run() -> void:
 	var new_player := current_scene.get_node("Player") as Player
 	_check(new_player != null and not new_player.health.is_dead, "el reinicio crea un jugador vivo")
 	_check(new_player.level.level == 4 and new_player.progression.talents.rank(&"def_vigor") == 1, "el reinicio conserva nivel y talentos")
+	_check(new_player.equipment.get_weapon_data().variant_id == &"arcane_staff", "el reinicio conserva el arma")
 
 	GameSession.get_storage().delete_all()
 	print("\nSmoke: %s" % ("OK" if _failures.is_empty() else "%d fallos" % _failures.size()))

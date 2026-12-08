@@ -6,7 +6,8 @@ extends Node3D
 ## Interfaz pública para el animador (se mantendrá al cambiar a un .glb):
 ##   rig   → balanceo, inclinación y aplastamiento de todo el cuerpo.
 ##   body  → pivote central para la voltereta de la esquiva.
-##   head, cape, leg_l, leg_r, arm_l (escudo), arm_r (espada), sword.
+##   head, cape, leg_l, leg_r, arm_l (mano izquierda), arm_r (mano derecha),
+##   sword (arma principal) y offhand (escudo o segunda arma).
 ## Mira hacia +Z.
 
 const CENTER_Y := 0.7
@@ -30,7 +31,13 @@ var leg_l: Node3D
 var leg_r: Node3D
 var arm_l: Node3D
 var arm_r: Node3D
+## Mano derecha (arma principal) y mano izquierda (escudo, segunda daga…).
 var sword: Node3D
+var offhand: Node3D
+## Estilo del arma visible (lo fija set_weapon_visual).
+var style: WeaponData.Style = WeaponData.Style.SWORD_SHIELD
+var weapon_accent := Color(1.0, 0.78, 0.3)
+var _weapon: WeaponInstance
 
 var _meshes: Array[MeshInstance3D] = []
 var _blade_parts: Array[MeshInstance3D] = []
@@ -69,15 +76,15 @@ func get_meshes() -> Array[MeshInstance3D]:
 	return _meshes
 
 
-## Aplica los colores del arma equipada (hoja y detalles) y el brillo de su calidad.
+## Muestra el arma equipada: piezas según su estilo, colores y brillo de calidad.
 func set_weapon_visual(weapon: WeaponInstance) -> void:
 	if weapon == null or weapon.data == null:
 		return
-	var glow := WeaponQuality.color(weapon.quality)
-	var energy := 0.15 + 0.25 * weapon.quality
-	var blade := ToonMaterials.toon(weapon.data.blade_color, 0.6, true, glow, energy, 0.8)
-	for part in _blade_parts:
-		part.material_override = blade
+	_weapon = weapon
+	style = weapon.data.style
+	weapon_accent = weapon.data.accent_color
+	if sword != null:
+		_build_weapon()
 
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
@@ -221,29 +228,112 @@ func _build() -> void:
 	_flat(head, _capsule(0.018, 0.08), ink, Vector3(0, 0.17, 0.39), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	_build_hair(head, ink)
 
-	# Brazo izquierdo con escudo (+X es la izquierda del personaje al mirar a +Z).
+	# Brazo izquierdo: escudo o segunda arma (+X es la izquierda del personaje al mirar a +Z).
 	arm_l = _pivot(body, "ArmL", Vector3(0.37, _y(0.9), 0))
 	_part(arm_l, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
 	_part(arm_l, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
 	_part(arm_l, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
-	var shield := _pivot(arm_l, "Shield", Vector3(0.12, -0.26, 0.06))
+	offhand = _pivot(arm_l, "Offhand", Vector3(0, -0.35, 0.02))
+
+	# Brazo derecho: arma principal (más grande y legible a distancia).
+	arm_r = _pivot(body, "ArmR", Vector3(-0.37, _y(0.9), 0))
+	_part(arm_r, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
+	_part(arm_r, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
+	_part(arm_r, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
+	sword = _pivot(arm_r, "Sword", Vector3(0, -0.35, 0.02))
+	_build_weapon()
+
+
+# --- Armas ------------------------------------------------------------------------
+
+## Construye las piezas del arma según su estilo en `sword` (mano derecha)
+## y `offhand` (mano izquierda: escudo, segunda daga…).
+func _build_weapon() -> void:
+	for pivot: Node3D in [sword, offhand]:
+		for mesh in pivot.find_children("*", "MeshInstance3D", true, false):
+			_meshes.erase(mesh)
+		for child in pivot.get_children():
+			pivot.remove_child(child)
+			child.queue_free()
+	_blade_parts.clear()
+	sword.rotation = Vector3(0.2, 0, 0)
+	offhand.rotation = Vector3.ZERO
+	match style:
+		WeaponData.Style.GREATSWORD:
+			_build_greatsword()
+		WeaponData.Style.DAGGERS:
+			_build_dagger(sword)
+			_build_dagger(offhand)
+			offhand.rotation = Vector3(0.2, 0, 0)
+		WeaponData.Style.STAFF:
+			_build_staff()
+		_:
+			_build_sword()
+			_build_shield()
+	_apply_blade_material()
+
+
+func _build_sword() -> void:
+	_part(sword, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(sword, _sphere(0.055, 10), gold_color, Vector3(0, 0.14, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(sword, _capsule(0.05, 0.34), gold_color, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _box(Vector3(0.1, 0.74, 0.035)), metal_color, Vector3(0, -0.47, 0)))
+	_blade_parts.append(_part(sword, _tip(0.1, 0.16), metal_color, Vector3(0, -0.92, 0), Vector3.ONE, Vector3(0, 0, PI)))
+
+
+func _build_shield() -> void:
+	var shield := _pivot(offhand, "Shield", Vector3(0.12, 0.09, 0.04))
 	shield.rotation = Vector3(0, -0.45, 0)
 	_part(shield, _cylinder(0.34, 0.34, 0.07), gold_color, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI * 0.5), true, 0.4, 0.5)
 	_part(shield, _cylinder(0.28, 0.28, 0.08), tunic_color.darkened(0.05), Vector3(0.014, 0, 0), Vector3.ONE, Vector3(0, 0, PI * 0.5), false)
 	_part(shield, _box(Vector3(0.02, 0.36, 0.08)), gold_color, Vector3(0.06, 0, 0), Vector3.ONE, Vector3.ZERO, false)
 	_part(shield, _box(Vector3(0.02, 0.08, 0.36)), gold_color, Vector3(0.06, 0.04, 0), Vector3.ONE, Vector3.ZERO, false)
 
-	# Brazo derecho con espada (más grande y legible a distancia).
-	arm_r = _pivot(body, "ArmR", Vector3(-0.37, _y(0.9), 0))
-	_part(arm_r, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
-	_part(arm_r, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
-	_part(arm_r, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
-	sword = _pivot(arm_r, "Sword", Vector3(0, -0.35, 0.02))
-	sword.rotation = Vector3(0.2, 0, 0)
-	_part(sword, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
-	_part(sword, _sphere(0.055, 10), gold_color, Vector3(0, 0.14, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
-	_part(sword, _capsule(0.05, 0.34), gold_color, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
-	_blade_parts.append(_part(sword, _box(Vector3(0.1, 0.74, 0.035)), metal_color, Vector3(0, -0.47, 0)))
+
+func _build_greatsword() -> void:
+	var accent := weapon_accent
+	_part(sword, _cylinder(0.04, 0.04, 0.3, 8), leather_color, Vector3(0, 0.08, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(sword, _sphere(0.07, 10), accent, Vector3(0, 0.25, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(sword, _capsule(0.06, 0.56), accent, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _box(Vector3(0.18, 1.2, 0.05)), metal_color, Vector3(0, -0.72, 0)))
+	_blade_parts.append(_part(sword, _tip(0.18, 0.26), metal_color, Vector3(0, -1.45, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	# Acanaladura central más oscura.
+	_part(sword, _box(Vector3(0.04, 0.95, 0.056)), metal_color.darkened(0.35), Vector3(0, -0.68, 0), Vector3.ONE, Vector3.ZERO, false)
+
+
+func _build_dagger(pivot: Node3D) -> void:
+	_part(pivot, _cylinder(0.03, 0.03, 0.14, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(pivot, _capsule(0.035, 0.2), weapon_accent, Vector3(0, -0.05, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(pivot, _box(Vector3(0.08, 0.34, 0.03)), metal_color, Vector3(0, -0.24, 0)))
+	_blade_parts.append(_part(pivot, _tip(0.08, 0.14), metal_color, Vector3(0, -0.48, 0), Vector3.ONE, Vector3(0, 0, PI)))
+
+
+func _build_staff() -> void:
+	sword.rotation = Vector3(0.35, 0, 0)
+	var wood := weapon_accent
+	_part(sword, _cylinder(0.04, 0.045, 1.55, 8), wood, Vector3(0, 0.12, 0), Vector3.ONE, Vector3.ZERO, true, 0.3)
+	_part(sword, _sphere(0.06, 8), wood.darkened(0.25), Vector3(0, -0.66, 0))
+	# Cabezal: dos garras doradas sujetando una gema que brilla.
+	for side in [-1.0, 1.0]:
+		_part(sword, _capsule(0.03, 0.3), gold_color, Vector3(0.09 * side, 0.94, 0), Vector3.ONE, Vector3(0, 0, -0.45 * side), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _sphere(0.13, 14), metal_color, Vector3(0, 1.04, 0)))
+
+
+static func _tip(width: float, height: float) -> PrismMesh:
 	var tip := PrismMesh.new()
-	tip.size = Vector3(0.1, 0.16, 0.035)
-	_blade_parts.append(_part(sword, tip, metal_color, Vector3(0, -0.92, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	tip.size = Vector3(width, height, 0.035)
+	return tip
+
+
+func _apply_blade_material() -> void:
+	if _weapon == null or _weapon.data == null:
+		return
+	var glow := WeaponQuality.color(_weapon.quality)
+	var energy := 0.15 + 0.25 * _weapon.quality
+	if style == WeaponData.Style.STAFF:
+		# La gema del bastón siempre brilla con el color del Éter.
+		glow = _weapon.data.slash_color
+		energy = 0.9 + 0.25 * _weapon.quality
+	var blade := ToonMaterials.toon(_weapon.data.blade_color, 0.6, true, glow, energy, 0.8)
+	for part in _blade_parts:
+		part.material_override = blade

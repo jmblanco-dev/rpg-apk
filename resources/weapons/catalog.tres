@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WeaponCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/weapon_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/weapons/knight_sword.tres" id="2_sword"]
+[ext_resource type="Resource" path="res://resources/weapons/greatsword.tres" id="3_greatsword"]
+[ext_resource type="Resource" path="res://resources/weapons/twin_daggers.tres" id="4_daggers"]
+[ext_resource type="Resource" path="res://resources/weapons/arcane_staff.tres" id="5_staff"]
+
+[resource]
+script = ExtResource("1_catalog")
+weapons = Array[ExtResource("1_data")]([ExtResource("2_sword"), ExtResource("3_greatsword"), ExtResource("4_daggers"), ExtResource("5_staff")])

@@ -17,6 +17,10 @@ extends Resource
 ## Segundos sin gastar resistencia antes de empezar a regenerar.
 @export var stamina_regen_delay: float = 0.7
 
+@export_group("Energía")
+## Puntos de energía por segundo (la energía máxima la da el Espíritu).
+@export var energy_regen: float = 6.0
+
 @export_group("Movimiento")
 @export var move_speed: float = 5.6
 

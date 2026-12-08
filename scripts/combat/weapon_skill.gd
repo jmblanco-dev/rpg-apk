@@ -1,0 +1,34 @@
+class_name WeaponSkill
+extends Resource
+## Habilidad de un arma (secundaria o principal, con enfriamiento).
+## Es un dato compartido: `start()` crea un SkillAction con el estado de UNA
+## ejecución, y PlayerSkill lo avanza cada frame de física.
+
+## Icono del botón (lo dibuja SkillButton).
+enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR }
+
+@export var display_name: String = ""
+@export_multiline var description: String = ""
+@export var icon: Icon = Icon.SHIELD
+@export var color: Color = Color(1.0, 0.75, 0.3)
+@export var cooldown: float = 6.0
+## Energía (la ajusta Coste de hechizos) y resistencia que gasta.
+@export var energy_cost: float = 0.0
+@export var stamina_cost: float = 0.0
+## Daño respecto al daño del arma.
+@export var damage_multiplier: float = 1.5
+@export var knockback: float = 8.0
+
+
+## "" si se puede empezar ahora; si no, el motivo (p. ej. "Sin objetivo").
+## Enfriamiento, energía y resistencia ya los comprueba PlayerSkill.
+func can_start(_player: Player) -> String:
+	return ""
+
+
+func start(_player: Player) -> SkillAction:
+	return SkillAction.new()
+
+
+func get_energy_cost(stats: CharacterStats) -> float:
+	return energy_cost * stats.get_value(Stat.SPELL_COST)

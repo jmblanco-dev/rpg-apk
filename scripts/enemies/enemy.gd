@@ -64,6 +64,14 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	brain.on_hit()
 
 
+## Aturde al enemigo `duration` segundos (si su IA lo admite en ese momento).
+func stun(duration: float) -> void:
+	if _dead or not brain.stun(duration):
+		return
+	CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), "¡Aturdido!", Color(1.0, 0.9, 0.35))
+	CombatFX.burst(global_position + Vector3(0, data.bar_height, 0), Color(1.4, 1.25, 0.5), 8, 2.0, 0.1, 0.5, 0.0, 30.0)
+
+
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return

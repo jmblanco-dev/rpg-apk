@@ -65,6 +65,11 @@ func _process(delta: float) -> void:
 			rig.rotation.y = sin(_time * 7.0) * 0.25 * (1.0 - t)
 		SlimeAI.State.STAGGER:
 			squash = Vector3(1.15, 0.82, 1.15)
+		SlimeAI.State.STUNNED:
+			# Tambaleo mareado.
+			var wobble := sin(_time * 14.0) * 0.08
+			squash = Vector3(1.1 + wobble, 0.88, 1.1 - wobble)
+			tilt = sin(_time * 7.0) * 0.25
 	if _ai.state != SlimeAI.State.RECOVER:
 		rig.rotation.y = lerpf(rig.rotation.y, 0.0, 1.0 - exp(-10.0 * delta))
 	var blend := 1.0 - exp(-18.0 * delta)
