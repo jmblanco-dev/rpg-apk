@@ -8,6 +8,8 @@ const MOVE_LEFT := &"move_left"
 const MOVE_RIGHT := &"move_right"
 const MOVE_UP := &"move_up"
 const MOVE_DOWN := &"move_down"
+## Ataque básico (mantener pulsado para seguir atacando).
+const ATTACK := &"attack"
 const DODGE := &"dodge"
 ## Habilidades del arma equipada: secundaria y principal (la fuerte).
 const SKILL := &"skill"
@@ -22,6 +24,7 @@ const _KEYS := {
 	&"move_right": [KEY_D, KEY_RIGHT],
 	&"move_up": [KEY_W, KEY_UP],
 	&"move_down": [KEY_S, KEY_DOWN],
+	&"attack": [KEY_J, KEY_ENTER],
 	&"dodge": [KEY_SPACE, KEY_SHIFT],
 	&"skill": [KEY_E],
 	&"ultimate": [KEY_Q, KEY_R],
@@ -55,8 +58,11 @@ static func ensure_actions() -> void:
 		motion.axis = _AXES[action][0] as JoyAxis
 		motion.axis_value = _AXES[action][1]
 		InputMap.action_add_event(action, motion)
+	var attack_button := InputEventJoypadButton.new()
+	attack_button.button_index = JOY_BUTTON_A
+	InputMap.action_add_event(ATTACK, attack_button)
 	var pad_button := InputEventJoypadButton.new()
-	pad_button.button_index = JOY_BUTTON_A
+	pad_button.button_index = JOY_BUTTON_B
 	InputMap.action_add_event(DODGE, pad_button)
 	var skill_button := InputEventJoypadButton.new()
 	skill_button.button_index = JOY_BUTTON_X

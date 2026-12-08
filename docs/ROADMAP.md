@@ -27,6 +27,13 @@ la ficha (pestaña Armas) y el arma equipada se guarda. Ver `docs/WEAPONS.md`.
 
 Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el móvil.
 
+## v0.5.0 — Control manual y enemigo a distancia ✅
+
+- Botón de ataque (sin ataque automático) con rodar, secundaria y principal en arco encima.
+- Los disparos (bastón y enemigos) se detienen en rocas, columnas y muros.
+- Nuevo enemigo: **hongo lanzaesporas**, mantiene la distancia, apunta con aviso y dispara.
+- Animación más viva: estelas de arma, squash/stretch al golpear, polvo y aterrizaje al rodar.
+
 ## Después del MVP (orden propuesto)
 
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`),
@@ -38,4 +45,4 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 5. **Guardado del inventario**: el perfil ya se guarda (`SaveSystem`). Falta añadir el inventario de
    armas (y el contador de `uid`) como un campo nuevo del formato.
 6. ~~Habilidades especiales~~: hecho en TASK 003 (una por arma).
-7. **Nuevos enemigos** (arquero, carga) y oleadas; después mazmorras y regiones.
+7. **Nuevos enemigos** (carga, escudo; el de distancia ya está) y oleadas; después mazmorras y regiones.

@@ -1,12 +1,13 @@
 class_name MagicProjectile
 extends Node3D
 ## Proyectil mágico sin física: avanza en línea recta y busca enemigos por
-## distancia (barato en móvil). Dos modos según ProjectileData:
+## distancia (barato en móvil). Se detiene contra el decorado sólido
+## (WorldQuery): esconderse tras una roca protege. Dos modos según ProjectileData:
 ##   - normal: al tocar a un enemigo (o al llegar al final) explota en área;
 ##   - `pierce`: atraviesa y daña cada `tick_interval` a todo lo que toca.
 ## El daño lo calcula siempre PlayerCombat.deal_damage (una sola fórmula).
 
-const HEIGHT := 1.0
+const HEIGHT := WorldQuery.SHOT_HEIGHT
 
 var spec: ProjectileData
 var direction: Vector3 = Vector3.FORWARD
@@ -21,6 +22,8 @@ var _trail: float = 0.0
 var _core: MeshInstance3D
 var _shell: MeshInstance3D
 var _done: bool = false
+## Primer frame: comprueba también el tramo desde el lanzador (por si nace dentro de una roca).
+var _launcher_position: Variant = null
 
 static var _core_mesh: SphereMesh
 static var _materials: Dictionary = {}
@@ -40,6 +43,8 @@ static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, 
 	projectile.kind = damage_kind
 	scene.add_child(projectile)
 	projectile.global_position = Vector3(origin.x, HEIGHT, origin.z)
+	var launcher := combat.get_player().global_position
+	projectile._launcher_position = Vector3(launcher.x, HEIGHT, launcher.z)
 	return projectile
 
 
@@ -80,6 +85,24 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var step := spec.speed * delta
+	if _launcher_position != null:
+		var at_spawn: Variant = WorldQuery.hit_point(self, _launcher_position, global_position)
+		_launcher_position = null
+		if at_spawn != null:
+			global_position = at_spawn
+			if spec.pierce:
+				_fade()
+			else:
+				_explode()
+			return
+	var blocked: Variant = WorldQuery.hit_point(self, global_position, global_position + direction * (step + spec.size))
+	if blocked != null:
+		global_position = (blocked as Vector3) - direction * spec.size
+		if spec.pierce:
+			_fade()
+		else:
+			_explode()
+		return
 	global_position += direction * step
 	_traveled += step
 	_animate(delta)
@@ -114,7 +137,9 @@ func _explode() -> void:
 	var center := _ground()
 	var radius := maxf(spec.explosion_radius, spec.hit_radius)
 	for enemy in _combat.enemies_in_radius(center, radius):
-		_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind)
+		# La explosión no atraviesa el obstáculo contra el que choca.
+		if WorldQuery.has_line_of_sight(self, center - direction * 0.3, enemy.global_position):
+			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
 	queue_free()

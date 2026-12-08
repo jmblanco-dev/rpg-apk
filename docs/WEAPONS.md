@@ -3,17 +3,17 @@
 Si las armas solo cambiaran números, se sentirían iguales. Cada arma se diferencia en **cinco ejes**,
 y cualquier héroe puede usar cualquier arma (sin clases):
 
-1. **Forma del ataque automático**: alcance, arco, cadencia y un combo de 3 golpes con un **remate** distinto.
+1. **Forma del ataque básico** (botón de ataque, mantener para encadenar): alcance, arco, cadencia y un combo de 3 golpes con un **remate** distinto.
 2. **Movilidad al atacar**: plantarse (mandoble) o atacar en movimiento (dagas).
 3. **Pasiva del arma**: una mecánica que premia un estilo de juego.
-4. **Dos habilidades** junto al botón RODAR:
+4. **Dos habilidades** en arco sobre el botón de ataque (de izquierda a derecha: rodar, secundaria, principal):
    - **Secundaria**: enfriamiento corto, de uso frecuente (teclado `E`, mando X).
    - **Principal**: la fuerte, con enfriamiento largo (botón dorado; teclado `Q`/`R`, mando RB).
 5. **Atributo que la potencia**: el reparto de puntos decide qué armas te sientan mejor.
 
 ## Primera tanda (implementada)
 
-| Arma | Atributo | Ataque automático | Remate (3.er golpe) | Pasiva | Secundaria |
+| Arma | Atributo | Ataque básico | Remate (3.er golpe) | Pasiva | Secundaria |
 |---|---|---|---|---|---|
 | **Espada y escudo** | Fuerza + Agilidad | 2,3 m · 150° · 1,6/s · 50 % de movilidad | **Estocada**: +0,8 m, 55°, ×1,7 y avance | **Guardia**: −25 % daño frontal mientras no atacas | **Embestida** (6 s): carga de 4,5 m que golpea (×1,2) y **aturde 1 s**. Interrumpe la preparación del salto de los slimes. |
 | **Mandoble** | Fuerza | 2,8 m · 200° · 0,9/s · 25 % de movilidad | **Torbellino**: giro de 360°, ×1,5 | **Impulso**: +8 % de daño por ataque que acierta (máx. 5). Se pierde al esquivar o tras 2,5 s sin acertar. | **Golpe sísmico** (8 s): se planta y golpea el suelo; cono de 6 m y 75°, ×2,2 y gran retroceso. |
@@ -79,11 +79,16 @@ WeaponData (.tres)
 - `PlayerSkill` (nodo `Skill` del jugador) tiene dos ranuras (`Slot.SECONDARY`, `Slot.MAIN`) con
   enfriamientos independientes; sólo una habilidad a la vez. Comprueba enfriamiento, energía,
   resistencia y `WeaponSkill.can_start()` (p. ej. Ejecución necesita objetivo). Mientras
-  una habilidad está activa el ataque automático y la esquiva esperan, y el movimiento lo decide la
+  una habilidad está activa el ataque básico y la esquiva esperan, y el movimiento lo decide la
   habilidad (`SkillAction.velocity`).
 - `Enemy.stun(segundos)` → `EnemyBrain.stun()`. `SlimeAI` pasa a `STUNNED` salvo en el aire.
 - `DelayedBlast`: impacto en área con aviso en el suelo (meteoros de la Tormenta arcana).
-- `MagicProjectile` no usa física: busca enemigos por distancia (barato en móvil).
+- `MagicProjectile` busca enemigos por distancia (barato en móvil) y lanza un rayo contra el mundo
+  (capa 1) en cada paso: los obstáculos lo detienen. Las explosiones sólo dañan a quien tenga línea
+  de visión con el centro (`WorldQuery`). Lo mismo vale para las esporas enemigas (`EnemyProjectile`).
+- Animación: `PlayerAnimator` añade estelas de arma (`WeaponTrail`, una por hoja, color `slash_color`)
+  mientras se ataca o se usa una habilidad, squash/stretch del cuerpo al cargar y soltar el golpe
+  y polvo + aplastamiento al terminar de rodar.
 - `WeaponCatalog` (`resources/weapons/catalog.tres`) lista las armas elegibles. Mientras no haya
   inventario ni botín, el arsenal completo se elige en la ficha, pestaña **Armas**.
 - El arma equipada se guarda en el perfil (`equipped_weapon`, campo tolerante: las partidas

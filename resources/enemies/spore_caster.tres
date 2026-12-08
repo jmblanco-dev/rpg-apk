@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"spore_caster"
+display_name = "Hongo lanzaesporas"
+max_health = 30
+body_radius = 0.5
+bar_height = 1.75
+knockback_scale = 1.1
+move_speed = 2.4
+aggro_range = 15.0
+attack_damage = 12
+attack_trigger_range = 9.0
+attack_windup = 0.85
+attack_duration = 0.2
+impact_radius = 0.4
+attack_knockback = 5.0
+attack_cooldown = 2.2
+recover_time = 0.5
+preferred_distance = 5.5
+projectile_speed = 9.0
+projectile_radius = 0.35
+projectile_range = 13.0
+xp_reward = 15
+body_color = Color(0.66, 0.38, 0.9, 1)
+accent_color = Color(0.98, 0.9, 0.76, 1)

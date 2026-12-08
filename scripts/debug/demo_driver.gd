@@ -2,7 +2,7 @@ extends Node
 ## Piloto automático para capturas y pruebas visuales. Sólo se activa con
 ## el argumento de usuario `--demo`:
 ##   godot --path . --write-movie out/frame.png --fixed-fps 30 --quit-after 450 -- --demo
-## Se acerca al enemigo más cercano, lo rodea y esquiva cada pocos segundos.
+## Se acerca al enemigo más cercano, lo rodea, ataca y esquiva cada pocos segundos.
 
 var player: Player
 var _time: float = 0.0
@@ -22,6 +22,8 @@ func _physics_process(delta: float) -> void:
 		var tangent := to_target.cross(Vector3.UP).normalized()
 		desired = to_target.normalized() * clampf(to_target.length() - 1.8, -1.0, 1.0) + tangent * 0.6
 	_set_move(_world_to_input(desired))
+	# Sin ataque automático: mantiene el botón mientras tenga un enemigo cerca.
+	player.set_attack_pressed(target != null and player.global_position.distance_to(target.global_position) < 3.5)
 	if _time >= _next_dodge:
 		_next_dodge = _time + 2.8
 		player.request_dodge()

@@ -8,6 +8,7 @@ signal restart_requested
 @onready var enemy_bars: EnemyBarsOverlay = $EnemyBars
 @onready var status_panel: StatusPanel = $StatusPanel
 @onready var joystick: TouchJoystick = $Joystick
+@onready var attack_button: AttackButton = $AttackButton
 @onready var dodge_button: DodgeButton = $DodgeButton
 @onready var skill_button: SkillButton = $SkillButton
 @onready var main_skill_button: SkillButton = $MainSkillButton
@@ -36,8 +37,11 @@ func bind(player: Player, camera: Camera3D) -> void:
 	status_panel.bind(player)
 	dodge_button.pressed.connect(player.request_dodge)
 	player.dodge.dodge_failed.connect(dodge_button.flash_denied)
-	skill_button.dodge_button = dodge_button
-	main_skill_button.dodge_button = dodge_button
+	dodge_button.anchor = attack_button
+	skill_button.anchor = attack_button
+	main_skill_button.anchor = attack_button
+	attack_button.pressed.connect(player.set_attack_pressed.bind(true))
+	attack_button.released.connect(player.set_attack_pressed.bind(false))
 	skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.SECONDARY))
 	main_skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.MAIN))
 	player.skills.skill_failed.connect(_on_skill_failed)
@@ -45,7 +49,7 @@ func bind(player: Player, camera: Camera3D) -> void:
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	_build_profile_button()
 	player.died.connect(_on_player_died)
-	var hint := "Muévete con el joystick · ESQUIVA y HABILIDAD" if OS.has_feature("mobile") else "WASD: moverte · ESPACIO: rodar · E / Q: habilidades"
+	var hint := "Joystick para moverte · botón grande para atacar" if OS.has_feature("mobile") else "WASD mover · J atacar · ESPACIO rodar · E/Q habilidades"
 	show_toast(hint, Color(1, 1, 1), 3.5)
 
 
@@ -83,6 +87,10 @@ func register_kill() -> void:
 
 func _process(_delta: float) -> void:
 	if _player:
+		var weapon := _player.equipment.get_weapon_data()
+		if weapon:
+			attack_button.style = weapon.style
+			attack_button.color = WeaponsTab.STYLE_COLORS.get(weapon.style, attack_button.color)
 		dodge_button.cooldown_ratio = _player.dodge.get_cooldown_ratio()
 		dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
 		_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
@@ -167,6 +175,7 @@ func _on_player_damaged(_amount: int, _source: Vector3) -> void:
 func _on_player_died() -> void:
 	joystick.visible = false
 	dodge_button.visible = false
+	attack_button.visible = false
 	skill_button.visible = false
 	main_skill_button.visible = false
 	await get_tree().create_timer(1.0).timeout

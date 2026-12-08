@@ -91,3 +91,23 @@ static func _poly(canvas: CanvasItem, unit_points: Array, c: Vector2, s: float, 
 	outline.append(points[0])
 	canvas.draw_polyline(outline, UiStyle.INK, maxf(4.0, s * 0.28), true)
 	canvas.draw_colored_polygon(points, color)
+
+
+## Dibujo del arma por estilo (pestaña Armas, botón de ataque). `k` = escala (1 ≈ 40 px).
+static func weapon_glyph(canvas: CanvasItem, style: WeaponData.Style, c: Vector2, k: float, color: Color = Color.WHITE) -> void:
+	match style:
+		WeaponData.Style.GREATSWORD:
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-16, 18) * k, c + Vector2(16, -18) * k]), color, 9.0 * k)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-17, 5) * k, c + Vector2(-5, 17) * k]), color, 6.0 * k)
+		WeaponData.Style.DAGGERS:
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-14, 14) * k, c + Vector2(10, -12) * k]), color, 6.0 * k)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(14, 14) * k, c + Vector2(-10, -12) * k]), color, 6.0 * k)
+		WeaponData.Style.STAFF:
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-10, 20) * k, c + Vector2(6, -8) * k]), color, 6.0 * k)
+			canvas.draw_circle(c + Vector2(9, -13) * k, 9.0 * k, UiStyle.INK)
+			canvas.draw_circle(c + Vector2(9, -13) * k, 6.0 * k, color)
+		_:
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-4, 18) * k, c + Vector2(16, -16) * k]), color, 6.0 * k)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-6, 4) * k, c + Vector2(6, 14) * k]), color, 5.0 * k)
+			canvas.draw_circle(c + Vector2(-10, 0) * k, 12.0 * k, UiStyle.INK)
+			canvas.draw_circle(c + Vector2(-10, 0) * k, 8.5 * k, color)

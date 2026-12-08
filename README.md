@@ -1,16 +1,18 @@
 # PROJECT AETHER
 
 RPG de acción de fantasía medieval para Android, hecho con Godot 4.7 (GDScript, renderizador Mobile).
-Estado: **MVP jugable**, una arena de combate con un caballero y slimes.
+Estado: **MVP jugable**, una arena de combate con un caballero, slimes y hongos lanzaesporas.
 
 ## Ejecutar
 
 1. Abre Godot 4.7 → *Importar* → elige `project.godot`.
 2. Pulsa **F5**.
 
-Controles en PC: **WASD/flechas** para moverte, **Espacio/Shift** para esquivar. También funciona el
-joystick táctil con el ratón (clic y arrastrar en la mitad izquierda) y un mando.
-El ataque básico es automático contra el enemigo más cercano a tu alcance.
+Controles en PC: **WASD/flechas** para moverte, **J/Enter** para atacar (mantener = seguir atacando),
+**Espacio/Shift** para rodar, **E** habilidad secundaria, **Q/R** habilidad principal, **C/Tab** ficha.
+Mando: A atacar, B rodar, X secundaria, RB principal, Y ficha. También funciona el joystick táctil
+con el ratón (clic y arrastrar en la mitad izquierda). Al pulsar atacar, el golpe se orienta solo
+hacia el enemigo más cercano a tu alcance.
 
 Desde terminal (macOS):
 

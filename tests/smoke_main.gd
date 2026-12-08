@@ -45,13 +45,18 @@ func _enemy_in_front(player: Player, distance: float) -> Enemy:
 	var enemies := get_nodes_in_group(&"enemies")
 	if enemies.is_empty():
 		return null
-	var enemy := enemies[0] as Enemy
-	# Mejor uno que no esté saltando (en el aire no se le puede aturdir).
+	var enemy: Enemy = null
+	# Un slime que no esté saltando (en el aire no se le puede aturdir; el hongo huye).
 	for node in enemies:
 		var slime := (node as Enemy).brain as SlimeAI
-		if slime and slime.state in [SlimeAI.State.IDLE, SlimeAI.State.CHASE, SlimeAI.State.RECOVER]:
+		if slime and (enemy == null or slime.state in [SlimeAI.State.IDLE, SlimeAI.State.CHASE, SlimeAI.State.RECOVER]):
 			enemy = node as Enemy
-			break
+			if slime.state != SlimeAI.State.LEAP:
+				break
+	if enemy == null:
+		return null
+	# En el centro de la arena no hay obstáculos entre ambos.
+	player.global_position = Vector3(0, player.global_position.y, -2.0)
 	player.facing = Vector3(0, 0, 1)
 	enemy.global_position = player.global_position + Vector3(0, 0, distance)
 	enemy.health.invulnerable = false
@@ -63,16 +68,27 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	await _frames(2)
 	var data := player.equipment.get_weapon_data()
 	_check(data.variant_id == weapon_id, "%s: equipada" % data.display_name)
+	# Los enemigos siguen atacando durante la prueba: que no muera a mitad.
+	_check(not player.health.is_dead, "%s: el jugador sigue vivo (%d PV)" % [data.display_name, player.health.current])
+	player.health.heal(99999)
 	# Ataque básico.
 	var attacks_before := player.combat.attack_count
 	var enemy := _enemy_in_front(player, minf(1.6, data.attack_range - 0.2))
+	# Sin pulsar el botón no ataca aunque tenga un enemigo delante.
+	for i in 30:
+		if enemy and is_instance_valid(enemy):
+			enemy.global_position = player.global_position + Vector3(0, 0, minf(1.6, data.attack_range - 0.2))
+		await physics_frame
+	_check(player.combat.attack_count == attacks_before, "%s: no ataca sin pulsar" % data.display_name)
+	player.set_attack_pressed(true)
 	for i in 90:
 		if player.combat.attack_count > attacks_before:
 			break
 		if enemy and is_instance_valid(enemy):
 			enemy.global_position = player.global_position + Vector3(0, 0, minf(1.6, data.attack_range - 0.2))
 		await physics_frame
-	_check(player.combat.attack_count > attacks_before, "%s: ataca solo" % data.display_name)
+	player.set_attack_pressed(false)
+	_check(player.combat.attack_count > attacks_before, "%s: ataca con el botón" % data.display_name)
 	await _frames(30)
 	# Habilidad.
 	enemy = _enemy_in_front(player, 2.0)
@@ -109,6 +125,55 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	var hurt := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before
 	_check(hurt, "%s: %s hace daño" % [data.display_name, skill.display_name])
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
+
+
+func _check_ranged(main: Node, player: Player) -> void:
+	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	for node in get_nodes_in_group(&"enemies"):
+		node.queue_free()
+	await _frames(2)
+	var caster := (load("res://scenes/enemies/spore_caster.tscn") as PackedScene).instantiate() as Enemy
+	main.add_child(caster)
+	caster.process_mode = Node.PROCESS_MODE_DISABLED
+	_check(caster.brain is SporeCasterAI and caster.model is MushroomModel, "el hongo lanzaesporas se crea")
+	var staff := player.equipment.get_weapon_data()
+	# Columna en (-6, 3): hongo detrás, jugador delante.
+	player.health.invulnerable = false
+	player.health.heal(99999)
+	player.global_position = Vector3(-6, player.global_position.y, 0.0)
+	caster.global_position = Vector3(-6, caster.global_position.y, 6.0)
+	await _frames(2)
+	_check(not WorldQuery.has_line_of_sight(player, player.global_position, caster.global_position), "la columna corta la línea de visión")
+	var life := player.health.current
+	EnemyProjectile.fire(caster, caster.global_position, Vector3(0, 0, -1))
+	var caster_life := caster.health.current
+	MagicProjectile.launch(player.combat, staff.projectile, player.global_position + Vector3(0, 0, 0.6), Vector3(0, 0, 1), 1.0, 0.0, CharacterStats.DamageKind.MAGIC)
+	await _frames(120)
+	_check(player.health.current == life, "la espora enemiga no atraviesa la columna")
+	_check(caster.health.current == caster_life, "el disparo del bastón no atraviesa la columna")
+	# Sin obstáculos sí impactan.
+	player.global_position = Vector3(0, player.global_position.y, -2.0)
+	caster.global_position = Vector3(0, caster.global_position.y, 4.0)
+	await _frames(2)
+	EnemyProjectile.fire(caster, caster.global_position, Vector3(0, 0, -1))
+	MagicProjectile.launch(player.combat, staff.projectile, player.global_position + Vector3(0, 0, 0.6), Vector3(0, 0, 1), 1.0, 0.0, CharacterStats.DamageKind.MAGIC)
+	await _frames(90)
+	_check(player.health.current < life, "la espora impacta con vía libre")
+	_check(caster.health.current < caster_life, "el bastón impacta con vía libre")
+	# Con la IA activa, apunta y dispara por sí solo.
+	player.health.heal(99999)
+	var shots := [0]
+	(caster.brain as SporeCasterAI).fired.connect(func() -> void: shots[0] += 1)
+	caster.process_mode = Node.PROCESS_MODE_INHERIT
+	for i in 400:
+		if shots[0] > 0:
+			break
+		player.global_position = Vector3(0, player.global_position.y, -2.0)
+		await physics_frame
+	_check(shots[0] > 0, "el hongo apunta y dispara al jugador")
+	player.health.heal(99999)
+	caster.queue_free()
+	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _run() -> void:
@@ -201,6 +266,9 @@ func _run() -> void:
 	# 4b. Cada arma: ataque básico y habilidad sobre un enemigo delante.
 	for weapon_id: StringName in [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff"]:
 		await _try_weapon(player, weapon_id)
+
+	# 4c. Hongo lanzaesporas y disparos frenados por obstáculos.
+	await _check_ranged(main, player)
 
 	# 5. Guardado y recarga ("cerrar y abrir").
 	GameSession.save_now()

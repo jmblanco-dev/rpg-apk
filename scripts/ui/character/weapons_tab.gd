@@ -142,20 +142,4 @@ func _draw_emblem(emblem: Control, style: WeaponData.Style, color: Color) -> voi
 	emblem.draw_circle(c, 33.0, UiStyle.INK)
 	emblem.draw_circle(c, 29.0, color.darkened(0.15))
 	emblem.draw_circle(c + Vector2(0, -6), 20.0, Color(1, 1, 1, 0.08))
-	var white := Color.WHITE
-	match style:
-		WeaponData.Style.GREATSWORD:
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-16, 18), c + Vector2(16, -18)]), white, 9.0)
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-17, 5), c + Vector2(-5, 17)]), white, 6.0)
-		WeaponData.Style.DAGGERS:
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-14, 14), c + Vector2(10, -12)]), white, 6.0)
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(14, 14), c + Vector2(-10, -12)]), white, 6.0)
-		WeaponData.Style.STAFF:
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-10, 20), c + Vector2(6, -8)]), white, 6.0)
-			emblem.draw_circle(c + Vector2(9, -13), 9.0, UiStyle.INK)
-			emblem.draw_circle(c + Vector2(9, -13), 6.0, white)
-		_:
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-4, 18), c + Vector2(16, -16)]), white, 6.0)
-			UiStyle.icon_line(emblem, PackedVector2Array([c + Vector2(-6, 4), c + Vector2(6, 14)]), white, 5.0)
-			emblem.draw_circle(c + Vector2(-10, 0), 12.0, UiStyle.INK)
-			emblem.draw_circle(c + Vector2(-10, 0), 8.5, white)
+	UiIcons.weapon_glyph(emblem, style, c, 1.0)

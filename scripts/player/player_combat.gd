@@ -1,10 +1,13 @@
 class_name PlayerCombat
 extends Node
-## Combate híbrido: el jugador posiciona y esquiva; el ataque básico es automático.
+## Combate del héroe: el jugador decide cuándo atacar (botón de ataque).
 ##
-## - Selecciona el enemigo vivo más cercano dentro de `acquire_range`
-##   (con histéresis para no saltar de objetivo constantemente).
-## - Si el objetivo está al alcance del arma, ataca al ritmo del arma.
+## - Sigue al enemigo vivo más cercano dentro de `acquire_range` (con histéresis)
+##   para el indicador, las habilidades y la ayuda al apuntar.
+## - Mientras el botón está pulsado (o tras un toque, con un pequeño búfer)
+##   ataca al ritmo del arma. Cada golpe se orienta solo hacia el enemigo más
+##   cercano a su alcance (+ `aim_assist`); si no hay, hacia donde te mueves
+##   o miras. Acercarse a un enemigo ya no inicia ataques por sí solo.
 ## - El daño se aplica en el instante de impacto, a TODOS los enemigos dentro
 ##   del arco del arma: rodearse de enemigos o alinearlos importa.
 ## - Atacar ralentiza el movimiento (según el arma); esquivar cancela el ataque.
@@ -27,6 +30,13 @@ signal target_changed(target: Enemy)
 @export var hitstop_duration: float = 0.045
 ## Segundos sin atacar tras los que el combo vuelve a empezar.
 @export var combo_reset_time: float = 1.3
+## Metros extra sobre el alcance del arma para orientar el golpe hacia un enemigo.
+@export var aim_assist: float = 1.2
+## Segundos que se recuerda un toque de ataque pulsado durante otra acción.
+@export var attack_buffer_time: float = 0.3
+
+## El jugador mantiene pulsado el ataque (teclado, mando o botón táctil).
+var attack_held: bool = false
 
 var target: Enemy = null
 var is_attacking: bool = false
@@ -47,6 +57,10 @@ var _combo_idle: float = 0.0
 var _cooldown: float = 0.0
 var _marker: MeshInstance3D
 var _marker_time: float = 0.0
+var _attack_buffer: float = 0.0
+## Enemigo al que va el golpe en curso (puede ser null: golpe al aire).
+var _attack_target: Enemy = null
+var _attack_aim: Vector3 = Vector3(0, 0, 1)
 
 
 func setup(player: Player) -> void:
@@ -57,8 +71,14 @@ func setup(player: Player) -> void:
 	add_child(_marker)
 
 
+## Un toque de ataque: si ahora no se puede, se recuerda un instante.
+func request_attack() -> void:
+	_attack_buffer = attack_buffer_time
+
+
 func tick(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_attack_buffer = maxf(0.0, _attack_buffer - delta)
 	var passive := _passive()
 	if passive:
 		passive.tick(self, delta)
@@ -80,6 +100,7 @@ func get_player() -> Player:
 
 func cancel_attack() -> void:
 	is_attacking = false
+	_attack_target = null
 
 
 ## Esquivar: corta el ataque y el combo, y avisa a la pasiva.
@@ -112,12 +133,17 @@ func has_valid_target() -> bool:
 	return _is_valid(target)
 
 
-## Dirección hacia el objetivo cuando el personaje debe encararlo
-## (atacando, o quieto con un objetivo cerca). Vector3.ZERO si no.
+## Dirección que el personaje debe encarar: la del golpe en curso, o el
+## objetivo si está quieto con uno cerca. Vector3.ZERO si no.
 func get_aim_direction() -> Vector3:
-	if not _is_valid(target):
-		return Vector3.ZERO
-	if not is_attacking and _player.move_input.length_squared() > 0.01:
+	if is_attacking:
+		if _is_valid(_attack_target):
+			var to_enemy := _attack_target.global_position - _player.global_position
+			to_enemy.y = 0.0
+			if to_enemy.length_squared() > 0.0001:
+				_attack_aim = to_enemy.normalized()
+		return _attack_aim
+	if not _is_valid(target) or _player.move_input.length_squared() > 0.01:
 		return Vector3.ZERO
 	var to_target := target.global_position - _player.global_position
 	to_target.y = 0.0
@@ -130,8 +156,9 @@ func is_target_in_reach() -> bool:
 
 # --- Objetivo ---------------------------------------------------------------------
 
-func _is_valid(enemy: Enemy) -> bool:
-	return enemy != null and is_instance_valid(enemy) and enemy.is_alive()
+## Sin tipo en el parámetro: un enemigo ya liberado no pasa la comprobación de tipo.
+func _is_valid(enemy: Variant) -> bool:
+	return enemy != null and is_instance_valid(enemy) and (enemy as Enemy).is_alive()
 
 
 func _distance(enemy: Enemy) -> float:
@@ -159,11 +186,38 @@ func _update_target() -> void:
 # --- Ataque -----------------------------------------------------------------------
 
 func _can_start_attack() -> bool:
-	return _cooldown <= 0.0 and not _player.dodge.is_active and not _player.skills.is_active() and _is_valid(target) and _in_reach(target)
+	if not attack_held and _attack_buffer <= 0.0:
+		return false
+	return _cooldown <= 0.0 and not _player.dodge.is_active and not _player.skills.is_active() and _player.equipment.get_weapon_data() != null
+
+
+## Enemigo más cercano al alcance del golpe (+ ayuda al apuntar), o null.
+func _pick_attack_target(data: WeaponData) -> Enemy:
+	var reach := data.attack_range + (0.0 if data.is_ranged() else aim_assist)
+	if _is_valid(target) and _distance(target) <= reach + target.get_radius():
+		return target
+	var best: Enemy = null
+	var best_distance := INF
+	for enemy in enemies_in_radius(_player.global_position, reach):
+		var distance := _distance(enemy)
+		if distance < best_distance:
+			best = enemy
+			best_distance = distance
+	return best
 
 
 func _start_attack() -> void:
 	var data := _player.equipment.get_weapon_data()
+	_attack_buffer = 0.0
+	_attack_target = _pick_attack_target(data)
+	if _attack_target:
+		var to_enemy := _attack_target.global_position - _player.global_position
+		to_enemy.y = 0.0
+		_attack_aim = to_enemy.normalized() if to_enemy.length_squared() > 0.0001 else _player.facing
+	elif _player.move_input.length_squared() > 0.01:
+		_attack_aim = Vector3(_player.move_input.x, 0, _player.move_input.z).normalized()
+	else:
+		_attack_aim = _player.facing
 	_finisher = data.is_finisher_step(combo_index)
 	_cycle = 1.0 / (data.attacks_per_second * _player.stats.get_value(Stat.ATTACK_SPEED))
 	if _finisher:
@@ -173,7 +227,7 @@ func _start_attack() -> void:
 	is_attacking = true
 	_combo_idle = 0.0
 	_cooldown = _cycle
-	attack_started.emit(target, _cycle * swing_portion, _finisher, combo_index)
+	attack_started.emit(_attack_target, _cycle * swing_portion, _finisher, combo_index)
 
 
 func _advance_attack(delta: float) -> void:
@@ -189,7 +243,7 @@ func _resolve_impact() -> void:
 	var data := _player.equipment.get_weapon_data()
 	var aim := get_aim_direction()
 	if aim == Vector3.ZERO:
-		aim = _player.facing
+		aim = _attack_aim
 	var hits := 0
 	if data.is_ranged():
 		var origin := _player.global_position + aim * 0.5

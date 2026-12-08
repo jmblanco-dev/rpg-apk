@@ -29,6 +29,13 @@ extends Resource
 @export var attack_cooldown: float = 1.4
 @export var recover_time: float = 0.75
 
+@export_group("A distancia")
+## Distancia que intenta mantener con el jugador (0 = cuerpo a cuerpo).
+@export var preferred_distance: float = 0.0
+@export var projectile_speed: float = 9.0
+@export var projectile_radius: float = 0.35
+@export var projectile_range: float = 13.0
+
 @export_group("Recompensa")
 @export var xp_reward: int = 10
 

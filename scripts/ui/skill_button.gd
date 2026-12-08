@@ -1,22 +1,22 @@
 class_name SkillButton
 extends Control
-## Botón táctil de una habilidad del arma, alrededor de ESQUIVA: la secundaria
-## a la izquierda y la principal (más grande, con aro dorado) encima.
+## Botón táctil de una habilidad del arma, alrededor del botón de ataque:
+## la secundaria y, a su derecha, la principal (con aro dorado).
 ## Muestra el icono y el color de la habilidad, el enfriamiento (sector y
 ## segundos) y el coste de energía. Igual que DodgeButton, gestiona su propio
 ## índice de toque para funcionar a la vez que el joystick.
 
 signal pressed
 
-@export var radius: float = 50.0
-## Desplazamiento respecto al centro del botón de esquiva.
-@export var offset_from_dodge: Vector2 = Vector2(-168.0, 44.0)
+@export var radius: float = 46.0
+## Desplazamiento respecto al centro del botón de ataque.
+@export var offset_from_anchor: Vector2 = Vector2(-87.0, -124.0)
 @export var touch_scale: float = 1.3
 
 ## Habilidad principal: aro dorado y algo más grande.
 @export var is_main: bool = false
 
-var dodge_button: DodgeButton
+var anchor: AttackButton
 var skill: WeaponSkill
 var cooldown_ratio: float = 0.0
 var cooldown_left: float = 0.0
@@ -35,8 +35,8 @@ func _ready() -> void:
 
 
 func get_center() -> Vector2:
-	var base := dodge_button.get_center() if dodge_button else size - Vector2(132, 134)
-	return base + offset_from_dodge
+	var base := anchor.get_center() if anchor else size - Vector2(128, 124)
+	return base + offset_from_anchor
 
 
 func flash_denied() -> void:
@@ -98,10 +98,9 @@ func _draw() -> void:
 		draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.8), 5.0, true)
 	# Coste de energía: píldora morada arriba a la derecha.
 	if energy_cost > 0.0:
-		var pill := Rect2(center + Vector2(r * 0.45, -r - 6), Vector2(50, 26))
+		var pill := Rect2(center + Vector2(-r * 0.45 - 50, -r - 6), Vector2(50, 26))
 		draw_style_box(UiStyle.box(UiStyle.ENERGY if can_afford else Color(0.45, 0.42, 0.55), 13, UiStyle.INK, 3), pill)
 		UiStyle.text(self, pill.position + Vector2(0, 20), str(roundi(energy_cost)), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 5)
-	UiStyle.text(self, Vector2(center.x - 90, center.y + r + 28), skill.display_name.to_upper(), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180, 6)
 
 
 ## Icono de cada habilidad, dibujado con trazos blancos con contorno.

@@ -37,7 +37,7 @@ scenes/
   boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a main.
   main/main.tscn     # Escena de juego: luz, entorno, arena, cámara, jugador, enemigos, HUD.
   player/player.tscn
-  enemies/slime.tscn
+  enemies/slime.tscn, enemies/spore_caster.tscn
   ui/hud.tscn
 scripts/
   core/              # Componentes genéricos: HealthComponent, LevelComponent, StatBlock, InputSetup, IdUtil.
@@ -49,16 +49,17 @@ scripts/
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
-                     #        EnemySpawner.
-  combat/            # TargetFinder, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
+                     #        SporeCasterAI, SporeCasterAnimator, EnemyProjectile, EnemySpawner.
+  combat/            # TargetFinder, WorldQuery, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
                      #        SkillAction (+ skills/). Ver docs/WEAPONS.md.
   camera/            # IsoCamera.
   ui/                # character/: CharacterCreation, CharacterSheet, HeroPreview. UiIcons.
-                     #        WeaponsTab. Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton,
-                     #        SkillButton, EnemyBarsOverlay,
+                     #        WeaponsTab. Hud, UiStyle, StatusPanel, TouchJoystick, AttackButton,
+                     #        DodgeButton, SkillButton, EnemyBarsOverlay,
                      #        UpdateDialog.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
-  visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel).
+  visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel,
+                     #        MushroomModel) y WeaponTrail.
   world/             # ArenaBuilder, PropFactory, MeshBatcher.
   boot/              # boot.gd: aplica el parche .pck antes de cargar el juego (sólo API del motor).
   update/            # UpdateChecker (parche o APK), UpdateDownloader (progreso + SHA-256),
@@ -83,7 +84,7 @@ tests/               # run_tests.gd (armas, actualizaciones, progresión, guarda
 | `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`) y 8 ranuras que aportan modificadores. |
 | `Movement` | `player_movement.gd` | Aceleración/frenado hacia la velocidad objetivo. |
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
-| `Combat` | `player_combat.gd` | Selección de objetivo, ataque automático con combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |
+| `Combat` | `player_combat.gd` | Selección de objetivo, ataque con botón (búfer y asistencia de puntería), combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |
 | `Skill` | `player_skill.gd` | Habilidades del arma (secundaria y principal): enfriamientos, energía y el `SkillAction` en curso. |
 | `Animator` | `player_animator.gd` | Animación procedural a partir del estado (reposo, correr, ataque, esquiva, daño, muerte). |
 
@@ -103,11 +104,25 @@ la velocidad deseada en `physics_tick(delta)`. Para un nuevo enemigo basta con:
 recibir un golpe y `STUNNED` al ser aturdido; en el aire no se le puede aturdir). Durante
 `WINDUP` dibuja en el suelo el área donde caerá; el jugador tiene tiempo de esquivar o salir.
 
+`SporeCasterAI` (hongo lanzaesporas, a distancia): `IDLE → MOVE → AIM → RECOVER` (+ `STAGGER`,
+`STUNNED`). Mantiene `preferred_distance` con el jugador moviéndose de lado; si una roca le tapa
+la vista, rodea hasta recuperar la línea de visión. En `AIM` dibuja una línea roja en el suelo
+(recortada en el primer obstáculo) y fija la dirección `aim_lock` s antes de disparar una
+`EnemyProjectile`, que se detiene en los obstáculos y se puede esquivar rodando.
+
+`EnemySpawner.spawn_weights` reparte la aparición entre `enemy_scenes` (ahora slime 2 : hongo 1).
+
+`WorldQuery` (`scripts/combat/world_query.gd`) centraliza los rayos contra el mundo (capa 1,
+obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_sight()`.
+
 ### Combate híbrido
 
 - `PlayerCombat` elige el enemigo vivo más cercano dentro de `acquire_range`, con histéresis
-  para no cambiar de objetivo constantemente.
-- Si el objetivo está al alcance del arma, ataca automáticamente según `attacks_per_second`.
+  para no cambiar de objetivo constantemente (sólo para orientar al jugador y la interfaz).
+- **No hay ataque automático**: se ataca mientras el botón está pulsado (`attack_held`) o si se pulsó
+  hace menos de `attack_buffer_time` (búfer). Cada golpe se orienta hacia el enemigo más cercano al
+  alcance del arma (+`aim_assist` en cuerpo a cuerpo); sin enemigo, hacia donde empuja el joystick o
+  hacia donde mira. Así uno puede acercarse y colocarse sin que el héroe se ponga a pegar solo.
 - Cada arma tiene su forma de ataque, remate de combo, pasiva y habilidad (segundo botón):
   ver `docs/WEAPONS.md`.
 - El golpe se resuelve en el *frame de impacto* (no al iniciar el ataque) y afecta a **todos** los
@@ -119,11 +134,14 @@ recibir un golpe y `STUNNED` al ser aturdido; en el aire no se le puede aturdir)
 
 ### Entrada
 
-`InputSetup` registra las acciones por código (`move_*`, `dodge`, `skill`, `ultimate`, `character`) con teclado y mando.
+`InputSetup` registra las acciones por código (`move_*`, `attack`, `dodge`, `skill`, `ultimate`, `character`) con teclado y mando
+(ataque J/Enter/A, rodar Espacio/Shift/B, secundaria E/X, principal Q/R/RB, ficha C/Tab/Y).
 El joystick virtual **inyecta** su vector con `Input.action_press(acción, intensidad)`: el
 jugador lee siempre `Input.get_vector(...)` y no sabe si la entrada viene del teclado o de la
-pantalla táctil. Los botones de esquiva y habilidad emiten una señal que `Hud` conecta a `Player.request_dodge()` y
-`Player.request_skill()`.
+pantalla táctil. Los botones táctiles emiten señales que `Hud` conecta al jugador:
+`AttackButton` (grande, esquina inferior derecha) → `Player.set_attack_pressed()`, y en arco sobre él,
+de izquierda a derecha, `DodgeButton` → `request_dodge()`, `SkillButton` secundaria y principal →
+`request_skill()`. Los tres pequeños se colocan relativos al botón de ataque (`anchor` + desplazamiento).
 
 ### Interfaz
 

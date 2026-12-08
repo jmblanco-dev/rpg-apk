@@ -28,6 +28,8 @@ var _rest_r := Vector3(-0.5, 0.0, 0.12)
 var _rest_l := Vector3(-0.25, 0.0, -0.12)
 var _attack_tween: Tween
 var _dodge_tween: Tween
+var _squash_tween: Tween
+var _trails: Array[WeaponTrail] = []
 
 
 func setup(player: Player) -> void:
@@ -47,6 +49,24 @@ func on_weapon_changed() -> void:
 	_rest_l = pose[1]
 	_model.arm_r.rotation = _rest_r
 	_model.arm_l.rotation = _rest_l
+	_rebuild_trails()
+
+
+## Una estela por hoja del arma, del color de sus tajos.
+func _rebuild_trails() -> void:
+	for trail in _trails:
+		trail.queue_free()
+	_trails.clear()
+	var data := _player.equipment.get_weapon_data()
+	for segment: Array in _model.get_trail_segments():
+		var trail := WeaponTrail.new()
+		trail.name = "WeaponTrail"
+		trail.color = data.slash_color if data else Color(0.75, 0.92, 1.0)
+		if data and data.style == WeaponData.Style.STAFF:
+			trail.lifetime = 0.22
+		add_child(trail)
+		trail.setup(segment[0], segment[1], segment[2])
+		_trails.append(trail)
 
 
 ## [brazo derecho, brazo izquierdo] en reposo para un estilo de arma.
@@ -83,6 +103,10 @@ func _process(delta: float) -> void:
 	_model.cape.rotation.x = 0.1 + _move_blend * 0.55 + sin(phase * 0.5) * 0.07 * _move_blend + breathing * 0.03
 	_model.head.rotation.x = -0.06 * _move_blend + breathing * 0.02
 
+	var trail_on := (_swinging or _player.skills.is_active()) and not _player.dodge.is_active
+	for trail in _trails:
+		trail.emitting = trail_on
+
 	if _player.dodge.is_active:
 		_ghost_timer -= delta
 		if _ghost_timer <= 0.0:
@@ -108,6 +132,19 @@ func _on_attack_started(_target: Enemy, duration: float, finisher: bool, _combo_
 		_:
 			_sword_attack(tween, duration, motion)
 	_end_action(tween, duration * 0.36)
+	_squash_strike(duration, finisher)
+
+
+## Squash al cargar y stretch al soltar el golpe (más marcado en el remate).
+func _squash_strike(duration: float, finisher: bool) -> void:
+	if _squash_tween:
+		_squash_tween.kill()
+	var k := 1.6 if finisher else 1.0
+	var windup := duration * 0.45
+	_squash_tween = create_tween()
+	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 + 0.05 * k, 1.0 - 0.07 * k, 1.0 + 0.05 * k), windup).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 - 0.05 * k, 1.0 + 0.09 * k, 1.0 - 0.05 * k), duration * 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_model.rig, "scale", Vector3.ONE, duration * 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## Prepara un tween de acción. `right`/`left`: brazos que deja de mover la carrera.
@@ -284,6 +321,10 @@ func _on_skill_started(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
 
 func _on_dodge_started(_direction: Vector3) -> void:
 	_stop_action()
+	if _squash_tween:
+		_squash_tween.kill()
+	for trail in _trails:
+		trail.clear()
 	if _dodge_tween:
 		_dodge_tween.kill()
 	var duration := _player.dodge.duration
@@ -292,8 +333,19 @@ func _on_dodge_started(_direction: Vector3) -> void:
 	_dodge_tween = create_tween()
 	_dodge_tween.tween_property(_model.body, "rotation:x", TAU, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_dodge_tween.parallel().tween_property(_model.rig, "scale", Vector3.ONE, duration * 0.8).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_dodge_tween.tween_callback(func() -> void: _model.body.rotation.x = 0.0)
+	_dodge_tween.tween_callback(_land_roll)
 	CombatFX.burst(_player.global_position + Vector3(0, 0.15, 0), Color(0.85, 0.75, 0.6), 10, 2.5, 0.16, 0.4, -4.0, 80.0)
+
+
+## Fin de la voltereta: aterriza con un pequeño aplastamiento y polvo.
+func _land_roll() -> void:
+	_model.body.rotation.x = 0.0
+	if _dead:
+		return
+	CombatFX.burst(_player.global_position + Vector3(0, 0.1, 0), Color(0.85, 0.75, 0.6), 7, 1.8, 0.13, 0.35, -3.0, 70.0)
+	_dodge_tween = create_tween()
+	_dodge_tween.tween_property(_model.rig, "scale", Vector3(1.12, 0.86, 1.12), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_dodge_tween.tween_property(_model.rig, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func play_hurt() -> void:
@@ -305,6 +357,8 @@ func play_hurt() -> void:
 
 func play_death() -> void:
 	_dead = true
+	for trail in _trails:
+		trail.emitting = false
 	_stop_action()
 	if _dodge_tween:
 		_dodge_tween.kill()

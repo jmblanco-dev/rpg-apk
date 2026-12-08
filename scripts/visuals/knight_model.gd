@@ -308,6 +308,18 @@ func _build_dagger(pivot: Node3D) -> void:
 	_blade_parts.append(_part(pivot, _tip(0.08, 0.14), metal_color, Vector3(0, -0.48, 0), Vector3.ONE, Vector3(0, 0, PI)))
 
 
+## Tramos de hoja que dejan estela: [[pivote, base_local, punta_local], ...].
+func get_trail_segments() -> Array:
+	match style:
+		WeaponData.Style.GREATSWORD:
+			return [[sword, Vector3(0, -0.3, 0), Vector3(0, -1.55, 0)]]
+		WeaponData.Style.DAGGERS:
+			return [[sword, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)], [offhand, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)]]
+		WeaponData.Style.STAFF:
+			return [[sword, Vector3(0, 0.85, 0), Vector3(0, 1.18, 0)]]
+	return [[sword, Vector3(0, -0.2, 0), Vector3(0, -0.98, 0)]]
+
+
 func _build_staff() -> void:
 	sword.rotation = Vector3(0.35, 0, 0)
 	var wood := weapon_accent

@@ -6,6 +6,8 @@ extends Node3D
 signal enemy_killed(enemy: Enemy)
 
 @export var enemy_scenes: Array[PackedScene] = []
+## Peso de aparición de cada escena (mismo orden). Vacío = todas igual.
+@export var spawn_weights: Array[float] = []
 @export var base_alive: int = 3
 @export var max_alive: int = 7
 @export var respawn_delay: float = 1.6
@@ -48,7 +50,7 @@ func _process(delta: float) -> void:
 
 
 func _spawn() -> void:
-	var scene := enemy_scenes[_rng.randi() % enemy_scenes.size()]
+	var scene := enemy_scenes[_pick_index()]
 	var enemy := scene.instantiate() as Enemy
 	var point := _arena.random_spawn_point(_rng, _player.global_position, min_distance_to_player)
 	add_child(enemy)
@@ -56,6 +58,20 @@ func _spawn() -> void:
 	enemy.died.connect(_on_enemy_died)
 	_alive += 1
 	CombatFX.spawn_puff(point)
+
+
+func _pick_index() -> int:
+	if spawn_weights.size() != enemy_scenes.size():
+		return _rng.randi() % enemy_scenes.size()
+	var total := 0.0
+	for weight in spawn_weights:
+		total += maxf(0.0, weight)
+	var roll := _rng.randf() * total
+	for i in spawn_weights.size():
+		roll -= maxf(0.0, spawn_weights[i])
+		if roll <= 0.0:
+			return i
+	return enemy_scenes.size() - 1
 
 
 func _on_enemy_died(enemy: Enemy) -> void:

@@ -43,6 +43,8 @@ var _stamina_regen_wait: float = 0.0
 var _dodge_requested: bool = false
 ## Ranura de habilidad pedida (PlayerSkill.Slot) o -1.
 var _skill_requested: int = -1
+## El botón táctil de ataque está pulsado.
+var _touch_attack_held: bool = false
 
 
 func _ready() -> void:
@@ -138,7 +140,9 @@ func _on_stats_changed() -> void:
 # --- Bucle principal -------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(InputSetup.DODGE) and not event.is_echo():
+	if event.is_action_pressed(InputSetup.ATTACK) and not event.is_echo():
+		combat.request_attack()
+	elif event.is_action_pressed(InputSetup.DODGE) and not event.is_echo():
 		request_dodge()
 	elif event.is_action_pressed(InputSetup.SKILL) and not event.is_echo():
 		request_skill(PlayerSkill.Slot.SECONDARY)
@@ -149,6 +153,13 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Punto de entrada común para teclado, mando y botón táctil.
 func request_dodge() -> void:
 	_dodge_requested = true
+
+
+## Botón táctil de ataque: pulsado (true) o soltado (false).
+func set_attack_pressed(pressed: bool) -> void:
+	_touch_attack_held = pressed
+	if pressed:
+		combat.request_attack()
 
 
 func request_skill(slot: PlayerSkill.Slot = PlayerSkill.Slot.SECONDARY) -> void:
@@ -189,6 +200,7 @@ func _physics_process(delta: float) -> void:
 	_knockback *= exp(-knockback_damping * delta)
 	move_and_slide()
 	global_position.y = 0.0
+	combat.attack_held = _touch_attack_held or Input.is_action_pressed(InputSetup.ATTACK)
 	combat.tick(delta)
 	_update_facing(delta)
 	_regen_stamina(delta)

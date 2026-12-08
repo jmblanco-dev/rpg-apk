@@ -6,8 +6,12 @@ extends Control
 
 signal pressed
 
-@export var radius: float = 62.0
+@export var radius: float = 50.0
 @export var margin: Vector2 = Vector2(70.0, 72.0)
+## Si hay botón de ataque, se coloca a `offset` de su centro.
+@export var offset: Vector2 = Vector2(-147.0, -39.0)
+
+var anchor: AttackButton
 ## Zona de toque más generosa que el dibujo (dedos imprecisos).
 @export var touch_scale: float = 1.35
 
@@ -25,6 +29,8 @@ func _ready() -> void:
 
 
 func get_center() -> Vector2:
+	if anchor:
+		return anchor.get_center() + offset
 	return size - margin - Vector2(radius, radius)
 
 
@@ -71,11 +77,11 @@ func _draw() -> void:
 		draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.8), 5.0, true)
 	# Icono: doble chevrón con estela, blanco con contorno.
 	var icon := Color(1, 1, 1, 1.0 if ready_ else 0.7)
+	var k := r / 62.0
 	for i in 2:
-		var x := face.x - 8.0 + i * 20.0
-		UiStyle.icon_line(self, PackedVector2Array([Vector2(x - 9, face.y - 17), Vector2(x + 8, face.y), Vector2(x - 9, face.y + 17)]), icon, 8.0)
+		var x := face.x + (-8.0 + i * 20.0) * k
+		UiStyle.icon_line(self, PackedVector2Array([Vector2(x - 9 * k, face.y - 17 * k), Vector2(x + 8 * k, face.y), Vector2(x - 9 * k, face.y + 17 * k)]), icon, 8.0 * k)
 	for i in 3:
-		var y := face.y - 11.0 + i * 11.0
-		var length := 10.0 - (i % 2) * 4.0
-		UiStyle.icon_line(self, PackedVector2Array([Vector2(face.x - 38, y), Vector2(face.x - 38 + length, y)]), Color(icon, icon.a * 0.85), 4.0)
-	UiStyle.text(self, Vector2(center.x - 70, center.y + r + 34), "RODAR", 19, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 140, 7)
+		var y := face.y + (-11.0 + i * 11.0) * k
+		var length := (10.0 - (i % 2) * 4.0) * k
+		UiStyle.icon_line(self, PackedVector2Array([Vector2(face.x - 38 * k, y), Vector2(face.x - 38 * k + length, y)]), Color(icon, icon.a * 0.85), 4.0 * k)

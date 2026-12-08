@@ -1,0 +1,65 @@
+class_name AttackButton
+extends Control
+## Botón táctil principal de ataque (abajo a la derecha). Mantener pulsado
+## sigue atacando. Rodar y las habilidades se colocan a su alrededor
+## (ActionButton.anchor). Muestra el arma equipada.
+
+signal pressed
+signal released
+
+@export var radius: float = 74.0
+@export var margin: Vector2 = Vector2(54.0, 50.0)
+@export var touch_scale: float = 1.25
+
+var style: WeaponData.Style = WeaponData.Style.SWORD_SHIELD
+var color: Color = Color(1.0, 0.62, 0.3)
+
+var _touch_index: int = -1
+var _held: bool = false
+var _press_anim: float = 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func get_center() -> Vector2:
+	return size - margin - Vector2(radius, radius)
+
+
+func is_held() -> bool:
+	return _held
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not event is InputEventScreenTouch:
+		return
+	var touch := event as InputEventScreenTouch
+	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
+		_touch_index = touch.index
+		_held = true
+		_press_anim = 1.0
+		pressed.emit()
+		get_viewport().set_input_as_handled()
+	elif not touch.pressed and touch.index == _touch_index:
+		_touch_index = -1
+		_held = false
+		released.emit()
+
+
+func _process(delta: float) -> void:
+	if _held:
+		_press_anim = maxf(_press_anim, 0.6)
+	_press_anim = maxf(0.0, _press_anim - delta * 5.0)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var center := get_center()
+	var r := radius * (1.0 - 0.05 * _press_anim)
+	UiStyle.round_button(self, center, r, color, _press_anim)
+	var face := center + Vector2(0, 6.0 * _press_anim)
+	UiIcons.weapon_glyph(self, style, face, 1.45)
+	if _press_anim > 0.0:
+		draw_arc(face, r + 8.0 + 12.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.7), 5.0, true)
