@@ -1,0 +1,23 @@
+// Iluminación "cel" compartida por personajes, decorado y suelo:
+// banda suave luz/sombra, sombra tintada (fría), degradado leve en la zona
+// iluminada, borde de luz (rim) y brillo especular opcional (gelatina, metal).
+
+uniform float rim = 0.25;
+uniform float gloss = 0.0;
+uniform float band_softness = 0.12;
+uniform vec4 shadow_tint : source_color = vec4(0.55, 0.5, 0.9, 1.0);
+
+void light() {
+	float ndl = dot(NORMAL, LIGHT);
+	float lit = smoothstep(-0.04, band_softness, ndl) * ATTENUATION;
+	float gradient = mix(0.72, 1.0, clamp(ndl * 1.4, 0.0, 1.0));
+	vec3 light_color = LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += light_color * (lit * gradient + (1.0 - lit) * shadow_tint.rgb * 0.18);
+	float fresnel = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim_mask = smoothstep(0.6, 0.72, fresnel) * rim * (0.25 + 0.75 * lit);
+	SPECULAR_LIGHT += light_color * rim_mask * 0.55;
+	if (gloss > 0.0) {
+		float spec = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 28.0);
+		SPECULAR_LIGHT += light_color * smoothstep(0.45, 0.52, spec) * gloss * lit;
+	}
+}

@@ -7,8 +7,8 @@ extends Control
 var camera: Camera3D
 var combat: PlayerCombat
 
-const WIDTH := 62.0
-const HEIGHT := 8.0
+const WIDTH := 66.0
+const HEIGHT := 9.0
 
 
 func _ready() -> void:
@@ -37,8 +37,11 @@ func _draw() -> void:
 			continue
 		var point := camera.unproject_position(anchor)
 		var rect := Rect2(point.x - WIDTH * 0.5, point.y - HEIGHT, WIDTH, HEIGHT)
-		draw_rect(rect.grow(2.0), Color(0.05, 0.04, 0.1, 0.8))
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * ratio, rect.size.y)), Color(1.0, 0.32, 0.3) if is_target else Color(0.95, 0.5, 0.35))
+		UiStyle.bar(self, rect, Color(1.0, 0.3, 0.28) if is_target else Color(1.0, 0.55, 0.3), ratio, -1.0, Color.WHITE, 2.5)
 		if is_target:
-			var tip := Vector2(point.x, rect.position.y - 6.0)
-			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-9, -12), tip + Vector2(9, -12)]), Color(1.0, 0.82, 0.3))
+			var bob := sin(Time.get_ticks_msec() * 0.008) * 3.0
+			var tip := Vector2(point.x, rect.position.y - 8.0 + bob)
+			var arrow := PackedVector2Array([tip, tip + Vector2(-11, -14), tip + Vector2(11, -14)])
+			var outline := PackedVector2Array([tip + Vector2(0, 4), tip + Vector2(-16, -17), tip + Vector2(16, -17)])
+			draw_colored_polygon(outline, UiStyle.INK)
+			draw_colored_polygon(arrow, UiStyle.GOLD)

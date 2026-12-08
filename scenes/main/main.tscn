@@ -10,18 +10,18 @@
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
-background_color = Color(0.2, 0.3, 0.28, 1)
+background_color = Color(0.3, 0.52, 0.3, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.58, 0.66, 0.86, 1)
-ambient_light_energy = 0.34
+ambient_light_color = Color(0.7, 0.7, 0.84, 1)
+ambient_light_energy = 0.56
 tonemap_mode = 0
 glow_enabled = true
-glow_intensity = 0.5
-glow_bloom = 0.04
-glow_hdr_threshold = 1.0
+glow_intensity = 0.45
+glow_bloom = 0.03
+glow_hdr_threshold = 1.1
 adjustment_enabled = true
-adjustment_contrast = 1.05
-adjustment_saturation = 1.15
+adjustment_contrast = 1.04
+adjustment_saturation = 1.08
 
 [node name="Main" type="Node3D"]
 script = ExtResource("1_main")
@@ -31,13 +31,15 @@ environment = SubResource("Environment_world")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.970296, -0.198171, 0.138761, 0, 0.573576, 0.819152, -0.241922, -0.79482, 0.556539, 0, 12, 0)
-light_color = Color(1, 0.94, 0.84, 1)
-light_energy = 0.88
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 0.7
 shadow_enabled = true
-shadow_bias = 0.05
-shadow_blur = 1.5
+shadow_bias = 0.08
+shadow_normal_bias = 2.5
+shadow_opacity = 0.55
+shadow_blur = 0.0
 directional_shadow_mode = 0
-directional_shadow_max_distance = 60.0
+directional_shadow_max_distance = 36.0
 
 [node name="Arena" type="Node3D" parent="."]
 script = ExtResource("2_arena")
@@ -51,7 +53,7 @@ enemy_scenes = Array[PackedScene]([ExtResource("5_slime")])
 [node name="Camera" type="Camera3D" parent="."]
 projection = 1
 current = true
-size = 12.0
+size = 11.5
 script = ExtResource("6_camera")
 
 [node name="HUD" parent="." instance=ExtResource("7_hud")]

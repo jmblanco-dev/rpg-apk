@@ -1,7 +1,7 @@
 class_name KnightModel
 extends Node3D
-## Modelo provisional del caballero, construido con primitivas estilizadas
-## (proporciones "chibi": cabeza grande, cuerpo compacto).
+## Modelo provisional del caballero, construido con primitivas suaves con
+## contorno (proporciones "chibi": cabeza grande, ojos grandes, cuerpo compacto).
 ##
 ## Interfaz pública para el animador (se mantendrá al cambiar a un .glb):
 ##   rig   → balanceo, inclinación y aplastamiento de todo el cuerpo.
@@ -46,7 +46,7 @@ func set_weapon_visual(weapon: WeaponInstance) -> void:
 		return
 	var glow := WeaponQuality.color(weapon.quality)
 	var energy := 0.15 + 0.25 * weapon.quality
-	var blade := ToonMaterials.toon(weapon.data.blade_color, 0.6, true, glow, energy)
+	var blade := ToonMaterials.toon(weapon.data.blade_color, 0.6, true, glow, energy, 0.8)
 	for part in _blade_parts:
 		part.material_override = blade
 
@@ -73,19 +73,28 @@ func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
 	return node
 
 
-func _part(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3 = Vector3.ONE, rotation_: Vector3 = Vector3.ZERO, outlined: bool = true, rim: float = 0.35) -> MeshInstance3D:
+func _part(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3 = Vector3.ONE, rotation_: Vector3 = Vector3.ZERO, outlined: bool = true, rim: float = 0.35, gloss: float = 0.0) -> MeshInstance3D:
 	var instance := MeshInstance3D.new()
 	instance.mesh = mesh
-	instance.material_override = ToonMaterials.toon(color, rim, outlined)
+	instance.material_override = ToonMaterials.toon(color, rim, outlined, Color.BLACK, 1.0, gloss)
 	instance.position = at
 	instance.scale = scale_
 	instance.rotation = rotation_
+	# La sombra la da BlobShadow: la proyectada en piezas pequeñas se ve ruidosa.
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 	_meshes.append(instance)
 	return instance
 
 
-static func _sphere(radius: float, segments: int = 12) -> SphereMesh:
+## Pieza sin iluminación (ojos, brillos, mejillas).
+func _flat(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3 = Vector3.ONE, rotation_: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var instance := _part(parent, mesh, color, at, scale_, rotation_, false, 0.0)
+	instance.material_override = ToonMaterials.unshaded(color)
+	return instance
+
+
+static func _sphere(radius: float, segments: int = 20) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
@@ -98,12 +107,12 @@ static func _capsule(radius: float, height: float) -> CapsuleMesh:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
-	mesh.radial_segments = 10
-	mesh.rings = 4
+	mesh.radial_segments = 16
+	mesh.rings = 6
 	return mesh
 
 
-static func _cylinder(top: float, bottom: float, height: float, segments: int = 10) -> CylinderMesh:
+static func _cylinder(top: float, bottom: float, height: float, segments: int = 18) -> CylinderMesh:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = top
 	mesh.bottom_radius = bottom
@@ -125,60 +134,69 @@ static func _y(height: float) -> float:
 
 
 func _build() -> void:
+	add_child(ToonMaterials.make_blob_shadow(0.62))
 	rig = _pivot(self, "Rig", Vector3.ZERO)
 	body = _pivot(rig, "Body", Vector3(0, CENTER_Y, 0))
+	var boot := leather_color.darkened(0.35)
 
-	# Piernas (pivote en la cadera).
-	leg_l = _pivot(body, "LegL", Vector3(0.13, _y(0.52), 0))
-	leg_r = _pivot(body, "LegR", Vector3(-0.13, _y(0.52), 0))
+	# Piernas cortas y rechonchas (pivote en la cadera).
+	leg_l = _pivot(body, "LegL", Vector3(0.14, _y(0.42), 0))
+	leg_r = _pivot(body, "LegR", Vector3(-0.14, _y(0.42), 0))
 	for leg in [leg_l, leg_r]:
-		_part(leg, _capsule(0.1, 0.46), leather_color.darkened(0.2), Vector3(0, -0.2, 0))
-		_part(leg, _sphere(0.12, 8), leather_color.darkened(0.45), Vector3(0, -0.44, 0.04), Vector3(1.0, 0.7, 1.35))
+		_part(leg, _capsule(0.115, 0.36), leather_color.darkened(0.1), Vector3(0, -0.14, 0))
+		_part(leg, _sphere(0.13), boot, Vector3(0, -0.33, 0.05), Vector3(1.0, 0.72, 1.35))
 
-	# Torso.
-	_part(body, _capsule(0.27, 0.74), tunic_color, Vector3(0, _y(0.84), 0), Vector3(1, 1, 0.86))
-	_part(body, _sphere(0.25), metal_color, Vector3(0, _y(0.94), 0.06), Vector3(1.08, 0.95, 0.72))
-	_part(body, _cylinder(0.285, 0.3, 0.09), leather_color, Vector3(0, _y(0.62), 0), Vector3(1, 1, 0.88), Vector3.ZERO, false)
-	_part(body, _box(Vector3(0.1, 0.08, 0.04)), gold_color, Vector3(0, _y(0.62), 0.26), Vector3.ONE, Vector3.ZERO, false)
+	# Torso compacto con peto, cinturón y hebilla.
+	_part(body, _capsule(0.31, 0.7), tunic_color, Vector3(0, _y(0.7), 0), Vector3(1, 1, 0.88))
+	_part(body, _sphere(0.28), metal_color, Vector3(0, _y(0.8), 0.07), Vector3(1.08, 0.92, 0.74), Vector3.ZERO, true, 0.5, 0.6)
+	_part(body, _cylinder(0.3, 0.32, 0.1), leather_color, Vector3(0, _y(0.5), 0), Vector3(1, 1, 0.9), Vector3.ZERO, false)
+	_part(body, _box(Vector3(0.13, 0.1, 0.05)), gold_color, Vector3(0, _y(0.5), 0.28), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
 
 	# Capa.
-	cape = _pivot(body, "Cape", Vector3(0, _y(1.12), -0.2))
-	_part(cape, _box(Vector3(0.5, 0.72, 0.04)), cape_color, Vector3(0, -0.36, -0.03), Vector3.ONE, Vector3(0.12, 0, 0))
+	cape = _pivot(body, "Cape", Vector3(0, _y(0.98), -0.22))
+	_part(cape, _capsule(0.27, 0.72), cape_color, Vector3(0, -0.3, -0.03), Vector3(1.0, 1.0, 0.12), Vector3(0.12, 0, 0))
 
-	# Cabeza.
-	head = _pivot(body, "Head", Vector3(0, _y(1.14), 0))
-	_part(head, _sphere(0.29, 14), skin_color, Vector3(0, 0.19, 0))
-	_part(head, _sphere(0.33, 14), metal_color, Vector3(0, 0.32, -0.02), Vector3(1.05, 0.74, 1.05))
-	_part(head, _cylinder(0.37, 0.37, 0.04, 14), metal_color.darkened(0.15), Vector3(0, 0.24, -0.01), Vector3.ONE, Vector3.ZERO, false)
-	_part(head, _box(Vector3(0.06, 0.2, 0.42)), cape_color, Vector3(0, 0.6, -0.04), Vector3.ONE, Vector3(-0.15, 0, 0))
+	# Cabeza grande (chibi): cara, casco redondo con visera abierta y penacho.
+	head = _pivot(body, "Head", Vector3(0, _y(1.0), 0))
+	_part(head, _sphere(0.4), skin_color, Vector3(0, 0.37, 0.02), Vector3(1.0, 0.96, 0.96), Vector3.ZERO, true, 0.25)
+	_part(head, _sphere(0.45), metal_color, Vector3(0, 0.47, -0.06), Vector3(1.05, 0.86, 1.02), Vector3.ZERO, true, 0.5, 0.7)
+	_part(head, _cylinder(0.47, 0.47, 0.06), metal_color.darkened(0.18), Vector3(0, 0.4, -0.06), Vector3(1.0, 1.0, 0.98), Vector3(0.18, 0, 0), true, 0.3, 0.4)
+	_part(head, _box(Vector3(0.07, 0.12, 0.2)), gold_color, Vector3(0, 0.68, 0.32), Vector3.ONE, Vector3(-0.4, 0, 0), true, 0.4, 0.6)
+	# Penacho: tres plumas curvadas hacia atrás.
+	for i in 3:
+		var plume := _part(head, _capsule(0.07, 0.42), cape_color, Vector3(0, 0.92 - i * 0.06, -0.12 - i * 0.14), Vector3(0.75, 1.0, 1.0), Vector3(-0.5 - i * 0.45, 0, 0))
+		plume.scale *= 1.0 - i * 0.12
+	# Ojos grandes con brillo, cejas y mejillas.
+	var ink := Color(0.1, 0.07, 0.12)
 	for side in [-1.0, 1.0]:
-		var eye := _part(head, _capsule(0.034, 0.11), Color(0.08, 0.06, 0.1), Vector3(0.1 * side, 0.16, 0.27), Vector3.ONE, Vector3.ZERO, false, 0.0)
-		eye.material_override = ToonMaterials.unshaded(Color(0.08, 0.06, 0.1))
-		var cheek := _part(head, _sphere(0.045, 8), Color(1, 0.55, 0.55), Vector3(0.17 * side, 0.08, 0.24), Vector3(1, 0.6, 0.4), Vector3.ZERO, false, 0.0)
-		cheek.material_override = ToonMaterials.unshaded(Color(1.0, 0.62, 0.6))
+		_flat(head, _capsule(0.055, 0.17), ink, Vector3(0.13 * side, 0.32, 0.37), Vector3(1.0, 1.0, 0.5))
+		_flat(head, _sphere(0.025, 8), Color(1, 1, 1), Vector3(0.115 * side + 0.02, 0.36, 0.405))
+		_flat(head, _sphere(0.055, 10), Color(1.0, 0.6, 0.58), Vector3(0.24 * side, 0.22, 0.31), Vector3(1.0, 0.55, 0.35))
+	_flat(head, _capsule(0.018, 0.08), ink, Vector3(0, 0.17, 0.39), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 
 	# Brazo izquierdo con escudo (+X es la izquierda del personaje al mirar a +Z).
-	arm_l = _pivot(body, "ArmL", Vector3(0.34, _y(1.02), 0))
-	_part(arm_l, _sphere(0.13), metal_color, Vector3.ZERO)
-	_part(arm_l, _capsule(0.085, 0.4), tunic_color, Vector3(0, -0.19, 0))
-	_part(arm_l, _sphere(0.085, 8), leather_color, Vector3(0, -0.39, 0))
-	var shield := _pivot(arm_l, "Shield", Vector3(0.1, -0.28, 0.06))
+	arm_l = _pivot(body, "ArmL", Vector3(0.37, _y(0.9), 0))
+	_part(arm_l, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
+	_part(arm_l, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
+	_part(arm_l, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
+	var shield := _pivot(arm_l, "Shield", Vector3(0.12, -0.26, 0.06))
 	shield.rotation = Vector3(0, -0.45, 0)
-	_part(shield, _cylinder(0.31, 0.31, 0.05, 14), gold_color, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI * 0.5))
-	_part(shield, _cylinder(0.27, 0.27, 0.07, 14), tunic_color.darkened(0.1), Vector3(0.012, 0, 0), Vector3.ONE, Vector3(0, 0, PI * 0.5), false)
-	_part(shield, _sphere(0.08, 8), gold_color, Vector3(0.05, 0, 0), Vector3(0.5, 1, 1), Vector3.ZERO, false)
+	_part(shield, _cylinder(0.34, 0.34, 0.07), gold_color, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI * 0.5), true, 0.4, 0.5)
+	_part(shield, _cylinder(0.28, 0.28, 0.08), tunic_color.darkened(0.05), Vector3(0.014, 0, 0), Vector3.ONE, Vector3(0, 0, PI * 0.5), false)
+	_part(shield, _box(Vector3(0.02, 0.36, 0.08)), gold_color, Vector3(0.06, 0, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(shield, _box(Vector3(0.02, 0.08, 0.36)), gold_color, Vector3(0.06, 0.04, 0), Vector3.ONE, Vector3.ZERO, false)
 
-	# Brazo derecho con espada.
-	arm_r = _pivot(body, "ArmR", Vector3(-0.34, _y(1.02), 0))
-	_part(arm_r, _sphere(0.13), metal_color, Vector3.ZERO)
-	_part(arm_r, _capsule(0.085, 0.4), tunic_color, Vector3(0, -0.19, 0))
-	_part(arm_r, _sphere(0.085, 8), leather_color, Vector3(0, -0.39, 0))
-	sword = _pivot(arm_r, "Sword", Vector3(0, -0.4, 0.02))
+	# Brazo derecho con espada (más grande y legible a distancia).
+	arm_r = _pivot(body, "ArmR", Vector3(-0.37, _y(0.9), 0))
+	_part(arm_r, _sphere(0.16), metal_color, Vector3(0, 0.02, 0), Vector3(1.0, 0.85, 1.0), Vector3.ZERO, true, 0.5, 0.6)
+	_part(arm_r, _capsule(0.095, 0.34), tunic_color, Vector3(0, -0.16, 0))
+	_part(arm_r, _sphere(0.1), leather_color, Vector3(0, -0.34, 0))
+	sword = _pivot(arm_r, "Sword", Vector3(0, -0.35, 0.02))
 	sword.rotation = Vector3(0.2, 0, 0)
-	_part(sword, _cylinder(0.03, 0.03, 0.16, 6), leather_color, Vector3(0, 0.02, 0), Vector3.ONE, Vector3.ZERO, false)
-	_part(sword, _sphere(0.045, 6), gold_color, Vector3(0, 0.12, 0), Vector3.ONE, Vector3.ZERO, false)
-	_part(sword, _box(Vector3(0.28, 0.05, 0.07)), gold_color, Vector3(0, -0.08, 0))
-	_blade_parts.append(_part(sword, _box(Vector3(0.075, 0.66, 0.025)), metal_color, Vector3(0, -0.44, 0)))
+	_part(sword, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(sword, _sphere(0.055, 10), gold_color, Vector3(0, 0.14, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(sword, _capsule(0.05, 0.34), gold_color, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _box(Vector3(0.1, 0.74, 0.035)), metal_color, Vector3(0, -0.47, 0)))
 	var tip := PrismMesh.new()
-	tip.size = Vector3(0.075, 0.13, 0.025)
-	_blade_parts.append(_part(sword, tip, metal_color, Vector3(0, -0.835, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	tip.size = Vector3(0.1, 0.16, 0.035)
+	_blade_parts.append(_part(sword, tip, metal_color, Vector3(0, -0.92, 0), Vector3.ONE, Vector3(0, 0, PI)))

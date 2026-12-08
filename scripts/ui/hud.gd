@@ -14,6 +14,7 @@ var _player: Player
 var _vignette: TextureRect
 var _toast: Label
 var _counter: Label
+var _counter_pill: Control
 var _fps: Label
 var _game_over: Control
 var _kills: int = 0
@@ -48,7 +49,7 @@ func show_update(info: UpdateChecker.ReleaseInfo) -> void:
 
 func register_kill() -> void:
 	_kills += 1
-	_counter.text = "✦ %d" % _kills
+	_counter.text = str(_kills)
 	var tween := _counter.create_tween()
 	_counter.scale = Vector2(1.3, 1.3)
 	tween.tween_property(_counter, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -90,6 +91,22 @@ func _on_player_died() -> void:
 	_build_game_over()
 
 
+func _draw_counter_pill() -> void:
+	var rect := Rect2(Vector2.ZERO, _counter_pill.size)
+	var radius := int(rect.size.y * 0.5)
+	_counter_pill.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.35), radius), Rect2(rect.position + Vector2(0, 4), rect.size))
+	_counter_pill.draw_style_box(UiStyle.box(UiStyle.PANEL, radius, UiStyle.INK, 3), rect)
+	# Icono: slime verde con brillo y ojos.
+	var center := Vector2(rect.position.x + radius - 2.0, rect.get_center().y)
+	var r := radius + 2.0
+	_counter_pill.draw_circle(center, r, UiStyle.INK)
+	_counter_pill.draw_circle(center, r - 3.5, Color(0.3, 0.72, 0.36))
+	_counter_pill.draw_circle(center - Vector2(0, 2), r - 6.0, Color(0.45, 0.9, 0.45))
+	_counter_pill.draw_circle(center + Vector2(-7, -8), 3.5, Color(1, 1, 1, 0.85))
+	for side in [-1.0, 1.0]:
+		_counter_pill.draw_circle(center + Vector2(6.0 * side, 1), 3.2, UiStyle.INK)
+
+
 # --- Construcción --------------------------------------------------------------
 
 func _build_vignette() -> void:
@@ -117,16 +134,17 @@ func _build_vignette() -> void:
 
 func _make_label(font_size: int, outline: int) -> Label:
 	var label := Label.new()
+	label.add_theme_font_override("font", UiStyle.font())
 	label.add_theme_font_size_override("font_size", font_size)
 	label.add_theme_constant_override("outline_size", outline)
-	label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.1, 0.9))
+	label.add_theme_color_override("font_outline_color", UiStyle.INK)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(label)
 	return label
 
 
 func _build_labels() -> void:
-	_toast = _make_label(40, 12)
+	_toast = _make_label(42, 16)
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.offset_left = -400
@@ -135,24 +153,35 @@ func _build_labels() -> void:
 	_toast.offset_bottom = 180
 	_toast.modulate.a = 0.0
 
-	_counter = _make_label(26, 8)
-	_counter.text = "✦ 0"
+	# Contador de bajas: píldora oscura con icono de slime (como los
+	# contadores de recursos de los juegos móviles).
+	_counter_pill = Control.new()
+	_counter_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_counter_pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_counter_pill.offset_left = -196
+	_counter_pill.offset_right = -28
+	_counter_pill.offset_top = 26
+	_counter_pill.offset_bottom = 70
+	_counter_pill.draw.connect(_draw_counter_pill)
+	add_child(_counter_pill)
+	_counter = _make_label(28, 10)
+	_counter.text = "0"
 	_counter.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_counter.offset_left = -180
-	_counter.offset_right = -30
+	_counter.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_counter.offset_left = -170
+	_counter.offset_right = -46
 	_counter.offset_top = 26
-	_counter.offset_bottom = 60
-	_counter.pivot_offset = Vector2(150, 17)
-	_counter.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+	_counter.offset_bottom = 70
+	_counter.pivot_offset = Vector2(124, 22)
 
 	_fps = _make_label(14, 4)
 	_fps.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_fps.offset_left = -180
 	_fps.offset_right = -30
-	_fps.offset_top = 62
-	_fps.offset_bottom = 80
+	_fps.offset_top = 76
+	_fps.offset_bottom = 94
 	_fps.modulate.a = 0.6
 	_fps.visible = OS.is_debug_build()
 
@@ -173,33 +202,39 @@ func _build_game_over() -> void:
 	var title := Label.new()
 	title.text = "HAS CAÍDO"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 64)
-	title.add_theme_constant_override("outline_size", 16)
+	title.add_theme_font_override("font", UiStyle.font())
+	title.add_theme_font_size_override("font_size", 72)
+	title.add_theme_constant_override("outline_size", 24)
 	title.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38))
-	title.add_theme_color_override("font_outline_color", Color(0.05, 0.02, 0.05))
+	title.add_theme_color_override("font_outline_color", UiStyle.INK)
 	box.add_child(title)
 	var summary := Label.new()
 	summary.text = "Nivel %d  ·  %d slimes derrotados" % [_player.level.level, _kills]
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	summary.add_theme_font_size_override("font_size", 22)
+	summary.add_theme_font_override("font", UiStyle.font())
+	summary.add_theme_font_size_override("font_size", 24)
+	summary.add_theme_constant_override("outline_size", 9)
+	summary.add_theme_color_override("font_outline_color", UiStyle.INK)
 	box.add_child(summary)
 	var button := Button.new()
-	button.text = "  Reintentar  "
-	button.custom_minimum_size = Vector2(260, 72)
+	button.text = "Reintentar"
+	button.custom_minimum_size = Vector2(280, 84)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 28)
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.95, 0.72, 0.25)
-	normal.set_corner_radius_all(36)
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(1.0, 0.82, 0.4)
+	button.add_theme_font_override("font", UiStyle.font())
+	button.add_theme_font_size_override("font_size", 32)
+	button.add_theme_constant_override("outline_size", 10)
+	button.add_theme_color_override("font_outline_color", UiStyle.INK)
+	var normal := UiStyle.button_box(Color(1.0, 0.74, 0.2))
+	var hover := UiStyle.button_box(Color(1.0, 0.82, 0.38))
+	var pressed := UiStyle.button_box(Color(0.95, 0.66, 0.16))
+	pressed.border_width_bottom = 4
+	pressed.content_margin_top = 15
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", hover)
-	button.add_theme_stylebox_override("pressed", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
 	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	button.add_theme_color_override("font_color", Color(0.15, 0.08, 0.05))
-	button.add_theme_color_override("font_hover_color", Color(0.15, 0.08, 0.05))
-	button.add_theme_color_override("font_pressed_color", Color(0.15, 0.08, 0.05))
+	for state in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(state, Color.WHITE)
 	button.pressed.connect(func() -> void: restart_requested.emit())
 	box.add_child(button)
 	box.modulate.a = 0.0

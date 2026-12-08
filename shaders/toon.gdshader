@@ -1,0 +1,27 @@
+// Material estilizado principal. El color puede venir del uniforme, del
+// vértice o de la instancia del MultiMesh (use_vertex_color).
+shader_type spatial;
+render_mode cull_back;
+
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform bool use_vertex_color = false;
+uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float emission_energy = 0.0;
+
+#include "res://shaders/toon_light.gdshaderinc"
+
+// El color de vértice/instancia llega en sRGB; la iluminación trabaja en lineal.
+vec3 srgb_to_linear(vec3 c) {
+	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+}
+
+void fragment() {
+	vec3 base = albedo.rgb;
+	if (use_vertex_color) {
+		base *= srgb_to_linear(COLOR.rgb);
+	}
+	ALBEDO = base;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.5;
+	EMISSION = emission.rgb * emission_energy;
+}

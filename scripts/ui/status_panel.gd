@@ -3,15 +3,10 @@ extends Control
 ## Panel superior izquierdo: insignia de nivel con anillo de experiencia,
 ## barra de vida (con "rastro" del daño reciente) y barra de resistencia.
 
-const GOLD := Color(1.0, 0.8, 0.32)
-const HP_FILL := Color(0.92, 0.26, 0.3)
-const HP_TRAIL := Color(1.0, 0.85, 0.6)
-const STAMINA_FILL := Color(0.4, 0.88, 0.55)
-const XP_FILL := Color(0.5, 0.88, 1.0)
-const BACK := Color(0.06, 0.06, 0.12, 0.78)
+const HP_TRAIL := Color(1.0, 0.92, 0.6)
 
 @export var origin: Vector2 = Vector2(26, 22)
-@export var health_width: float = 290.0
+@export var health_width: float = 280.0
 @export var stamina_width: float = 220.0
 
 var _player: Player
@@ -22,7 +17,6 @@ var _stamina: float = 1.0
 var _xp: float = 0.0
 var _stamina_flash: float = 0.0
 var _level_pop: float = 0.0
-var _boxes: Dictionary = {}
 
 
 func _ready() -> void:
@@ -55,63 +49,39 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-func _box(color: Color, radius: int, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
-	var key := "%s|%d|%s" % [color.to_html(), radius, border.to_html()]
-	if not _boxes.has(key):
-		var box := StyleBoxFlat.new()
-		box.bg_color = color
-		box.set_corner_radius_all(radius)
-		box.anti_aliasing = true
-		if border.a > 0.0:
-			box.border_color = border
-			box.set_border_width_all(2)
-		_boxes[key] = box
-	return _boxes[key]
-
-
-func _draw_bar(rect: Rect2, fill: Color, ratio: float, trail_ratio: float = -1.0, trail_color: Color = Color.WHITE) -> void:
-	var radius := int(rect.size.y * 0.5)
-	draw_style_box(_box(BACK, radius, Color(1, 1, 1, 0.18)), rect.grow(3.0))
-	var inner := rect
-	if trail_ratio > ratio and trail_ratio * inner.size.x >= rect.size.y:
-		draw_style_box(_box(trail_color, radius), Rect2(inner.position, Vector2(inner.size.x * trail_ratio, inner.size.y)))
-	if ratio * inner.size.x >= rect.size.y:
-		var fill_rect := Rect2(inner.position, Vector2(inner.size.x * ratio, inner.size.y))
-		draw_style_box(_box(fill, radius), fill_rect)
-		# Reflejo superior para dar volumen.
-		var shine := Rect2(fill_rect.position + Vector2(4, 2), Vector2(maxf(0.0, fill_rect.size.x - 8.0), fill_rect.size.y * 0.32))
-		draw_style_box(_box(Color(1, 1, 1, 0.22), int(shine.size.y * 0.5)), shine)
-
-
 func _draw() -> void:
 	if _player == null:
 		return
-	var font := get_theme_default_font()
-	var badge := origin + Vector2(38, 38)
-	var badge_radius := 34.0 * (1.0 + 0.18 * _level_pop)
-	draw_circle(badge, badge_radius + 6.0, BACK)
-	draw_arc(badge, badge_radius + 3.0, -PI * 0.5, -PI * 0.5 + TAU * _xp, 48, XP_FILL, 5.0, true)
-	draw_circle(badge, badge_radius - 4.0, Color(0.16, 0.13, 0.24))
-	draw_arc(badge, badge_radius - 4.0, 0.0, TAU, 48, GOLD, 3.0, true)
-	var level_text := str(_player.level.level)
-	draw_string(font, badge + Vector2(-40, -17), "NV", HORIZONTAL_ALIGNMENT_CENTER, 80, 12, Color(GOLD, 0.9))
-	draw_string_outline(font, badge + Vector2(-40, 15), level_text, HORIZONTAL_ALIGNMENT_CENTER, 80, 30, 6, Color(0, 0, 0, 0.5))
-	draw_string(font, badge + Vector2(-40, 15), level_text, HORIZONTAL_ALIGNMENT_CENTER, 80, 30, Color(1, 1, 1))
+	# Insignia de nivel con anillo de experiencia.
+	var badge := origin + Vector2(40, 40)
+	var r := 33.0 * (1.0 + 0.18 * _level_pop)
+	draw_circle(badge + Vector2(0, 4), r + 12.0, Color(UiStyle.INK, 0.35))
+	draw_circle(badge, r + 12.0, UiStyle.INK)
+	draw_arc(badge, r + 6.0, 0.0, TAU, 48, Color(0.24, 0.2, 0.3), 7.0, true)
+	if _xp > 0.005:
+		draw_arc(badge, r + 6.0, -PI * 0.5, -PI * 0.5 + TAU * _xp, 48, UiStyle.XP, 7.0, true)
+	draw_circle(badge, r + 1.5, UiStyle.GOLD.darkened(0.25))
+	draw_circle(badge, r - 2.0, UiStyle.GOLD)
+	draw_circle(badge, r - 6.0, Color(0.3, 0.2, 0.48))
+	draw_circle(badge + Vector2(0, -r * 0.3), r * 0.55, Color(1, 1, 1, 0.08))
+	UiStyle.text(self, badge + Vector2(-40, -12), "NV", 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 80, 5)
+	UiStyle.text(self, badge + Vector2(-40, 19), str(_player.level.level), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 80, 9)
 
-	var bar_x := origin.x + 92.0
-	var hp_rect := Rect2(bar_x, origin.y + 14.0, health_width, 22.0)
-	_draw_bar(hp_rect, HP_FILL, _hp, _hp_trail, HP_TRAIL)
+	# Vida.
+	var bar_x := origin.x + 100.0
+	var hp_rect := Rect2(bar_x, origin.y + 12.0, health_width, 26.0)
+	var hp_color := UiStyle.HP if _hp > 0.3 else UiStyle.HP_LOW
+	UiStyle.bar(self, hp_rect, hp_color, _hp, _hp_trail, HP_TRAIL)
 	var hp_text := "%d / %d" % [_player.health.current, _player.health.max_health]
-	draw_string_outline(font, Vector2(hp_rect.position.x + 10, hp_rect.position.y + 17), hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.6))
-	draw_string(font, Vector2(hp_rect.position.x + 10, hp_rect.position.y + 17), hp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1))
+	UiStyle.text(self, Vector2(hp_rect.position.x, hp_rect.position.y + 20), hp_text, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 7)
 
-	var stamina_rect := Rect2(bar_x, origin.y + 46.0, stamina_width, 11.0)
-	var stamina_color := STAMINA_FILL.lerp(Color(1.0, 0.3, 0.25), _stamina_flash)
-	_draw_bar(stamina_rect, stamina_color, _stamina)
-	# Marcas de coste de esquiva sobre la barra de resistencia.
+	# Resistencia, con marcas del coste de esquiva.
+	var stamina_rect := Rect2(bar_x, origin.y + 50.0, stamina_width, 12.0)
+	var stamina_color := UiStyle.STAMINA.lerp(UiStyle.HP_LOW, _stamina_flash)
+	UiStyle.bar(self, stamina_rect, stamina_color, _stamina, -1.0, Color.WHITE, 3.0)
 	var cost_ratio := _player.dodge.stamina_cost / _player.get_max_stamina()
 	var mark := cost_ratio
 	while mark < 0.999:
 		var x := stamina_rect.position.x + stamina_rect.size.x * mark
-		draw_line(Vector2(x, stamina_rect.position.y), Vector2(x, stamina_rect.end.y), Color(0, 0, 0, 0.45), 2.0)
+		draw_line(Vector2(x, stamina_rect.position.y), Vector2(x, stamina_rect.end.y), UiStyle.INK, 3.0)
 		mark += cost_ratio

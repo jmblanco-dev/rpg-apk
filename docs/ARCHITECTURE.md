@@ -43,13 +43,14 @@ scripts/
                      #        EnemySpawner.
   combat/            # TargetFinder.
   camera/            # IsoCamera.
-  ui/                # Hud, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay.
+  ui/                # Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel).
   world/             # ArenaBuilder, PropFactory, MeshBatcher.
   main/              # main.gd: cableado de la escena de juego.
   debug/             # demo_driver.gd: piloto automático para capturas (argumento --demo).
-shaders/             # ground_marker.gdshader (telegrafía, anillo de objetivo, ondas).
+shaders/             # toon (+ toon_light.gdshaderinc), outline, ground y ground_marker
+                     # (telegrafía, anillo de objetivo, ondas).
 tests/               # run_tests.gd (reglas de armas) y smoke_main.gd (escena de juego).
 ```
 
@@ -140,9 +141,12 @@ Añadir una arma nueva = crear un `.tres` con otro `variant_id`. La fusión no c
 | Decisión | Motivo |
 |---|---|
 | El joystick se llama `TouchJoystick` | Godot 4.7 ya trae una clase nativa `VirtualJoystick`. |
-| Modelos provisionales construidos por código (primitivas facetadas + material *toon* + contorno) | Validar mecánicas sin depender de descargas; el aspecto es coherente y estilizado. Se sustituirán por `.glb` CC0 manteniendo la interfaz de pivotes del modelo. |
+| Modelos provisionales construidos por código (primitivas suaves, proporciones *chibi*, sombreado *cel* + contorno) | Validar mecánicas sin depender de descargas; el aspecto es coherente y estilizado. Se sustituirán por `.glb` CC0 manteniendo la interfaz de pivotes del modelo. |
 | Animación procedural | Sin esqueletos todavía. `PlayerAnimator` sólo lee estado; al pasar a `AnimationTree` se reemplaza ese script sin tocar el resto. |
-| `StandardMaterial3D` con `DIFFUSE_TOON` en vez de shaders propios | Barato en móvil, sin compilación de shaders complejos. |
+| Shader *cel* propio (`toon.gdshader` + `toon_light.gdshaderinc`) y contorno en espacio de pantalla (`outline.gdshader`) | Banda de luz suave con sombra fría, *rim* y brillo opcional; el contorno tiene grosor constante en píxeles y extruye por la posición local para no abrir grietas en aristas duras. Un único shader para personajes, decorado (color por instancia, convertido de sRGB a lineal) y suelo. |
+| Suelo coloreado por píxel con una máscara horneada (`ground.gdshader`) | `ArenaBuilder` hornea camino/variación/manchas/exterior en una textura de 3 px/m (~90 ms en PC, una vez). Umbrales sobre la máscara interpolada → bordes de camino nítidos y redondeados sin geometría extra. |
+| Sombra circular bajo personajes (`ToonMaterials.make_blob_shadow`) | Los personajes no proyectan sombra direccional (en piezas pequeñas se ve ruidosa); la del slime se encoge al saltar. |
+| HUD dibujado con `UiStyle` | Fuente gruesa redondeada del sistema (con respaldo), texto con contorno, barras y botones con borde oscuro y brillo. Un solo sitio para el estilo de la interfaz. |
 | Decoración con `MultiMeshInstance3D` (`MeshBatcher`) | Cientos de elementos en pocas llamadas de dibujo. |
 | Una sola luz direccional con sombras ortogonales; sin luces puntuales | Rendimiento en gama media. El brillo del cristal es emisión + glow. |
 | Partículas `CPUParticles3D` | Pocas partículas, coste predecible y compatible con todos los renderizadores. |

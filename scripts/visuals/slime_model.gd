@@ -7,6 +7,7 @@ extends Node3D
 
 var rig: Node3D
 var body: MeshInstance3D
+var shadow: MeshInstance3D
 
 var _meshes: Array[MeshInstance3D] = []
 var _body_color := Color(0.4, 0.85, 0.4)
@@ -25,6 +26,14 @@ func apply_data(data: EnemyData) -> void:
 			child.free()
 		_meshes.clear()
 	_build(data.accent_color)
+
+
+func _process(_delta: float) -> void:
+	# La sombra se encoge y aclara cuando el slime salta.
+	if rig and shadow:
+		var air := clampf(rig.position.y / 1.4, 0.0, 1.0)
+		shadow.scale = Vector3.ONE * 0.72 * lerpf(1.0, 0.55, air) * Vector3(rig.scale.x, 1.0, rig.scale.z)
+		shadow.transparency = air * 0.5
 
 
 func get_meshes() -> Array[MeshInstance3D]:
@@ -50,12 +59,13 @@ func _part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3, scale_: 
 	instance.position = at
 	instance.scale = scale_
 	instance.rotation = rotation_
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)
 	_meshes.append(instance)
 	return instance
 
 
-static func _sphere(radius: float, segments: int = 14) -> SphereMesh:
+static func _sphere(radius: float, segments: int = 22) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
 	mesh.height = radius * 2.0
@@ -66,35 +76,40 @@ static func _sphere(radius: float, segments: int = 14) -> SphereMesh:
 
 func _build(accent: Color = Color(0.3, 0.65, 0.25)) -> void:
 	_built = true
+	shadow = ToonMaterials.make_blob_shadow(0.72)
+	add_child(shadow)
 	rig = Node3D.new()
 	rig.name = "Rig"
 	add_child(rig)
-	var gel := ToonMaterials.toon(_body_color, 0.75, true)
-	body = _part(rig, _sphere(0.6, 16), gel, Vector3(0, 0.46, 0), Vector3(1.0, 0.78, 1.0))
-	_part(rig, _sphere(0.66, 14), ToonMaterials.toon(_body_color.darkened(0.15), 0.4), Vector3(0, 0.08, 0), Vector3(1.0, 0.18, 1.0))
-	# Brillo especular falso.
-	_part(rig, _sphere(0.1, 8), ToonMaterials.unshaded(Color(1, 1, 1)), Vector3(-0.24, 0.76, 0.32), Vector3(1.0, 0.65, 0.5), Vector3(0, 0, 0.5))
-	_part(rig, _sphere(0.045, 6), ToonMaterials.unshaded(Color(1, 1, 1)), Vector3(-0.36, 0.64, 0.38))
-	# Cara.
-	var white := ToonMaterials.toon(Color(1, 1, 1), 0.0)
-	var dark := ToonMaterials.unshaded(Color(0.07, 0.05, 0.1))
+	var gel := ToonMaterials.toon(_body_color, 0.8, true, Color.BLACK, 1.0, 1.0)
+	body = _part(rig, _sphere(0.62, 26), gel, Vector3(0, 0.5, 0), Vector3(1.0, 0.82, 1.0))
+	_part(rig, _sphere(0.68, 22), ToonMaterials.toon(_body_color.darkened(0.12), 0.4, true), Vector3(0, 0.1, 0), Vector3(1.0, 0.2, 1.0))
+	# Brillos falsos (reflejo de ventana) para la sensación de gelatina.
+	var shine := ToonMaterials.unshaded(Color(1, 1, 1))
+	_part(rig, _sphere(0.11, 10), shine, Vector3(-0.26, 0.84, 0.3), Vector3(1.1, 0.6, 0.5), Vector3(0, 0, 0.55))
+	_part(rig, _sphere(0.05, 8), shine, Vector3(-0.4, 0.7, 0.38))
+	# Cara: ojos grandes con pupila y brillo, cejas enfadadas, boca.
+	var white := ToonMaterials.unshaded(Color(1, 1, 1))
+	var dark := ToonMaterials.unshaded(Color(0.1, 0.06, 0.12))
 	for side in [-1.0, 1.0]:
-		_part(rig, _sphere(0.12, 10), white, Vector3(0.19 * side, 0.58, 0.47), Vector3(1, 1.1, 0.6))
-		_part(rig, _sphere(0.065, 8), dark, Vector3(0.18 * side, 0.56, 0.54), Vector3(1, 1.15, 0.6))
-		var brow := BoxMesh.new()
-		brow.size = Vector3(0.17, 0.035, 0.04)
-		_part(rig, brow, dark, Vector3(0.18 * side, 0.73, 0.5), Vector3.ONE, Vector3(0, 0, -0.45 * side))
+		_part(rig, _sphere(0.15, 14), ToonMaterials.toon(Color(1, 1, 1), 0.0, true), Vector3(0.2 * side, 0.6, 0.47), Vector3(1, 1.12, 0.55))
+		_part(rig, _sphere(0.085, 12), dark, Vector3(0.19 * side, 0.58, 0.55), Vector3(1, 1.2, 0.55))
+		_part(rig, _sphere(0.03, 6), white, Vector3(0.19 * side - 0.03, 0.63, 0.6))
+		var brow := CapsuleMesh.new()
+		brow.radius = 0.03
+		brow.height = 0.22
+		_part(rig, brow, dark, Vector3(0.2 * side, 0.8, 0.49), Vector3.ONE, Vector3(0, 0, PI * 0.5 - 0.45 * side))
 	var mouth := CapsuleMesh.new()
-	mouth.radius = 0.03
-	mouth.height = 0.16
-	_part(rig, mouth, dark, Vector3(0, 0.4, 0.55), Vector3.ONE, Vector3(0, 0, PI * 0.5))
+	mouth.radius = 0.035
+	mouth.height = 0.18
+	_part(rig, mouth, dark, Vector3(0, 0.41, 0.58), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	# Brote de musgo.
 	var stem := CylinderMesh.new()
-	stem.top_radius = 0.02
-	stem.bottom_radius = 0.035
-	stem.height = 0.2
-	stem.radial_segments = 6
-	_part(rig, stem, ToonMaterials.toon(accent.darkened(0.2), 0.2), Vector3(0.05, 0.98, -0.02), Vector3.ONE, Vector3(0, 0, -0.2))
+	stem.top_radius = 0.025
+	stem.bottom_radius = 0.04
+	stem.height = 0.22
+	stem.radial_segments = 8
+	_part(rig, stem, ToonMaterials.toon(accent.darkened(0.25), 0.2, true), Vector3(0.05, 1.04, -0.02), Vector3.ONE, Vector3(0, 0, -0.2))
 	var leaf := ToonMaterials.toon(accent, 0.3, true)
-	_part(rig, _sphere(0.09, 8), leaf, Vector3(0.14, 1.08, -0.02), Vector3(1.4, 0.35, 0.8), Vector3(0, 0, 0.5))
-	_part(rig, _sphere(0.08, 8), leaf, Vector3(-0.03, 1.1, 0.0), Vector3(1.3, 0.35, 0.8), Vector3(0, 0.4, -0.6))
+	_part(rig, _sphere(0.1, 12), leaf, Vector3(0.16, 1.15, -0.02), Vector3(1.5, 0.38, 0.85), Vector3(0, 0, 0.5))
+	_part(rig, _sphere(0.09, 12), leaf, Vector3(-0.04, 1.17, 0.0), Vector3(1.4, 0.38, 0.85), Vector3(0, 0.4, -0.6))

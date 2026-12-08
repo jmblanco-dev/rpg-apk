@@ -4,11 +4,11 @@ extends Camera3D
 ## dirección de movimiento y sacudida por "trauma".
 
 @export var target: Node3D
-@export var pitch_degrees: float = -42.0
+@export var pitch_degrees: float = -48.0
 @export var yaw_degrees: float = 45.0
 @export var distance: float = 30.0
 ## Altura visible en metros. En pantallas más anchas se ve más mundo en horizontal.
-@export var view_height: float = 12.0
+@export var view_height: float = 11.5
 @export var follow_sharpness: float = 6.0
 @export var look_ahead: float = 1.4
 @export var max_shake_offset: float = 0.35

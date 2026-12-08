@@ -102,10 +102,11 @@ static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
 static func floating_text(at: Vector3, text: String, color: Color, big: bool = false) -> void:
 	var label := Label3D.new()
 	label.text = text
-	label.font_size = 76 if big else 54
-	label.outline_size = 16
+	label.font = UiStyle.font()
+	label.font_size = 80 if big else 58
+	label.outline_size = 22
 	label.modulate = color
-	label.outline_modulate = Color(0.08, 0.05, 0.1)
+	label.outline_modulate = UiStyle.INK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.pixel_size = 0.0065
@@ -242,7 +243,7 @@ static func afterimage(model: Node3D, color: Color = Color(0.45, 0.9, 1.0, 0.55)
 	scene.add_child(root)
 	for part in model.find_children("*", "MeshInstance3D", true, false):
 		var source := part as MeshInstance3D
-		if not source.visible:
+		if not source.visible or source.name == &"BlobShadow":
 			continue
 		var ghost := MeshInstance3D.new()
 		ghost.mesh = source.mesh

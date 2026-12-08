@@ -13,18 +13,18 @@ extends Node3D
 @export var layout_seed: int = 7
 @export_range(0.2, 2.0) var decor_density: float = 1.0
 
-const GRASS_A := Color(0.45, 0.72, 0.33)
-const GRASS_B := Color(0.36, 0.62, 0.29)
-const GRASS_LIGHT := Color(0.62, 0.79, 0.38)
-const OUTER_GRASS := Color(0.27, 0.48, 0.27)
-const DIRT := Color(0.76, 0.62, 0.43)
-const STONE := Color(0.68, 0.66, 0.63)
-const STONE_DARK := Color(0.5, 0.5, 0.52)
-const WOOD := Color(0.56, 0.37, 0.22)
-const PINE := Color(0.2, 0.46, 0.33)
-const LEAF := Color(0.42, 0.66, 0.27)
-const AUTUMN := Color(0.93, 0.6, 0.25)
-const MOSS := Color(0.38, 0.6, 0.26)
+const GROUND_SHADER := preload("res://shaders/ground.gdshader")
+## Píxeles de máscara del suelo por metro.
+const MASK_RESOLUTION := 3.0
+
+const GRASS_BLADE := Color(0.36, 0.64, 0.24)
+const STONE := Color(0.76, 0.75, 0.76)
+const STONE_DARK := Color(0.6, 0.6, 0.66)
+const WOOD := Color(0.74, 0.5, 0.3)
+const PINE := Color(0.22, 0.58, 0.36)
+const LEAF := Color(0.42, 0.74, 0.3)
+const AUTUMN := Color(0.98, 0.62, 0.26)
+const MOSS := Color(0.4, 0.68, 0.28)
 const AETHER := Color(0.45, 0.92, 1.0)
 
 const SHRINE_POSITION := Vector3(-10.0, 0.0, -10.0)
@@ -118,7 +118,6 @@ func _build_ground() -> void:
 		for ix in row:
 			var x := -ground_extent + ix
 			var z := -ground_extent + iz
-			tool.set_color(_ground_color(x, z))
 			tool.add_vertex(Vector3(x, _ground_height(x, z), z))
 	for iz in cells:
 		for ix in cells:
@@ -133,7 +132,7 @@ func _build_ground() -> void:
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
 	ground.mesh = tool.commit()
-	ground.material_override = ToonMaterials.vertex_colored()
+	ground.material_override = _ground_material()
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 	var floor_shape := CollisionShape3D.new()
@@ -149,16 +148,27 @@ func _ground_height(x: float, z: float) -> float:
 	return clampf(outside / 10.0, 0.0, 1.0) * (0.6 + _noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
 
 
-func _ground_color(x: float, z: float) -> Color:
-	var n := _noise.get_noise_2d(x, z) * 0.5 + 0.5
-	var color := GRASS_B.lerp(GRASS_A, n)
-	var patches := _noise.get_noise_2d(x * 2.5 + 100.0, z * 2.5)
-	if patches > 0.3:
-		color = color.lerp(GRASS_LIGHT, clampf((patches - 0.3) * 2.0, 0.0, 1.0))
-	var outside := maxf(absf(x), absf(z)) - half_size
-	if outside > 0.0:
-		color = color.lerp(OUTER_GRASS, clampf(outside / 9.0, 0.0, 0.85))
-	return color.lerp(DIRT, _path_amount(x, z))
+## Hornea la máscara del suelo (camino, variación, manchas, exterior) que
+## colorea ground.gdshader por píxel. Ver el shader para el significado de
+## cada canal.
+func _ground_material() -> ShaderMaterial:
+	var pixels := int(ground_extent * 2.0 * MASK_RESOLUTION)
+	var image := Image.create(pixels, pixels, false, Image.FORMAT_RGBA8)
+	var step := 1.0 / MASK_RESOLUTION
+	for py in pixels:
+		var z := -ground_extent + (py + 0.5) * step
+		for px in pixels:
+			var x := -ground_extent + (px + 0.5) * step
+			var variation := _noise.get_noise_2d(x, z) * 0.5 + 0.5
+			var patches := _noise.get_noise_2d(x * 2.2 + 100.0, z * 2.2) * 0.5 + 0.5
+			var outside := clampf((maxf(absf(x), absf(z)) - half_size) / 9.0, 0.0, 0.8)
+			image.set_pixel(px, py, Color(_path_amount(x, z), variation, patches, outside))
+	var material := ShaderMaterial.new()
+	material.shader = GROUND_SHADER
+	material.set_shader_parameter(&"mask", ImageTexture.create_from_image(image))
+	material.set_shader_parameter(&"bounds", Vector4(-ground_extent, -ground_extent, ground_extent * 2.0, ground_extent * 2.0))
+	material.set_shader_parameter(&"rim", 0.0)
+	return material
 
 
 ## 0 = hierba, 1 = camino.
@@ -205,7 +215,8 @@ func _add_obstacle(center: Vector3, radius: float, height: float = 3.0) -> void:
 
 func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0, shadow: bool = true, tilt: Vector3 = Vector3.ZERO) -> void:
 	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
-	_batch.add(mesh, ToonMaterials.vertex_colored(), Transform3D(basis, position_), color, shadow)
+	# Los elementos que proyectan sombra son los "grandes": llevan contorno.
+	_batch.add(mesh, ToonMaterials.vertex_colored(0.25 if shadow else 0.0, shadow), Transform3D(basis, position_), color, shadow)
 
 
 func _vary(color: Color, amount: float = 0.06) -> Color:
@@ -214,17 +225,19 @@ func _vary(color: Color, amount: float = 0.06) -> Color:
 
 
 func _build_plaza() -> void:
-	# Losas hexagonales en anillos concéntricos, con algunas ausentes (desgaste).
-	_put(PropFactory.flagstone(), Vector3(0, 0.04, 0), Vector3(1.0, 0.08, 1.0), STONE_DARK, 0.0, false)
-	for ring in [1.15, 2.05, 2.95, 3.85]:
-		var count := int(TAU * ring / 0.92)
+	# Plaza de arena con un disco de piedra central y losas redondeadas
+	# sueltas en el anillo exterior (desgaste).
+	_put(PropFactory.flagstone(), Vector3(0, 0.05, 0), Vector3(1.15, 0.1, 1.15), STONE_DARK, 0.0, false)
+	_put(PropFactory.flagstone(), Vector3(0, 0.1, 0), Vector3(0.85, 0.1, 0.85), STONE, 0.0, false)
+	for ring in [2.4, 3.7]:
+		var count := int(TAU * ring / 1.1)
 		for i in count:
-			if _rng.randf() < 0.12:
+			if _rng.randf() < 0.45:
 				continue
-			var angle := TAU * i / count + _rng.randf_range(-0.05, 0.05)
-			var position_ := Vector3(cos(angle) * ring, 0.03, sin(angle) * ring)
-			var radius := _rng.randf_range(0.36, 0.43)
-			_put(PropFactory.flagstone(), position_, Vector3(radius, 0.07, radius), _vary(STONE, 0.07), _rng.randf() * TAU, false)
+			var angle := TAU * i / count + _rng.randf_range(-0.12, 0.12)
+			var radius := _rng.randf_range(0.3, 0.42)
+			var position_ := Vector3(cos(angle) * ring, 0.035, sin(angle) * ring)
+			_put(PropFactory.flagstone(), position_, Vector3(radius, 0.07, radius * 0.85), _vary(STONE, 0.05), _rng.randf() * TAU, false)
 
 
 func _gate_positions() -> Array[Vector3]:
@@ -419,8 +432,8 @@ func _build_scatter() -> void:
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
 			continue
-		var tint := _ground_color(point.x, point.z).lightened(_rng.randf_range(0.0, 0.15))
-		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.5), tint, _rng.randf() * TAU, false)
+		var tint := _vary(GRASS_BLADE, 0.05)
+		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.9, 1.6), tint, _rng.randf() * TAU, false)
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
 	for cluster in int(26 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))

@@ -1,0 +1,28 @@
+// Contorno por "casco invertido" con grosor constante en pantalla.
+// Se usa como next_pass. La dirección de extrusión es la posición local
+// normalizada (las primitivas están centradas en el origen): así las aristas
+// duras (cajas, tapas de cilindros) no abren grietas en el contorno.
+shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled, depth_draw_opaque;
+
+uniform vec4 color : source_color = vec4(0.13, 0.08, 0.1, 1.0);
+// Grosor en píxeles para una pantalla de 720 px de alto (escala con la resolución).
+uniform float width = 3.0;
+
+void vertex() {
+	vec3 direction = length(VERTEX) > 0.0001 ? normalize(VERTEX) : NORMAL;
+	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
+	vec3 view_direction = mat3(MODELVIEW_MATRIX) * direction;
+	vec2 offset = (PROJECTION_MATRIX * vec4(view_direction, 0.0)).xy;
+	float len = length(offset);
+	if (len > 0.00001) {
+		offset /= len;
+	}
+	offset.x *= VIEWPORT_SIZE.y / VIEWPORT_SIZE.x;
+	clip.xy += offset * (width / 360.0) * clip.w;
+	POSITION = clip;
+}
+
+void fragment() {
+	ALBEDO = color.rgb;
+}
