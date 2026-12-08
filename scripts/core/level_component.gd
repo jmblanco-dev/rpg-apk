@@ -1,32 +1,43 @@
 class_name LevelComponent
 extends Node
-## Experiencia y nivel del personaje.
+## Nivel y experiencia del personaje en la escena. Es una fachada sobre
+## ExperienceSystem (la lógica y la curva viven allí y en ProgressionConfig):
+## el HUD y el generador de enemigos siguen leyendo `level` y sus señales.
 
 signal xp_changed(xp: int, xp_to_next: int)
 signal leveled_up(new_level: int)
 
-@export var level: int = 1
-@export var max_level: int = 50
-@export var base_xp: int = 30
-@export var xp_growth: int = 20
+var experience: ExperienceSystem
 
-var xp: int = 0
+var level: int:
+	get:
+		return experience.level if experience else 1
+
+var xp: int:
+	get:
+		return experience.xp if experience else 0
+
+
+func bind(system: ExperienceSystem) -> void:
+	if experience:
+		experience.xp_changed.disconnect(_on_xp_changed)
+		experience.leveled_up.disconnect(_on_leveled_up)
+	experience = system
+	experience.xp_changed.connect(_on_xp_changed)
+	experience.leveled_up.connect(_on_leveled_up)
 
 
 func xp_to_next() -> int:
-	return base_xp + xp_growth * (level - 1)
-
-
-func add_xp(amount: int) -> void:
-	if amount <= 0 or level >= max_level:
-		return
-	xp += amount
-	while level < max_level and xp >= xp_to_next():
-		xp -= xp_to_next()
-		level += 1
-		leveled_up.emit(level)
-	xp_changed.emit(xp, xp_to_next())
+	return experience.xp_to_next() if experience else 0
 
 
 func get_progress() -> float:
-	return float(xp) / float(xp_to_next())
+	return experience.get_progress() if experience else 0.0
+
+
+func _on_xp_changed(value: int, next: int) -> void:
+	xp_changed.emit(value, next)
+
+
+func _on_leveled_up(new_level: int) -> void:
+	leveled_up.emit(new_level)

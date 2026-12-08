@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="1_talent"]
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="mod_0"]
+script = ExtResource("2_mod")
+stat = &"max_energy"
+op = 0
+value = 10.0
+
+[resource]
+script = ExtResource("1_talent")
+id = &"mys_energy_well"
+display_name = "Pozo de energía"
+description = "Un manantial de poder que nunca se agota."
+path = 2
+icon = &"drop"
+max_rank = 5
+cost = 1
+required_level = 1
+required_path_points = 0
+required_talents = Array[StringName]([])
+modifiers_per_rank = Array[ExtResource("2_mod")]([SubResource("mod_0")])

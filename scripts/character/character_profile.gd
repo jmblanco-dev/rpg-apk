@@ -1,0 +1,73 @@
+class_name CharacterProfile
+extends RefCounted
+## Datos persistentes del héroe. Sólo lo que no se puede recalcular:
+## atributos y estadísticas se derivan de nivel + talentos (+ equipo).
+## El sexo es exclusivamente visual: no interviene en ninguna fórmula.
+
+enum Sex { MALE, FEMALE }
+
+const SEX_KEYS := {Sex.MALE: "male", Sex.FEMALE: "female"}
+
+var character_id: String = ""
+var display_name: String = ""
+var sex: Sex = Sex.MALE
+## Unix time (segundos, UTC).
+var created_at: int = 0
+var level: int = 1
+var xp: int = 0
+## Puntos de talento concedidos fuera de la subida de nivel (misiones, objetos…).
+var bonus_talent_points: int = 0
+## id de talento (String) → rango invertido.
+var talents: Dictionary = {}
+
+
+static func create(hero_name: String, hero_sex: Sex) -> CharacterProfile:
+	var profile := CharacterProfile.new()
+	profile.character_id = IdUtil.uuid_v4()
+	profile.display_name = hero_name
+	profile.sex = hero_sex
+	profile.created_at = int(Time.get_unix_time_from_system())
+	return profile
+
+
+static func sex_to_key(value: Sex) -> String:
+	return SEX_KEYS.get(value, "male")
+
+
+static func sex_from_key(key: String) -> Sex:
+	return Sex.FEMALE if key == "female" else Sex.MALE
+
+
+func to_dict() -> Dictionary:
+	return {
+		"character_id": character_id,
+		"name": display_name,
+		"sex": sex_to_key(sex),
+		"created_at": created_at,
+		"level": level,
+		"xp": xp,
+		"bonus_talent_points": bonus_talent_points,
+		"talents": talents.duplicate(),
+	}
+
+
+## Tolerante: los campos ausentes toman su valor por defecto, así una
+## partida de una versión anterior sigue cargando.
+static func from_dict(data: Dictionary) -> CharacterProfile:
+	var profile := CharacterProfile.new()
+	profile.character_id = str(data.get("character_id", ""))
+	if profile.character_id.is_empty():
+		profile.character_id = IdUtil.uuid_v4()
+	profile.display_name = str(data.get("name", ""))
+	profile.sex = sex_from_key(str(data.get("sex", "male")))
+	profile.created_at = int(data.get("created_at", 0))
+	profile.level = maxi(1, int(data.get("level", 1)))
+	profile.xp = maxi(0, int(data.get("xp", 0)))
+	profile.bonus_talent_points = maxi(0, int(data.get("bonus_talent_points", 0)))
+	var raw_talents: Variant = data.get("talents", {})
+	if raw_talents is Dictionary:
+		for key: Variant in raw_talents:
+			var rank := int(raw_talents[key])
+			if rank > 0:
+				profile.talents[str(key)] = rank
+	return profile

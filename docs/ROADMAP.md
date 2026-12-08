@@ -10,6 +10,15 @@
 | 4. Interfaz y efectos | HUD (vida, resistencia, nivel/XP, botón de esquiva, barras de enemigos), VFX, hitstop | ✅ |
 | 5. Android | Plantillas de exportación, JDK 17 + Android SDK, `export_presets.cfg`, prueba en dispositivo real y medición de FPS | ⏳ siguiente |
 
+## TASK 002 — Héroe y progresión ✅
+
+Creación del héroe (sexo visual + nombre), nivel y curva de XP configurables, atributos
+(Fuerza/Agilidad/Espíritu), estadísticas centralizadas, 9 talentos en 3 caminos combinables, ficha del
+héroe y guardado local versionado. Ver `docs/CHARACTER.md`.
+
+Siguiente relacionado: **guardado en la nube con cuenta de Google** (Play Games Saved Games o Firebase).
+Requiere un build con Gradle, un plugin nativo y registrar el juego en Play Console.
+
 ## Después del MVP (orden propuesto)
 
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`),
@@ -18,6 +27,7 @@
 3. **Inventario y equipamiento**: UI sobre `WeaponInventory`, cambio de arma en `Equipment`.
 4. **Mejora y fusión**: UI sobre `WeaponUpgrade` y `WeaponFusion` (la lógica ya existe y está testeada).
    Requiere un `Wallet` (oro y materiales).
-5. **Guardado local**: `WeaponInstance` ya es `Resource`; serializar inventario + progreso.
+5. **Guardado del inventario**: el perfil ya se guarda (`SaveSystem`). Falta añadir el inventario de
+   armas (y el contador de `uid`) como un campo nuevo del formato.
 6. **Habilidades especiales**: botón(es) adicionales junto a la esquiva.
 7. **Nuevos enemigos** (arquero, carga) y oleadas; después mazmorras y regiones.

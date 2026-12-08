@@ -112,7 +112,7 @@ func _can_start_attack() -> bool:
 
 func _start_attack() -> void:
 	var data := _player.equipment.get_weapon_data()
-	_cycle = 1.0 / data.attacks_per_second
+	_cycle = 1.0 / (data.attacks_per_second * _player.stats.get_value(Stat.ATTACK_SPEED))
 	_elapsed = 0.0
 	_impact_done = false
 	is_attacking = true
@@ -150,10 +150,8 @@ func _resolve_impact() -> void:
 			continue
 		if distance > 0.3 and aim.angle_to(offset / distance) > half_arc:
 			continue
-		var critical := randf() < _player.base_stats.crit_chance
-		var damage := weapon.get_damage() + _player.get_attack_bonus()
-		if critical:
-			damage = roundi(damage * _player.base_stats.crit_multiplier)
+		var critical := _player.stats.roll_critical(randf())
+		var damage := _player.stats.outgoing_damage(weapon.get_damage(), critical)
 		enemy.take_hit(damage, origin, data.knockback, critical)
 		hits += 1
 	if hits > 0:

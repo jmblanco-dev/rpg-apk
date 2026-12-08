@@ -13,10 +13,12 @@ Motor: **Godot 4.7 estable** · GDScript con tipado estático · Renderizador **
 3. **Actualización explícita.** Los componentes no tienen `_physics_process` propio: el orquestador
    llama a `tick(delta)` en un orden fijo. Evita errores sutiles de orden entre nodos.
 4. **Sin autoloads ni buses de eventos** por ahora. `main.gd` conecta los sistemas entre sí
-   (jugador ↔ HUD ↔ generador de enemigos). Cuando haya varias escenas (menú, mapa, mazmorras)
-   introduciremos un autoload `Game` para el estado persistente.
-5. **Reglas de progresión puras y testeadas.** Fusión y mejora de armas son clases `RefCounted`
-   sin dependencias de escena, cubiertas por tests headless.
+   (jugador ↔ HUD ↔ generador de enemigos). El estado que sobrevive a los cambios de escena (héroe
+   activo, guardado) vive en `GameSession`, una clase con variables estáticas: así no se toca
+   `project.godot` y el cambio sigue pudiendo publicarse como parche.
+5. **Reglas de progresión puras y testeadas.** Fusión y mejora de armas, experiencia, talentos,
+   estadísticas y guardado son clases `RefCounted` sin dependencias de escena, cubiertas por tests
+   headless. Las estadísticas finales solo se calculan en `CharacterStats` (ver `docs/CHARACTER.md`).
 
 ## 2. Estructura de carpetas
 
@@ -27,7 +29,9 @@ docs/                # Arquitectura, hoja de ruta, recursos gráficos.
 resources/
   weapons/           # WeaponData (.tres): una por variante de arma.
   enemies/           # EnemyData (.tres): una por tipo de enemigo.
-  stats/             # StatBlock (.tres): estadísticas base del jugador.
+  stats/             # StatBlock (.tres): valores base del héroe (vida, resistencia…).
+  progression/       # ProgressionConfig, AttributeRules, talents/ (TalentData + catalog).
+  appearance/        # HeroAppearance por sexo (solo visual).
 scenes/
   boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a main.
   main/main.tscn     # Escena de juego: luz, entorno, arena, cámara, jugador, enemigos, HUD.
@@ -35,7 +39,10 @@ scenes/
   enemies/slime.tscn
   ui/hud.tscn
 scripts/
-  core/              # Componentes genéricos: HealthComponent, LevelComponent, StatBlock, InputSetup.
+  core/              # Componentes genéricos: HealthComponent, LevelComponent, StatBlock, InputSetup, IdUtil.
+  character/         # Héroe: perfil, XP, atributos, estadísticas, talentos, aspecto (docs/CHARACTER.md).
+  save/              # SaveSystem: JSON versionado y atómico en user://save.
+  session/           # GameSession: héroe activo entre escenas y política de guardado.
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat,
@@ -44,7 +51,8 @@ scripts/
                      #        EnemySpawner.
   combat/            # TargetFinder.
   camera/            # IsoCamera.
-  ui/                # Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay,
+  ui/                # character/: CharacterCreation, CharacterSheet, HeroPreview. UiIcons.
+                     #        Hud, UiStyle, StatusPanel, TouchJoystick, DodgeButton, EnemyBarsOverlay,
                      #        UpdateDialog.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel).
@@ -65,11 +73,11 @@ tests/               # run_tests.gd (armas, actualizaciones) y smoke_main.gd (es
 
 | Nodo | Script | Responsabilidad |
 |---|---|---|
-| `Player` (CharacterBody3D) | `player.gd` | Lee la entrada, ordena la actualización, resistencia, recibir golpes. |
+| `Player` (CharacterBody3D) | `player.gd` | Lee la entrada, ordena la actualización, resistencia, recibir golpes. Toma el héroe de `GameSession` y sus estadísticas de `CharacterStats`. |
 | `Model` | `knight_model.gd` | Construye el modelo y expone sus *pivotes* (piernas, brazos, espada). |
 | `Health` | `health_component.gd` | Vida, invulnerabilidad, señales `damaged`/`died`. |
-| `Level` | `level_component.gd` | Experiencia y nivel. |
-| `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`). |
+| `Level` | `level_component.gd` | Fachada de `ExperienceSystem` para el HUD (nivel, XP, señales). |
+| `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`) y 8 ranuras que aportan modificadores. |
 | `Movement` | `player_movement.gd` | Aceleración/frenado hacia la velocidad objetivo. |
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
 | `Combat` | `player_combat.gd` | Selección de objetivo, ataque automático, resolución del golpe en arco. |

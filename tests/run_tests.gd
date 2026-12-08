@@ -9,6 +9,8 @@ const SUITES: Array[String] = [
 	"res://tests/test_update_checker.gd",
 	"res://tests/test_update_plan.gd",
 	"res://tests/test_update_store.gd",
+	"res://tests/test_character_progression.gd",
+	"res://tests/test_save_system.gd",
 ]
 
 

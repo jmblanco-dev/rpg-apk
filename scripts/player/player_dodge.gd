@@ -9,6 +9,7 @@ signal dodge_ended
 ## Se intentó esquivar sin resistencia suficiente (feedback en el HUD).
 signal dodge_failed
 
+## Coste base. El real lo ajustan Agilidad y talentos: get_stamina_cost().
 @export var stamina_cost: float = 25.0
 @export var distance: float = 4.2
 @export var duration: float = 0.26
@@ -32,7 +33,7 @@ func setup(player: Player) -> void:
 func try_dodge(input_direction: Vector3) -> bool:
 	if is_active or _cooldown_left > 0.0:
 		return false
-	if not _player.consume_stamina(stamina_cost):
+	if not _player.consume_stamina(get_stamina_cost()):
 		dodge_failed.emit()
 		return false
 	var dir := input_direction if input_direction.length_squared() > 0.01 else _player.facing
@@ -62,6 +63,12 @@ func get_velocity() -> Vector3:
 	var t := 1.0 - _time_left / duration
 	var speed := distance / duration * lerpf(1.5, 0.5, t)
 	return direction * speed
+
+
+func get_stamina_cost() -> float:
+	if _player == null or _player.stats == null:
+		return stamina_cost
+	return stamina_cost * _player.stats.get_value(Stat.DODGE_COST)
 
 
 ## 0 = disponible, 1 = recién usada.

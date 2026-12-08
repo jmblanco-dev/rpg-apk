@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AttributeRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/attribute_rules.gd" id="1_rules"]
+
+[resource]
+script = ExtResource("1_rules")
+strength_base = 5.0
+strength_per_level = 1.0
+agility_base = 5.0
+agility_per_level = 1.0
+spirit_base = 5.0
+spirit_per_level = 1.0
+strength_physical_damage = 0.02
+agility_crit_chance = 0.004
+agility_attack_speed = 0.005
+agility_attack_speed_cap = 0.4
+agility_dodge_cost = 0.005
+agility_dodge_cost_cap = 0.25
+spirit_magic_damage = 0.02
+energy_base = 50.0
+spirit_energy = 4.0
+spirit_effect_power = 0.01
+defense_constant = 100.0
+max_mitigation = 0.75
+max_crit_chance = 0.5
+max_attack_speed = 1.6
+min_dodge_cost = 0.5
+min_damage_taken = 0.4
+min_spell_cost = 0.5

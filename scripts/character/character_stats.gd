@@ -1,0 +1,128 @@
+class_name CharacterStats
+extends RefCounted
+## Estadísticas finales del héroe. Es el ÚNICO sitio que las calcula:
+## jugador, combate e interfaz sólo le preguntan.
+##
+##   1. Atributos: base por nivel (AttributeRules) + modificadores.
+##   2. Derivadas: AttributeRules.derive(nivel, atributos efectivos) + modificadores.
+##   3. Límites: AttributeRules.clamp_stat.
+##
+## Los modificadores llegan agrupados por fuente ("talents", "equipment"…).
+## Añadir una fuente nueva (p. ej. efectos temporales) no cambia las fórmulas.
+
+signal changed
+
+var base: StatBlock
+var rules: AttributeRules
+var level: int = 1
+
+var _sources: Dictionary = {}
+var _values: Dictionary = {}
+var _attribute_base: Dictionary = {}
+var _dirty: bool = true
+
+
+func _init(base_stats: StatBlock, attribute_rules: AttributeRules, start_level: int = 1) -> void:
+	base = base_stats
+	rules = attribute_rules
+	level = maxi(1, start_level)
+
+
+func set_level(value: int) -> void:
+	if value == level:
+		return
+	level = maxi(1, value)
+	_invalidate()
+
+
+func set_source(source: StringName, modifiers: Array) -> void:
+	_sources[source] = modifiers.duplicate()
+	_invalidate()
+
+
+func clear_source(source: StringName) -> void:
+	if _sources.erase(source):
+		_invalidate()
+
+
+func get_value(stat: StringName) -> float:
+	_ensure()
+	return _values.get(stat, 0.0)
+
+
+func get_int(stat: StringName) -> int:
+	return roundi(get_value(stat))
+
+
+## Atributo sin bonificaciones (sólo nivel). Para mostrar "base + extra".
+func get_base_attribute(attribute: StringName) -> int:
+	_ensure()
+	return roundi(_attribute_base.get(attribute, 0.0))
+
+
+## Fracción del daño que absorbe la defensa actual.
+func get_mitigation() -> float:
+	return rules.mitigation(get_value(Stat.DEFENSE))
+
+
+# --- Combate: única fórmula de daño saliente y entrante ----------------------------
+
+func roll_critical(roll: float) -> bool:
+	return roll < get_value(Stat.CRIT_CHANCE)
+
+
+## Daño de un golpe del héroe. El arma aporta el daño base.
+##   físico = arma × daño físico × (daño crítico si es crítico)
+##   mágico = arma × daño rúnico × daño mágico × potencia mágica
+func outgoing_damage(weapon_damage: int, critical: bool) -> int:
+	var physical := weapon_damage * get_value(Stat.PHYSICAL_DAMAGE)
+	if critical:
+		physical *= get_value(Stat.CRIT_DAMAGE)
+	var magic := weapon_damage * get_value(Stat.ON_HIT_MAGIC) * get_value(Stat.MAGIC_DAMAGE) * get_value(Stat.EFFECT_POWER)
+	return maxi(1, roundi(physical + magic))
+
+
+## Daño que recibe el héroe a partir del daño bruto del atacante.
+func incoming_damage(raw: int) -> int:
+	if raw <= 0:
+		return 0
+	var reduced := raw * (1.0 - get_mitigation()) * get_value(Stat.DAMAGE_TAKEN)
+	return maxi(1, roundi(reduced))
+
+
+# --- Cálculo ------------------------------------------------------------------------
+
+func _invalidate() -> void:
+	_dirty = true
+	changed.emit()
+
+
+func _ensure() -> void:
+	if _dirty:
+		_recompute()
+
+
+func _recompute() -> void:
+	_dirty = false
+	var flat := {}
+	var percent := {}
+	for modifiers: Array in _sources.values():
+		for modifier: StatModifier in modifiers:
+			if modifier == null:
+				continue
+			var bucket := percent if modifier.op == StatModifier.Op.PERCENT else flat
+			bucket[modifier.stat] = bucket.get(modifier.stat, 0.0) + modifier.value
+	_values.clear()
+	var attributes := {}
+	for attribute in Stat.ATTRIBUTES:
+		var attribute_base := rules.attribute_at(attribute, level)
+		_attribute_base[attribute] = attribute_base
+		attributes[attribute] = maxf(0.0, _apply(attribute, attribute_base, flat, percent))
+		_values[attribute] = attributes[attribute]
+	var derived := rules.derive(base, level, attributes)
+	for stat: StringName in derived:
+		_values[stat] = rules.clamp_stat(stat, _apply(stat, derived[stat], flat, percent))
+
+
+static func _apply(stat: StringName, base_value: float, flat: Dictionary, percent: Dictionary) -> float:
+	return (base_value + flat.get(stat, 0.0)) * (1.0 + percent.get(stat, 0.0))

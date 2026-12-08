@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="1_talent"]
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="mod_0"]
+script = ExtResource("2_mod")
+stat = &"max_health"
+op = 1
+value = 0.05
+
+[resource]
+script = ExtResource("1_talent")
+id = &"def_vigor"
+display_name = "Vigor"
+description = "Un cuerpo curtido en mil batallas."
+path = 1
+icon = &"heart"
+max_rank = 5
+cost = 1
+required_level = 1
+required_path_points = 0
+required_talents = Array[StringName]([])
+modifiers_per_rank = Array[ExtResource("2_mod")]([SubResource("mod_0")])

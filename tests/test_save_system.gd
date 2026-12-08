@@ -1,0 +1,137 @@
+extends "res://tests/test_case.gd"
+## Guardado local: ciclo completo, atomicidad, copia de seguridad, migración.
+
+const DIR := "user://tests/save_system"
+
+var save: SaveSystem
+
+
+func before_each() -> void:
+	save = SaveSystem.new(DIR)
+	save.delete_all()
+	DirAccess.make_dir_recursive_absolute(DIR)
+	for file in DirAccess.get_files_at(DIR):
+		DirAccess.remove_absolute(DIR.path_join(file))
+
+
+func _sample() -> CharacterProfile:
+	var profile := CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE)
+	profile.level = 7
+	profile.xp = 340
+	profile.talents = {"def_vigor": 2, "mys_energy_well": 1}
+	return profile
+
+
+func test_no_save_initially() -> void:
+	assert_false(save.has_save())
+	assert_eq(save.load_profile().status, SaveSystem.Status.NO_SAVE)
+
+
+func test_round_trip() -> void:
+	var profile := _sample()
+	assert_eq(save.save_profile(profile), OK)
+	var loaded := SaveSystem.new(DIR).load_profile()
+	assert_eq(loaded.status, SaveSystem.Status.OK)
+	assert_eq(loaded.profile.to_dict(), profile.to_dict())
+	assert_eq(loaded.profile.sex, CharacterProfile.Sex.FEMALE)
+
+
+func test_file_is_versioned_without_derived_stats() -> void:
+	save.save_profile(_sample())
+	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(save.main_path()))
+	assert_eq(int(document["schema"]), SaveSystem.SCHEMA_VERSION)
+	assert_false(str(document["meta"]["save_id"]).is_empty())
+	for derived in ["max_health", "strength", "defense", "talent_points"]:
+		assert_false(document["profile"].has(derived), "no guarda %s" % derived)
+
+
+func test_revision_increments_and_keeps_save_id() -> void:
+	save.save_profile(_sample())
+	var first_id: String = save.meta["save_id"]
+	save.save_profile(_sample())
+	assert_eq(int(save.meta["revision"]), 2)
+	assert_eq(save.meta["save_id"], first_id)
+
+
+func test_backup_is_used_when_main_is_corrupt() -> void:
+	var profile := _sample()
+	save.save_profile(profile)
+	profile.level = 8
+	save.save_profile(profile)
+	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
+	file.store_string("{ roto")
+	file.close()
+	var loaded := SaveSystem.new(DIR).load_profile()
+	assert_eq(loaded.status, SaveSystem.Status.RECOVERED_FROM_BACKUP)
+	assert_eq(loaded.profile.level, 7, "la copia es la versión anterior")
+
+
+func test_missing_main_uses_backup() -> void:
+	save.save_profile(_sample())
+	save.save_profile(_sample())
+	DirAccess.remove_absolute(save.main_path())
+	assert_eq(SaveSystem.new(DIR).load_profile().status, SaveSystem.Status.RECOVERED_FROM_BACKUP)
+
+
+func test_both_corrupt_reports_corrupt() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	for path in [save.main_path(), save.backup_path()]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string("nope")
+		file.close()
+	assert_eq(save.load_profile().status, SaveSystem.Status.CORRUPT)
+	save.quarantine()
+	assert_false(save.has_save(), "los archivos ilegibles se apartan, no se borran")
+
+
+func test_newer_schema_is_not_loaded() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
+	file.store_string(JSON.stringify({"schema": SaveSystem.SCHEMA_VERSION + 1, "profile": {"name": "Futuro"}}))
+	file.close()
+	assert_eq(save.load_profile().status, SaveSystem.Status.TOO_NEW)
+
+
+func test_old_format_migrates_and_missing_fields_default() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
+	file.store_string(JSON.stringify({"name": "Antiguo", "level": 3}))
+	file.close()
+	var loaded := save.load_profile()
+	assert_eq(loaded.status, SaveSystem.Status.OK)
+	assert_eq(loaded.profile.display_name, "Antiguo")
+	assert_eq(loaded.profile.level, 3)
+	assert_eq(loaded.profile.sex, CharacterProfile.Sex.MALE)
+	assert_true(loaded.profile.talents.is_empty())
+	assert_false(loaded.profile.character_id.is_empty())
+
+
+func test_no_temp_file_left_behind() -> void:
+	save.save_profile(_sample())
+	assert_false(FileAccess.file_exists(save.temp_path()))
+
+
+func test_session_creates_saves_and_reloads() -> void:
+	GameSession.use_storage(DIR)
+	assert_false(GameSession.ensure_loaded())
+	assert_eq(GameSession.start_new("  Kael  ", CharacterProfile.Sex.MALE), OK)
+	GameSession.progression.grant_xp(550)
+	GameSession.progression.invest_talent(&"off_keen_eye")
+	GameSession.save_now()
+	var id := GameSession.progression.profile.character_id
+	# "Cerrar y abrir el juego".
+	GameSession.use_storage(DIR)
+	assert_true(GameSession.ensure_loaded())
+	var hero := GameSession.progression
+	assert_eq(hero.profile.character_id, id)
+	assert_eq(hero.profile.display_name, "Kael")
+	assert_eq(hero.profile.level, 4)
+	assert_eq(hero.talents.rank(&"off_keen_eye"), 1)
+	assert_eq(hero.talents.points_available(), 2)
+	GameSession.use_storage(DIR)
+
+
+func test_session_rejects_invalid_name() -> void:
+	GameSession.use_storage(DIR)
+	assert_eq(GameSession.start_new(" ", CharacterProfile.Sex.MALE), ERR_INVALID_PARAMETER)
+	assert_false(GameSession.has_hero())

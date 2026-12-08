@@ -9,6 +9,8 @@ const MOVE_RIGHT := &"move_right"
 const MOVE_UP := &"move_up"
 const MOVE_DOWN := &"move_down"
 const DODGE := &"dodge"
+## Abrir/cerrar la ficha del héroe.
+const CHARACTER := &"character"
 
 const MOVE_DEADZONE := 0.2
 
@@ -18,6 +20,7 @@ const _KEYS := {
 	&"move_up": [KEY_W, KEY_UP],
 	&"move_down": [KEY_S, KEY_DOWN],
 	&"dodge": [KEY_SPACE, KEY_SHIFT],
+	&"character": [KEY_C, KEY_TAB],
 }
 
 ## Acción → [eje, signo] del stick izquierdo.
@@ -50,3 +53,6 @@ static func ensure_actions() -> void:
 	var pad_button := InputEventJoypadButton.new()
 	pad_button.button_index = JOY_BUTTON_A
 	InputMap.action_add_event(DODGE, pad_button)
+	var menu_button := InputEventJoypadButton.new()
+	menu_button.button_index = JOY_BUTTON_Y
+	InputMap.action_add_event(CHARACTER, menu_button)

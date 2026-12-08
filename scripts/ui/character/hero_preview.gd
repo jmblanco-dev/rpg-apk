@@ -1,0 +1,136 @@
+class_name HeroPreview
+extends SubViewportContainer
+## Vista previa 3D del héroe sobre un pedestal, en su propio mundo.
+## Gira sola despacio; se puede arrastrar para girarla. Se usa en la creación
+## del personaje y en la ficha. Sólo visual.
+
+@export var auto_rotate_speed: float = 0.35
+@export var camera_distance: float = 4.2:
+	set(value):
+		camera_distance = value
+		if _camera:
+			var eye := Vector3(0, 1.35, value)
+			_camera.transform = Transform3D(Basis.looking_at(Vector3(0, 0.85, 0) - eye), eye)
+
+var _viewport: SubViewport
+var _turntable: Node3D
+var _model: KnightModel
+var _time: float = 0.0
+var _yaw: float = 0.35
+var _dragging: bool = false
+var _idle_after_drag: float = 0.0
+var _pending: HeroAppearance
+var _camera: Camera3D
+
+
+func _init() -> void:
+	stretch = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.transparent_bg = true
+	_viewport.msaa_3d = Viewport.MSAA_2X
+	add_child(_viewport)
+	_build_world()
+
+
+func _ready() -> void:
+	if _pending:
+		set_appearance(_pending)
+
+
+func set_appearance(appearance: HeroAppearance) -> void:
+	if not is_node_ready():
+		_pending = appearance
+		return
+	_pending = null
+	_model.apply_appearance(appearance)
+	_pose()
+	_model.set_weapon_visual(WeaponInstance.create(load("res://resources/weapons/knight_sword.tres") as WeaponData))
+	# Pequeño salto al cambiar, para que se note.
+	_model.scale = Vector3(1.12, 0.88, 1.12)
+	var tween := create_tween()
+	tween.tween_property(_model, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if not _dragging:
+		_idle_after_drag = maxf(0.0, _idle_after_drag - delta)
+		if _idle_after_drag <= 0.0:
+			_yaw += auto_rotate_speed * delta
+	_turntable.rotation.y = _yaw
+	if _model and _model.rig:
+		var breathing := sin(_time * 2.4)
+		_model.rig.position.y = breathing * 0.015
+		_model.cape.rotation.x = 0.12 + breathing * 0.04
+		_model.head.rotation.x = breathing * 0.025
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		_idle_after_drag = 2.0
+	elif event is InputEventScreenTouch:
+		_dragging = event.pressed
+		_idle_after_drag = 2.0
+	elif event is InputEventMouseMotion and _dragging:
+		_yaw += event.relative.x * 0.012
+	elif event is InputEventScreenDrag:
+		_yaw += event.relative.x * 0.012
+
+
+func _pose() -> void:
+	_model.arm_r.rotation = PlayerAnimator.REST_ARM_R
+	_model.arm_l.rotation = PlayerAnimator.REST_ARM_L
+
+
+func _build_world() -> void:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_CLEAR_COLOR
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color(0.72, 0.7, 0.9)
+	environment.ambient_light_energy = 0.6
+	environment.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+	var world_env := WorldEnvironment.new()
+	world_env.environment = environment
+	_viewport.add_child(world_env)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40, 35, 0)
+	sun.light_energy = 0.8
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	_viewport.add_child(sun)
+
+	var camera := Camera3D.new()
+	_camera = camera
+	camera.fov = 32.0
+	var eye := Vector3(0, 1.35, camera_distance)
+	camera.transform = Transform3D(Basis.looking_at(Vector3(0, 0.85, 0) - eye), eye)
+	_viewport.add_child(camera)
+
+	# Pedestal: disco de piedra con borde dorado.
+	var pedestal := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 0.95
+	disc.bottom_radius = 1.05
+	disc.height = 0.22
+	disc.radial_segments = 40
+	pedestal.mesh = disc
+	pedestal.material_override = ToonMaterials.toon(Color(0.42, 0.4, 0.55), 0.3, true)
+	pedestal.position.y = -0.11
+	_viewport.add_child(pedestal)
+	var rim := MeshInstance3D.new()
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.93
+	ring.outer_radius = 1.0
+	ring.rings = 40
+	rim.mesh = ring
+	rim.material_override = ToonMaterials.toon(UiStyle.GOLD, 0.4, false, UiStyle.GOLD, 0.4)
+	rim.position.y = 0.0
+	_viewport.add_child(rim)
+
+	_turntable = Node3D.new()
+	_viewport.add_child(_turntable)
+	_model = KnightModel.new()
+	_turntable.add_child(_model)

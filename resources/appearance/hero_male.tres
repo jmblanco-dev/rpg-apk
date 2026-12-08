@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="HeroAppearance" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/hero_appearance.gd" id="1_app"]
+
+[resource]
+script = ExtResource("1_app")
+sex = 0
+display_name = "Masculino"
+tunic_color = Color(0.22, 0.4, 0.82, 1)
+cape_color = Color(0.85, 0.22, 0.25, 1)
+skin_color = Color(1, 0.82, 0.68, 1)
+hair_color = Color(0.42, 0.24, 0.14, 1)
+hair = 0
+torso_scale = Vector3(1, 1, 1)
+lashes = false

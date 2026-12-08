@@ -8,7 +8,6 @@ extends CharacterBody3D
 signal stamina_changed(current: float, maximum: float)
 signal died
 
-@export var base_stats: StatBlock
 @export var starting_weapon: WeaponData
 @export var turn_sharpness: float = 16.0
 @export var hurt_invulnerability: float = 0.6
@@ -23,6 +22,10 @@ signal died
 @onready var combat: PlayerCombat = $Combat
 @onready var animator: PlayerAnimator = $Animator
 
+## Progresión del héroe (perfil, nivel, talentos, estadísticas). La aporta
+## GameSession; si no hay héroe (escena suelta, tests) se usa uno temporal.
+var progression: CharacterProgression
+var stats: CharacterStats
 var stamina: float = 0.0
 ## Dirección de movimiento deseada en el mundo (longitud 0..1).
 var move_input: Vector3 = Vector3.ZERO
@@ -38,15 +41,22 @@ var _dodge_requested: bool = false
 func _ready() -> void:
 	InputSetup.ensure_actions()
 	add_to_group(&"player")
-	if base_stats == null:
-		base_stats = StatBlock.new()
+	progression = GameSession.progression
+	if progression == null:
+		progression = CharacterProgression.create(CharacterProfile.create("Héroe", CharacterProfile.Sex.MALE))
+	stats = progression.stats
+	level.bind(progression.experience)
+	model.apply_appearance(HeroAppearance.for_sex(progression.profile.sex))
+	_sync_equipment_modifiers()
 	if starting_weapon:
 		equipment.equip(WeaponInstance.create(starting_weapon))
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
-	level.leveled_up.connect(_on_leveled_up)
+	progression.leveled_up.connect(_on_leveled_up)
+	progression.talents_changed.connect(_on_stats_changed)
+	equipment.modifiers_changed.connect(_sync_equipment_modifiers)
 	equipment.weapon_changed.connect(model.set_weapon_visual)
 	model.set_weapon_visual(equipment.weapon)
 	dodge.setup(self)
@@ -54,22 +64,34 @@ func _ready() -> void:
 	animator.setup(self)
 
 
-# --- Estadísticas derivadas ----------------------------------------------------
+# --- Estadísticas (todas calculadas por CharacterStats) ------------------------
 
 func get_max_health() -> int:
-	return base_stats.max_health + base_stats.health_per_level * (level.level - 1)
+	return stats.get_int(Stat.MAX_HEALTH)
 
 
 func get_max_stamina() -> float:
-	return base_stats.max_stamina
+	return stats.get_value(Stat.MAX_STAMINA)
 
 
 func get_move_speed() -> float:
-	return base_stats.move_speed
+	return stats.get_value(Stat.MOVE_SPEED)
 
 
-func get_attack_bonus() -> int:
-	return base_stats.attack_power + base_stats.attack_per_level * (level.level - 1)
+func _sync_equipment_modifiers() -> void:
+	stats.set_source(&"equipment", equipment.get_modifiers())
+	if is_node_ready():
+		_on_stats_changed()
+
+
+## Talentos o equipo cambiados: se ajustan los máximos conservando el porcentaje.
+func _on_stats_changed() -> void:
+	if health.is_dead:
+		return
+	if health.max_health != get_max_health():
+		health.set_max_health(get_max_health(), false)
+	stamina = minf(stamina, get_max_stamina())
+	stamina_changed.emit(stamina, get_max_stamina())
 
 
 # --- Bucle principal -------------------------------------------------------------
@@ -145,7 +167,7 @@ func consume_stamina(amount: float) -> bool:
 	if stamina < amount:
 		return false
 	stamina -= amount
-	_stamina_regen_wait = base_stats.stamina_regen_delay
+	_stamina_regen_wait = stats.base.stamina_regen_delay
 	stamina_changed.emit(stamina, get_max_stamina())
 	return true
 
@@ -155,7 +177,7 @@ func _regen_stamina(delta: float) -> void:
 		_stamina_regen_wait -= delta
 		return
 	if stamina < get_max_stamina():
-		stamina = minf(get_max_stamina(), stamina + base_stats.stamina_regen * delta)
+		stamina = minf(get_max_stamina(), stamina + stats.get_value(Stat.STAMINA_REGEN) * delta)
 		stamina_changed.emit(stamina, get_max_stamina())
 
 
@@ -169,7 +191,7 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 		if dodge.is_active:
 			CombatFX.floating_text(global_position + Vector3(0, 1.8, 0), "¡Esquivado!", Color(0.55, 0.95, 1.0))
 		return false
-	var final_damage := maxi(1, amount - base_stats.defense)
+	var final_damage := stats.incoming_damage(amount)
 	if not health.take_damage(final_damage, source_position):
 		return false
 	var away := global_position - source_position
@@ -192,7 +214,9 @@ func _on_died() -> void:
 	died.emit()
 
 
-func _on_leveled_up(_new_level: int) -> void:
+func _on_leveled_up(_new_level: int, _talent_points: int, _unlocked: Array[StringName]) -> void:
+	if health.is_dead:
+		return
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	stamina_changed.emit(stamina, get_max_stamina())

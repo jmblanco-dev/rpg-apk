@@ -21,6 +21,22 @@ del proyecto. No hay ficheros de terceros → ningún riesgo de licencia.
 CC0 y OFL permiten uso comercial sin atribución obligatoria (OFL sólo prohíbe vender la fuente sola).
 Guardar una copia de cada licencia en `art/LICENSES/` al incorporar un pack.
 
+## Héroe masculino y femenino
+
+Ahora mismo hay un único modelo procedural (`KnightModel`) con dos variantes definidas en
+`resources/appearance/hero_male.tres` y `hero_female.tres`: colores, mechones y coleta, pestañas
+y un torso algo más estrecho. Es un **placeholder**.
+
+Recursos que faltan:
+
+| Recurso | Requisitos |
+|---|---|
+| `hero_male.glb` y `hero_female.glb` | Mismo esqueleto (o compatible) y mismas animaciones: idle, run, attack, roll, hit, death. Mismas proporciones de arma en la mano. |
+
+Para integrarlos: crear una escena por modelo que exponga los mismos pivotes que `KnightModel`
+(`rig`, `body`, `head`, `cape`, `leg_l/r`, `arm_l/r`, `sword`) o un `AnimationTree`, y asignarla en
+`model_scene` del `.tres` correspondiente. La lógica (estadísticas, progresión) no cambia.
+
 ## Cómo se integrarán
 
 1. Descargar el pack desde la web oficial del autor y copiar sólo los `.glb` necesarios en `art/models/`.

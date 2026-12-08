@@ -117,3 +117,49 @@ static func button_box(color: Color) -> StyleBoxFlat:
 	style.content_margin_top = 10
 	style.content_margin_bottom = 14
 	return style
+
+
+## Etiqueta con la fuente y el contorno del juego.
+static func make_label(value: String, size: int, color: Color = Color.WHITE, outline: int = -1) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_override("font", font())
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_constant_override("outline_size", outline if outline >= 0 else maxi(4, int(size * 0.3)))
+	label.add_theme_color_override("font_outline_color", INK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return label
+
+
+## Botón de caramelo con texto. `disabled` se ve apagado.
+static func make_button(value: String, color: Color, min_size: Vector2 = Vector2(210, 70), font_size: int = 24) -> Button:
+	var button := Button.new()
+	button.text = value
+	button.custom_minimum_size = min_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override("font", font())
+	button.add_theme_font_size_override("font_size", font_size)
+	button.add_theme_constant_override("outline_size", maxi(6, int(font_size * 0.33)))
+	button.add_theme_color_override("font_outline_color", INK)
+	var pressed := button_box(color.darkened(0.08))
+	pressed.border_width_bottom = 4
+	pressed.content_margin_top = 15
+	var disabled := button_box(Color(0.36, 0.34, 0.44))
+	button.add_theme_stylebox_override("normal", button_box(color))
+	button.add_theme_stylebox_override("hover", button_box(color.lightened(0.12)))
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("disabled", disabled)
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		button.add_theme_color_override(state, Color.WHITE)
+	button.add_theme_color_override("font_disabled_color", Color(0.75, 0.74, 0.82))
+	return button
+
+
+## Panel oscuro redondeado de las pantallas de menú.
+static func panel_box(color: Color = Color(0.17, 0.14, 0.28, 0.96), radius: int = 24, margin: int = 22) -> StyleBoxFlat:
+	var style := box(color, radius, INK, 4).duplicate() as StyleBoxFlat
+	style.border_width_bottom = 8
+	style.set_content_margin_all(margin)
+	return style

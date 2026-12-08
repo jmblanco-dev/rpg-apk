@@ -33,10 +33,27 @@ func bind(player: Player, camera: Camera3D) -> void:
 	dodge_button.pressed.connect(player.request_dodge)
 	player.dodge.dodge_failed.connect(dodge_button.flash_denied)
 	player.health.damaged.connect(_on_player_damaged)
-	player.level.leveled_up.connect(func(level: int) -> void: show_toast("¡NIVEL %d!" % level, Color(1.0, 0.82, 0.3)))
+	player.progression.leveled_up.connect(_on_hero_leveled_up)
+	_build_profile_button()
 	player.died.connect(_on_player_died)
 	var hint := "Muévete con el joystick · Pulsa ESQUIVA" if OS.has_feature("mobile") else "WASD para moverte · ESPACIO para esquivar"
 	show_toast(hint, Color(1, 1, 1), 3.5)
+
+
+## Abre la ficha del héroe (pausa el juego). No hace nada si ya hay algo en pausa.
+func open_character_sheet(tab: CharacterSheet.Tab = CharacterSheet.Tab.HERO) -> CharacterSheet:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var sheet := CharacterSheet.new()
+	add_child(sheet)
+	sheet.open(_player.progression, tab)
+	return sheet
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(InputSetup.CHARACTER) and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		open_character_sheet()
 
 
 func show_update(info: UpdateChecker.ReleaseInfo) -> void:
@@ -58,7 +75,7 @@ func register_kill() -> void:
 func _process(_delta: float) -> void:
 	if _player:
 		dodge_button.cooldown_ratio = _player.dodge.get_cooldown_ratio()
-		dodge_button.has_stamina = _player.stamina >= _player.dodge.stamina_cost
+		dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()
 
@@ -76,6 +93,31 @@ func show_toast(text: String, color: Color, duration: float = 1.6) -> void:
 	tween.tween_property(_toast, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.chain().tween_interval(duration)
 	tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
+
+
+func _on_hero_leveled_up(level: int, talent_points: int, unlocked: Array[StringName]) -> void:
+	var text := "¡NIVEL %d!" % level
+	if &"talents" in unlocked:
+		text += "\n¡Talentos desbloqueados!"
+	elif talent_points > 0:
+		text += "\n+%d punto%s de talento" % [talent_points, "" if talent_points == 1 else "s"]
+	show_toast(text, Color(1.0, 0.82, 0.3), 2.0)
+
+
+## Zona táctil sobre la insignia de nivel: abre la ficha.
+func _build_profile_button() -> void:
+	var button := Control.new()
+	button.name = "ProfileButton"
+	button.position = status_panel.origin - Vector2(12, 12)
+	button.size = Vector2(104, 104)
+	button.mouse_filter = Control.MOUSE_FILTER_STOP
+	button.gui_input.connect(_on_profile_input)
+	add_child(button)
+
+
+func _on_profile_input(event: InputEvent) -> void:
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+		open_character_sheet()
 
 
 func _on_player_damaged(_amount: int, _source: Vector3) -> void:
@@ -149,8 +191,8 @@ func _build_labels() -> void:
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_toast.offset_left = -400
 	_toast.offset_right = 400
-	_toast.offset_top = 120
-	_toast.offset_bottom = 180
+	_toast.offset_top = 110
+	_toast.offset_bottom = 230
 	_toast.modulate.a = 0.0
 
 	# Contador de bajas: píldora oscura con icono de slime (como los

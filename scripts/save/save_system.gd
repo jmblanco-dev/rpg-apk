@@ -1,0 +1,195 @@
+class_name SaveSystem
+extends RefCounted
+## Guardado local del perfil del héroe en JSON versionado.
+##
+## Archivo (user://save/profile.json):
+##   {
+##     "schema": 1,
+##     "meta": {"save_id": "uuid", "revision": 3, "updated_at": 1765190000, "game_version": "0.1.0"},
+##     "profile": { …CharacterProfile.to_dict()… }
+##   }
+##
+## - schema: versión del formato. Al cambiarlo se añade un paso a _migrations()
+##   (n → n+1) y las partidas antiguas se actualizan al cargar.
+## - meta.save_id / revision / updated_at: identifican la partida y su orden.
+##   Los usará la sincronización con la nube para resolver conflictos.
+## - Escritura atómica: .tmp → se comprueba → la versión anterior pasa a .bak →
+##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
+## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
+
+const SCHEMA_VERSION := 1
+const FILE_NAME := "profile.json"
+
+enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
+
+
+class LoadResult:
+	var status: Status = Status.NO_SAVE
+	var profile: CharacterProfile
+	var message: String = ""
+
+	func has_profile() -> bool:
+		return profile != null
+
+
+var directory: String
+## Metadatos de la última partida leída o escrita.
+var meta: Dictionary = {}
+
+
+func _init(save_directory: String = "user://save") -> void:
+	directory = save_directory
+
+
+func main_path() -> String:
+	return directory.path_join(FILE_NAME)
+
+
+func backup_path() -> String:
+	return main_path() + ".bak"
+
+
+func temp_path() -> String:
+	return main_path() + ".tmp"
+
+
+func has_save() -> bool:
+	return FileAccess.file_exists(main_path()) or FileAccess.file_exists(backup_path())
+
+
+func load_profile() -> LoadResult:
+	var result := LoadResult.new()
+	if not has_save():
+		return result
+	var main := _read(main_path())
+	if main.status == Status.OK or main.status == Status.TOO_NEW:
+		return main
+	var backup := _read(backup_path())
+	if backup.status == Status.OK:
+		backup.status = Status.RECOVERED_FROM_BACKUP
+		backup.message = "Se recuperó la copia de seguridad (%s)." % main.message
+		return backup
+	if backup.status == Status.TOO_NEW:
+		return backup
+	result.status = Status.CORRUPT
+	result.message = main.message
+	return result
+
+
+func save_profile(profile: CharacterProfile) -> Error:
+	var error := DirAccess.make_dir_recursive_absolute(directory)
+	if error != OK:
+		return error
+	var next_meta := {
+		"save_id": str(meta.get("save_id", "")),
+		"revision": int(meta.get("revision", 0)) + 1,
+		"updated_at": int(Time.get_unix_time_from_system()),
+		"game_version": str(ProjectSettings.get_setting("application/config/version", "")),
+	}
+	if next_meta["save_id"].is_empty():
+		next_meta["save_id"] = IdUtil.uuid_v4()
+	var document := {"schema": SCHEMA_VERSION, "meta": next_meta, "profile": profile.to_dict()}
+	var text := JSON.stringify(document, "\t")
+	var file := FileAccess.open(temp_path(), FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	var written := file.store_string(text)
+	file.close()
+	if not written or _read(temp_path()).status != Status.OK:
+		DirAccess.remove_absolute(temp_path())
+		return ERR_FILE_CANT_WRITE
+	if FileAccess.file_exists(main_path()):
+		if FileAccess.file_exists(backup_path()):
+			DirAccess.remove_absolute(backup_path())
+		error = DirAccess.rename_absolute(main_path(), backup_path())
+		if error != OK:
+			return error
+	error = DirAccess.rename_absolute(temp_path(), main_path())
+	if error != OK:
+		return error
+	meta = next_meta
+	return OK
+
+
+## Aparta los archivos ilegibles (o de una versión más nueva) para no
+## sobrescribirlos al crear un héroe nuevo. Devuelve el sufijo usado.
+func quarantine() -> String:
+	var suffix := ".unreadable-%d" % int(Time.get_unix_time_from_system())
+	for path in [main_path(), backup_path()]:
+		if FileAccess.file_exists(path):
+			DirAccess.rename_absolute(path, path + suffix)
+	meta = {}
+	return suffix
+
+
+func delete_all() -> void:
+	for path in [main_path(), backup_path(), temp_path()]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
+	meta = {}
+
+
+# --- Lectura y migración -------------------------------------------------------------
+
+func _read(path: String) -> LoadResult:
+	var result := LoadResult.new()
+	if not FileAccess.file_exists(path):
+		result.status = Status.CORRUPT
+		result.message = "no existe"
+		return result
+	var json := JSON.new()
+	var parsed: Variant = json.data if json.parse(FileAccess.get_file_as_string(path)) == OK else null
+	if not parsed is Dictionary:
+		result.status = Status.CORRUPT
+		result.message = "JSON inválido"
+		return result
+	var document: Dictionary = parsed
+	var schema := int(document.get("schema", 0))
+	if schema > SCHEMA_VERSION:
+		result.status = Status.TOO_NEW
+		result.message = "partida de una versión más nueva del juego (formato %d)" % schema
+		return result
+	document = migrate(document)
+	if document.is_empty() or not document.get("profile") is Dictionary:
+		result.status = Status.CORRUPT
+		result.message = "formato %d no reconocido" % schema
+		return result
+	var profile := CharacterProfile.from_dict(document["profile"])
+	if profile.display_name.is_empty():
+		result.status = Status.CORRUPT
+		result.message = "perfil sin nombre"
+		return result
+	result.status = Status.OK
+	result.profile = profile
+	var stored_meta: Variant = document.get("meta", {})
+	meta = stored_meta if stored_meta is Dictionary else {}
+	return result
+
+
+## Lleva un documento de cualquier formato anterior al actual, paso a paso.
+## Devuelve {} si no hay forma de migrarlo.
+static func migrate(document: Dictionary) -> Dictionary:
+	var current := document.duplicate(true)
+	var schema := int(current.get("schema", 0))
+	var steps := _migrations()
+	while schema < SCHEMA_VERSION:
+		if not steps.has(schema):
+			return {}
+		current = (steps[schema] as Callable).call(current)
+		schema += 1
+		current["schema"] = schema
+	return current
+
+
+## {formato_origen: Callable(documento) -> documento del formato siguiente}.
+## Ejemplo para el futuro formato 2:
+##   1: func(d): d["profile"]["gold"] = 0; return d
+static func _migrations() -> Dictionary:
+	return {0: _migrate_0_to_1}
+
+
+## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
+static func _migrate_0_to_1(document: Dictionary) -> Dictionary:
+	if document.has("profile"):
+		return document
+	return {"meta": {}, "profile": document}

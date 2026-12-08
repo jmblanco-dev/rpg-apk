@@ -1,0 +1,101 @@
+class_name GameSession
+extends RefCounted
+## Estado de la partida que sobrevive a los cambios de escena (héroe activo y
+## guardado). Es estático en lugar de un autoload para no tocar project.godot:
+## así esta parte del juego se puede distribuir como parche de contenido.
+##
+## Política de guardado:
+##   - Subida de nivel, talentos y creación → se guarda al momento.
+##   - Experiencia → se marca como pendiente y se guarda a los SAVE_DELAY s
+##     (o al pausar/cerrar la app). Evita escribir en disco en cada enemigo.
+
+const SAVE_DELAY_MSEC := 3000
+
+static var storage: SaveSystem
+static var progression: CharacterProgression
+static var last_load: SaveSystem.LoadResult
+
+static var _dirty_since_msec: int = -1
+
+
+static func get_storage() -> SaveSystem:
+	if storage == null:
+		storage = SaveSystem.new()
+	return storage
+
+
+## Para tests: usa otra carpeta y olvida el héroe actual.
+static func use_storage(save_directory: String) -> void:
+	storage = SaveSystem.new(save_directory)
+	progression = null
+	last_load = null
+	_dirty_since_msec = -1
+
+
+static func has_hero() -> bool:
+	return progression != null
+
+
+## Carga el héroe guardado si aún no hay uno activo. Devuelve true si hay héroe.
+static func ensure_loaded() -> bool:
+	if progression != null:
+		return true
+	last_load = get_storage().load_profile()
+	if last_load.has_profile():
+		_activate(last_load.profile)
+		if last_load.status == SaveSystem.Status.RECOVERED_FROM_BACKUP:
+			push_warning("Guardado: " + last_load.message)
+			save_now()
+		return true
+	if last_load.status in [SaveSystem.Status.CORRUPT, SaveSystem.Status.TOO_NEW]:
+		push_warning("Guardado no utilizable: " + last_load.message)
+	return false
+
+
+## Crea y guarda un héroe nuevo. Si había archivos ilegibles se apartan antes.
+static func start_new(hero_name: String, sex: CharacterProfile.Sex) -> Error:
+	var check := NameValidator.validate(hero_name)
+	if not check.ok:
+		return ERR_INVALID_PARAMETER
+	var save := get_storage()
+	if save.has_save():
+		save.quarantine()
+	_activate(CharacterProfile.create(check.name, sex))
+	var error := save_now()
+	if error != OK:
+		progression = null
+	return error
+
+
+static func mark_dirty() -> void:
+	if _dirty_since_msec < 0:
+		_dirty_since_msec = Time.get_ticks_msec()
+
+
+static func is_dirty() -> bool:
+	return _dirty_since_msec >= 0
+
+
+## Llamar cada frame (main.gd): guarda si hay cambios pendientes y ha pasado el retardo.
+static func flush_if_due() -> void:
+	if is_dirty() and Time.get_ticks_msec() - _dirty_since_msec >= SAVE_DELAY_MSEC:
+		save_now()
+
+
+static func save_now() -> Error:
+	if progression == null:
+		return ERR_UNCONFIGURED
+	var error := get_storage().save_profile(progression.profile)
+	if error == OK:
+		_dirty_since_msec = -1
+	else:
+		push_error("No se pudo guardar la partida (error %d)." % error)
+	return error
+
+
+static func _activate(profile: CharacterProfile) -> void:
+	progression = CharacterProgression.create(profile)
+	_dirty_since_msec = -1
+	progression.changed.connect(mark_dirty)
+	progression.leveled_up.connect(func(_level: int, _points: int, _unlocked: Array[StringName]) -> void: save_now())
+	progression.talents_changed.connect(save_now)

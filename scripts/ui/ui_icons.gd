@@ -1,0 +1,93 @@
+class_name UiIcons
+extends RefCounted
+## Iconos vectoriales dibujados por código, con el contorno grueso del HUD.
+## Se usan en atributos, estadísticas y talentos. Sin texturas.
+
+const STRENGTH_COLOR := Color(1.0, 0.45, 0.32)
+const AGILITY_COLOR := Color(0.4, 0.9, 0.5)
+const SPIRIT_COLOR := Color(0.7, 0.5, 1.0)
+
+const PATH_COLORS := {
+	TalentData.Path.OFFENSIVE: Color(1.0, 0.42, 0.32),
+	TalentData.Path.DEFENSIVE: Color(0.38, 0.72, 1.0),
+	TalentData.Path.MYSTIC: Color(0.74, 0.5, 1.0),
+}
+
+
+static func path_color(path: int) -> Color:
+	return PATH_COLORS.get(path, Color.WHITE)
+
+
+## Medallón circular (fondo del icono) + icono.
+static func medallion(canvas: CanvasItem, icon: StringName, center: Vector2, radius: float, color: Color, lit: bool = true) -> void:
+	var fill := color if lit else Color(0.3, 0.28, 0.38)
+	canvas.draw_circle(center + Vector2(0, 3), radius + 3.0, Color(UiStyle.INK, 0.4))
+	canvas.draw_circle(center, radius + 3.0, UiStyle.INK)
+	canvas.draw_circle(center, radius, fill.darkened(0.35))
+	canvas.draw_circle(center - Vector2(0, radius * 0.08), radius * 0.86, fill.darkened(0.15))
+	draw(canvas, icon, center, radius * 0.62, Color.WHITE if lit else Color(0.62, 0.6, 0.7))
+
+
+static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, color: Color) -> void:
+	var w := maxf(2.5, s * 0.2)
+	match icon:
+		&"strength", &"sword":
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.7, 0.7) * s, c + Vector2(0.75, -0.75) * s]), color, w)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.75, 0.15) * s, c + Vector2(-0.15, 0.75) * s]), color, w)
+		&"agility":
+			_poly(canvas, [Vector2(0.15, -1.0), Vector2(-0.55, 0.12), Vector2(-0.02, 0.12), Vector2(-0.2, 1.0), Vector2(0.6, -0.2), Vector2(0.05, -0.2)], c, s, color)
+		&"spirit", &"orb":
+			canvas.draw_circle(c, s * 0.78, UiStyle.INK)
+			canvas.draw_circle(c, s * 0.6, color)
+			canvas.draw_circle(c + Vector2(-0.22, -0.22) * s, s * 0.18, Color(1, 1, 1, 0.9))
+		&"crosshair":
+			canvas.draw_arc(c, s * 0.62, 0.0, TAU, 32, UiStyle.INK, w + 5.0, true)
+			canvas.draw_arc(c, s * 0.62, 0.0, TAU, 32, color, w, true)
+			for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				UiStyle.icon_line(canvas, PackedVector2Array([c + dir * s * 0.45, c + dir * s * 1.0]), color, w * 0.8)
+		&"burst":
+			var points: Array[Vector2] = []
+			for i in 16:
+				var r := 1.0 if i % 2 == 0 else 0.45
+				var a := TAU * i / 16.0 - PI * 0.5
+				points.append(Vector2(cos(a), sin(a)) * r)
+			_poly(canvas, points, c, s, color)
+		&"heart", &"health":
+			var heart: Array[Vector2] = []
+			for i in 28:
+				var t := TAU * i / 28.0
+				heart.append(Vector2(16.0 * pow(sin(t), 3), -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))) / 17.0)
+			_poly(canvas, heart, c + Vector2(0, s * 0.05), s, color)
+		&"shield", &"defense":
+			_poly(canvas, [Vector2(0, -0.95), Vector2(0.8, -0.6), Vector2(0.7, 0.2), Vector2(0, 0.95), Vector2(-0.7, 0.2), Vector2(-0.8, -0.6)], c, s, color)
+		&"wind", &"stamina":
+			for i in 3:
+				var y := (-0.5 + i * 0.5) * s
+				var x0 := -0.8 * s + i * 0.15 * s
+				UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(x0, y), c + Vector2(0.45 * s, y), c + Vector2(0.75 * s, y - 0.25 * s)]), color, w * 0.8)
+		&"drop", &"energy":
+			var drop: Array[Vector2] = []
+			for i in 20:
+				var t := TAU * i / 20.0
+				drop.append(Vector2(sin(t) * 0.62 * (1.0 - cos(t)) * 0.75, -cos(t) * 0.95))
+			_poly(canvas, drop, c + Vector2(0, s * 0.1), s, color)
+		&"rune":
+			_poly(canvas, [Vector2(0, -1.0), Vector2(0.75, 0), Vector2(0, 1.0), Vector2(-0.75, 0)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.45) * s, c + Vector2(0, 0.45) * s]), UiStyle.INK, w * 0.4)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.3, -0.05) * s, c + Vector2(0.3, 0.2) * s]), UiStyle.INK, w * 0.4)
+		&"crit":
+			draw(canvas, &"burst", c, s, color)
+		&"speed":
+			draw(canvas, &"agility", c, s, color)
+		_:
+			canvas.draw_circle(c, s * 0.5, color)
+
+
+static func _poly(canvas: CanvasItem, unit_points: Array, c: Vector2, s: float, color: Color) -> void:
+	var points := PackedVector2Array()
+	for p: Vector2 in unit_points:
+		points.append(c + p * s)
+	var outline := points.duplicate()
+	outline.append(points[0])
+	canvas.draw_polyline(outline, UiStyle.INK, maxf(4.0, s * 0.28), true)
+	canvas.draw_colored_polygon(points, color)

@@ -17,6 +17,10 @@ const CENTER_Y := 0.7
 @export var skin_color := Color(1.0, 0.82, 0.68)
 @export var leather_color := Color(0.42, 0.27, 0.18)
 @export var gold_color := Color(1.0, 0.78, 0.3)
+@export var hair_color := Color(0.42, 0.24, 0.14)
+@export var hair: HeroAppearance.Hair = HeroAppearance.Hair.SHORT
+@export var torso_scale := Vector3.ONE
+@export var lashes: bool = false
 
 var rig: Node3D
 var body: Node3D
@@ -33,6 +37,31 @@ var _blade_parts: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
+	_build()
+
+
+## Aplica el aspecto elegido (sexo) y reconstruye el modelo. Sólo visual.
+## Quien use los pivotes (animador) debe configurarse DESPUÉS de llamar aquí.
+func apply_appearance(appearance: HeroAppearance) -> void:
+	if appearance == null:
+		return
+	tunic_color = appearance.tunic_color
+	cape_color = appearance.cape_color
+	skin_color = appearance.skin_color
+	hair_color = appearance.hair_color
+	hair = appearance.hair
+	torso_scale = appearance.torso_scale
+	lashes = appearance.lashes
+	if is_inside_tree():
+		_rebuild()
+
+
+func _rebuild() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_meshes.clear()
+	_blade_parts.clear()
 	_build()
 
 
@@ -128,6 +157,23 @@ static func _box(size: Vector3) -> BoxMesh:
 	return mesh
 
 
+## Pelo bajo el casco (mechones laterales) y, en su caso, coleta y pestañas.
+func _build_hair(head_pivot: Node3D, ink: Color) -> void:
+	for side in [-1.0, 1.0]:
+		_part(head_pivot, _sphere(0.11, 12), hair_color, Vector3(0.33 * side, 0.36, 0.08), Vector3(0.6, 1.25, 0.9), Vector3(0, 0, 0.25 * side), true, 0.3)
+	if hair == HeroAppearance.Hair.PONYTAIL:
+		_part(head_pivot, _sphere(0.13, 14), gold_color, Vector3(0, 0.42, -0.45), Vector3(1, 1, 0.8), Vector3.ZERO, true, 0.4, 0.5)
+		var sizes := [0.17, 0.15, 0.12, 0.08]
+		for i in sizes.size():
+			var radius: float = sizes[i]
+			_part(head_pivot, _sphere(radius, 14), hair_color, Vector3(0, 0.36 - i * 0.17, -0.55 - i * 0.05), Vector3(0.95, 1.2, 0.95), Vector3.ZERO, true, 0.3)
+	if lashes:
+		for side in [-1.0, 1.0]:
+			# Dos pestañas cortas en la esquina exterior de cada ojo, hacia fuera y arriba.
+			for j in 2:
+				_flat(head_pivot, _capsule(0.012, 0.055), ink, Vector3((0.185 + j * 0.012) * side, 0.385 - j * 0.035, 0.355), Vector3.ONE, Vector3(0, 0, (0.75 + j * 0.45) * side))
+
+
 ## Convierte una altura sobre el suelo en coordenada local del pivote `body`.
 static func _y(height: float) -> float:
 	return height - CENTER_Y
@@ -147,8 +193,8 @@ func _build() -> void:
 		_part(leg, _sphere(0.13), boot, Vector3(0, -0.33, 0.05), Vector3(1.0, 0.72, 1.35))
 
 	# Torso compacto con peto, cinturón y hebilla.
-	_part(body, _capsule(0.31, 0.7), tunic_color, Vector3(0, _y(0.7), 0), Vector3(1, 1, 0.88))
-	_part(body, _sphere(0.28), metal_color, Vector3(0, _y(0.8), 0.07), Vector3(1.08, 0.92, 0.74), Vector3.ZERO, true, 0.5, 0.6)
+	_part(body, _capsule(0.31, 0.7), tunic_color, Vector3(0, _y(0.7), 0), Vector3(1, 1, 0.88) * torso_scale)
+	_part(body, _sphere(0.28), metal_color, Vector3(0, _y(0.8), 0.07), Vector3(1.08, 0.92, 0.74) * torso_scale, Vector3.ZERO, true, 0.5, 0.6)
 	_part(body, _cylinder(0.3, 0.32, 0.1), leather_color, Vector3(0, _y(0.5), 0), Vector3(1, 1, 0.9), Vector3.ZERO, false)
 	_part(body, _box(Vector3(0.13, 0.1, 0.05)), gold_color, Vector3(0, _y(0.5), 0.28), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
 
@@ -173,6 +219,7 @@ func _build() -> void:
 		_flat(head, _sphere(0.025, 8), Color(1, 1, 1), Vector3(0.115 * side + 0.02, 0.36, 0.405))
 		_flat(head, _sphere(0.055, 10), Color(1.0, 0.6, 0.58), Vector3(0.24 * side, 0.22, 0.31), Vector3(1.0, 0.55, 0.35))
 	_flat(head, _capsule(0.018, 0.08), ink, Vector3(0, 0.17, 0.39), Vector3.ONE, Vector3(0, 0, PI * 0.5))
+	_build_hair(head, ink)
 
 	# Brazo izquierdo con escudo (+X es la izquierda del personaje al mirar a +Z).
 	arm_l = _pivot(body, "ArmL", Vector3(0.37, _y(0.9), 0))

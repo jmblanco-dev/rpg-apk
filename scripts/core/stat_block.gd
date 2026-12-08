@@ -1,12 +1,14 @@
 class_name StatBlock
 extends Resource
-## Estadísticas base de un personaje y su crecimiento por nivel.
-## El arma aporta el daño; estas estadísticas lo modifican.
+## Valores base del héroe y su crecimiento por nivel (sin atributos ni bonificaciones).
+## Las estadísticas finales las calcula CharacterStats con AttributeRules.
+## El arma aporta el daño; los atributos y talentos lo modifican.
 
 @export_group("Vida")
 @export var max_health: int = 120
 @export var health_per_level: int = 15
 @export var defense: int = 0
+@export var defense_per_level: int = 2
 
 @export_group("Resistencia")
 @export var max_stamina: float = 100.0
@@ -19,7 +21,6 @@ extends Resource
 @export var move_speed: float = 5.6
 
 @export_group("Ataque")
-@export var attack_power: int = 0
-@export var attack_per_level: int = 2
-@export_range(0.0, 1.0) var crit_chance: float = 0.12
+## Crítico antes de la Agilidad (con 5 de AGI al nivel 1 → 12 %).
+@export_range(0.0, 1.0) var crit_chance: float = 0.1
 @export var crit_multiplier: float = 1.8

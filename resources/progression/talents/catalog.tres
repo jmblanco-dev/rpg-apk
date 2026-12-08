@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/talent_catalog.gd" id="1_cat"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_talent"]
+[ext_resource type="Resource" path="res://resources/progression/talents/off_sharpened_edge.tres" id="t0"]
+[ext_resource type="Resource" path="res://resources/progression/talents/off_keen_eye.tres" id="t1"]
+[ext_resource type="Resource" path="res://resources/progression/talents/off_brutal_strike.tres" id="t2"]
+[ext_resource type="Resource" path="res://resources/progression/talents/def_vigor.tres" id="t3"]
+[ext_resource type="Resource" path="res://resources/progression/talents/def_iron_skin.tres" id="t4"]
+[ext_resource type="Resource" path="res://resources/progression/talents/def_second_wind.tres" id="t5"]
+[ext_resource type="Resource" path="res://resources/progression/talents/mys_arcane_affinity.tres" id="t6"]
+[ext_resource type="Resource" path="res://resources/progression/talents/mys_energy_well.tres" id="t7"]
+[ext_resource type="Resource" path="res://resources/progression/talents/mys_rune_blade.tres" id="t8"]
+
+[resource]
+script = ExtResource("1_cat")
+talents = Array[ExtResource("2_talent")]([ExtResource("t0"), ExtResource("t1"), ExtResource("t2"), ExtResource("t3"), ExtResource("t4"), ExtResource("t5"), ExtResource("t6"), ExtResource("t7"), ExtResource("t8")])

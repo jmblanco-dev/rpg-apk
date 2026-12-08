@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="1_talent"]
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="mod_0"]
+script = ExtResource("2_mod")
+stat = &"stamina_regen"
+op = 1
+value = 0.1
+
+[sub_resource type="Resource" id="mod_1"]
+script = ExtResource("2_mod")
+stat = &"dodge_cost"
+op = 0
+value = -0.05
+
+[resource]
+script = ExtResource("1_talent")
+id = &"def_second_wind"
+display_name = "Segundo aliento"
+description = "Recuperas el aliento entre esquivas."
+path = 1
+icon = &"wind"
+max_rank = 3
+cost = 1
+required_level = 1
+required_path_points = 3
+required_talents = Array[StringName]([])
+modifiers_per_rank = Array[ExtResource("2_mod")]([SubResource("mod_0"), SubResource("mod_1")])

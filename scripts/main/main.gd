@@ -1,6 +1,9 @@
 extends Node3D
 ## Escena de juego: conecta los sistemas entre sí. Es el único lugar que
 ## conoce a todos; los sistemas no se buscan unos a otros.
+## Si todavía no hay héroe, manda a la pantalla de creación.
+
+const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
 
 @onready var arena: ArenaBuilder = $Arena
 @onready var player: Player = $Player
@@ -8,8 +11,18 @@ extends Node3D
 @onready var spawner: EnemySpawner = $EnemySpawner
 @onready var hud: Hud = $HUD
 
+var _needs_hero: bool = false
+
+
+func _enter_tree() -> void:
+	# Antes del _ready de los hijos: el jugador ya encuentra el héroe cargado.
+	_needs_hero = not GameSession.ensure_loaded()
+
 
 func _ready() -> void:
+	if _needs_hero:
+		get_tree().change_scene_to_file.call_deferred(CREATION_SCENE)
+		return
 	Engine.time_scale = 1.0
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
 	UpdateStore.confirm_boot()
@@ -31,8 +44,19 @@ func _ready() -> void:
 		add_child(driver)
 
 
+func _process(_delta: float) -> void:
+	GameSession.flush_if_due()
+
+
+func _notification(what: int) -> void:
+	# Android puede cerrar la app en segundo plano sin avisar: se guarda al salir de primer plano.
+	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
+		if GameSession.is_dirty():
+			GameSession.save_now()
+
+
 func _on_enemy_killed(enemy: Enemy) -> void:
-	player.level.add_xp(enemy.data.xp_reward)
+	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
 
 
