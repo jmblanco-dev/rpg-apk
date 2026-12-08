@@ -6,9 +6,10 @@ extends RefCounted
 
 ## Algo persistente ha cambiado (XP, nivel, talentos).
 signal changed
-## Una subida de nivel: nuevo nivel, puntos de talento recibidos y funciones desbloqueadas.
-signal leveled_up(new_level: int, talent_points: int, unlocked: Array[StringName])
+## Una subida de nivel y lo que concede (puntos, desbloqueos).
+signal leveled_up(new_level: int, rewards: LevelRewards)
 signal talents_changed
+signal attributes_changed
 
 const DEFAULT_CONFIG := "res://resources/progression/progression_config.tres"
 const DEFAULT_RULES := "res://resources/progression/attribute_rules.tres"
@@ -22,6 +23,7 @@ var config: ProgressionConfig
 var catalog: TalentCatalog
 var experience: ExperienceSystem
 var talents: TalentTree
+var attributes: AttributeAllocation
 var stats: CharacterStats
 
 
@@ -35,13 +37,17 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.experience = ExperienceSystem.new(character, progression.config)
 	progression.talents = TalentTree.new(character, progression.catalog, progression.config)
 	progression.talents.sanitize()
+	progression.attributes = AttributeAllocation.new(character, progression.config)
+	progression.attributes.sanitize()
 	progression.stats = CharacterStats.new(block, attribute_rules, character.level)
+	progression.stats.set_allocated(progression.attributes.allocated_all())
 	progression.stats.set_source(SOURCE_TALENTS, progression.talents.build_modifiers())
 	progression.experience.leveled_up.connect(progression._on_leveled_up)
 	# Conexiones a métodos (no lambdas): una lambda que capture `progression`
 	# crearía un ciclo de referencias y nunca se liberaría.
 	progression.experience.xp_changed.connect(progression._on_xp_changed)
 	progression.talents.changed.connect(progression._on_talents_changed)
+	progression.attributes.changed.connect(progression._on_attributes_changed)
 	return progression
 
 
@@ -61,6 +67,24 @@ func reset_talents() -> int:
 	return talents.reset()
 
 
+## Reparte puntos de atributo de una vez ({&"strength": 2, &"agility": 1}).
+## "" si se aplicó; si no, el motivo.
+func allocate_attributes(changes: Dictionary) -> String:
+	var problem := attributes.check(changes)
+	if problem.is_empty():
+		attributes.apply(changes)
+	return problem
+
+
+func reset_attributes() -> int:
+	return attributes.reset()
+
+
+## Puntos sin gastar (atributos + talentos ya desbloqueados): para avisos en el HUD.
+func has_unspent_points() -> bool:
+	return attributes.points_available() > 0 or (is_feature_unlocked(&"talents") and talents.points_available() > 0)
+
+
 func is_feature_unlocked(feature: StringName) -> bool:
 	return config.is_unlocked(feature, profile.level)
 
@@ -71,9 +95,19 @@ func _on_xp_changed(_xp: int, _next: int) -> void:
 
 func _on_leveled_up(new_level: int) -> void:
 	stats.set_level(new_level)
-	var points := config.talent_points_at(new_level) - config.talent_points_at(new_level - 1)
+	var rewards := LevelRewards.new()
+	rewards.level = new_level
+	rewards.attribute_points = config.attribute_points_at(new_level) - config.attribute_points_at(new_level - 1)
+	rewards.talent_points = config.talent_points_at(new_level) - config.talent_points_at(new_level - 1)
+	rewards.unlocked = config.features_unlocked_between(new_level - 1, new_level)
 	changed.emit()
-	leveled_up.emit(new_level, points, config.features_unlocked_between(new_level - 1, new_level))
+	leveled_up.emit(new_level, rewards)
+
+
+func _on_attributes_changed() -> void:
+	stats.set_allocated(attributes.allocated_all())
+	changed.emit()
+	attributes_changed.emit()
 
 
 func _on_talents_changed() -> void:

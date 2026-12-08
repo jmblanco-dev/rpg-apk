@@ -110,7 +110,7 @@ static func format_modifier(stat: StringName, op: int, value: float) -> String:
 
 ## 0.125 → "12,5 %".
 static func percent_text(fraction: float) -> String:
-	return decimal_text(fraction * 100.0) + " %"
+	return decimal_text(snappedf(fraction * 100.0, 0.1)) + " %"
 
 
 ## "12", "12,5", "1,95": hasta dos decimales, sólo los necesarios, con coma.

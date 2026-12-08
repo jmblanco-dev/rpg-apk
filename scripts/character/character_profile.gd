@@ -15,7 +15,10 @@ var sex: Sex = Sex.MALE
 var created_at: int = 0
 var level: int = 1
 var xp: int = 0
-## Puntos de talento concedidos fuera de la subida de nivel (misiones, objetos…).
+## Puntos asignados por el jugador: "strength"/"agility"/"spirit" → puntos.
+var attributes: Dictionary = {}
+## Puntos concedidos fuera de la subida de nivel (misiones, objetos…).
+var bonus_attribute_points: int = 0
 var bonus_talent_points: int = 0
 ## id de talento (String) → rango invertido.
 var talents: Dictionary = {}
@@ -46,6 +49,8 @@ func to_dict() -> Dictionary:
 		"created_at": created_at,
 		"level": level,
 		"xp": xp,
+		"attributes": attributes.duplicate(),
+		"bonus_attribute_points": bonus_attribute_points,
 		"bonus_talent_points": bonus_talent_points,
 		"talents": talents.duplicate(),
 	}
@@ -63,7 +68,14 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	profile.created_at = int(data.get("created_at", 0))
 	profile.level = maxi(1, int(data.get("level", 1)))
 	profile.xp = maxi(0, int(data.get("xp", 0)))
+	profile.bonus_attribute_points = maxi(0, int(data.get("bonus_attribute_points", 0)))
 	profile.bonus_talent_points = maxi(0, int(data.get("bonus_talent_points", 0)))
+	var raw_attributes: Variant = data.get("attributes", {})
+	if raw_attributes is Dictionary:
+		for key: Variant in raw_attributes:
+			var points := int(raw_attributes[key])
+			if points > 0:
+				profile.attributes[str(key)] = points
 	var raw_talents: Variant = data.get("talents", {})
 	if raw_talents is Dictionary:
 		for key: Variant in raw_talents:

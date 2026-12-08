@@ -13,6 +13,12 @@ extends Resource
 @export var xp_exponent: float = 1.5
 @export var xp_rounding: int = 5
 
+@export_group("Puntos de atributo")
+## Nivel a partir del cual cada subida concede puntos de atributo.
+@export var attribute_points_from_level: int = 2
+## Puntos para repartir libremente entre Fuerza, Agilidad y Espíritu.
+@export var attribute_points_per_level: int = 3
+
 @export_group("Puntos de talento")
 ## Nivel a partir del cual cada subida concede puntos.
 @export var talent_points_from_level: int = 2
@@ -31,6 +37,13 @@ func xp_to_next(level: int) -> int:
 	var raw := xp_base * pow(float(maxi(1, level)), xp_exponent)
 	var step := maxi(1, xp_rounding)
 	return maxi(1, roundi(raw / step) * step)
+
+
+## Puntos de atributo ganados en total al haber alcanzado `level`.
+func attribute_points_at(level: int) -> int:
+	if level < attribute_points_from_level:
+		return 0
+	return (level - attribute_points_from_level + 1) * attribute_points_per_level
 
 
 ## Puntos de talento ganados en total al haber alcanzado `level`.

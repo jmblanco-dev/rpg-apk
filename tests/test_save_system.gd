@@ -19,6 +19,7 @@ func _sample() -> CharacterProfile:
 	profile.level = 7
 	profile.xp = 340
 	profile.talents = {"def_vigor": 2, "mys_energy_well": 1}
+	profile.attributes = {"strength": 10, "agility": 8}
 	return profile
 
 
@@ -41,7 +42,7 @@ func test_file_is_versioned_without_derived_stats() -> void:
 	var document: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(save.main_path()))
 	assert_eq(int(document["schema"]), SaveSystem.SCHEMA_VERSION)
 	assert_false(str(document["meta"]["save_id"]).is_empty())
-	for derived in ["max_health", "strength", "defense", "talent_points"]:
+	for derived in ["max_health", "strength", "defense", "talent_points", "attribute_points"]:
 		assert_false(document["profile"].has(derived), "no guarda %s" % derived)
 
 
@@ -103,7 +104,19 @@ func test_old_format_migrates_and_missing_fields_default() -> void:
 	assert_eq(loaded.profile.level, 3)
 	assert_eq(loaded.profile.sex, CharacterProfile.Sex.MALE)
 	assert_true(loaded.profile.talents.is_empty())
+	assert_true(loaded.profile.attributes.is_empty())
 	assert_false(loaded.profile.character_id.is_empty())
+
+
+func test_schema_1_save_gets_points_to_allocate() -> void:
+	DirAccess.make_dir_recursive_absolute(DIR)
+	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
+	file.store_string(JSON.stringify({"schema": 1, "meta": {}, "profile": {"name": "Veterana", "level": 5, "talents": {}}}))
+	file.close()
+	var loaded := save.load_profile()
+	assert_eq(loaded.status, SaveSystem.Status.OK)
+	var hero := CharacterProgression.create(loaded.profile)
+	assert_eq(hero.attributes.points_available(), 12, "4 subidas × 3 puntos para repartir")
 
 
 func test_no_temp_file_left_behind() -> void:
@@ -117,6 +130,7 @@ func test_session_creates_saves_and_reloads() -> void:
 	assert_eq(GameSession.start_new("  Kael  ", CharacterProfile.Sex.MALE), OK)
 	GameSession.progression.grant_xp(550)
 	GameSession.progression.invest_talent(&"off_keen_eye")
+	GameSession.progression.allocate_attributes({Stat.AGILITY: 4, Stat.STRENGTH: 2})
 	GameSession.save_now()
 	var id := GameSession.progression.profile.character_id
 	# "Cerrar y abrir el juego".
@@ -128,6 +142,8 @@ func test_session_creates_saves_and_reloads() -> void:
 	assert_eq(hero.profile.level, 4)
 	assert_eq(hero.talents.rank(&"off_keen_eye"), 1)
 	assert_eq(hero.talents.points_available(), 2)
+	assert_eq(hero.stats.get_int(Stat.AGILITY), 9)
+	assert_eq(hero.attributes.points_available(), 3)
 	GameSession.use_storage(DIR)
 
 

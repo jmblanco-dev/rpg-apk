@@ -91,14 +91,28 @@ func _run() -> void:
 
 	# 4. Ficha y talentos.
 	var hud := main.get_node("HUD") as Hud
-	var sheet := hud.open_character_sheet(CharacterSheet.Tab.TALENTS)
+	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")
+	var speed_before := player.stats.get_value(Stat.ATTACK_SPEED)
+	for i in 4:
+		sheet.hero_tab.add_pending(Stat.AGILITY)
+	await process_frame
+	_check(player.stats.get_value(Stat.ATTACK_SPEED) == speed_before, "el reparto pendiente no se aplica hasta confirmar")
+	_check(sheet.hero_tab.apply_pending() == "", "se aplican 4 puntos de Agilidad")
+	await process_frame
+	_check(player.stats.get_int(Stat.AGILITY) == 9 and player.stats.get_value(Stat.ATTACK_SPEED) > speed_before, "la Agilidad sube y acelera el ataque")
+	sheet.show_tab(CharacterSheet.Tab.TALENTS)
+	sheet.talents_tab.open_path(TalentData.Path.DEFENSIVE)
+	await process_frame
+	await process_frame
+	_check(sheet.talents_tab.is_in_branch() and sheet.talents_tab.find_child("*", true, false) != null, "se abre el árbol de la rama defensiva")
 	var max_before := player.health.max_health
 	_check(player.progression.invest_talent(&"def_vigor") == "", "se invierte un punto en Vigor")
 	await process_frame
 	await process_frame
 	_check(player.health.max_health > max_before, "el talento aumenta la vida máxima del jugador")
+	sheet.talents_tab.show_overview()
 	sheet.show_tab(CharacterSheet.Tab.HERO)
 	await process_frame
 	sheet.close()
@@ -107,9 +121,9 @@ func _run() -> void:
 
 	# 5. Guardado y recarga ("cerrar y abrir").
 	await _frames(2)
-	_check(not GameSession.is_dirty(), "los talentos se guardan al momento")
+	_check(not GameSession.is_dirty(), "atributos y talentos se guardan al momento")
 	var reloaded := SaveSystem.new(SAVE_DIR).load_profile()
-	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1, "el progreso se recupera del disco")
+	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
 
 	# 6. Derrota y reinicio sin perder el progreso.
 	# Puede estar en i-frames por un golpe reciente: se reintenta hasta que caiga.

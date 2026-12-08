@@ -16,6 +16,8 @@ var base: StatBlock
 var rules: AttributeRules
 var level: int = 1
 
+## Puntos de atributo asignados por el jugador ({&"strength": n, …}).
+var _allocated: Dictionary = {}
 var _sources: Dictionary = {}
 var _values: Dictionary = {}
 var _attribute_base: Dictionary = {}
@@ -32,6 +34,19 @@ func set_level(value: int) -> void:
 	if value == level:
 		return
 	level = maxi(1, value)
+	_invalidate()
+
+
+## Copia con otro reparto de atributos: vista previa de un reparto sin aplicarlo.
+func preview_with_allocated(points: Dictionary) -> CharacterStats:
+	var copy := CharacterStats.new(base, rules, level)
+	copy._sources = _sources.duplicate()
+	copy._allocated = points.duplicate()
+	return copy
+
+
+func set_allocated(points: Dictionary) -> void:
+	_allocated = points.duplicate()
 	_invalidate()
 
 
@@ -54,7 +69,7 @@ func get_int(stat: StringName) -> int:
 	return roundi(get_value(stat))
 
 
-## Atributo sin bonificaciones (sólo nivel). Para mostrar "base + extra".
+## Atributo sin bonificaciones de talentos ni equipo (inicial + puntos asignados).
 func get_base_attribute(attribute: StringName) -> int:
 	_ensure()
 	return roundi(_attribute_base.get(attribute, 0.0))
@@ -115,7 +130,7 @@ func _recompute() -> void:
 	_values.clear()
 	var attributes := {}
 	for attribute in Stat.ATTRIBUTES:
-		var attribute_base := rules.attribute_at(attribute, level)
+		var attribute_base := rules.attribute_at(attribute, level) + float(_allocated.get(attribute, 0))
 		_attribute_base[attribute] = attribute_base
 		attributes[attribute] = maxf(0.0, _apply(attribute, attribute_base, flat, percent))
 		_values[attribute] = attributes[attribute]

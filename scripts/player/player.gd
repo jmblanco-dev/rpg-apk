@@ -56,6 +56,7 @@ func _ready() -> void:
 	health.died.connect(_on_died)
 	progression.leveled_up.connect(_on_leveled_up)
 	progression.talents_changed.connect(_on_stats_changed)
+	progression.attributes_changed.connect(_on_stats_changed)
 	equipment.modifiers_changed.connect(_sync_equipment_modifiers)
 	equipment.weapon_changed.connect(model.set_weapon_visual)
 	model.set_weapon_visual(equipment.weapon)
@@ -214,7 +215,7 @@ func _on_died() -> void:
 	died.emit()
 
 
-func _on_leveled_up(_new_level: int, _talent_points: int, _unlocked: Array[StringName]) -> void:
+func _on_leveled_up(_new_level: int, _rewards: LevelRewards) -> void:
 	if health.is_dead:
 		return
 	health.set_max_health(get_max_health(), true)

@@ -18,6 +18,7 @@ path = 2
 icon = &"rune"
 max_rank = 3
 cost = 1
+tree_column = 1
 required_level = 1
 required_path_points = 3
 required_talents = Array[StringName]([])

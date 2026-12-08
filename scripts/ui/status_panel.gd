@@ -66,14 +66,14 @@ func _draw() -> void:
 	draw_circle(badge + Vector2(0, -r * 0.3), r * 0.55, Color(1, 1, 1, 0.08))
 	UiStyle.text(self, badge + Vector2(-40, -12), "NV", 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, 80, 5)
 	UiStyle.text(self, badge + Vector2(-40, 19), str(_player.level.level), 30, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 80, 9)
-	# Aviso de puntos de talento sin gastar (la insignia abre la ficha).
+	# Aviso de puntos sin gastar (la insignia abre la ficha).
 	var progression := _player.progression
-	if progression.is_feature_unlocked(&"talents") and progression.talents.points_available() > 0:
+	if progression.has_unspent_points():
 		var dot := badge + Vector2(r * 0.78, -r * 0.78)
 		var pulse := 1.0 + 0.12 * sin(Time.get_ticks_msec() * 0.008)
 		draw_circle(dot, 14.0 * pulse, UiStyle.INK)
 		draw_circle(dot, 10.5 * pulse, Color(1.0, 0.32, 0.3))
-		UiStyle.text(self, dot + Vector2(-12, 6), str(progression.talents.points_available()), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24, 0)
+		UiStyle.text(self, dot + Vector2(-12, 6), "!", 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24, 0)
 
 	# Vida.
 	var bar_x := origin.x + 100.0

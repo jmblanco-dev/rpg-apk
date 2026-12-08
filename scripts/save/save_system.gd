@@ -4,7 +4,7 @@ extends RefCounted
 ##
 ## Archivo (user://save/profile.json):
 ##   {
-##     "schema": 1,
+##     "schema": 2,
 ##     "meta": {"save_id": "uuid", "revision": 3, "updated_at": 1765190000, "game_version": "0.1.0"},
 ##     "profile": { …CharacterProfile.to_dict()… }
 ##   }
@@ -17,7 +17,7 @@ extends RefCounted
 ##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
-const SCHEMA_VERSION := 1
+const SCHEMA_VERSION := 2
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -182,10 +182,10 @@ static func migrate(document: Dictionary) -> Dictionary:
 
 
 ## {formato_origen: Callable(documento) -> documento del formato siguiente}.
-## Ejemplo para el futuro formato 2:
-##   1: func(d): d["profile"]["gold"] = 0; return d
+## Ejemplo para un futuro formato 3:
+##   2: _migrate_2_to_3  (p. ej. añadir "gold": 0 al perfil)
 static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1}
+	return {0: _migrate_0_to_1, 1: _migrate_1_to_2}
 
 
 ## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
@@ -193,3 +193,15 @@ static func _migrate_0_to_1(document: Dictionary) -> Dictionary:
 	if document.has("profile"):
 		return document
 	return {"meta": {}, "profile": document}
+
+
+## Formato 2: los atributos dejan de crecer solos y se reparten con puntos.
+## Las partidas antiguas empiezan sin puntos asignados: reciben todos los que
+## corresponden a su nivel para repartirlos como quieran.
+static func _migrate_1_to_2(document: Dictionary) -> Dictionary:
+	var profile: Dictionary = document.get("profile", {})
+	if not profile.has("attributes"):
+		profile["attributes"] = {}
+	profile["bonus_attribute_points"] = int(profile.get("bonus_attribute_points", 0))
+	document["profile"] = profile
+	return document

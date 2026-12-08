@@ -51,7 +51,8 @@ func path_points(path: TalentData.Path, except: StringName = &"") -> int:
 
 
 ## "" si se puede invertir un punto más; si no, el motivo (para la interfaz).
-func check_invest(id: StringName) -> String:
+## `ignore_points`: sólo requisitos (nivel, rama, talentos previos), no los puntos libres.
+func check_invest(id: StringName, ignore_points: bool = false) -> String:
 	var talent := catalog.find(id)
 	if talent == null:
 		return "Talento desconocido."
@@ -67,13 +68,18 @@ func check_invest(id: StringName) -> String:
 		if rank(required) <= 0:
 			var other := catalog.find(required)
 			return "Requiere «%s»." % (other.display_name if other else String(required))
-	if points_available() < talent.cost:
+	if not ignore_points and points_available() < talent.cost:
 		return "No tienes puntos de talento."
 	return ""
 
 
 func can_invest(id: StringName) -> bool:
 	return check_invest(id).is_empty()
+
+
+## Requisitos cumplidos (aunque ahora no haya puntos para invertir).
+func is_reachable(id: StringName) -> bool:
+	return check_invest(id, true).is_empty()
 
 
 func invest(id: StringName) -> bool:

@@ -49,8 +49,9 @@ func test_name_rejects_unsafe_characters() -> void:
 func test_sex_does_not_change_stats() -> void:
 	var male := CharacterProgression.create(CharacterProfile.create("Aren", CharacterProfile.Sex.MALE))
 	var female := CharacterProgression.create(CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE))
-	for hero in [male, female]:
+	for hero: CharacterProgression in [male, female]:
 		hero.grant_xp(5000)
+		hero.allocate_attributes({Stat.STRENGTH: 10, Stat.AGILITY: 5})
 	assert_eq(male.profile.level, female.profile.level)
 	for stat: StringName in Stat.INFO:
 		_near(male.stats.get_value(stat), female.stats.get_value(stat), String(stat))
@@ -81,7 +82,7 @@ func test_levels_up_exactly_at_threshold() -> void:
 
 func test_multiple_levels_from_one_grant() -> void:
 	var events: Array[int] = []
-	progression.leveled_up.connect(func(level: int, _points: int, _unlocked: Array[StringName]) -> void: events.append(level))
+	progression.leveled_up.connect(func(level: int, _rewards: LevelRewards) -> void: events.append(level))
 	# 60 + 170 + 310 = 540 → nivel 4 y sobran 10.
 	assert_eq(progression.grant_xp(550), 3)
 	assert_eq(progression.profile.level, 4)
@@ -103,31 +104,79 @@ func test_negative_xp_ignored() -> void:
 
 # --- Recompensas de nivel ---------------------------------------------------------------
 
-func test_talent_points_granted_per_level() -> void:
-	var points: Array[int] = []
+func test_level_rewards() -> void:
+	var talent_points: Array[int] = []
+	var attribute_points: Array[int] = []
 	var unlocked_all: Array[StringName] = []
-	progression.leveled_up.connect(func(_level: int, gained: int, unlocked: Array[StringName]) -> void:
-		points.append(gained)
-		unlocked_all.append_array(unlocked))
+	progression.leveled_up.connect(func(_level: int, rewards: LevelRewards) -> void:
+		talent_points.append(rewards.talent_points)
+		attribute_points.append(rewards.attribute_points)
+		unlocked_all.append_array(rewards.unlocked))
 	progression.grant_xp(550)
-	assert_eq(points, [1, 1, 1])
+	assert_eq(talent_points, [1, 1, 1])
+	assert_eq(attribute_points, [3, 3, 3])
 	assert_eq(progression.talents.points_available(), 3)
+	assert_eq(progression.attributes.points_available(), 9)
 	assert_eq(unlocked_all, [&"talents"])
 
 
-func test_stats_grow_with_level() -> void:
+func test_level_grows_health_and_defense_but_not_attributes() -> void:
 	var stats := progression.stats
 	assert_eq(stats.get_int(Stat.STRENGTH), 5)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 120)
 	_near(stats.get_value(Stat.CRIT_CHANCE), 0.12, "crítico nivel 1")
 	progression.grant_xp(550)
-	assert_eq(stats.get_int(Stat.STRENGTH), 8)
-	assert_eq(stats.get_int(Stat.AGILITY), 8)
-	assert_eq(stats.get_int(Stat.SPIRIT), 8)
+	for attribute in Stat.ATTRIBUTES:
+		assert_eq(stats.get_int(attribute), 5, "%s no sube solo" % attribute)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 165)
 	assert_eq(stats.get_int(Stat.DEFENSE), 6)
-	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.16, "daño físico nivel 4")
-	_near(stats.get_value(Stat.MAX_ENERGY), 82.0, "energía nivel 4")
+
+
+# --- Atributos ------------------------------------------------------------------------------
+
+func test_attribute_points_can_be_concentrated() -> void:
+	progression.grant_xp(550)
+	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 9}), "")
+	var stats := progression.stats
+	assert_eq(stats.get_int(Stat.STRENGTH), 14)
+	assert_eq(stats.get_int(Stat.AGILITY), 5)
+	assert_eq(stats.get_base_attribute(Stat.STRENGTH), 14)
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.28, "14 FUE → +28 %")
+	assert_eq(progression.attributes.points_available(), 0)
+
+
+func test_attribute_allocation_is_atomic() -> void:
+	progression.grant_xp(60)
+	assert_false(progression.allocate_attributes({Stat.STRENGTH: 2, Stat.SPIRIT: 2}).is_empty(), "4 > 3 puntos")
+	assert_eq(progression.attributes.points_spent(), 0, "nada se aplica si el reparto no es válido")
+	assert_false(progression.allocate_attributes({Stat.STRENGTH: -1}).is_empty())
+	assert_false(progression.allocate_attributes({&"luck": 1}).is_empty())
+	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 1, Stat.AGILITY: 1, Stat.SPIRIT: 1}), "")
+	assert_eq(progression.stats.get_int(Stat.SPIRIT), 6)
+
+
+func test_attribute_reset_refunds_points() -> void:
+	progression.grant_xp(60)
+	progression.allocate_attributes({Stat.AGILITY: 3})
+	assert_eq(progression.reset_attributes(), 3)
+	assert_eq(progression.attributes.points_available(), 3)
+	assert_eq(progression.stats.get_int(Stat.AGILITY), 5)
+
+
+func test_attribute_preview_does_not_apply() -> void:
+	progression.grant_xp(60)
+	var preview := progression.stats.preview_with_allocated({Stat.STRENGTH: 3})
+	assert_eq(preview.get_int(Stat.STRENGTH), 8)
+	assert_eq(progression.stats.get_int(Stat.STRENGTH), 5)
+
+
+func test_sanitize_drops_overspent_attributes() -> void:
+	var profile := CharacterProfile.create("Test", CharacterProfile.Sex.MALE)
+	profile.level = 2
+	profile.attributes = {"strength": 50, "luck": 3}
+	var hero := CharacterProgression.create(profile)
+	assert_true(profile.attributes.is_empty())
+	assert_eq(hero.attributes.points_available(), 3)
 
 
 # --- Talentos ---------------------------------------------------------------------------
@@ -225,7 +274,7 @@ func test_equipment_source_adds_to_attributes() -> void:
 	var stats := progression.stats
 	stats.set_source(&"equipment", [StatModifier.make(Stat.STRENGTH, 3.0)])
 	assert_eq(stats.get_int(Stat.STRENGTH), 8)
-	assert_eq(stats.get_base_attribute(Stat.STRENGTH), 5)
+	assert_eq(stats.get_base_attribute(Stat.STRENGTH), 5, "la base no incluye el equipo")
 	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.16, "la fuerza del equipo alimenta la misma fórmula")
 
 

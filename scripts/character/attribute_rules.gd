@@ -3,8 +3,10 @@ extends Resource
 ## ÚNICO lugar con las fórmulas de atributos → estadísticas.
 ## Los coeficientes son datos (resources/progression/attribute_rules.tres).
 ##
-## Atributo base(nivel) = inicial + crecimiento × (nivel − 1)    (igual para todos los héroes)
-## Atributo efectivo    = (base + Σ planos) × (1 + Σ %)           (CharacterStats)
+## Atributo base      = inicial + crecimiento × (nivel − 1) + puntos asignados por el jugador
+##                       (con crecimiento 0, todo el crecimiento lo decide el jugador:
+##                        ProgressionConfig.attribute_points_per_level por nivel)
+## Atributo efectivo   = (base + Σ planos) × (1 + Σ %)           (CharacterStats)
 ##
 ## Derivadas (antes de aplicar modificadores):
 ##   Vida máx.      = vida base + vida por nivel × (nivel − 1)
@@ -20,11 +22,12 @@ extends Resource
 
 @export_group("Atributos por nivel")
 @export var strength_base: float = 5.0
-@export var strength_per_level: float = 1.0
+## Crecimiento automático por nivel (0: todo llega por puntos asignados).
+@export var strength_per_level: float = 0.0
 @export var agility_base: float = 5.0
-@export var agility_per_level: float = 1.0
+@export var agility_per_level: float = 0.0
 @export var spirit_base: float = 5.0
-@export var spirit_per_level: float = 1.0
+@export var spirit_per_level: float = 0.0
 
 @export_group("Fuerza")
 ## Multiplicador de daño físico por punto (0.02 = +2 %).

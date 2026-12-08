@@ -95,12 +95,17 @@ func show_toast(text: String, color: Color, duration: float = 1.6) -> void:
 	tween.chain().tween_property(_toast, "modulate:a", 0.0, 0.4)
 
 
-func _on_hero_leveled_up(level: int, talent_points: int, unlocked: Array[StringName]) -> void:
+func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	var text := "¡NIVEL %d!" % level
-	if &"talents" in unlocked:
-		text += "\n¡Talentos desbloqueados!"
-	elif talent_points > 0:
-		text += "\n+%d punto%s de talento" % [talent_points, "" if talent_points == 1 else "s"]
+	var gains: PackedStringArray = []
+	if rewards.attribute_points > 0:
+		gains.append("+%d atributos" % rewards.attribute_points)
+	if &"talents" in rewards.unlocked:
+		gains.append("¡talentos desbloqueados!")
+	elif rewards.talent_points > 0:
+		gains.append("+%d talento%s" % [rewards.talent_points, "" if rewards.talent_points == 1 else "s"])
+	if not gains.is_empty():
+		text += "\n" + "  ·  ".join(gains)
 	show_toast(text, Color(1.0, 0.82, 0.3), 2.0)
 
 

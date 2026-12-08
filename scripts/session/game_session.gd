@@ -5,7 +5,7 @@ extends RefCounted
 ## así esta parte del juego se puede distribuir como parche de contenido.
 ##
 ## Política de guardado:
-##   - Subida de nivel, talentos y creación → se guarda al momento.
+##   - Subida de nivel, atributos, talentos y creación → se guarda al momento.
 ##   - Experiencia → se marca como pendiente y se guarda a los SAVE_DELAY s
 ##     (o al pausar/cerrar la app). Evita escribir en disco en cada enemigo.
 
@@ -97,5 +97,6 @@ static func _activate(profile: CharacterProfile) -> void:
 	progression = CharacterProgression.create(profile)
 	_dirty_since_msec = -1
 	progression.changed.connect(mark_dirty)
-	progression.leveled_up.connect(func(_level: int, _points: int, _unlocked: Array[StringName]) -> void: save_now())
+	progression.leveled_up.connect(func(_level: int, _rewards: LevelRewards) -> void: save_now())
 	progression.talents_changed.connect(save_now)
+	progression.attributes_changed.connect(save_now)

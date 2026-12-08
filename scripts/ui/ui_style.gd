@@ -163,3 +163,75 @@ static func panel_box(color: Color = Color(0.17, 0.14, 0.28, 0.96), radius: int 
 	style.border_width_bottom = 8
 	style.set_content_margin_all(margin)
 	return style
+
+
+## Tarjeta con relieve: sombra, borde de tinta, cuerpo de dos tonos, brillo
+## superior y, si se pide, un borde de color (seleccionada, destacada).
+static func card(canvas: CanvasItem, rect: Rect2, color: Color, radius: int = 20, accent: Color = Color.TRANSPARENT, pressed: bool = false) -> void:
+	var lift := 0.0 if pressed else 5.0
+	var body := Rect2(rect.position + Vector2(0, 5.0 - lift), Vector2(rect.size.x, rect.size.y - 5.0))
+	if lift > 0.0:
+		canvas.draw_style_box(box(Color(INK, 0.45), radius), Rect2(body.position + Vector2(0, lift), body.size))
+	if accent.a > 0.0:
+		canvas.draw_style_box(box(Color(accent, 0.22), radius + 5), body.grow(5))
+	canvas.draw_style_box(box(accent if accent.a > 0.0 else INK, radius), body)
+	var inner := body.grow(-3.0)
+	var inner_radius := maxi(4, radius - 3)
+	# Degradado vertical suave: capas desde arriba, cada una algo más clara.
+	const STEPS := 6
+	canvas.draw_style_box(box(color.darkened(0.12), inner_radius), inner)
+	for i in STEPS:
+		var fraction := 1.0 - float(i + 1) / (STEPS + 1)
+		var layer := Rect2(inner.position, Vector2(inner.size.x, maxf(inner_radius * 2.0, inner.size.y * fraction)))
+		canvas.draw_style_box(_top_box(color.darkened(0.12 - 0.12 * float(i + 1) / STEPS), inner_radius), layer)
+	var shine := Rect2(inner.position + Vector2(inner_radius * 0.8, 3), Vector2(maxf(0.0, inner.size.x - inner_radius * 1.6), 3))
+	if shine.size.x > 4.0:
+		canvas.draw_style_box(box(Color(1, 1, 1, 0.1), 2), shine)
+
+
+## Caja con sólo las esquinas superiores redondeadas (capas del degradado).
+static func _top_box(color: Color, radius: int) -> StyleBoxFlat:
+	var key := "top|%s|%d" % [color.to_html(), radius]
+	if not _boxes.has(key):
+		var style := StyleBoxFlat.new()
+		style.bg_color = color
+		style.corner_radius_top_left = radius
+		style.corner_radius_top_right = radius
+		style.anti_aliasing = true
+		_boxes[key] = style
+	return _boxes[key]
+
+
+## Píldora oscura con icono y número (puntos, monedas…).
+static func counter_pill(canvas: CanvasItem, rect: Rect2, icon: StringName, label: String, value: int, color: Color) -> void:
+	var radius := int(rect.size.y * 0.5)
+	canvas.draw_style_box(box(Color(INK, 0.4), radius), Rect2(rect.position + Vector2(0, 3), rect.size))
+	canvas.draw_style_box(box(Color(0.07, 0.05, 0.13), radius, INK, 3), rect)
+	var lit := value > 0
+	UiIcons.medallion(canvas, icon, Vector2(rect.position.x + radius, rect.get_center().y), radius - 6.0, color, lit)
+	text(canvas, Vector2(rect.position.x + radius * 2.0 + 4.0, rect.get_center().y + 6), label, 15, Color(0.8, 0.8, 0.92), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	text(canvas, Vector2(rect.end.x - 50, rect.get_center().y + 10), str(value), 26, color.lightened(0.3) if lit else Color(0.75, 0.74, 0.84), HORIZONTAL_ALIGNMENT_CENTER, 40, 8)
+
+
+## Título de sección: texto dorado pequeño con una línea que llena el resto.
+static func section_title(value: String, color: Color = GOLD) -> Control:
+	var title := Control.new()
+	title.custom_minimum_size = Vector2(0, 26)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.draw.connect(func() -> void:
+		var f := font()
+		var width := f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		text(title, Vector2(2, 19), value, 15, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		var y := 13.0
+		if title.size.x > width + 20.0:
+			title.draw_line(Vector2(width + 14.0, y), Vector2(title.size.x, y), Color(color, 0.25), 2.0))
+	return title
+
+
+## Quita el margen lateral de un botón (botones cuadrados con un símbolo).
+static func tighten_button(button: Button, margin: int = 6) -> void:
+	for state in ["normal", "hover", "pressed", "disabled"]:
+		var style := button.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+		style.content_margin_left = margin
+		style.content_margin_right = margin
+		button.add_theme_stylebox_override(state, style)

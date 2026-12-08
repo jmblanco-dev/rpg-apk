@@ -13,6 +13,9 @@ enum Path { OFFENSIVE, DEFENSIVE, MYSTIC }
 ## Icono dibujado por UiIcons (sword, crosshair, burst, heart, shield, wind, orb, drop, rune…).
 @export var icon: StringName = &"sword"
 @export var max_rank: int = 5
+## Columna en el árbol de su rama (0 izquierda, 1 centro, 2 derecha).
+## La fila la marca el requisito de puntos en la rama (cada umbral es un nivel del árbol).
+@export_range(0, 2) var tree_column: int = 1
 ## Puntos por rango.
 @export var cost: int = 1
 

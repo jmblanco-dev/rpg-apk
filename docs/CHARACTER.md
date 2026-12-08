@@ -23,6 +23,8 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 | `character/name_validator.gd` | Recorta y colapsa espacios. Admite de 3 a 16 caracteres: letras de cualquier idioma, números, espacio, `-` y `'`, empezando por letra. |
 | `character/progression_config.gd` + `.tres` | Curva de XP, nivel máximo, puntos de talento por nivel y desbloqueos por nivel. |
 | `character/experience_system.gd` | Suma XP, sube varios niveles de una vez y emite `leveled_up`. |
+| `character/attribute_allocation.gd` | Puntos de atributo: ganados por nivel, reparto atómico (`apply`), `reset`, saneado. |
+| `character/level_rewards.gd` | Lo que concede cada subida (puntos de atributo y talento, desbloqueos). |
 | `character/attribute_rules.gd` + `.tres` | **Único** sitio con fórmulas atributo → estadística, sus coeficientes y sus límites. |
 | `character/stat.gd`, `stat_modifier.gd` | Identificadores de estadísticas y modificadores `FLAT`/`PERCENT`. |
 | `character/character_stats.gd` | **Único** cálculo de estadísticas finales, además del daño saliente y entrante. Agrega fuentes de modificadores (`talents`, `equipment`…). |
@@ -31,7 +33,8 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 | `character/hero_appearance.gd` + `resources/appearance/*.tres` | Aspecto por sexo (colores, peinado, silueta y un futuro `model_scene`). |
 | `save/save_system.gd` | JSON versionado, escritura atómica, `.bak`, migraciones y cuarentena de archivos ilegibles. |
 | `session/game_session.gd` | Héroe activo y política de guardado. Es estático, sin autoload, para no tocar `project.godot`. |
-| `ui/character/*` | `CharacterCreation`, `CharacterSheet` (pestañas Héroe/Talentos) y `HeroPreview` (3D). |
+| `ui/character/*` | `CharacterCreation`, `CharacterSheet` (marco y pestañas), `HeroTab` (reparto de atributos con vista previa), `TalentsTab` (tres ramas → árbol de la rama), `TalentTreeView`, `HeroPreview` (3D). |
+| `ui/widgets/ui_card.gd`, `UiStyle.card/counter_pill/section_title` | Tarjetas con relieve y degradado, contadores y títulos de sección comunes. |
 
 La escena consume: `Player` lee `CharacterStats` (vida, resistencia, regeneración y velocidad, más
 `incoming_damage`); `PlayerCombat` usa `roll_critical`, `outgoing_damage` y `ATTACK_SPEED`;
@@ -42,7 +45,15 @@ La escena consume: `Player` lee `CharacterStats` (vida, resistencia, regeneraci�
 **Experiencia.** Para pasar del nivel n al n+1 hace falta `redondear_a_5(60 · n^1.5)`: 60, 170, 310,
 480, 670… 1 895 (nivel 10)… 4 970 (nivel 19). El total acumulado hasta el nivel 20 es 40 275 XP.
 
-**Atributos.** Base 5 y +1 por nivel en los tres, igual para todos. Efectivo = (base + planos) × (1 + %).
+**Atributos.** Todos empiezan en 5 y **no suben solos**: cada nivel (desde el 2) da **3 puntos** que el
+jugador reparte libremente (`attribute_points_per_level`). Es el mismo presupuesto que antes
+(+1 a cada uno), pero ahora lo decide el jugador. Base = 5 + puntos asignados;
+efectivo = (base + planos) × (1 + %). En la ficha se preparan con +/− y se confirman con «Aplicar»,
+viendo antes cómo cambian las estadísticas. «Reiniciar» devuelve todos los puntos (gratis por ahora).
+
+Riesgo de balance a vigilar: al poder concentrar, en el nivel 20 un héroe puede tener 62 en un
+atributo (antes 24). Daño físico ×2,24 con todo en Fuerza; crítico 35 % con todo en Agilidad. Los
+topes (`AttributeRules`) limitan crítico, velocidad de ataque y coste de esquiva.
 
 | Estadística | Fórmula antes de modificadores | Límite final |
 |---|---|---|
@@ -61,7 +72,12 @@ La escena consume: `Player` lee `CharacterStats` (vida, resistencia, regeneraci�
 **Daño recibido** = bruto × (1 − mitigación por defensa) × multiplicador de daño recibido (mínimo ×0,4).
 
 **Puntos de talento.** 1 por nivel desde el 2 (19 al llegar al 20), más `bonus_talent_points`.
-Los disponibles **no se guardan**: se calculan como ganados − invertidos.
+Los disponibles (de atributo y de talento) **no se guardan**: se calculan como ganados − asignados.
+
+**Talentos en pantalla.** La pestaña muestra las tres ramas (nombre, descripción y puntos asignados).
+Al tocar una se abre su árbol: cada fila es un umbral de puntos en esa rama (`required_path_points`)
+y la columna la da `tree_column`. Entre filas, una «puerta» muestra los puntos que faltan. El detalle
+del talento elegido tiene el efecto actual y el siguiente, y el botón «Aprender».
 
 ## 4. Talentos iniciales
 
@@ -86,10 +102,11 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
 
 ```json
 {
-  "schema": 1,
+  "schema": 2,
   "meta": {"save_id": "uuid", "revision": 12, "updated_at": 1765190000, "game_version": "0.1.0"},
   "profile": {"character_id": "uuid", "name": "Lyra", "sex": "female", "created_at": 1765100000,
-              "level": 4, "xp": 10, "bonus_talent_points": 0, "talents": {"def_vigor": 1}}
+              "level": 4, "xp": 10, "attributes": {"strength": 6, "agility": 3},
+              "bonus_attribute_points": 0, "bonus_talent_points": 0, "talents": {"def_vigor": 1}}
 }
 ```
 
@@ -99,6 +116,8 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
   Al cargar, `TalentTree.sanitize()` quita talentos eliminados, recorta rangos y devuelve los puntos
   si las reglas ya no dan para lo invertido.
 - **Nuevo formato:** subir `SCHEMA_VERSION` y añadir el paso `n → n+1` en `SaveSystem._migrations()`.
+  Formato 2 (v0.3.0): `attributes`. Las partidas del formato 1 cargan sin puntos asignados y
+  reciben todos los de su nivel (3 por subida) para repartirlos.
 - Una partida con `schema` mayor (de una versión más nueva) **no se carga ni se sobrescribe**: se
   aparta con el sufijo `.unreadable-<fecha>`, igual que una partida corrupta sin copia válida.
 - **Nube (etapa futura):** `meta.save_id` y `revision` sirven para resolver conflictos. El
