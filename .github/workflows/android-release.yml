@@ -63,7 +63,7 @@ jobs:
             echo "godot=$GODOT_VERSION"
             grep -v -E '^config/(version|native_build)=' project.godot
             grep -v -E '^version/(code|name)=' export_presets.cfg
-            cat icon.svg scenes/boot/boot.tscn scripts/boot/boot.gd
+            cat icon.svg scenes/boot/boot.tscn scripts/boot/boot.gd assets/branding/splash.png assets/branding/icon_*.png
           } | sha256sum | cut -c1-16)
           echo "native=$NATIVE" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"

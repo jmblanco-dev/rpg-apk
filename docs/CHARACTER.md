@@ -1,4 +1,4 @@
-# PROJECT AETHER — Héroe y progresión (TASK 002)
+# BRILLORIA — Héroe y progresión (TASK 002)
 
 Sin clases. El jugador crea un único héroe y su estilo sale de **atributos, talentos, armas y equipo**.
 El personaje elegido (y el sexo que se guarda con él) es solo visual: no entra en ninguna fórmula (lo comprueba un test).
@@ -7,7 +7,7 @@ Propuesta de evolución (orígenes con afinidad de arma, maestría, configuracio
 ## 1. Flujo
 
 ```
-boot → main.tscn ──¿hay héroe? (GameSession.ensure_loaded)──┐
+boot → loading.tscn → main.tscn ──¿hay héroe? (GameSession.ensure_loaded)──┐
           ▲                                                no│
           └──── CharacterCreation (personaje + nombre) ◄───────────┘
 ```

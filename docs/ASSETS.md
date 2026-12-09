@@ -1,4 +1,4 @@
-# PROJECT AETHER — Recursos gráficos
+# BRILLORIA — Recursos gráficos
 
 ## Estado actual
 
@@ -58,3 +58,11 @@ junto a los recursos al incorporar un pack.
 - Enemigo: ≤ 1 500 triángulos.
 - Escena visible: ≤ 100 000 triángulos, ≤ 150 llamadas de dibujo, 1 luz direccional con sombras.
 - Texturas: atlas de paleta 256×256 o 512×512, compresión ETC2/ASTC.
+
+## Marca (icono y pantalla de carga)
+
+- `assets/branding/source/app_icon.png` y `loading_art.png`: arte original del proyecto (propio).
+  `app_icon.png` no se importa (`importer="skip"`): sólo lo lee el script de abajo.
+- `godot --headless --path . -s res://tools/branding/render_icons.gd` regenera `icon_192.png`,
+  `icon_512.png`, las capas adaptativas de 432 px y `splash.png`. Cambiarlos obliga a publicar un APK
+  (forman parte de la huella nativa, ver `RELEASES.md`).

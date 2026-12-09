@@ -1,4 +1,4 @@
-# PROJECT AETHER — Publicar versiones y actualizaciones
+# BRILLORIA — Publicar versiones y actualizaciones
 
 ## Cómo funciona
 
@@ -25,7 +25,8 @@
 ### Huella nativa
 
 Es un hash que calcula el workflow con todo lo que un `.pck` **no** puede cambiar: versión de Godot,
-`project.godot` (salvo la versión), `export_presets.cfg` (salvo la versión), `icon.svg` y el arranque
+`project.godot` (salvo la versión), `export_presets.cfg` (salvo la versión), `icon.svg`, los PNG de icono y
+splash (`assets/branding/icon_*.png`, `splash.png`) y el arranque
 (`scenes/boot/boot.tscn` + `scripts/boot/boot.gd`). Se estampa en `application/config/native_build`
 del APK. No tienes que decidir nada al publicar: si tocas algo de esa lista, la versión se distribuye
 como APK; si no, como parche. En local vale `"dev"`.
@@ -55,7 +56,7 @@ contrato entre `boot.gd` y `UpdateStore`: mantenlo compatible.
 El APK se descarga en `user://updates/update-<versión>.apk` y se abre con `OS.shell_open()`. En
 Android, Godot convierte las rutas locales en un URI de su `FileProvider` y lanza el instalador del
 sistema; el permiso `REQUEST_INSTALL_PACKAGES` está en `permissions/custom_permissions` del preset.
-La primera vez Android pide permitir "instalar apps desconocidas" **a Project Aether**. Si el
+La primera vez Android pide permitir "instalar apps desconocidas" **a Brilloria**. Si el
 jugador pospone la instalación, el APK descargado se reutiliza; se borra cuando ya no es más nuevo
 que la versión instalada.
 
@@ -78,7 +79,7 @@ el `.pck` y `update.json` como artefacto descargable, sin crear una release.
 1. Exporta el parche desde una copia modificada del proyecto:
    `godot --headless --path <copia> --export-pack "Android" patch.pck`
 2. Cópialo como `patch-0.9.0.pck` en la carpeta `updates` de los datos del juego
-   (macOS: `~/Library/Application Support/Godot/app_userdata/Project Aether/updates/`).
+   (macOS: `~/Library/Application Support/Godot/app_userdata/Brilloria/updates/`).
 3. Crea `state.json` junto a él:
    `{"version":"0.9.0","native_build":"dev","file":"patch-0.9.0.pck","size":<bytes>,"pending_boots":0}`
 4. Arranca el proyecto: la consola muestra `Actualización: parche 0.9.0 aplicado…`.

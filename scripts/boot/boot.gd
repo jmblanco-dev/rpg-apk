@@ -1,7 +1,7 @@
 extends Node
 ## Arranque del juego. Antes de cargar nada más, monta el parche de contenido
 ## (.pck) que haya descargado el actualizador, si es válido para este APK, y
-## después cambia a la escena de juego.
+## después abre la pantalla de carga (que carga la escena de juego).
 ##
 ## IMPORTANTE: este script se ejecuta siempre desde el APK, antes de cualquier
 ## parche. Por eso:
@@ -17,7 +17,8 @@ extends Node
 ## pone a 0 al llegar a su escena (UpdateStore.confirm_boot). Si un parche
 ## falla MAX_PENDING_BOOTS veces seguidas se descarta y se vuelve al APK.
 
-const MAIN_SCENE := "res://scenes/main/main.tscn"
+## La pantalla de carga sale ya del parche: se puede cambiar sin publicar un APK.
+const MAIN_SCENE := "res://scenes/boot/loading.tscn"
 const UPDATES_DIR := "user://updates"
 const STATE_FILE := "user://updates/state.json"
 const MAX_PENDING_BOOTS := 2

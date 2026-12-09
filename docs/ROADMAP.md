@@ -1,4 +1,4 @@
-# PROJECT AETHER — Hoja de ruta
+# BRILLORIA — Hoja de ruta
 
 ## MVP (TASK 001) — etapas
 
@@ -82,6 +82,16 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Arriba al centro sólo subjefes y jefes; los demás enemigos, barra sobre la cabeza.
 - Botón de menú fiable (se ignoran los clics emulados de Android) y con zona táctil mayor.
 - Mapa grande al tocar el minimapa o desde el menú.
+
+## Identidad: BRILLORIA ✅
+
+- Nombre visible **Brilloria** (el paquete sigue siendo `com.projectaether.game`, así que las
+  actualizaciones y partidas guardadas en Android siguen funcionando).
+- Icono y arte de carga a partir del arte original del proyecto (`assets/branding/source/`):
+  `tools/branding/render_icons.gd` genera los PNG de icono (normal y adaptativo de Android) y el splash.
+- Pantalla de carga (`LoadingScreen`) sobre la ilustración del portal: se ilumina y se encienden los
+  seis cristales con el progreso real de la carga.
+- Historia documentada en `docs/STORY.md` (pendiente de aprobar antes de implementar la campaña).
 
 ## Después del MVP (orden propuesto)
 

@@ -1,4 +1,4 @@
-# PROJECT AETHER — Arquitectura
+# BRILLORIA — Arquitectura
 
 Motor: **Godot 4.7 estable** · GDScript con tipado estático · Renderizador **Mobile** · Android, horizontal.
 
@@ -35,7 +35,8 @@ resources/
   progression/       # ProgressionConfig, AttributeRules, talents/ (TalentData + catalog).
   appearance/        # HeroAppearance: un personaje KayKit cada uno (solo visual).
 scenes/
-  boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a main.
+  boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a loading.
+  boot/loading.tscn  # Pantalla de carga (LoadingScreen): carga main en segundo plano.
   main/main.tscn     # Escena de juego: luz, entorno, arena, cámara, jugador, enemigos, HUD.
   player/player.tscn
   enemies/slime.tscn, enemies/spore_caster.tscn

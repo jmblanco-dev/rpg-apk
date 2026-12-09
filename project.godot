@@ -10,13 +10,15 @@ config_version=5
 
 [application]
 
-config/name="Project Aether"
-config/description="RPG de acción de fantasía medieval para Android (MVP)."
+config/name="Brilloria"
+config/description="BRILLORIA: RPG de acción de fantasía para Android."
 config/version="0.1.0"
 config/native_build="dev"
 run/main_scene="res://scenes/boot/boot.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://assets/branding/icon_512.png"
+boot_splash/bg_color=Color(0.11, 0.322, 0.424, 1)
+boot_splash/image="res://assets/branding/splash.png"
 
 [display]
 

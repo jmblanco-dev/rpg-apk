@@ -1,4 +1,4 @@
-# PROJECT AETHER — HUD de exploración y combate (TASK 004)
+# BRILLORIA — HUD de exploración y combate (TASK 004)
 
 Estilo: el cartoon del juego (contorno grueso, botones de caramelo, `UiStyle`) con toques medievales
 (`HudArt`): aros dorados con remaches en rombo, placas oscuras semitransparentes con ribete de oro,

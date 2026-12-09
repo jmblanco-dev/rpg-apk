@@ -1,4 +1,4 @@
-# PROJECT AETHER — Diseño de progresión, orígenes y monetización
+# BRILLORIA — Diseño de progresión, orígenes y monetización
 
 Estado: **propuesta de diseño** (diciembre 2026). Nada de esto está implementado todavía; el sistema
 actual está en `CHARACTER.md` (héroe, atributos, talentos) y `WEAPONS.md` (armas y habilidades).
