@@ -178,6 +178,23 @@ de izquierda a derecha, `DodgeButton` → `request_dodge()`, `SkillButton` secun
 adaptan al tamaño de pantalla. Se usa `stretch_mode = canvas_items` + `aspect = expand` con
 base 1280×720: la altura lógica es siempre 720 y en pantallas más anchas se ve más mundo.
 
+### Rendimiento en móvil
+
+- `GraphicsSettings` (al abrir la partida y la creación, sólo en móvil): 60 FPS fijos (las
+  pantallas de 120 Hz alternarían 120/60 y se notaría como tirones) y el 3D a ~900 px de alto,
+  escalado; la interfaz sigue a resolución nativa. Por código, no en `project.godot`, para que
+  las actualizaciones sigan siendo un parche.
+- `ShaderPrewarm`: al empezar la partida dibuja durante 4 fotogramas, bajo el suelo y en
+  miniatura, cada material y efecto del combate (enemigos con y sin destello, héroe con
+  destello, residuales, tajo, estelas, proyectiles, ondas) y los dígitos de los números de daño.
+  Así no se compilan shaders en mitad del combate.
+- Imágenes residuales: 6 copias del personaje reutilizadas por héroe; sólo se les copia la pose
+  de los huesos (la GPU deforma la malla).
+- Los botones del HUD sólo se redibujan cuando cambia lo que pintan.
+- `PerfMonitor`: pulsación larga en el contador de bajas. FPS, peor fotograma, gráfica,
+  llamadas de dibujo y los últimos tirones (> 40 ms) con el evento que los precedió
+  (`PerfMonitor.mark()`: golpe, muerte, aparición, esquiva, ataque, habilidad).
+
 ## 4. Sistema de armas
 
 ```

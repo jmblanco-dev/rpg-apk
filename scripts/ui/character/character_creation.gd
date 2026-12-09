@@ -16,6 +16,7 @@ var _start: Button
 
 
 func _ready() -> void:
+	GraphicsSettings.apply(get_viewport())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_select_look(_look, true)

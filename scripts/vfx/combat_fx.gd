@@ -13,7 +13,6 @@ static var _slash_mesh: ArrayMesh
 static var _slash_materials: Dictionary = {}
 static var _marker_material: ShaderMaterial
 static var _marker_mesh: PlaneMesh
-static var _ghost_material: StandardMaterial3D
 static var _hitstop_active := false
 
 
@@ -228,46 +227,120 @@ static func shockwave(at: Vector3, color: Color, radius: float, duration: float 
 
 # --- Imágenes residuales de la esquiva ---------------------------------------
 
+const GHOST_POOL := 6
+const GHOST_FADE := 0.28
+static var _ghost_materials: Dictionary = {}
+
+
 ## Copia translúcida y estática del modelo en su pose actual.
-## Sin pantalla (tests) el renderizador no registra esqueletos: no se puede hornear la pose.
-static func _can_bake_skins() -> bool:
-	return DisplayServer.get_name() != "headless"
-
-
+## Con esqueleto (HeroModel) se reutilizan unas pocas copias del personaje y sólo
+## se les copia la pose de los huesos: la GPU deforma la malla, sin hornearla en
+## la CPU ni crear mallas nuevas en cada imagen.
 static func afterimage(model: Node3D, color: Color = Color(0.45, 0.9, 1.0, 0.55)) -> void:
 	var scene := _scene()
 	if scene == null:
 		return
-	if _ghost_material == null:
-		_ghost_material = StandardMaterial3D.new()
-		_ghost_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_ghost_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_ghost_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_ghost_material.albedo_color = color
+	var material := _ghost_material(color)
+	if model is HeroModel:
+		_hero_ghost(model as HeroModel, material)
+		return
 	var root := Node3D.new()
 	scene.add_child(root)
 	for part in model.find_children("*", "MeshInstance3D", true, false):
 		var source := part as MeshInstance3D
-		if not source.visible or source.name == &"BlobShadow":
+		if not source.visible or source.name == &"BlobShadow" or source.skin != null:
 			continue
-		# Con esqueleto, la malla se hornea en la pose actual (si no, saldría en pose T).
-		var mesh := source.mesh
-		if source.skin != null:
-			if not _can_bake_skins():
-				continue
-			mesh = source.bake_mesh_from_current_skeleton_pose()
-			if mesh == null:
-				continue
 		var ghost := MeshInstance3D.new()
-		ghost.mesh = mesh
-		ghost.material_override = _ghost_material
+		ghost.mesh = source.mesh
+		ghost.material_override = material
 		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ghost)
 		ghost.global_transform = source.global_transform
 	var tween := root.create_tween()
 	for child in root.get_children():
-		tween.parallel().tween_property(child, "transparency", 1.0, 0.28)
+		tween.parallel().tween_property(child, "transparency", 1.0, GHOST_FADE)
 	tween.chain().tween_callback(root.queue_free)
+
+
+static func _ghost_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _ghost_materials.has(key):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		material.albedo_color = color
+		_ghost_materials[key] = material
+	return _ghost_materials[key]
+
+
+## Copias del personaje (esqueleto + mallas + armas) para las imágenes residuales.
+## Viven en la escena (no siguen al héroe) y se liberan con él.
+static func _hero_ghost(model: HeroModel, material: Material) -> void:
+	if model.character == null or model.skeleton == null:
+		return
+	var pool: Array = model.get_meta(&"ghost_pool", [])
+	var source_character := model.character
+	if pool.is_empty() or not is_instance_valid(pool[0]) or not model.has_meta(&"ghost_source") or model.get_meta(&"ghost_source") != source_character:
+		pool = _build_ghost_pool(model)
+	var index: int = (int(model.get_meta(&"ghost_next", 0)) + 1) % pool.size()
+	model.set_meta(&"ghost_next", index)
+	var ghost := pool[index] as Node3D
+	var skeleton := ghost.get_node(HeroClips.SKELETON) as Skeleton3D
+	for bone in model.skeleton.get_bone_count():
+		skeleton.set_bone_pose_position(bone, model.skeleton.get_bone_pose_position(bone))
+		skeleton.set_bone_pose_rotation(bone, model.skeleton.get_bone_pose_rotation(bone))
+		skeleton.set_bone_pose_scale(bone, model.skeleton.get_bone_pose_scale(bone))
+	ghost.global_transform = source_character.global_transform
+	ghost.visible = true
+	var meshes: Array = ghost.get_meta(&"meshes")
+	for mesh: MeshInstance3D in meshes:
+		mesh.material_override = material
+		mesh.transparency = 0.0
+	if ghost.has_meta(&"tween"):
+		(ghost.get_meta(&"tween") as Tween).kill()
+	var tween := ghost.create_tween()
+	tween.tween_method(func(value: float) -> void:
+		for mesh: MeshInstance3D in meshes:
+			mesh.transparency = value, 0.0, 1.0, GHOST_FADE)
+	tween.tween_callback(func() -> void: ghost.visible = false)
+	ghost.set_meta(&"tween", tween)
+
+
+static func _build_ghost_pool(model: HeroModel) -> Array:
+	for old: Variant in model.get_meta(&"ghost_pool", []):
+		if is_instance_valid(old):
+			(old as Node).queue_free()
+	var pool: Array = []
+	var scene := _scene()
+	for i in GHOST_POOL:
+		var ghost := model.character.duplicate() as Node3D
+		for node in ghost.find_children("*", "", true, false):
+			if node is AnimationMixer or node is WeaponTrail:
+				node.free()
+		var meshes: Array[MeshInstance3D] = []
+		for node in ghost.find_children("*", "MeshInstance3D", true, false):
+			var mesh := node as MeshInstance3D
+			mesh.material_overlay = null
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			meshes.append(mesh)
+		ghost.set_meta(&"meshes", meshes)
+		ghost.visible = false
+		scene.add_child(ghost)
+		pool.append(ghost)
+	model.set_meta(&"ghost_pool", pool)
+	model.set_meta(&"ghost_source", model.character)
+	if not model.tree_exiting.is_connected(_free_ghosts.bind(model)):
+		model.tree_exiting.connect(_free_ghosts.bind(model))
+	return pool
+
+
+static func _free_ghosts(model: HeroModel) -> void:
+	for ghost: Variant in model.get_meta(&"ghost_pool", []):
+		if is_instance_valid(ghost):
+			(ghost as Node).queue_free()
+	model.set_meta(&"ghost_pool", [])
 
 
 # --- Muertes y apariciones -----------------------------------------------------

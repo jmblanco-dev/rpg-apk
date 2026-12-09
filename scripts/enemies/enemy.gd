@@ -54,6 +54,7 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool) -> void:
 	if _dead or not health.take_damage(amount, source_position):
 		return
+	PerfMonitor.mark(&"golpe")
 	var away := global_position - source_position
 	away.y = 0.0
 	if brain.accepts_knockback() and away.length_squared() > 0.0001:
@@ -88,6 +89,7 @@ func _physics_process(delta: float) -> void:
 
 func _on_died() -> void:
 	_dead = true
+	PerfMonitor.mark(&"muerte")
 	remove_from_group(&"enemies")
 	collision_layer = 0
 	collision_mask = 0

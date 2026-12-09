@@ -227,6 +227,7 @@ func _start_attack() -> void:
 	is_attacking = true
 	_combo_idle = 0.0
 	_cooldown = _cycle
+	PerfMonitor.mark(&"ataque")
 	attack_started.emit(_attack_target, _cycle * swing_portion, _finisher, combo_index)
 
 

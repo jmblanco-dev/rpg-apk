@@ -43,6 +43,7 @@ var _ghost_timer: float = 0.0
 var _squash_tween: Tween
 var _dodge_tween: Tween
 var _death_tween: Tween
+var _roll_tween: Tween
 var _trails: Array[WeaponTrail] = []
 var _blend := Vector2.ZERO
 ## Segundos que le quedan a cada capa antes de fundirse (0: la decide el clip).
@@ -299,12 +300,29 @@ func _on_dodge_started(_direction: Vector3) -> void:
 		trail.clear()
 	_full_is_attack = false
 	_play(HeroClips.DODGE, true, 0.0, _player.dodge.duration)
+	_roll(_player.dodge.duration)
 	_model.rig.scale = Vector3(1.12, 0.86, 1.12)
 	_dodge_tween = create_tween()
 	_dodge_tween.tween_property(_model.rig, "scale", Vector3.ONE, _player.dodge.duration * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_dodge_tween.tween_interval(_player.dodge.duration * 0.3)
 	_dodge_tween.tween_callback(_land_dodge)
 	CombatFX.burst(_player.global_position + Vector3(0, 0.15, 0), Color(0.85, 0.75, 0.6), 10, 2.5, 0.16, 0.4, -4.0, 80.0)
+
+
+## Voltereta hacia delante: el cuerpo gira una vuelta entera sobre su centro y se
+## encoge como una bola mientras está boca abajo.
+func _roll(duration: float) -> void:
+	if _roll_tween:
+		_roll_tween.kill()
+	var spin := _model.spin
+	spin.rotation = Vector3.ZERO
+	spin.scale = Vector3.ONE
+	var turn := duration * 0.82
+	_roll_tween = create_tween().set_parallel(true)
+	_roll_tween.tween_property(spin, "rotation:x", TAU, turn).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_roll_tween.tween_property(spin, "scale", Vector3(0.82, 0.68, 0.82), turn * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_roll_tween.tween_property(spin, "scale", Vector3.ONE, turn * 0.4).set_delay(turn * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_roll_tween.chain().tween_callback(func() -> void: spin.rotation = Vector3.ZERO)
 
 
 ## Fin de la esquiva: aterriza con un pequeño aplastamiento y polvo.
@@ -358,7 +376,11 @@ func play_death() -> void:
 		_dodge_tween.kill()
 	if _squash_tween:
 		_squash_tween.kill()
+	if _roll_tween:
+		_roll_tween.kill()
 	_model.rig.scale = Vector3.ONE
+	_model.spin.rotation = Vector3.ZERO
+	_model.spin.scale = Vector3.ONE
 	_tree.set(&"parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	_tree.set(&"parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	_tree.set(&"parameters/loco/blend_position", Vector2.ZERO)

@@ -51,6 +51,7 @@ func _process(delta: float) -> void:
 
 func _spawn() -> void:
 	var scene := enemy_scenes[_pick_index()]
+	PerfMonitor.mark(&"aparición")
 	var enemy := scene.instantiate() as Enemy
 	var point := _arena.random_spawn_point(_rng, _player.global_position, min_distance_to_player)
 	add_child(enemy)

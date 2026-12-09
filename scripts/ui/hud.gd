@@ -18,7 +18,9 @@ var _vignette: TextureRect
 var _toast: Label
 var _counter: Label
 var _counter_pill: Control
-var _fps: Label
+var _perf: PerfMonitor
+var _pill_pressed := false
+var _pill_serial := 0
 var _game_over: Control
 var _kills: int = 0
 ## Por ranura: ¿estaba en enfriamiento el frame anterior? (para el destello de "lista").
@@ -95,8 +97,6 @@ func _process(_delta: float) -> void:
 		dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
 		_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
 		_update_skill_button(main_skill_button, PlayerSkill.Slot.MAIN)
-	if _fps.visible:
-		_fps.text = "%d FPS" % Engine.get_frames_per_second()
 
 
 func _update_skill_button(button: SkillButton, slot: PlayerSkill.Slot) -> void:
@@ -164,6 +164,27 @@ func _build_profile_button() -> void:
 func _on_profile_input(event: InputEvent) -> void:
 	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
 		open_character_sheet()
+
+
+func _on_pill_input(event: InputEvent) -> void:
+	var pressed: bool
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed = event.pressed
+	elif event is InputEventScreenTouch:
+		pressed = event.pressed
+	else:
+		return
+	if pressed == _pill_pressed:
+		return
+	_pill_pressed = pressed
+	_pill_serial += 1
+	if not pressed:
+		return
+	var serial := _pill_serial
+	await get_tree().create_timer(0.7, true, false, true).timeout
+	if _pill_pressed and serial == _pill_serial:
+		_perf.toggle()
+		show_toast("Rendimiento: %s" % ("visible" if PerfMonitor.enabled else "oculto"), Color(0.7, 0.9, 1.0), 1.0)
 
 
 func _on_player_damaged(_amount: int, _source: Vector3) -> void:
@@ -266,15 +287,11 @@ func _build_labels() -> void:
 	_counter.offset_bottom = 70
 	_counter.pivot_offset = Vector2(124, 22)
 
-	_fps = _make_label(14, 4)
-	_fps.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_fps.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_fps.offset_left = -180
-	_fps.offset_right = -30
-	_fps.offset_top = 76
-	_fps.offset_bottom = 94
-	_fps.modulate.a = 0.6
-	_fps.visible = OS.is_debug_build()
+	# Pulsación larga en el contador: panel de rendimiento (para probar en el móvil).
+	_counter_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	_counter_pill.gui_input.connect(_on_pill_input)
+	_perf = PerfMonitor.new()
+	add_child(_perf)
 
 
 func _build_game_over() -> void:

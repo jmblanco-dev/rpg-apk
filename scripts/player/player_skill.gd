@@ -90,6 +90,7 @@ func try_use(slot: Slot = Slot.SECONDARY) -> bool:
 	_cooldown_left[slot] = _cooldown_total[slot]
 	_player.combat.cancel_attack()
 	action = skill.start(_player)
+	PerfMonitor.mark(&"habilidad")
 	skill_started.emit(skill, slot)
 	return true
 

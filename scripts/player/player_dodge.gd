@@ -43,6 +43,7 @@ func try_dodge(input_direction: Vector3) -> bool:
 	_cooldown_left = duration + cooldown
 	_player.health.grant_iframes(invulnerability_time)
 	_player.set_collision_mask_value(ENEMY_LAYER, false)
+	PerfMonitor.mark(&"esquiva")
 	dodge_started.emit(direction)
 	return true
 

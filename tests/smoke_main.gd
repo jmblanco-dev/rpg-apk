@@ -219,6 +219,16 @@ func _run() -> void:
 	_check(player.dodge.is_active or player.stamina < stamina_before, "la esquiva se activa y consume resistencia")
 	_check(player.animator.current_action(&"full") == HeroClips.DODGE, "la esquiva reproduce su animación")
 	_check(cost < player.dodge.stamina_cost and player.stamina <= stamina_before - cost + 1.0, "la Agilidad abarata la esquiva (%.2f)" % cost)
+	await _frames(6)
+	_check(player.model.spin.rotation.x > 0.3, "la esquiva es una voltereta (el cuerpo gira)")
+	await _frames(60)
+	_check(is_zero_approx(player.model.spin.rotation.x), "tras la voltereta el cuerpo queda derecho")
+	_check(main.get_node_or_null("ShaderPrewarm") == null, "el precalentamiento de shaders se retira solo")
+	# Imágenes residuales: unas pocas copias reutilizadas, no una por imagen.
+	for i in 20:
+		CombatFX.afterimage(player.model)
+	var ghosts: Array = player.model.get_meta(&"ghost_pool", [])
+	_check(ghosts.size() == CombatFX.GHOST_POOL, "las imágenes residuales reutilizan %d copias" % ghosts.size())
 
 	# 3. Experiencia derrotando enemigos.
 	var enemy := get_nodes_in_group(&"enemies")[0] as Enemy

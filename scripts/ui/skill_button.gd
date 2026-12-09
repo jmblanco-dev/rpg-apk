@@ -65,7 +65,7 @@ func _process(delta: float) -> void:
 	_press_anim = maxf(0.0, _press_anim - delta * 5.0)
 	_deny_anim = maxf(0.0, _deny_anim - delta * 3.0)
 	_ready_flash = maxf(0.0, _ready_flash - delta * 2.5)
-	queue_redraw()
+	_redraw_if_changed([skill, snappedf(_press_anim, 0.002), snappedf(_deny_anim, 0.002), snappedf(_ready_flash, 0.002), snappedf(cooldown_ratio, 0.002), ceili(cooldown_left), can_afford, energy_cost, visible, size, position])
 
 
 func _draw() -> void:
@@ -159,3 +159,14 @@ func _draw_icon(c: Vector2, r: float, color: Color) -> void:
 			draw_arc(c, 24.0 * k, -0.4, PI * 0.9, 24, color, 5.0 * k, true)
 			draw_arc(c, 24.0 * k, PI * 1.1, PI * 1.7, 16, UiStyle.INK, 9.0 * k, true)
 			draw_arc(c, 24.0 * k, PI * 1.1, PI * 1.7, 16, color, 5.0 * k, true)
+
+
+## Sólo se redibuja si cambió algo de lo que se pinta (cada redibujado vuelve a
+## generar todos los círculos y arcos del botón en la CPU).
+var _drawn_state: Array = []
+
+
+func _redraw_if_changed(state: Array) -> void:
+	if state != _drawn_state:
+		_drawn_state = state
+		queue_redraw()

@@ -24,6 +24,7 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(CREATION_SCENE)
 		return
 	Engine.time_scale = 1.0
+	GraphicsSettings.apply(get_viewport())
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
 	UpdateStore.confirm_boot()
 	camera.target = player
@@ -32,6 +33,8 @@ func _ready() -> void:
 	spawner.enemy_killed.connect(_on_enemy_killed)
 	hud.bind(player, camera)
 	hud.restart_requested.connect(_restart)
+	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
+	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)
 	# En Android se buscan actualizaciones al arrancar. En PC sólo si se pide.
 	if OS.has_feature("android") or OS.get_cmdline_user_args().has("--check-updates"):
 		var checker := UpdateChecker.new()

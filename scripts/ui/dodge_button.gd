@@ -54,7 +54,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_press_anim = maxf(0.0, _press_anim - delta * 5.0)
 	_deny_anim = maxf(0.0, _deny_anim - delta * 3.0)
-	queue_redraw()
+	_redraw_if_changed([snappedf(_press_anim, 0.002), snappedf(_deny_anim, 0.002), snappedf(cooldown_ratio, 0.002), has_stamina, size, position])
 
 
 func _draw() -> void:
@@ -85,3 +85,14 @@ func _draw() -> void:
 		var y := face.y + (-11.0 + i * 11.0) * k
 		var length := (10.0 - (i % 2) * 4.0) * k
 		UiStyle.icon_line(self, PackedVector2Array([Vector2(face.x - 38 * k, y), Vector2(face.x - 38 * k + length, y)]), Color(icon, icon.a * 0.85), 4.0 * k)
+
+
+## Sólo se redibuja si cambió algo de lo que se pinta (cada redibujado vuelve a
+## generar todos los círculos y arcos del botón en la CPU).
+var _drawn_state: Array = []
+
+
+func _redraw_if_changed(state: Array) -> void:
+	if state != _drawn_state:
+		_drawn_state = state
+		queue_redraw()

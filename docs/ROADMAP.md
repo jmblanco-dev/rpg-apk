@@ -50,6 +50,13 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
   golpes de cuerpo entero cuando el héroe está parado.
 - Slime: destello blanco más fuerte al recibir golpes y muerte en gotas que salpican el suelo.
 
+## v0.7.1 — Rendimiento y voltereta ✅
+
+- Vuelve la voltereta al esquivar (giro completo sobre el centro del cuerpo).
+- Menos tirones: 60 FPS fijos y 3D a menor resolución en móvil, precalentamiento de shaders,
+  imágenes residuales sin hornear mallas y HUD que sólo se redibuja al cambiar.
+- Panel de rendimiento (pulsación larga en el contador de bajas) que apunta cada tirón y su causa.
+
 ## Después del MVP (orden propuesto)
 
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales de enemigos y escenario por

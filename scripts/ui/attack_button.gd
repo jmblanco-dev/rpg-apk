@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	if _held:
 		_press_anim = maxf(_press_anim, 0.6)
 	_press_anim = maxf(0.0, _press_anim - delta * 5.0)
-	queue_redraw()
+	_redraw_if_changed([snappedf(_press_anim, 0.002), style, color, size, position])
 
 
 func _draw() -> void:
@@ -63,3 +63,14 @@ func _draw() -> void:
 	UiIcons.weapon_glyph(self, style, face, 1.45)
 	if _press_anim > 0.0:
 		draw_arc(face, r + 8.0 + 12.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.7), 5.0, true)
+
+
+## Sólo se redibuja si cambió algo de lo que se pinta (cada redibujado vuelve a
+## generar todos los círculos y arcos del botón en la CPU).
+var _drawn_state: Array = []
+
+
+func _redraw_if_changed(state: Array) -> void:
+	if state != _drawn_state:
+		_drawn_state = state
+		queue_redraw()

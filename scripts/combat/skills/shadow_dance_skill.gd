@@ -52,7 +52,7 @@ class Action extends SkillAction:
 				player.combat.deal_damage(enemy, dance.damage_multiplier, dance.knockback, player.global_position)
 			_ghost -= delta
 			if _ghost <= 0.0:
-				_ghost = 0.03
+				_ghost = 0.06
 				CombatFX.afterimage(player.model, Color(0.65, 0.4, 1.0, 0.6))
 		if _dash_elapsed >= dance.dash_time + dance.pause_time:
 			_dash_index += 1

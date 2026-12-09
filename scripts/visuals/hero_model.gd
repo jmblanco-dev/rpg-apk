@@ -6,8 +6,9 @@ extends Node3D
 ##   HeroModel
 ##   ├ BlobShadow
 ##   └ Rig                       → sólo código: aplastamiento/estiramiento (scale)
-##     └ Character               → escena .glb (raíz de las animaciones)
-##       └ Rig_Medium/Skeleton3D
+##     └ Spin                    → sólo código: giro de la voltereta, en el centro del cuerpo
+##       └ Character             → escena .glb (raíz de las animaciones)
+##         └ Rig_Medium/Skeleton3D
 ##         ├ mallas del personaje
 ##         ├ HandR (BoneAttachment3D handslot.r) → GripR → Sword
 ##         └ HandL (BoneAttachment3D handslot.l) → GripL → Offhand
@@ -18,6 +19,8 @@ const MODEL_SCALE := 0.78
 ## mantengan su tamaño en pantalla dentro del personaje escalado.
 const WEAPON_SCALE := 1.18
 const DEFAULT_SCENE := "res://assets/characters/kaykit/Knight.glb"
+## Altura del eje de la voltereta (centro del cuerpo encogido).
+const SPIN_CENTER := 0.55
 
 @export var metal_color := Color(0.78, 0.82, 0.9)
 @export var leather_color := Color(0.42, 0.27, 0.18)
@@ -25,6 +28,7 @@ const DEFAULT_SCENE := "res://assets/characters/kaykit/Knight.glb"
 @export var shield_color := Color(0.22, 0.4, 0.82)
 
 var rig: Node3D
+var spin: Node3D
 var character: Node3D
 var skeleton: Skeleton3D
 ## Mano derecha (arma principal) y mano izquierda (escudo, segunda daga…).
@@ -109,12 +113,14 @@ func _build() -> void:
 	rig = Node3D.new()
 	rig.name = "Rig"
 	add_child(rig)
+	spin = _pivot(rig, "Spin", Vector3(0, SPIN_CENTER, 0))
 	_meshes.clear()
 	var scene := _scene if _scene else load(DEFAULT_SCENE) as PackedScene
 	character = scene.instantiate() as Node3D
 	character.name = "Character"
 	character.scale = Vector3.ONE * MODEL_SCALE
-	rig.add_child(character)
+	character.position.y = -SPIN_CENTER
+	spin.add_child(character)
 	skeleton = character.get_node(HeroClips.SKELETON) as Skeleton3D
 	for node in character.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
