@@ -42,7 +42,7 @@ func select_variant(style: WeaponData.Style, slot: int, variant_id: StringName) 
 	return _progression.select_skill_variant(style, slot, variant_id)
 
 
-## Equipa desde la interfaz (también lo usan los tests).
+## Equipa el ejemplar de la mochila (lo usan los tests; en el juego se hace en «Equipo»).
 func equip(weapon_id: StringName) -> bool:
 	if _catalog.find(weapon_id) == null:
 		return false
@@ -70,7 +70,7 @@ func _rebuild() -> void:
 	add_child(row)
 	for weapon in _catalog.weapons:
 		row.add_child(_weapon_card(weapon))
-	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria.", 14, Color(0.75, 0.77, 0.92), 5)
+	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria. Cámbiala en la pestaña Equipo.", 14, Color(0.75, 0.77, 0.92), 5)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)
 
@@ -128,11 +128,12 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(spacer)
-	var button := UiStyle.make_button("Equipada" if equipped else "Equipar", UiStyle.GOLD.darkened(0.05) if not equipped else Color(0.36, 0.34, 0.44), Vector2(0, 50), 19)
-	button.name = "EquipButton"
-	button.disabled = equipped
-	button.pressed.connect(equip.bind(weapon.variant_id))
-	column.add_child(button)
+	# Se equipa desde la pestaña Equipo; aquí sólo se dice dónde está.
+	var owned := _progression.inventory.find_in_bag(weapon.variant_id) != null
+	var status := UiStyle.make_label("Equipada" if equipped else ("En tu mochila" if owned else "No la tienes"), 16, UiStyle.GOLD if equipped else Color(0.72, 0.72, 0.86), 5)
+	status.name = "Status"
+	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(status)
 	return card
 
 

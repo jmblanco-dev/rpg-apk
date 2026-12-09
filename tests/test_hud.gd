@@ -54,11 +54,10 @@ func test_quest_tracker_hidden_without_objective_and_collapses() -> void:
 
 func test_menu_marks_unbuilt_sections_as_unavailable() -> void:
 	var menu := GameMenu.new()
-	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.WEAPONS, GameMenu.MAP, GameMenu.SETTINGS]:
+	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.WEAPONS, GameMenu.INVENTORY, GameMenu.MAP, GameMenu.SETTINGS]:
 		assert_true(menu.is_available(section), "%s disponible" % section)
-	for section: StringName in [GameMenu.INVENTORY, GameMenu.QUESTS]:
-		assert_false(menu.is_available(section), "%s próximamente" % section)
-	assert_false(menu.choose(GameMenu.INVENTORY), "una sección no disponible no hace nada")
+	assert_false(menu.is_available(GameMenu.QUESTS), "misiones: próximamente")
+	assert_false(menu.choose(GameMenu.QUESTS), "una sección no disponible no hace nada")
 	menu.free()
 
 

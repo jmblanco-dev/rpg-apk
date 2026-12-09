@@ -122,6 +122,7 @@ func test_level_rewards() -> void:
 
 func test_level_grows_health_and_defense_but_not_attributes() -> void:
 	var stats := progression.stats
+	stats.clear_source(CharacterProgression.SOURCE_EQUIPMENT)  # sólo lo que da el nivel
 	assert_eq(stats.get_int(Stat.STRENGTH), 5)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 120)
 	_near(stats.get_value(Stat.CRIT_CHANCE), 0.12, "crítico nivel 1")

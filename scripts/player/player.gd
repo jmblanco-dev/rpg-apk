@@ -58,8 +58,8 @@ func _ready() -> void:
 	stats = progression.stats
 	level.bind(progression.experience)
 	model.apply_appearance(HeroAppearance.for_profile(progression.profile))
-	_sync_equipment_modifiers()
 	_equip_profile_weapon()
+	_apply_gear_look()
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	energy = get_max_energy()
@@ -68,7 +68,7 @@ func _ready() -> void:
 	progression.leveled_up.connect(_on_leveled_up)
 	progression.talents_changed.connect(_on_stats_changed)
 	progression.attributes_changed.connect(_on_stats_changed)
-	equipment.modifiers_changed.connect(_sync_equipment_modifiers)
+	progression.equipment_changed.connect(_on_equipment_changed)
 	equipment.weapon_changed.connect(_on_weapon_changed)
 	progression.weapon_changed.connect(_on_profile_weapon_changed)
 	model.set_weapon_visual(equipment.weapon)
@@ -103,15 +103,17 @@ func get_max_energy() -> float:
 
 # --- Arma ------------------------------------------------------------------------
 
-## Equipa el arma guardada en el perfil (o `starting_weapon` si no existe).
+## Equipa el arma puesta en el inventario, con su calidad (o `starting_weapon` si no hay).
 func _equip_profile_weapon() -> void:
-	var data := WeaponCatalog.get_default().find(StringName(progression.profile.equipped_weapon))
+	var item := progression.inventory.get_weapon() if progression.inventory else null
+	var data := item.weapon if item else WeaponCatalog.get_default().find(StringName(progression.profile.equipped_weapon))
+	var grade := item.quality if item else WeaponQuality.Grade.COMMON
 	if data == null:
 		data = starting_weapon
 	if data == null:
 		data = WeaponCatalog.get_default().get_fallback()
-	if data and (equipment.weapon == null or equipment.weapon.data != data):
-		equipment.equip(WeaponInstance.create(data))
+	if data and (equipment.weapon == null or equipment.weapon.data != data or equipment.weapon.quality != grade):
+		equipment.equip(WeaponInstance.create(data, grade))
 
 
 # --- Maestría de arma ---------------------------------------------------------------
@@ -146,10 +148,15 @@ func _on_weapon_changed(weapon: WeaponInstance) -> void:
 		animator.on_weapon_changed()
 
 
-func _sync_equipment_modifiers() -> void:
-	stats.set_source(&"equipment", equipment.get_modifiers())
-	if is_node_ready():
-		_on_stats_changed()
+## Equipo cambiado: estadísticas (las suma CharacterProgression), arma y colores.
+func _on_equipment_changed() -> void:
+	_equip_profile_weapon()
+	_apply_gear_look()
+	_on_stats_changed()
+
+
+func _apply_gear_look() -> void:
+	model.apply_gear_tints(GearLook.tints(progression.inventory))
 
 
 ## Talentos o equipo cambiados: se ajustan los máximos conservando el porcentaje.

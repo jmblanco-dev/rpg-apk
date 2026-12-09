@@ -63,6 +63,21 @@ func _enemy_in_front(player: Player, distance: float) -> Enemy:
 	return enemy
 
 
+func _gear_bonus(player: Player, stat: StringName) -> int:
+	var total := 0.0
+	for modifier in player.progression.inventory.build_modifiers():
+		if modifier.stat == stat:
+			total += modifier.value
+	return roundi(total)
+
+
+func _bag_tile(gear: EquipmentTab, item_id: StringName) -> ItemTile:
+	for tile in gear.get_bag_tiles():
+		if is_instance_valid(tile) and not tile.is_queued_for_deletion() and tile.item and tile.item.id == item_id:
+			return tile
+	return null
+
+
 func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	player.progression.equip_weapon(weapon_id)
 	await _frames(2)
@@ -250,7 +265,7 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	var menu := hud.open_menu()
 	await process_frame
 	_check(menu != null and paused, "el menú se abre y pausa el juego")
-	_check(menu.get_button(GameMenu.INVENTORY).disabled and not menu.get_button(GameMenu.MAP).disabled and not menu.get_button(GameMenu.CHARACTER).disabled, "Inventario sale como próximamente; Mapa y Personaje funcionan")
+	_check(not menu.get_button(GameMenu.INVENTORY).disabled and menu.get_button(GameMenu.QUESTS).disabled and not menu.get_button(GameMenu.CHARACTER).disabled, "Inventario disponible; Misiones, próximamente")
 	menu.choose(GameMenu.TALENTS)
 	await process_frame
 	var opened_sheet := hud.get_children().filter(func(node: Node) -> bool: return node is CharacterSheet)
@@ -407,7 +422,7 @@ func _run() -> void:
 	_check(player.model.character.find_child("Ranger_Body", true, false) != null, "se usa el modelo del personaje elegido")
 	_check(player.progression.profile.level == 1, "empieza en el nivel 1")
 	_check(GameSession.get_storage().has_save(), "el perfil se guarda al crearlo")
-	_check(player.health.current == player.health.max_health and player.health.max_health == 120, "vida completa calculada por CharacterStats (120)")
+	_check(player.health.current == player.health.max_health and player.health.max_health == 120 + _gear_bonus(player, Stat.MAX_HEALTH), "vida completa calculada por CharacterStats (120 + equipo)")
 	await _frames(180)
 	_check(get_nodes_in_group(&"enemies").size() > 0, "aparecen enemigos")
 	var stamina_before := player.stamina
@@ -436,7 +451,7 @@ func _run() -> void:
 	_check(player.progression.profile.xp == xp_reward, "derrotar un enemigo da %d XP" % xp_reward)
 	player.progression.grant_xp(550)
 	_check(player.level.level == 4, "puede subir varios niveles de golpe")
-	_check(player.health.max_health == player.stats.get_int(Stat.MAX_HEALTH) and player.health.max_health == 165, "la vida máxima sube con el nivel")
+	_check(player.health.max_health == player.stats.get_int(Stat.MAX_HEALTH) and player.health.max_health == 165 + _gear_bonus(player, Stat.MAX_HEALTH), "la vida máxima sube con el nivel")
 
 	# 4. Ficha y talentos.
 	var hud := main.get_node("HUD") as Hud
@@ -476,7 +491,25 @@ func _run() -> void:
 	sheet.show_tab(CharacterSheet.Tab.WEAPONS)
 	await process_frame
 	_check(sheet.weapons_tab.visible and sheet.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "la pestaña Armas muestra las 4 armas")
-	_check(sheet.weapons_tab.equip(&"twin_daggers"), "se equipan las dagas desde la ficha")
+	_check(sheet.weapons_tab.find_child("EquipButton", true, false) == null, "en Armas ya no se equipa: se hace en Equipo")
+	sheet.show_tab(CharacterSheet.Tab.EQUIPMENT)
+	await process_frame
+	var gear := sheet.equipment_tab
+	_check(gear.visible and gear.get_slot_tile(GearSlot.Slot.WEAPON).item != null and gear.get_bag_tiles().size() > 0, "Equipo muestra las ranuras y la mochila")
+	var mail_tile := _bag_tile(gear, &"chain_mail")
+	var health_before := player.health.max_health
+	if mail_tile:
+		mail_tile.pressed.emit()
+		var stats_text := (gear.find_child("ItemStats", true, false) as RichTextLabel).text
+		_check(stats_text.contains("▲"), "al elegir la cota se compara con la túnica (%s)" % stats_text.replace("\n", " | "))
+		_check(gear.equip_selected() == "", "se pone la cota de malla")
+		await process_frame
+		_check(player.health.max_health < health_before and player.stats.get_value(Stat.DEFENSE) > 0, "el equipo cambia las estadísticas del jugador")
+	var daggers_tile := _bag_tile(gear, &"twin_daggers")
+	_check(daggers_tile != null, "las dagas están en la mochila")
+	if daggers_tile:
+		daggers_tile.pressed.emit()
+		_check(gear.equip_selected() == "", "se equipan las dagas desde la mochila")
 	await process_frame
 	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
 	var daggers_card := sheet.weapons_tab.find_child("Weapon_twin_daggers", true, false)

@@ -6,13 +6,14 @@ extends Control
 
 signal closed
 
-enum Tab { HERO, TALENTS, WEAPONS }
+enum Tab { HERO, EQUIPMENT, WEAPONS, TALENTS }
 
-const TAB_TITLES := {Tab.HERO: "Héroe", Tab.TALENTS: "Talentos", Tab.WEAPONS: "Armas"}
+const TAB_TITLES := {Tab.HERO: "Héroe", Tab.EQUIPMENT: "Equipo", Tab.WEAPONS: "Armas", Tab.TALENTS: "Talentos"}
 
 var hero_tab: HeroTab
 var talents_tab: TalentsTab
 var weapons_tab: WeaponsTab
+var equipment_tab: EquipmentTab
 
 var _progression: CharacterProgression
 var _tab: Tab = Tab.HERO
@@ -50,6 +51,7 @@ func show_tab(tab: Tab) -> void:
 	hero_tab.visible = tab == Tab.HERO
 	talents_tab.visible = tab == Tab.TALENTS
 	weapons_tab.visible = tab == Tab.WEAPONS
+	equipment_tab.visible = tab == Tab.EQUIPMENT
 	if tab == Tab.TALENTS:
 		talents_tab.show_overview()
 	_refresh_header()
@@ -73,7 +75,7 @@ func _refresh_header() -> void:
 func _tab_has_points(tab: Tab) -> bool:
 	if tab == Tab.HERO:
 		return _progression.attributes.points_available() > 0
-	if tab == Tab.WEAPONS:
+	if tab == Tab.WEAPONS or tab == Tab.EQUIPMENT:
 		return false
 	return _progression.is_feature_unlocked(&"talents") and _progression.talents.points_available() > 0
 
@@ -107,7 +109,7 @@ func _build() -> void:
 	header.add_theme_constant_override("separation", 14)
 	column.add_child(header)
 	var identity := VBoxContainer.new()
-	identity.custom_minimum_size.x = 220
+	identity.custom_minimum_size.x = 200
 	identity.add_theme_constant_override("separation", -4)
 	header.add_child(identity)
 	identity.add_child(UiStyle.make_label(_progression.profile.display_name, 26, Color.WHITE, 9))
@@ -118,7 +120,7 @@ func _build() -> void:
 	tabs_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(tabs_holder)
 	_tabs = Control.new()
-	_tabs.custom_minimum_size = Vector2(480, 54)
+	_tabs.custom_minimum_size = Vector2(590, 54)
 	_tabs.mouse_filter = Control.MOUSE_FILTER_STOP
 	_tabs.draw.connect(_draw_tabs)
 	_tabs.gui_input.connect(_on_tabs_input)
@@ -140,12 +142,14 @@ func _build() -> void:
 	hero_tab = HeroTab.new()
 	talents_tab = TalentsTab.new()
 	weapons_tab = WeaponsTab.new()
-	for tab: Control in [hero_tab, talents_tab, weapons_tab]:
+	equipment_tab = EquipmentTab.new()
+	for tab: Control in [hero_tab, talents_tab, weapons_tab, equipment_tab]:
 		tab.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		body.add_child(tab)
 	hero_tab.setup(_progression)
 	talents_tab.setup(_progression)
 	weapons_tab.setup(_progression)
+	equipment_tab.setup(_progression)
 
 
 ## Control segmentado: pista oscura y segmento activo dorado.
@@ -176,7 +180,7 @@ func _on_tabs_input(event: InputEvent) -> void:
 
 func _draw_pill() -> void:
 	var rect := Rect2(Vector2(0, 2), _pill.size - Vector2(0, 6))
-	if _tab == Tab.WEAPONS:
+	if _tab == Tab.WEAPONS or _tab == Tab.EQUIPMENT:
 		var weapon := WeaponCatalog.get_default().find(StringName(_progression.profile.equipped_weapon))
 		UiStyle.text(_pill, Vector2(0, rect.get_center().y + 7), weapon.display_name if weapon else "", 19, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 6)
 	elif _tab == Tab.HERO:

@@ -97,6 +97,11 @@ static func format_value(stat: StringName, value: float) -> String:
 
 ## Texto de un modificador para descripciones ("+4 % daño físico").
 static func format_modifier(stat: StringName, op: int, value: float) -> String:
+	return "%s %s" % [format_amount(stat, op, value), display_name(stat).to_lower()]
+
+
+## Sólo la cantidad con signo: "+10", "+4 %".
+static func format_amount(stat: StringName, op: int, value: float) -> String:
 	var sign_text := "+" if value >= 0.0 else "−"
 	var magnitude := absf(value)
 	var format: int = INFO[stat][1] if INFO.has(stat) else Format.DECIMAL
@@ -105,7 +110,7 @@ static func format_modifier(stat: StringName, op: int, value: float) -> String:
 		amount = decimal_text(magnitude * 100.0) + " %"
 	else:
 		amount = decimal_text(magnitude)
-	return "%s%s %s" % [sign_text, amount, display_name(stat).to_lower()]
+	return sign_text + amount
 
 
 ## 0.125 → "12,5 %".

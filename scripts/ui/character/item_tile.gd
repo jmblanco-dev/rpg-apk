@@ -1,0 +1,104 @@
+class_name ItemTile
+extends Control
+## Casilla de objeto: marco del color de su calidad y su dibujo. Sirve para la
+## mochila y para las ranuras del héroe (vacía, muestra la silueta de la ranura).
+
+signal pressed
+
+var item: GearItem:
+	set(value):
+		item = value
+		queue_redraw()
+## Ranura que representa si es una casilla de equipo (-1 en la mochila).
+var slot: int = -1
+var selected: bool = false:
+	set(value):
+		selected = value
+		queue_redraw()
+## Texto pequeño bajo el dibujo (nombre de la ranura).
+var caption: String = ""
+var _down: bool = false
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_down = true
+		elif _down:
+			_down = false
+			Sfx.play(Sfx.UI_TAP)
+			pressed.emit()
+		queue_redraw()
+	elif event is InputEventScreenTouch and not event.pressed and _down:
+		_down = false
+		queue_redraw()
+
+
+func _draw() -> void:
+	var rect := Rect2(Vector2.ZERO, size)
+	var grade_color := item.color() if item else Color(0.42, 0.4, 0.55)
+	var fill := Color(0.1, 0.08, 0.17) if item == null else grade_color.darkened(0.72).lerp(Color(0.14, 0.11, 0.24), 0.4)
+	UiStyle.card(self, rect, fill, 16, UiStyle.GOLD if selected else (grade_color if item else Color.TRANSPARENT), _down)
+	var center := Vector2(rect.size.x * 0.5, rect.size.y * (0.44 if caption != "" else 0.5))
+	var k := minf(rect.size.x, rect.size.y) / 84.0
+	if item:
+		draw_glyph(self, item.slot(), item.weapon.style if item.weapon else -1, center, k, grade_color.lightened(0.35))
+		if item.quality > WeaponQuality.Grade.COMMON:
+			for i in item.quality:
+				draw_circle(Vector2(12 + i * 9, 14), 3.2, grade_color.lightened(0.2))
+	elif slot >= 0:
+		draw_glyph(self, slot, -1, center, k, Color(1, 1, 1, 0.18))
+	if caption != "":
+		UiStyle.text(self, Vector2(0, rect.size.y - 10), caption, 13, Color(0.82, 0.8, 0.94) if item else Color(0.6, 0.58, 0.72), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 4)
+
+
+## Dibujo de un objeto por ranura (las armas, por estilo). `k` = escala (1 ≈ 84 px de casilla).
+static func draw_glyph(canvas: CanvasItem, gear_slot: int, weapon_style: int, c: Vector2, k: float, color: Color) -> void:
+	var ink := Color(UiStyle.INK, color.a)
+	match gear_slot:
+		GearSlot.Slot.WEAPON:
+			UiIcons.weapon_glyph(canvas, (weapon_style if weapon_style >= 0 else WeaponData.Style.SWORD_SHIELD) as WeaponData.Style, c, 0.95 * k, color)
+		GearSlot.Slot.HEAD:
+			var dome := PackedVector2Array()
+			for i in 13:
+				var angle := PI + PI * i / 12.0
+				dome.append(c + Vector2(cos(angle) * 20, sin(angle) * 19 + 4) * k)
+			dome.append(c + Vector2(24, 8) * k)
+			dome.append(c + Vector2(-24, 8) * k)
+			canvas.draw_colored_polygon(dome, color)
+			canvas.draw_polyline(dome + PackedVector2Array([dome[0]]), ink, 3.0 * k)
+			canvas.draw_line(c + Vector2(0, -15) * k, c + Vector2(0, 4) * k, ink, 3.0 * k)
+		GearSlot.Slot.CHEST:
+			var shirt := PackedVector2Array([
+				c + Vector2(-8, -18) * k, c + Vector2(8, -18) * k, c + Vector2(22, -10) * k, c + Vector2(18, 0) * k,
+				c + Vector2(12, -3) * k, c + Vector2(13, 20) * k, c + Vector2(-13, 20) * k, c + Vector2(-12, -3) * k,
+				c + Vector2(-18, 0) * k, c + Vector2(-22, -10) * k])
+			canvas.draw_colored_polygon(shirt, color)
+			canvas.draw_polyline(shirt + PackedVector2Array([shirt[0]]), ink, 3.0 * k)
+			canvas.draw_line(c + Vector2(-6, -18) * k, c + Vector2(0, -10) * k, ink, 2.5 * k)
+			canvas.draw_line(c + Vector2(6, -18) * k, c + Vector2(0, -10) * k, ink, 2.5 * k)
+		GearSlot.Slot.FEET:
+			for side in [-1.0, 1.0]:
+				var o := c + Vector2(side * 10 - 2, 0) * k
+				var boot := PackedVector2Array([
+					o + Vector2(-6, -18) * k, o + Vector2(6, -18) * k, o + Vector2(6, 8) * k,
+					o + Vector2(16, 12) * k, o + Vector2(16, 19) * k, o + Vector2(-6, 19) * k])
+				canvas.draw_colored_polygon(boot, color)
+				canvas.draw_polyline(boot + PackedVector2Array([boot[0]]), ink, 3.0 * k)
+		GearSlot.Slot.RING:
+			canvas.draw_arc(c + Vector2(0, 6) * k, 15 * k, 0, TAU, 28, ink, 10 * k)
+			canvas.draw_arc(c + Vector2(0, 6) * k, 15 * k, 0, TAU, 28, color, 5.5 * k)
+			var gem := PackedVector2Array([c + Vector2(0, -20) * k, c + Vector2(9, -11) * k, c + Vector2(0, -3) * k, c + Vector2(-9, -11) * k])
+			canvas.draw_colored_polygon(gem, color.lightened(0.3))
+			canvas.draw_polyline(gem + PackedVector2Array([gem[0]]), ink, 2.5 * k)
+		GearSlot.Slot.AMULET:
+			canvas.draw_polyline(PackedVector2Array([c + Vector2(-16, -20) * k, c + Vector2(0, 2) * k, c + Vector2(16, -20) * k]), ink, 5 * k)
+			canvas.draw_polyline(PackedVector2Array([c + Vector2(-16, -20) * k, c + Vector2(0, 2) * k, c + Vector2(16, -20) * k]), color.darkened(0.2), 2.5 * k)
+			var gem := PackedVector2Array([c + Vector2(0, 0) * k, c + Vector2(11, 10) * k, c + Vector2(0, 22) * k, c + Vector2(-11, 10) * k])
+			canvas.draw_colored_polygon(gem, color)
+			canvas.draw_polyline(gem + PackedVector2Array([gem[0]]), ink, 3 * k)

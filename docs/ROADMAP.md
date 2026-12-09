@@ -114,6 +114,21 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
   espada y escudo; Bárbaro: mandoble; Pícara y Sombra: dagas; Arcanista: bastón; Explorador: arco,
   cuando exista). Se explica al elegir la clase.
 
+## v0.13.0 — Inventario y equipamiento (fase 1) ✅
+
+- Seis ranuras: arma, casco, pechera, botas, anillo y amuleto (`GearSlot`). Diez piezas de
+  armadura y accesorios (`ArmorData`, `resources/items/armor/`) que sólo dan estadísticas; la
+  calidad (común → legendaria) las multiplica.
+- **Equipo** en la ficha (y «Inventario» en el menú): el héroe con sus ranuras, la mochila
+  (30 huecos) y el detalle del objeto con la comparación frente a lo puesto (▲ mejora, ▼ empeora).
+  Las armas ya sólo se cambian aquí; la pestaña Armas queda para maestría y variantes.
+- El héroe empieza con el arma afín de su clase, túnica y botas. Mientras no haya botín, la
+  mochila trae un **suministro de prueba** (las demás armas y piezas de varias calidades).
+- **Aspecto:** el modelo no cambia de piezas, pero capa, casco/sombrero, ropa y piernas se tiñen
+  con el color de la calidad; épico y legendario brillan un poco (`GearLook`).
+- Guardado formato 4: `inventory` en el perfil; las partidas anteriores reciben el equipo inicial
+  y conservan su arma.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
@@ -122,10 +137,11 @@ monetización): ver `docs/PROGRESSION.md`.
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales de enemigos y escenario por
    packs CC0 (ver `ASSETS.md`). El héroe ya usa KayKit desde la v0.7.0.
 2. ~~Audio~~: hecho en v0.12.0 (mejorable: pasos, sonidos propios por habilidad, más música).
-3. **Inventario y equipamiento**: UI sobre `WeaponInventory`, cambio de arma en `Equipment`.
+3. ~~Inventario y equipamiento~~: fase 1 en v0.13.0. Fase 2: botín de enemigos (sustituye al
+   suministro de prueba) y oro.
 4. **Mejora y fusión**: UI sobre `WeaponUpgrade` y `WeaponFusion` (la lógica ya existe y está testeada).
    Requiere un `Wallet` (oro y materiales).
-5. **Guardado del inventario**: el perfil ya se guarda (`SaveSystem`). Falta añadir el inventario de
-   armas (y el contador de `uid`) como un campo nuevo del formato.
+5. ~~Guardado del inventario~~: hecho en v0.13.0 (formato 4, `profile.inventory`). La fusión
+   debe pasar a trabajar sobre `HeroInventory` en lugar de `WeaponInventory`.
 6. ~~Habilidades especiales~~: hecho en TASK 003 (una por arma).
 7. **Nuevos enemigos** (carga, escudo; el de distancia ya está) y oleadas; después mazmorras y regiones.

@@ -49,6 +49,7 @@ scripts/
   session/           # GameSession: héroe activo y guardado. GameSettings: ajustes del jugador y vibración.
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
+                     # Equipo: GearSlot, GearItem, HeroInventory, StarterKit, ArmorData, ArmorCatalog.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, HeroClips, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
@@ -85,7 +86,7 @@ tests/               # run_tests.gd (armas, actualizaciones, progresión, guarda
 | `Model` | `hero_model.gd` | Instancia el personaje KayKit elegido con sombreado toon y cuelga el arma de las manos (`handslot.r/l`). Expone `rig` (deformación), `character` (raíz de las animaciones), `sword`/`offhand`. |
 | `Health` | `health_component.gd` | Vida, invulnerabilidad, señales `damaged`/`died`. |
 | `Level` | `level_component.gd` | Fachada de `ExperienceSystem` para el HUD (nivel, XP, señales). |
-| `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`) y 8 ranuras que aportan modificadores. |
+| `Equipment` | `equipment.gd` | Arma en las manos (`WeaponInstance`, con la calidad de la que está puesta). Las ranuras y sus estadísticas viven en `HeroInventory`. |
 | `Movement` | `player_movement.gd` | Aceleración/frenado hacia la velocidad objetivo. |
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
 | `Combat` | `player_combat.gd` | Selección de objetivo, ataque con botón (búfer y asistencia de puntería), combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |

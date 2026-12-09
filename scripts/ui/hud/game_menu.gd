@@ -20,7 +20,7 @@ const SECTIONS := [
 	[CHARACTER, "Personaje", true, Color(1.0, 0.72, 0.26)],
 	[WEAPONS, "Armas", true, Color(1.0, 0.5, 0.34)],
 	[TALENTS, "Talentos", true, Color(0.62, 0.5, 1.0)],
-	[INVENTORY, "Inventario", false, Color(0.4, 0.8, 0.5)],
+	[INVENTORY, "Inventario", true, Color(0.4, 0.8, 0.5)],
 	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],
 	[QUESTS, "Misiones", false, Color(1.0, 0.82, 0.4)],
 	[SETTINGS, "Ajustes", true, Color(0.7, 0.72, 0.8)],

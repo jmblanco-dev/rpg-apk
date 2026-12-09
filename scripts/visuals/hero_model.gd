@@ -47,6 +47,8 @@ var _meshes: Array[MeshInstance3D] = []
 var _weapon_meshes: Array[MeshInstance3D] = []
 var _blade_parts: Array[MeshInstance3D] = []
 var _flash_serial: int = 0
+## Calidad del equipo por grupo de partes (ver GearLook).
+var _gear_grades: Dictionary = {}
 
 
 func _ready() -> void:
@@ -89,6 +91,16 @@ func set_weapon_visual(weapon: WeaponInstance) -> void:
 	weapon_accent = weapon.data.accent_color
 	if sword != null:
 		_build_weapon()
+
+
+## Tiñe capa, casco y ropa según la calidad del equipo (GearLook.tints).
+func apply_gear_tints(grades: Dictionary) -> void:
+	if grades == _gear_grades:
+		return
+	_gear_grades = grades.duplicate()
+	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			_restyle(mesh)
 
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
@@ -140,7 +152,14 @@ func _restyle(mesh: MeshInstance3D) -> void:
 	for surface in mesh.mesh.get_surface_count():
 		var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 		var texture: Texture2D = source.albedo_texture if source else null
-		mesh.set_surface_override_material(surface, ToonMaterials.toon_textured(texture, 0.3, true))
+		var tint := GearLook.tint_for(mesh.name, _gear_grades)
+		var material := ToonMaterials.toon_textured(texture, 0.3, true, tint)
+		var glow := GearLook.glow_for(mesh.name, _gear_grades)
+		if glow > 0.0:
+			material = material.duplicate() as ShaderMaterial
+			material.set_shader_parameter(&"emission", tint)
+			material.set_shader_parameter(&"emission_energy", glow)
+		mesh.set_surface_override_material(surface, material)
 
 
 func _hand(node_name: String, bone: String, grip_name: String) -> Node3D:

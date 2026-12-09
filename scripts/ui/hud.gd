@@ -281,6 +281,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_character_sheet(CharacterSheet.Tab.TALENTS)
 		GameMenu.WEAPONS:
 			open_character_sheet(CharacterSheet.Tab.WEAPONS)
+		GameMenu.INVENTORY:
+			open_character_sheet(CharacterSheet.Tab.EQUIPMENT)
 		GameMenu.MAP:
 			open_map()
 		GameMenu.SETTINGS:

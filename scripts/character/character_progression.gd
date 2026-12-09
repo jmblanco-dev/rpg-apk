@@ -14,6 +14,8 @@ signal attributes_changed
 signal weapon_changed(weapon_id: StringName)
 ## Un tipo de arma sube de maestría.
 signal mastery_leveled_up(style: WeaponData.Style, level: int)
+## Ha cambiado el equipo puesto o la mochila.
+signal equipment_changed
 ## Se ha elegido otra variante de habilidad.
 signal skill_variant_changed(style: WeaponData.Style, slot: int)
 
@@ -24,6 +26,7 @@ const DEFAULT_BASE_STATS := "res://resources/stats/player_base_stats.tres"
 const DEFAULT_MASTERY := "res://resources/progression/mastery.tres"
 
 const SOURCE_TALENTS := &"talents"
+const SOURCE_EQUIPMENT := &"equipment"
 
 var profile: CharacterProfile
 var config: ProgressionConfig
@@ -33,6 +36,7 @@ var talents: TalentTree
 var attributes: AttributeAllocation
 var stats: CharacterStats
 var mastery: WeaponMastery
+var inventory: HeroInventory
 
 
 static func create(character: CharacterProfile, progression_config: ProgressionConfig = null, talent_catalog: TalentCatalog = null, base_stats: StatBlock = null, rules: AttributeRules = null, mastery_config: MasteryConfig = null) -> CharacterProgression:
@@ -54,6 +58,10 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.mastery.sanitize()
 	# Afinidad de la clase: más experiencia de maestría con su arma (HeroOrigin).
 	progression.mastery.xp_multipliers = HeroOrigin.xp_multipliers(character.get_look())
+	progression.inventory = HeroInventory.new(character)
+	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
+	progression.inventory.changed.connect(progression._on_inventory_changed)
+	progression.inventory.slot_changed.connect(progression._on_slot_changed)
 	progression.experience.leveled_up.connect(progression._on_leveled_up)
 	progression.mastery.xp_changed.connect(progression._on_mastery_xp_changed)
 	progression.mastery.leveled_up.connect(progression._on_mastery_leveled_up)
@@ -95,15 +103,23 @@ func reset_attributes() -> int:
 	return attributes.reset()
 
 
-## Cambia el arma equipada (por su variant_id). Devuelve false si ya lo estaba.
-## Quién valida que el arma existe es el que la ofrece (WeaponCatalog).
+## Equipa un objeto de la mochila. "" si se hizo; si no, el motivo.
+func equip_item(item: GearItem) -> String:
+	return inventory.equip(item)
+
+
+## Quita lo de una ranura (a la mochila). "" si se hizo; si no, el motivo.
+func unequip_slot(slot: int) -> String:
+	return inventory.unequip(slot)
+
+
+## Equipa el arma de ese tipo que haya en la mochila (la de mejor calidad).
+## false si ya la llevaba o no la tiene.
 func equip_weapon(weapon_id: StringName) -> bool:
 	if weapon_id == &"" or String(weapon_id) == profile.equipped_weapon:
 		return false
-	profile.equipped_weapon = String(weapon_id)
-	changed.emit()
-	weapon_changed.emit(weapon_id)
-	return true
+	var item := inventory.find_in_bag(weapon_id)
+	return item != null and inventory.equip(item).is_empty()
 
 
 ## Experiencia de maestría para el tipo de arma. Devuelve los niveles ganados.
@@ -163,3 +179,14 @@ func _on_mastery_leveled_up(style: WeaponData.Style, new_level: int) -> void:
 func _on_skill_variant_changed(style: WeaponData.Style, slot: int) -> void:
 	changed.emit()
 	skill_variant_changed.emit(style, slot)
+
+
+func _on_inventory_changed() -> void:
+	stats.set_source(SOURCE_EQUIPMENT, inventory.build_modifiers())
+	changed.emit()
+	equipment_changed.emit()
+
+
+func _on_slot_changed(slot: int) -> void:
+	if slot == GearSlot.Slot.WEAPON:
+		weapon_changed.emit(StringName(profile.equipped_weapon))

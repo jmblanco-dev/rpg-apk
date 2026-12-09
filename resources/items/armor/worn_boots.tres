@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_y1uah"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_31qhk"]
+
+[sub_resource type="Resource" id="Resource_e88ph"]
+script = ExtResource("1_y1uah")
+stat = &"move_speed"
+value = 0.15
+
+[sub_resource type="Resource" id="Resource_02to2"]
+script = ExtResource("1_y1uah")
+stat = &"max_stamina"
+value = 6.0
+
+[resource]
+script = ExtResource("2_31qhk")
+id = &"worn_boots"
+display_name = "Botas gastadas"
+slot = 3
+description = "Han recorrido muchos caminos y aún aguantan."
+modifiers = Array[ExtResource("1_y1uah")]([SubResource("Resource_e88ph"), SubResource("Resource_02to2")])

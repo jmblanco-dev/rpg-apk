@@ -103,7 +103,10 @@ func _build_portrait() -> void:
 	_preview_model.camera_distance = 4.9
 	_preview_model.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_preview_model)
-	_preview_model.weapon_data = WeaponCatalog.get_default().find(StringName(_progression.profile.equipped_weapon))
+	var weapon_item := _progression.inventory.get_weapon()
+	_preview_model.weapon_data = weapon_item.weapon if weapon_item else null
+	_preview_model.weapon_quality = weapon_item.quality if weapon_item else 0
+	_preview_model.gear_tints = GearLook.tints(_progression.inventory)
 	_preview_model.set_appearance(HeroAppearance.for_profile(_progression.profile))
 	var subtitle := UiStyle.make_label(HeroAppearance.for_profile(_progression.profile).display_name, 15, Color(0.78, 0.78, 0.92), 5)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

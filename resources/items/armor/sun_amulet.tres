@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7bxb5"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_uflbc"]
+
+[sub_resource type="Resource" id="Resource_6rxbs"]
+script = ExtResource("1_7bxb5")
+stat = &"max_health"
+value = 15.0
+
+[sub_resource type="Resource" id="Resource_7daev"]
+script = ExtResource("1_7bxb5")
+stat = &"stamina_regen"
+value = 2.0
+
+[resource]
+script = ExtResource("2_uflbc")
+id = &"sun_amulet"
+display_name = "Amuleto solar"
+slot = 5
+description = "Da fuerzas cuando el combate se alarga."
+modifiers = Array[ExtResource("1_7bxb5")]([SubResource("Resource_6rxbs"), SubResource("Resource_7daev")])

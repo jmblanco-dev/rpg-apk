@@ -131,10 +131,11 @@ WeaponData (.tres)
   `WeaponData.hit_weight` (peso del golpe) escala la pausa al impactar, la sacudida de cámara y el
   aplastamiento del cuerpo: mandoble 1,7 · espada 1 · bastón 0,8 · dagas 0,55. Encima, estelas
   (`WeaponTrail`) del color `slash_color`.
-- `WeaponCatalog` (`resources/weapons/catalog.tres`) lista las armas elegibles. Mientras no haya
-  inventario ni botín, el arsenal completo se elige en la ficha, pestaña **Armas**.
-- El arma equipada se guarda en el perfil (`equipped_weapon`, campo tolerante: las partidas
-  antiguas cargan con la espada). La maestría, en `mastery` (ver «Maestría»).
+- `WeaponCatalog` (`resources/weapons/catalog.tres`) lista las armas que existen. Los ejemplares
+  que tiene el héroe están en su inventario (`HeroInventory`) y se cambian en la ficha, pestaña
+  **Equipo**. La pestaña **Armas** muestra maestría y variantes de todas.
+- El arma puesta se guarda en `inventory.equipped.weapon` (y, por compatibilidad, en
+  `equipped_weapon`). La maestría, en `mastery` (ver «Maestría»).
 
 ### Añadir un arma
 

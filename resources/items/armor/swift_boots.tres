@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_8814m"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_vf3qy"]
+
+[sub_resource type="Resource" id="Resource_782ch"]
+script = ExtResource("1_8814m")
+stat = &"move_speed"
+value = 0.3
+
+[sub_resource type="Resource" id="Resource_w8bb4"]
+script = ExtResource("1_8814m")
+stat = &"stamina_regen"
+value = 2.0
+
+[resource]
+script = ExtResource("2_vf3qy")
+id = &"swift_boots"
+display_name = "Botas ligeras"
+slot = 3
+description = "Suela fina para moverse rápido y esquivar más."
+modifiers = Array[ExtResource("1_8814m")]([SubResource("Resource_782ch"), SubResource("Resource_w8bb4")])

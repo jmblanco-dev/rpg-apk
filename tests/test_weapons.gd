@@ -129,11 +129,13 @@ func test_energy_cost_respects_spell_cost() -> void:
 func test_equip_weapon_updates_profile_and_signals() -> void:
 	var seen: Array[StringName] = []
 	progression.weapon_changed.connect(func(id: StringName) -> void: seen.append(id))
-	assert_eq(progression.profile.equipped_weapon, CharacterProfile.DEFAULT_WEAPON)
-	assert_true(progression.equip_weapon(&"twin_daggers"))
-	assert_false(progression.equip_weapon(&"twin_daggers"), "repetir no hace nada")
-	assert_eq(progression.profile.equipped_weapon, "twin_daggers")
+	assert_eq(progression.profile.equipped_weapon, "twin_daggers", "la Pícara empieza con su arma afín")
+	assert_true(progression.equip_weapon(&"greatsword"))
+	assert_false(progression.equip_weapon(&"greatsword"), "repetir no hace nada")
+	assert_eq(progression.profile.equipped_weapon, "greatsword")
 	assert_eq(seen.size(), 1)
+	assert_true(progression.inventory.find_in_bag(&"twin_daggers") != null, "la anterior vuelve a la mochila")
+	assert_false(progression.equip_weapon(&"dark_knight_sword"), "un arma que no tienes no se equipa")
 
 
 func test_equipped_weapon_round_trip_and_old_saves() -> void:

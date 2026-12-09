@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_2xku1"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_xf2ff"]
+
+[sub_resource type="Resource" id="Resource_tgdff"]
+script = ExtResource("1_2xku1")
+stat = &"defense"
+value = 6.0
+
+[sub_resource type="Resource" id="Resource_jggw8"]
+script = ExtResource("1_2xku1")
+stat = &"max_health"
+value = 10.0
+
+[resource]
+script = ExtResource("2_xf2ff")
+id = &"chain_mail"
+display_name = "Cota de malla"
+slot = 2
+description = "Anillas de hierro bien remachadas."
+modifiers = Array[ExtResource("1_2xku1")]([SubResource("Resource_tgdff"), SubResource("Resource_jggw8")])

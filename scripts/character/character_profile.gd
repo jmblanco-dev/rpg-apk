@@ -30,6 +30,8 @@ var equipped_weapon: String = DEFAULT_WEAPON
 ## Maestría por tipo de arma: "greatsword" → {"level", "xp", "variants": {"0": id}}.
 ## La gestiona WeaponMastery.
 var mastery: Dictionary = {}
+## Mochila y equipo puesto (lo gestiona HeroInventory). Vacío = aún sin repartir.
+var inventory: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
@@ -72,6 +74,7 @@ func to_dict() -> Dictionary:
 		"talents": talents.duplicate(),
 		"equipped_weapon": equipped_weapon,
 		"mastery": mastery.duplicate(true),
+		"inventory": inventory.duplicate(true),
 	}
 
 
@@ -100,6 +103,9 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	var raw_mastery: Variant = data.get("mastery", {})
 	if raw_mastery is Dictionary:
 		profile.mastery = (raw_mastery as Dictionary).duplicate(true)
+	var raw_inventory: Variant = data.get("inventory", {})
+	if raw_inventory is Dictionary:
+		profile.inventory = (raw_inventory as Dictionary).duplicate(true)
 	var raw_talents: Variant = data.get("talents", {})
 	if raw_talents is Dictionary:
 		for key: Variant in raw_talents:

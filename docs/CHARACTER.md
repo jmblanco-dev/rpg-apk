@@ -104,13 +104,16 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
 
 ```json
 {
-  "schema": 3,
+  "schema": 4,
   "meta": {"save_id": "uuid", "revision": 12, "updated_at": 1765190000, "game_version": "0.1.0"},
   "profile": {"character_id": "uuid", "name": "Lyra", "sex": "female", "created_at": 1765100000,
               "level": 4, "xp": 10, "attributes": {"strength": 6, "agility": 3},
               "bonus_attribute_points": 0, "bonus_talent_points": 0, "talents": {"def_vigor": 1},
               "equipped_weapon": "greatsword",
-              "mastery": {"greatsword": {"level": 3, "xp": 40, "variants": {"0": "slam_aftershock"}}}}
+              "mastery": {"greatsword": {"level": 3, "xp": 40, "variants": {"0": "slam_aftershock"}}},
+              "inventory": {"bag": [{"uid": "uuid", "id": "iron_helm", "q": 0}],
+                            "equipped": {"weapon": {"uid": "uuid", "id": "greatsword", "q": 0},
+                                         "chest": {"uid": "uuid", "id": "chain_mail", "q": 2}}}}
 }
 ```
 
@@ -126,6 +129,9 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
   Formato 3 (TASK 005): `mastery`. Las partidas anteriores empiezan con todas las armas en maestría 1
   y las habilidades originales. Sólo se guardan los tipos de arma con progreso; al cargar,
   `WeaponMastery.sanitize()` recorta niveles y descarta variantes que ya no existen.
+  Formato 4 (v0.13.0): `inventory` (mochila y equipo puesto, ver `HeroInventory`). Las partidas
+  anteriores reciben el equipo inicial y conservan el arma que llevaban. Al cargar se descartan
+  los objetos que ya no existen. `equipped_weapon` se sigue escribiendo (es el arma de la ranura).
 - Una partida con `schema` mayor (de una versión más nueva) **no se carga ni se sobrescribe**: se
   aparta con el sufijo `.unreadable-<fecha>`, igual que una partida corrupta sin copia válida.
 - **Nube (etapa futura):** `meta.save_id` y `revision` sirven para resolver conflictos. El
@@ -134,9 +140,12 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
 
 ## 6. Preparado para lo siguiente
 
-- **Equipo:** `Equipment.Slot` (8 ranuras) y `set_slot_modifiers()` → fuente `equipment` de `CharacterStats`.
-- **Armas:** la fusión y la mejora no cambian. Su daño entra por `outgoing_damage(weapon.get_damage())`.
-  Pendiente: guardar el inventario y el contador de `WeaponInstance.uid`.
+- **Equipo:** `HeroInventory` (dentro de `CharacterProgression.inventory`) guarda la mochila y las
+  6 ranuras de `GearSlot`. Sus modificadores entran en `CharacterStats` como la fuente
+  `equipment`; `equip_item()` / `unequip_slot()` son la única puerta. `Equipment` (nodo del
+  jugador) sólo lleva el arma en las manos, con la calidad de la que está puesta.
+- **Armas:** su daño entra por `outgoing_damage(weapon.get_damage())`; la calidad lo multiplica.
+  La fusión y la mejora (`WeaponFusion`, `WeaponUpgrade`) aún trabajan sobre `WeaponInventory`.
 - **Habilidades mágicas:** `MAX_ENERGY`, `SPELL_COST` y `EFFECT_POWER` ya existen. Falta la reserva de energía en combate.
 - **Misiones y mazmorras:** `grant_xp(cantidad, ExperienceSystem.SOURCE_QUEST / SOURCE_DUNGEON)`.
 - **Desbloqueos:** añadir `{&"forja": 5}` a `feature_unlocks` y consultar `progression.is_feature_unlocked()`.
