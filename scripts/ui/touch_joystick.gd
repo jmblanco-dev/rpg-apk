@@ -10,7 +10,7 @@ extends Control
 ## Fracción del ancho de pantalla (desde la izquierda) que acepta toques.
 @export_range(0.2, 0.7) var zone_width: float = 0.48
 ## Margen superior reservado para el panel de estado.
-@export var top_exclusion: float = 140.0
+@export var top_exclusion: float = 122.0
 
 var _touch_index: int = -1
 var _base: Vector2
@@ -31,7 +31,7 @@ func get_output() -> Vector2:
 
 
 func _rest_position() -> Vector2:
-	return Vector2(radius + 80.0, size.y - radius - 70.0)
+	return Vector2(radius + 52.0, size.y - radius - 54.0)
 
 
 func _reset() -> void:
@@ -42,7 +42,8 @@ func _reset() -> void:
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
-		var touch := event as InputEventScreenTouch
+		# Posición del toque en coordenadas del joystick (el marco de zona segura no empieza en 0, 0).
+		var touch := make_input_local(event) as InputEventScreenTouch
 		if touch.pressed and _touch_index == -1 and _in_zone(touch.position):
 			_touch_index = touch.index
 			_base = touch.position
@@ -51,7 +52,7 @@ func _input(event: InputEvent) -> void:
 		elif not touch.pressed and touch.index == _touch_index:
 			_release()
 	elif event is InputEventScreenDrag:
-		var drag := event as InputEventScreenDrag
+		var drag := make_input_local(event) as InputEventScreenDrag
 		if drag.index == _touch_index:
 			_update(drag.position)
 			get_viewport().set_input_as_handled()

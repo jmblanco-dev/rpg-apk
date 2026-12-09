@@ -57,6 +57,15 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
   imágenes residuales sin hornear mallas y HUD que sólo se redibuja al cambiar.
 - Panel de rendimiento (pulsación larga en el contador de bajas) que apunta cada tirón y su causa.
 
+## TASK 004 — HUD de exploración y combate ✅
+
+- Zonas dentro de la zona segura del móvil (cámara frontal, esquinas) y escala para tabletas.
+- Panel del héroe con retrato, nombre, nivel y XP; vida, resistencia y energía abajo a la izquierda.
+- Minimapa orientado como la cámara, botón de menú (pausa; secciones futuras marcadas «Próximamente»)
+  y objetivo activo que se contrae.
+- Enemigo seleccionado arriba al centro; barra de jefe, avisos de botín y botón de interacción
+  preparados. Ver `docs/HUD.md`.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y

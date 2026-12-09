@@ -1,0 +1,62 @@
+extends "res://tests/test_case.gd"
+## HUD: márgenes de zona segura, escala en tabletas, avisos de botín, objetivo y menú.
+## (Lo que necesita la escena de juego se comprueba en smoke_main.gd.)
+
+
+func test_safe_area_uses_minimum_margin_without_cutout() -> void:
+	var margins := SafeAreaFrame.compute_margins(Vector4.ZERO, Vector2(3120, 1440), Vector2(1560, 720), Vector4(28, 18, 28, 16))
+	assert_eq(margins, Vector4(28, 18, 28, 16))
+
+
+func test_safe_area_converts_cutout_to_canvas_units() -> void:
+	# Cámara frontal de 120 px a la izquierda en una ventana el doble de grande que el lienzo.
+	var margins := SafeAreaFrame.compute_margins(Vector4(120, 0, 0, 40), Vector2(3120, 1440), Vector2(1560, 720), Vector4(28, 18, 28, 16))
+	assert_eq(margins, Vector4(60, 18, 28, 20))
+
+
+func test_system_insets_from_safe_rect() -> void:
+	var insets := SafeAreaFrame.system_insets(Rect2i(100, 0, 2900, 1400), Vector2i(3120, 1440))
+	assert_eq(insets, Vector4(100, 0, 120, 40))
+	assert_eq(SafeAreaFrame.system_insets(Rect2i(), Vector2i(3120, 1440)), Vector4.ZERO, "sin datos del sistema no hay zona insegura")
+
+
+func test_frame_scales_down_only_on_narrow_screens() -> void:
+	assert_eq(SafeAreaFrame.compute_scale(1504.0), 1.0, "móvil 19,5:9")
+	assert_eq(SafeAreaFrame.compute_scale(1224.0), 1.0, "16:9")
+	assert_true(SafeAreaFrame.compute_scale(904.0) < 0.8, "tableta 4:3")
+
+
+func test_loot_feed_merges_same_item_and_caps_rows() -> void:
+	var feed := LootFeed.new()
+	feed.notify("Oro", 5)
+	feed.notify("Oro", 3)
+	assert_eq(feed.rows.size(), 1, "el mismo objeto seguido se suma")
+	assert_eq(int(feed.rows[0]["amount"]), 8)
+	for i in 6:
+		feed.notify("Material %d" % i, 1, &"rune", LootFeed.MATERIAL)
+	assert_eq(feed.rows.size(), LootFeed.MAX_ROWS, "nunca más de MAX_ROWS filas")
+	assert_eq(feed.rows[feed.rows.size() - 1]["name"], "Material 5", "la más reciente queda al final")
+	feed.free()
+
+
+func test_quest_tracker_hidden_without_objective_and_collapses() -> void:
+	var tracker := QuestTracker.new()
+	tracker.set_objective("Encuentra la entrada de las ruinas")
+	assert_true(tracker.visible)
+	tracker.set_collapsed(true)
+	assert_true(tracker.custom_minimum_size.x < QuestTracker.WIDTH, "contraído ocupa menos")
+	tracker.set_collapsed(false)
+	assert_eq(tracker.custom_minimum_size.x, QuestTracker.WIDTH)
+	tracker.clear()
+	assert_false(tracker.visible, "sin objetivo no se ve")
+	tracker.free()
+
+
+func test_menu_marks_unbuilt_sections_as_unavailable() -> void:
+	var menu := GameMenu.new()
+	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.WEAPONS]:
+		assert_true(menu.is_available(section), "%s disponible" % section)
+	for section: StringName in [GameMenu.INVENTORY, GameMenu.MAP, GameMenu.QUESTS, GameMenu.SETTINGS]:
+		assert_false(menu.is_available(section), "%s próximamente" % section)
+	assert_false(menu.choose(GameMenu.MAP), "una sección no disponible no hace nada")
+	menu.free()

@@ -8,7 +8,8 @@ signal pressed
 signal released
 
 @export var radius: float = 74.0
-@export var margin: Vector2 = Vector2(54.0, 50.0)
+## Distancia al borde del marco de zona segura (que ya aporta su propio margen).
+@export var margin: Vector2 = Vector2(26.0, 34.0)
 @export var touch_scale: float = 1.25
 
 var style: WeaponData.Style = WeaponData.Style.SWORD_SHIELD
@@ -35,7 +36,8 @@ func is_held() -> bool:
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventScreenTouch:
 		return
-	var touch := event as InputEventScreenTouch
+	# Posición del toque en coordenadas del botón (el marco de zona segura no empieza en 0, 0).
+	var touch := make_input_local(event) as InputEventScreenTouch
 	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
 		_touch_index = touch.index
 		_held = true

@@ -107,6 +107,84 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	player.skills.reset()
 
 
+## HUD de exploración y combate: zonas dentro de pantalla, datos reales, menú,
+## objetivo, botín, enemigo seleccionado, jefe e interacción.
+func _check_hud(main: Node, player: Player, hud: Hud) -> void:
+	var screen := Rect2(Vector2.ZERO, hud.frame.get_viewport().get_visible_rect().size)
+	var outside := ""
+	for control: Control in [hud.hero_panel, hud.minimap, hud.menu_button, hud.quest_tracker, hud.vitals, hud.target_panel, hud.boss_bar]:
+		if not screen.encloses(control.get_global_rect().grow(-1.0)):
+			outside += " " + control.name
+	_check(outside == "", "las zonas del HUD caben en pantalla%s" % outside)
+	# Las zonas fijas no se pisan entre sí.
+	var fixed: Array[Control] = [hud.hero_panel, hud.minimap, hud.menu_button, hud.quest_tracker, hud.vitals, hud.target_panel]
+	var overlap := ""
+	for i in fixed.size():
+		for j in range(i + 1, fixed.size()):
+			if fixed[i].get_global_rect().intersects(fixed[j].get_global_rect()):
+				overlap += " %s/%s" % [fixed[i].name, fixed[j].name]
+	_check(overlap == "", "las zonas del HUD no se solapan%s" % overlap)
+	_check(hud.quest_tracker.visible and hud.quest_tracker.objective != "", "se muestra el objetivo de la arena")
+	_check(hud.quest_tracker.progress == str(hud.get_kills()), "el objetivo cuenta las bajas")
+	# Vida real del jugador en el panel.
+	player.health.heal(99999)
+	var before := player.health.current
+	player.health.invulnerable = false
+	player.health.take_damage(10, player.global_position)
+	await _frames(3)
+	_check(player.health.current < before and hud.vitals.is_processing(), "el panel de vida reacciona al daño")
+	player.health.heal(99999)
+	_check(not hud.vitals.uses_energy() or player.equipment.get_weapon_data().ultimate.energy_cost > 0.0, "la energía sólo se muestra si el arma la usa")
+	# Enemigo seleccionado.
+	var enemy := _enemy_in_front(player, 2.0)
+	if enemy:
+		player.combat.target = null
+		await _frames(4)
+		_check(hud.target_panel.enemy != null and hud.target_panel.visible, "el enemigo seleccionado aparece arriba")
+		# Barra de jefe: oculta la del enemigo normal mientras está activa.
+		hud.boss_bar.show_boss(enemy, "Jefe de prueba", PackedFloat32Array([0.5]))
+		await process_frame
+		_check(hud.boss_bar.visible and not hud.target_panel.visible, "la barra de jefe sustituye a la del enemigo")
+		enemy.health.invulnerable = false
+		enemy.health.take_damage(int(enemy.health.max_health * 0.6), player.global_position)
+		_check(hud.boss_bar.phase == 1, "la barra de jefe cambia de fase")
+		hud.boss_bar.hide_boss()
+		await process_frame
+		_check(not hud.boss_bar.visible, "la barra de jefe se oculta")
+	# Botín.
+	hud.notify_loot("Oro", 25)
+	_check(hud.loot_feed.rows.size() == 1, "aparece el aviso de botín")
+	# Interacción: sólo con algo cerca.
+	await _frames(12)
+	_check(not hud.interaction_prompt.visible, "sin nada cerca no hay botón de interacción")
+	var chest := Interactable.new()
+	chest.prompt = "Abrir cofre"
+	chest.kind = Interactable.Kind.CHEST
+	main.add_child(chest)
+	chest.global_position = player.global_position + Vector3(1, 0, 0)
+	var opened := [false]
+	chest.interacted.connect(func(_p: Player) -> void: opened[0] = true)
+	await _frames(12)
+	_check(hud.interaction_prompt.visible and hud.interaction_prompt.target == chest, "cerca de un cofre aparece «Abrir cofre»")
+	_check(hud.interaction_prompt.activate() and opened[0], "el botón de interacción abre el cofre")
+	chest.queue_free()
+	await _frames(12)
+	_check(not hud.interaction_prompt.visible, "el botón desaparece al irse el cofre")
+	# Menú: pausa, secciones próximamente y acceso a la ficha.
+	var menu := hud.open_menu()
+	await process_frame
+	_check(menu != null and paused, "el menú se abre y pausa el juego")
+	_check(menu.get_button(GameMenu.MAP).disabled and menu.get_button(GameMenu.CHARACTER) and not menu.get_button(GameMenu.CHARACTER).disabled, "Mapa sale como próximamente; Personaje funciona")
+	menu.choose(GameMenu.TALENTS)
+	await process_frame
+	var opened_sheet := hud.get_children().filter(func(node: Node) -> bool: return node is CharacterSheet)
+	_check(opened_sheet.size() == 1 and paused, "desde el menú se abre la ficha en Talentos")
+	for node in opened_sheet:
+		(node as CharacterSheet).close()
+	await process_frame
+	_check(not paused, "al cerrar se reanuda el juego")
+
+
 func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkill.Slot) -> void:
 	var skill := data.get_skill(slot)
 	var health_before := enemy.health.current if enemy else 0
@@ -252,6 +330,7 @@ func _run() -> void:
 			if (zones[i][0] as Vector2).distance_to(zones[j][0]) < float(zones[i][1]) + float(zones[j][1]):
 				overlap += " %s/%s" % [zones[i][2], zones[j][2]]
 	_check(overlap == "", "las zonas táctiles de los botones no se solapan%s" % overlap)
+	await _check_hud(main, player, hud)
 	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")

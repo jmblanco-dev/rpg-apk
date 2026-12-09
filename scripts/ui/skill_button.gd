@@ -51,7 +51,8 @@ func flash_ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible or skill == null or not event is InputEventScreenTouch:
 		return
-	var touch := event as InputEventScreenTouch
+	# Posición del toque en coordenadas del botón (el marco de zona segura no empieza en 0, 0).
+	var touch := make_input_local(event) as InputEventScreenTouch
 	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
 		_touch_index = touch.index
 		_press_anim = 1.0

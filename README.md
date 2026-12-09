@@ -9,8 +9,9 @@ Estado: **MVP jugable**, una arena de combate con un caballero, slimes y hongos 
 2. Pulsa **F5**.
 
 Controles en PC: **WASD/flechas** para moverte, **J/Enter** para atacar (mantener = seguir atacando),
-**Espacio/Shift** para rodar, **E** habilidad secundaria, **Q/R** habilidad principal, **C/Tab** ficha.
-Mando: A atacar, B rodar, X secundaria, RB principal, Y ficha. También funciona el joystick táctil
+**Espacio/Shift** para rodar, **E** habilidad secundaria, **Q/R** habilidad principal, **C/Tab** ficha,
+**Esc/M** menú, **F** interactuar.
+Mando: A atacar, B rodar, X secundaria, RB principal, Y ficha, Start menú, LB interactuar. También funciona el joystick táctil
 con el ratón (clic y arrastrar en la mitad izquierda). Al pulsar atacar, el golpe se orienta solo
 hacia el enemigo más cercano a tu alcance.
 
@@ -33,7 +34,7 @@ Desde terminal (macOS):
 - `smoke_main.gd`: creación del héroe, escena de juego, enemigos, esquiva, XP, ficha y talentos,
   guardado y recarga, derrota y reinicio. Usa una carpeta de guardado aparte (`user://tests`).
 
-Abrir la ficha del héroe: tocar la insignia de nivel, o pulsar **C** / **Tab** (en mando, **Y**).
+Abrir la ficha del héroe: tocar el retrato (o el menú ≡), o pulsar **C** / **Tab** (en mando, **Y**).
 La partida se guarda en `user://save/profile.json`. Para empezar de cero, borra esa carpeta.
 
 Captura de vídeo con piloto automático (genera PNG + WAV):
@@ -52,5 +53,6 @@ El juego avisa de nuevas versiones al arrancar. Cómo publicar una versión: [do
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): estructura, componentes, sistema de armas y decisiones técnicas.
 - [docs/CHARACTER.md](docs/CHARACTER.md): creación del héroe, nivel, atributos, talentos y guardado.
 - [docs/WEAPONS.md](docs/WEAPONS.md): las armas, sus pasivas y habilidades, y la fórmula de daño.
+- [docs/HUD.md](docs/HUD.md): el HUD de exploración y combate, sus componentes y cómo ampliarlo.
 - [docs/ROADMAP.md](docs/ROADMAP.md): etapas del MVP y siguientes pasos.
 - [docs/ASSETS.md](docs/ASSETS.md): recursos gráficos necesarios, fuentes y licencias.

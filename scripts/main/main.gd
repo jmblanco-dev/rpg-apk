@@ -31,7 +31,9 @@ func _ready() -> void:
 	camera.snap_to_target()
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
-	hud.bind(player, camera)
+	hud.bind(player, camera, arena)
+	# Arena de pruebas: el objetivo es seguir derrotando enemigos.
+	hud.set_objective("Limpia la arena", "0")
 	hud.restart_requested.connect(_restart)
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)

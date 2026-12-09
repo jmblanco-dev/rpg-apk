@@ -55,9 +55,10 @@ scripts/
                      #        SkillAction (+ skills/). Ver docs/WEAPONS.md.
   camera/            # IsoCamera.
   ui/                # character/: CharacterCreation, CharacterSheet, HeroPreview. UiIcons.
-                     #        WeaponsTab. Hud, UiStyle, StatusPanel, TouchJoystick, AttackButton,
-                     #        DodgeButton, SkillButton, EnemyBarsOverlay,
-                     #        UpdateDialog.
+                     #        WeaponsTab. Hud, UiStyle, TouchJoystick, AttackButton,
+                     #        DodgeButton, SkillButton, EnemyBarsOverlay, UpdateDialog.
+                     #        hud/: componentes del HUD (zona segura, héroe, vitales, minimapa,
+                     #        menú, objetivo, enemigo, jefe, botín, interacción). Ver docs/HUD.md.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials, HeroModel (KayKit) y modelos provisionales (SlimeModel,
                      #        MushroomModel) y WeaponTrail.
@@ -191,7 +192,7 @@ base 1280×720: la altura lógica es siempre 720 y en pantallas más anchas se v
 - Imágenes residuales: 6 copias del personaje reutilizadas por héroe; sólo se les copia la pose
   de los huesos (la GPU deforma la malla).
 - Los botones del HUD sólo se redibujan cuando cambia lo que pintan.
-- `PerfMonitor`: pulsación larga en el contador de bajas. FPS, peor fotograma, gráfica,
+- `PerfMonitor`: pulsación larga en el minimapa. FPS, peor fotograma, gráfica,
   llamadas de dibujo y los últimos tirones (> 40 ms) con el evento que los precedió
   (`PerfMonitor.mark()`: golpe, muerte, aparición, esquiva, ataque, habilidad).
 

@@ -1,15 +1,36 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
-[ext_resource type="Script" path="res://scripts/ui/enemy_bars_overlay.gd" id="2_bars"]
-[ext_resource type="Script" path="res://scripts/ui/status_panel.gd" id="3_status"]
-[ext_resource type="Script" path="res://scripts/ui/touch_joystick.gd" id="4_joystick"]
-[ext_resource type="Script" path="res://scripts/ui/dodge_button.gd" id="5_dodge"]
-[ext_resource type="Script" path="res://scripts/ui/skill_button.gd" id="6_skill"]
-[ext_resource type="Script" path="res://scripts/ui/attack_button.gd" id="7_attack"]
+[ext_resource type="Script" path="res://scripts/ui/hud/damage_vignette.gd" id="2_vignette"]
+[ext_resource type="Script" path="res://scripts/ui/enemy_bars_overlay.gd" id="3_bars"]
+[ext_resource type="Script" path="res://scripts/ui/hud/safe_area_frame.gd" id="4_frame"]
+[ext_resource type="Script" path="res://scripts/ui/hud/hero_panel.gd" id="5_hero"]
+[ext_resource type="Script" path="res://scripts/ui/hud/loot_feed.gd" id="6_loot"]
+[ext_resource type="Script" path="res://scripts/ui/hud/enemy_target_panel.gd" id="7_target"]
+[ext_resource type="Script" path="res://scripts/ui/hud/boss_health_bar.gd" id="8_boss"]
+[ext_resource type="Script" path="res://scripts/ui/hud/hud_banner.gd" id="9_banner"]
+[ext_resource type="Script" path="res://scripts/ui/hud/mini_map.gd" id="10_minimap"]
+[ext_resource type="Script" path="res://scripts/ui/hud/menu_button.gd" id="11_menu"]
+[ext_resource type="Script" path="res://scripts/ui/hud/quest_tracker.gd" id="12_quest"]
+[ext_resource type="Script" path="res://scripts/ui/hud/vitals_panel.gd" id="13_vitals"]
+[ext_resource type="Script" path="res://scripts/ui/touch_joystick.gd" id="14_joystick"]
+[ext_resource type="Script" path="res://scripts/ui/attack_button.gd" id="15_attack"]
+[ext_resource type="Script" path="res://scripts/ui/dodge_button.gd" id="16_dodge"]
+[ext_resource type="Script" path="res://scripts/ui/skill_button.gd" id="17_skill"]
+[ext_resource type="Script" path="res://scripts/ui/hud/interaction_prompt.gd" id="18_prompt"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1_hud")
+
+[node name="Vignette" type="TextureRect" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_vignette")
 
 [node name="EnemyBars" type="Control" parent="."]
 layout_mode = 3
@@ -19,67 +40,113 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("2_bars")
+script = ExtResource("3_bars")
 
-[node name="StatusPanel" type="Control" parent="."]
+[node name="Frame" type="Control" parent="."]
 layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("4_frame")
+
+[node name="HeroPanel" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("5_hero")
+
+[node name="LootFeed" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("6_loot")
+
+[node name="TargetPanel" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("7_target")
+
+[node name="BossBar" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("8_boss")
+
+[node name="Banner" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("9_banner")
+
+[node name="MiniMap" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("10_minimap")
+
+[node name="MenuButton" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("11_menu")
+
+[node name="QuestTracker" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("12_quest")
+
+[node name="Vitals" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("13_vitals")
+
+[node name="Joystick" type="Control" parent="Frame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("3_status")
+script = ExtResource("14_joystick")
 
-[node name="Joystick" type="Control" parent="."]
-layout_mode = 3
+[node name="AttackButton" type="Control" parent="Frame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("4_joystick")
+script = ExtResource("15_attack")
 
-[node name="AttackButton" type="Control" parent="."]
-layout_mode = 3
+[node name="DodgeButton" type="Control" parent="Frame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("7_attack")
+script = ExtResource("16_dodge")
 
-[node name="DodgeButton" type="Control" parent="."]
-layout_mode = 3
+[node name="SkillButton" type="Control" parent="Frame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("5_dodge")
+script = ExtResource("17_skill")
 
-[node name="SkillButton" type="Control" parent="."]
-layout_mode = 3
+[node name="MainSkillButton" type="Control" parent="Frame"]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-script = ExtResource("6_skill")
-
-[node name="MainSkillButton" type="Control" parent="."]
-layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-script = ExtResource("6_skill")
+script = ExtResource("17_skill")
 radius = 52.0
 offset_from_anchor = Vector2(26, -183)
 is_main = true
+
+[node name="InteractionPrompt" type="Control" parent="Frame"]
+layout_mode = 1
+mouse_filter = 2
+script = ExtResource("18_prompt")

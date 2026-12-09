@@ -16,6 +16,10 @@ const SKILL := &"skill"
 const ULTIMATE := &"ultimate"
 ## Abrir/cerrar la ficha del héroe.
 const CHARACTER := &"character"
+## Abrir/cerrar el menú del juego (pausa).
+const MENU := &"game_menu"
+## Interactuar con lo que hay cerca (cofres, puertas, personajes).
+const INTERACT := &"interact"
 
 const MOVE_DEADZONE := 0.2
 
@@ -29,6 +33,8 @@ const _KEYS := {
 	&"skill": [KEY_E],
 	&"ultimate": [KEY_Q, KEY_R],
 	&"character": [KEY_C, KEY_TAB],
+	&"game_menu": [KEY_ESCAPE, KEY_M],
+	&"interact": [KEY_F],
 }
 
 ## Acción → [eje, signo] del stick izquierdo.
@@ -73,3 +79,9 @@ static func ensure_actions() -> void:
 	var menu_button := InputEventJoypadButton.new()
 	menu_button.button_index = JOY_BUTTON_Y
 	InputMap.action_add_event(CHARACTER, menu_button)
+	var start_button := InputEventJoypadButton.new()
+	start_button.button_index = JOY_BUTTON_START
+	InputMap.action_add_event(MENU, start_button)
+	var interact_button := InputEventJoypadButton.new()
+	interact_button.button_index = JOY_BUTTON_LEFT_SHOULDER
+	InputMap.action_add_event(INTERACT, interact_button)

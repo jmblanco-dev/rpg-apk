@@ -1,0 +1,174 @@
+class_name MiniMap
+extends Control
+## Minimapa compacto (arriba a la derecha), orientado como la cámara: «arriba»
+## en el mapa es «arriba» en la pantalla. Muestra la arena, los obstáculos, al
+## jugador con su orientación, los enemigos cercanos y las MinimapMarker.
+## Se redibuja unas veces por segundo, no en cada frame.
+## Pulsación larga: muestra u oculta el panel de rendimiento (pruebas en el móvil).
+
+signal long_pressed
+
+const SIZE := Vector2(172, 172)
+const RADIUS := 76.0
+const REFRESH_INTERVAL := 0.1
+const LONG_PRESS := 0.7
+
+## Metros del mundo que caben del centro al borde.
+@export var view_radius: float = 18.0
+
+var _player: Player
+var _camera: Camera3D
+var _arena: ArenaBuilder
+var _since_refresh: float = 0.0
+var _press_serial: int = 0
+var _pressing: bool = false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size = SIZE
+	size = SIZE
+
+
+func bind(player: Player, camera: Camera3D, arena: ArenaBuilder) -> void:
+	_player = player
+	_camera = camera
+	_arena = arena
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_since_refresh += delta
+	if _since_refresh >= REFRESH_INTERVAL:
+		_since_refresh = 0.0
+		queue_redraw()
+
+
+## Posición en el mapa (relativa al centro) de un punto del mundo.
+func world_to_map(point: Vector3) -> Vector2:
+	if _player == null:
+		return Vector2.ZERO
+	var axes := _axes()
+	var d := point - _player.global_position
+	return Vector2(d.dot(axes[0]), -d.dot(axes[1])) * (RADIUS / view_radius)
+
+
+## Ejes derecha y adelante de la cámara sobre el suelo.
+func _axes() -> Array[Vector3]:
+	var right := Vector3.RIGHT
+	var forward := Vector3.FORWARD
+	if _camera:
+		right = Vector3(_camera.global_basis.x.x, 0, _camera.global_basis.x.z).normalized()
+		forward = Vector3(-_camera.global_basis.z.x, 0, -_camera.global_basis.z.z).normalized()
+	return [right, forward]
+
+
+func _gui_input(event: InputEvent) -> void:
+	var pressed: bool
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		pressed = event.pressed
+	elif event is InputEventScreenTouch:
+		pressed = event.pressed
+	else:
+		return
+	accept_event()
+	if pressed == _pressing:
+		return
+	_pressing = pressed
+	_press_serial += 1
+	if not pressed:
+		return
+	var serial := _press_serial
+	await get_tree().create_timer(LONG_PRESS, true, false, true).timeout
+	if _pressing and serial == _press_serial:
+		long_pressed.emit()
+
+
+func _draw() -> void:
+	var center := SIZE * 0.5
+	# Fondo: disco de hierba oscura semitransparente.
+	draw_circle(center + Vector2(0, 4), RADIUS + 4.0, Color(UiStyle.INK, 0.35))
+	draw_circle(center, RADIUS, Color(0.12, 0.2, 0.14, 0.78))
+	draw_circle(center, RADIUS * 0.66, Color(1, 1, 1, 0.025))
+	if _player:
+		_draw_arena(center)
+		_draw_enemies(center)
+		_draw_markers(center)
+		_draw_player(center)
+	# Sin remaches: en el mapa los rombos dorados son objetivos.
+	HudArt.gold_ring(self, center, RADIUS + 2.0, 7.0, false)
+
+
+func _clip(point: Vector2, margin: float) -> bool:
+	return point.length() <= RADIUS - margin
+
+
+func _draw_arena(center: Vector2) -> void:
+	if _arena == null:
+		return
+	var h := _arena.half_size
+	var corners := PackedVector2Array()
+	for corner: Vector3 in [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h), Vector3(-h, 0, -h)]:
+		corners.append(center + world_to_map(corner))
+	# Sólo el tramo dentro del disco: se recorta muestreando cada lado.
+	for i in 4:
+		var a := corners[i]
+		var b := corners[i + 1]
+		var steps := 24
+		var segment := PackedVector2Array()
+		for s in steps + 1:
+			var p := a.lerp(b, float(s) / steps)
+			if (p - center).length() <= RADIUS - 3.0:
+				segment.append(p)
+			elif segment.size() > 1:
+				draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
+				segment = PackedVector2Array()
+			else:
+				segment = PackedVector2Array()
+		if segment.size() > 1:
+			draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
+	var scale := RADIUS / view_radius
+	for obstacle: Dictionary in _arena.obstacles:
+		var p := world_to_map(obstacle["position"])
+		var r := maxf(2.0, float(obstacle["radius"]) * scale)
+		if _clip(p, r):
+			draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
+
+
+func _draw_enemies(center: Vector2) -> void:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or not enemy.is_alive():
+			continue
+		var p := world_to_map(enemy.global_position)
+		if _clip(p, 4.0):
+			draw_circle(center + p, 5.5, UiStyle.INK)
+			draw_circle(center + p, 3.8, Color(1.0, 0.36, 0.32))
+
+
+func _draw_markers(center: Vector2) -> void:
+	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
+		var marker := node as MinimapMarker
+		if marker == null or not marker.is_visible_in_tree():
+			continue
+		var p := world_to_map(marker.global_position)
+		if not _clip(p, 8.0):
+			if not marker.pin_to_edge:
+				continue
+			p = p.normalized() * (RADIUS - 8.0)
+		HudArt.diamond(self, center + p, 6.0, marker.get_color())
+
+
+func _draw_player(center: Vector2) -> void:
+	var axes := _axes()
+	var facing := _player.facing
+	var direction := Vector2(facing.dot(axes[0]), -facing.dot(axes[1]))
+	if direction.length_squared() < 0.0001:
+		direction = Vector2.UP
+	direction = direction.normalized()
+	var side := direction.orthogonal()
+	var tip := center + direction * 11.0
+	var arrow := PackedVector2Array([tip, center - direction * 7.0 + side * 8.0, center - direction * 3.0, center - direction * 7.0 - side * 8.0])
+	var outline := PackedVector2Array([tip + direction * 3.5, center - direction * 9.5 + side * 11.0, center - direction * 4.0, center - direction * 9.5 - side * 11.0])
+	draw_colored_polygon(outline, UiStyle.INK)
+	draw_colored_polygon(arrow, Color.WHITE)
