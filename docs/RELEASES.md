@@ -8,9 +8,11 @@
    - `project-aether.apk`: el juego completo, firmado.
    - `project-aether.pck`: sólo el contenido (escenas, scripts, shaders, recursos).
    - `update.json`: versión, *huella nativa*, tamaño y SHA-256 de los dos anteriores.
-3. Al abrir el juego, `UpdateChecker` consulta
-   `https://api.github.com/repos/jmblanco-dev/rpg-apk/releases/latest` (una vez por sesión). Si hay
-   una versión mayor, lee `update.json` y decide:
+3. `UpdateService` lanza `UpdateChecker`, que consulta
+   `https://api.github.com/repos/jmblanco-dev/rpg-apk/releases/latest`: al abrir el juego (desde la
+   pantalla de carga, antes de «Comenzar», haya héroe o no) y al volver a la app desde segundo plano
+   si han pasado `RECHECK_HOURS` (3 h). Cada versión se avisa una vez por sesión. Si hay una
+   versión mayor, lee `update.json` y decide:
 
 | Caso | Qué descarga | Cómo se aplica |
 |---|---|---|

@@ -59,6 +59,7 @@ func _ready() -> void:
 	if not next_scene.is_empty():
 		ResourceLoader.load_threaded_request(next_scene, "", true)
 		Sfx.play_music(Sfx.MUSIC_TITLE)
+		UpdateService.request(get_tree())
 
 
 func get_progress() -> float:
@@ -108,6 +109,11 @@ func _place_start_button() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	# Si hay actualización se avisa aquí, antes de entrar (haya héroe o no).
+	if UpdateService.pending != null and not _leaving and not get_tree().paused:
+		var dialog := UpdateDialog.new()
+		add_child(dialog)
+		dialog.open(UpdateService.take_pending())
 	# Tras load_threaded_get la petición se consume: no volver a consultarla.
 	if not _leaving and _packed == null and not next_scene.is_empty():
 		var progress := []

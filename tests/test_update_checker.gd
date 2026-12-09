@@ -54,3 +54,24 @@ func test_parse_release_rejects_invalid_payloads() -> void:
 	assert_eq(UpdateChecker.parse_release("no es json", "project-aether.apk"), null)
 	assert_eq(UpdateChecker.parse_release("[]", "project-aether.apk"), null)
 	assert_eq(UpdateChecker.parse_release("{\"message\": \"Not Found\"}", "project-aether.apk"), null)
+
+
+func test_service_checks_on_start_and_again_after_hours() -> void:
+	UpdateService.reset()
+	assert_true(UpdateService.is_due(0), "la primera vez siempre toca")
+	UpdateService._last_check_msec = 1000
+	assert_false(UpdateService.is_due(1000 + 60 * 1000), "al minuto no se repite")
+	assert_true(UpdateService.is_due(1000 + int(UpdateService.RECHECK_HOURS * 3600.0 * 1000.0)), "pasadas unas horas, sí")
+	UpdateService.reset()
+
+
+func test_service_shows_each_version_once() -> void:
+	UpdateService.reset()
+	var info := UpdateChecker.ReleaseInfo.new()
+	info.version = "9.9.9"
+	UpdateService.offer(info)
+	assert_true(UpdateService.take_pending() == info, "la pantalla recoge el aviso")
+	assert_true(UpdateService.take_pending() == null, "una sola vez")
+	UpdateService.offer(info)
+	assert_true(UpdateService.pending == null, "la misma versión no se vuelve a avisar en la sesión")
+	UpdateService.reset()

@@ -38,12 +38,9 @@ func _ready() -> void:
 	hud.restart_requested.connect(_restart)
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)
-	# En Android se buscan actualizaciones al arrancar. En PC sólo si se pide.
-	if OS.has_feature("android") or OS.get_cmdline_user_args().has("--check-updates"):
-		var checker := UpdateChecker.new()
-		add_child(checker)
-		checker.update_available.connect(hud.show_update)
-		checker.check()
+	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
+	# enseña lo que llegue tarde y se vuelve a buscar al regresar a la app.
+	UpdateService.request(get_tree())
 	if OS.get_cmdline_user_args().has("--demo"):
 		var driver: Node = load("res://scripts/debug/demo_driver.gd").new()
 		driver.set("player", player)
@@ -52,9 +49,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	GameSession.flush_if_due()
+	if UpdateService.pending != null and not get_tree().paused and not player.health.is_dead:
+		hud.show_update(UpdateService.take_pending())
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		UpdateService.request(get_tree())
 	# Android puede cerrar la app en segundo plano sin avisar: se guarda al salir de primer plano.
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
 		if GameSession.is_dirty():
