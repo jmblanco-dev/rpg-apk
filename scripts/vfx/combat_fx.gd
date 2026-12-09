@@ -125,6 +125,8 @@ static func floating_text(at: Vector3, text: String, color: Color, big: bool = f
 
 
 static func damage_number(at: Vector3, amount: int, critical: bool, color: Color = Color(1, 1, 1)) -> void:
+	if not GameSettings.damage_numbers:
+		return
 	if critical:
 		floating_text(at, "%d!" % amount, Color(1.0, 0.82, 0.25), true)
 	else:

@@ -67,6 +67,15 @@ static func start_new(hero_name: String, sex: CharacterProfile.Sex, look: String
 	return error
 
 
+## Borra la partida guardada (principal, copia y temporal) y olvida el héroe.
+## Los ajustes (GameSettings) no se tocan.
+static func delete_hero() -> void:
+	get_storage().delete_all()
+	progression = null
+	last_load = null
+	_dirty_since_msec = -1
+
+
 static func mark_dirty() -> void:
 	if _dirty_since_msec < 0:
 		_dirty_since_msec = Time.get_ticks_msec()

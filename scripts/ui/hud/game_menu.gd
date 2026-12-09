@@ -23,7 +23,7 @@ const SECTIONS := [
 	[INVENTORY, "Inventario", false, Color(0.4, 0.8, 0.5)],
 	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],
 	[QUESTS, "Misiones", false, Color(1.0, 0.82, 0.4)],
-	[SETTINGS, "Ajustes", false, Color(0.7, 0.72, 0.8)],
+	[SETTINGS, "Ajustes", true, Color(0.7, 0.72, 0.8)],
 ]
 
 var _buttons: Dictionary = {}

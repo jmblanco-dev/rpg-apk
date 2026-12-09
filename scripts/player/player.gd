@@ -209,6 +209,7 @@ func _physics_process(delta: float) -> void:
 		_dodge_requested = false
 		if not skills.is_active() and dodge.try_dodge(move_input):
 			combat.on_dodge()
+			GameSettings.vibrate(GameSettings.Haptic.DODGE)
 	dodge.tick(delta)
 	skills.tick(delta)
 	if dodge.is_active:
@@ -347,6 +348,7 @@ func _show_block(source_position: Vector3) -> void:
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)
+	GameSettings.vibrate(GameSettings.Haptic.HURT)
 	animator.play_hurt()
 
 
@@ -360,6 +362,7 @@ func _on_died() -> void:
 func _on_leveled_up(_new_level: int, _rewards: LevelRewards) -> void:
 	if health.is_dead:
 		return
+	GameSettings.vibrate(GameSettings.Haptic.LEVEL_UP)
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	stamina_changed.emit(stamina, get_max_stamina())

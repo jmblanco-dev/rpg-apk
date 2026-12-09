@@ -93,6 +93,17 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
   seis cristales con el progreso real de la carga.
 - Historia documentada en `docs/STORY.md` (pendiente de aprobar antes de implementar la campaña).
 
+## v0.11.0 — Ajustes y vibración ✅
+
+- **Ajustes** desde el menú (`SettingsScreen`), guardados en `user://settings.cfg` (`GameSettings`),
+  aparte de la partida:
+  - volumen de música y efectos (buses `Music` y `SFX`, listos para cuando haya audio);
+  - vibración (permiso `VIBRATE` de Android): al recibir daño, esquivar, derrotar a un élite o jefe
+    y subir de nivel, con una separación mínima para no zumbar sin parar;
+  - números de daño sí/no, calidad gráfica baja/alta (resolución 3D) y contador de FPS.
+- **Borrar partida** con confirmación: borra el héroe y vuelve a la creación; los ajustes se quedan.
+- El permiso de vibración cambia el APK: esta versión se instala como APK, no como parche.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y

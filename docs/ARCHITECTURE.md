@@ -45,7 +45,7 @@ scripts/
   core/              # Componentes genéricos: HealthComponent, LevelComponent, StatBlock, InputSetup, IdUtil.
   character/         # Héroe: perfil, XP, atributos, estadísticas, talentos, aspecto (docs/CHARACTER.md).
   save/              # SaveSystem: JSON versionado y atómico en user://save.
-  session/           # GameSession: héroe activo entre escenas y política de guardado.
+  session/           # GameSession: héroe activo y guardado. GameSettings: ajustes del jugador y vibración.
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,

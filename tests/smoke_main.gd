@@ -358,6 +358,9 @@ func _check_ranged(main: Node, player: Player) -> void:
 func _run() -> void:
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.get_storage().delete_all()
+	# Ajustes aparte: no tocar los del usuario.
+	DirAccess.remove_absolute(SAVE_DIR + "/settings.cfg")
+	GameSettings.use_path(SAVE_DIR + "/settings.cfg")
 
 	# 1. Sin héroe, el juego manda a la creación.
 	change_scene_to_file("res://scenes/main/main.tscn")
@@ -515,6 +518,36 @@ func _run() -> void:
 	_check(new_player != null and not new_player.health.is_dead, "el reinicio crea un jugador vivo")
 	_check(new_player.level.level == 4 and new_player.progression.talents.rank(&"def_vigor") == 1, "el reinicio conserva nivel y talentos")
 	_check(new_player.equipment.get_weapon_data().variant_id == &"arcane_staff", "el reinicio conserva el arma")
+
+	# 7. Ajustes y borrar partida.
+	await _frames(30)
+	var game_hud := current_scene.get_node("HUD") as Hud
+	var menu := game_hud.open_menu()
+	await process_frame
+	menu.choose(GameMenu.SETTINGS)
+	await process_frame
+	var screens := game_hud.get_children().filter(func(node: Node) -> bool: return node is SettingsScreen)
+	_check(screens.size() == 1 and paused, "desde el menú se abren los Ajustes y pausan")
+	if screens.size() == 1:
+		var settings := screens[0] as SettingsScreen
+		(settings.get_control("vibration") as Button).pressed.emit()
+		_check(not GameSettings.vibration and FileAccess.file_exists(SAVE_DIR + "/settings.cfg"), "apagar la vibración se guarda al momento")
+		(settings.get_control("damage_numbers") as Button).pressed.emit()
+		_check(not GameSettings.damage_numbers, "se pueden ocultar los números de daño")
+		(settings.get_control("damage_numbers") as Button).pressed.emit()
+		(settings.find_child("DeleteSave", true, false) as Button).pressed.emit()
+		_check(settings.is_confirming_delete() and GameSession.get_storage().has_save(), "el primer toque sólo pide confirmar")
+		(settings.find_child("CancelDelete", true, false) as Button).pressed.emit()
+		_check(not settings.is_confirming_delete() and GameSession.get_storage().has_save(), "cancelar no borra nada")
+		(settings.find_child("DeleteSave", true, false) as Button).pressed.emit()
+		(settings.find_child("ConfirmDelete", true, false) as Button).pressed.emit()
+		var fresh := await _wait_scene(func(node: Node) -> bool: return node is CharacterCreation)
+		_check(fresh != null and not paused, "tras borrar se vuelve a la creación de héroe")
+		_check(not GameSession.get_storage().has_save() and not GameSession.has_hero(), "la partida queda borrada")
+		var kept := ConfigFile.new()
+		_check(kept.load(SAVE_DIR + "/settings.cfg") == OK and kept.get_value("feel", "vibration", true) == false, "los ajustes se conservan al borrar la partida")
+	DirAccess.remove_absolute(SAVE_DIR + "/settings.cfg")
+	GameSettings.use_path(GameSettings.DEFAULT_PATH)
 
 	GameSession.get_storage().delete_all()
 	print("\nSmoke: %s" % ("OK" if _failures.is_empty() else "%d fallos" % _failures.size()))

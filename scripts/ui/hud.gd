@@ -26,6 +26,7 @@ const TOP_GAP := 16.0
 @onready var banner: HudBanner = $Frame/Banner
 @onready var minimap: MiniMap = $Frame/MiniMap
 @onready var menu_button: HudMenuButton = $Frame/MenuButton
+var fps_counter: FpsCounter
 @onready var quest_tracker: QuestTracker = $Frame/QuestTracker
 @onready var vitals: VitalsPanel = $Frame/Vitals
 @onready var joystick: TouchJoystick = $Frame/Joystick
@@ -57,6 +58,10 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	_player = player
 	_camera = camera
 	_arena = arena
+	if fps_counter == null:
+		fps_counter = FpsCounter.new()
+		fps_counter.name = "FpsCounter"
+		frame.add_child(fps_counter)
 	vignette.bind(player)
 	enemy_bars.camera = camera
 	enemy_bars.combat = player.combat
@@ -121,6 +126,17 @@ func open_map() -> WorldMap:
 	add_child(map)
 	map.open(_player, _camera, _arena)
 	return map
+
+
+## Ajustes del juego (pausa). No hace nada si ya hay algo en pausa.
+func open_settings() -> SettingsScreen:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var screen := SettingsScreen.new()
+	add_child(screen)
+	var profile := _player.progression.profile
+	screen.open("%s · nivel %d" % [profile.display_name, profile.level])
+	return screen
 
 
 func show_update(info: UpdateChecker.ReleaseInfo) -> void:
@@ -245,6 +261,9 @@ func _layout() -> void:
 	boss_bar.scale = Vector2.ONE * (boss_width / BossHealthBar.SIZE.x)
 	boss_bar.position = Vector2(center_x - boss_width * 0.5, 0)
 	banner.position = Vector2(center_x - HudBanner.WIDTH * 0.5, 92)
+	if fps_counter:
+		fps_counter.size = Vector2(120, 24)
+		fps_counter.position = Vector2(center_x - 60.0, area.y - 26.0)
 	# Botón contextual: a la izquierda de la habilidad secundaria.
 	if skill_button.anchor:
 		var skill_center := skill_button.get_center()
@@ -264,6 +283,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_character_sheet(CharacterSheet.Tab.WEAPONS)
 		GameMenu.MAP:
 			open_map()
+		GameMenu.SETTINGS:
+			open_settings()
 
 
 func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:

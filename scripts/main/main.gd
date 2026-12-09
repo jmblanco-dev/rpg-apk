@@ -61,6 +61,8 @@ func _notification(what: int) -> void:
 
 
 func _on_enemy_killed(enemy: Enemy) -> void:
+	if enemy.data.is_important():
+		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
 

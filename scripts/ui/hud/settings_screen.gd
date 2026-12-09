@@ -1,0 +1,294 @@
+class_name SettingsScreen
+extends Control
+## Pantalla de Ajustes (desde el menú). Pausa el juego. Cada cambio se aplica y
+## se guarda al momento en GameSettings.
+## «Borrar partida» pide dos toques en botones distintos: primero abre la
+## confirmación (con el nombre y nivel del héroe) y después hay que confirmar.
+
+signal closed
+## Se ha borrado la partida; justo después se vuelve a la creación de héroe.
+signal hero_deleted
+
+const MAIN_SCENE := "res://scenes/main/main.tscn"
+const ON_COLOR := Color(0.36, 0.78, 0.4)
+const OFF_COLOR := Color(0.42, 0.4, 0.52)
+const PICK_COLOR := Color(0.36, 0.65, 1.0)
+const DANGER := Color(0.86, 0.32, 0.32)
+const VOLUME_STEP := 0.1
+
+var _opened_msec: int = 0
+var _hero_summary: String = ""
+var _controls: Dictionary = {}
+var _delete_row: Control
+var _confirm_row: Control
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+## `hero_summary`: texto como «Aria · nivel 7» para la confirmación de borrado.
+func open(hero_summary: String = "") -> void:
+	GameSettings.ensure_loaded()
+	_hero_summary = hero_summary
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().paused = true
+	_opened_msec = Time.get_ticks_msec()
+	_build()
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
+
+
+func close() -> void:
+	get_tree().paused = false
+	closed.emit()
+	queue_free()
+
+
+## Para tests y para la propia pantalla: el control de un ajuste ("vibration", "music"…).
+func get_control(key: String) -> Control:
+	return _controls.get(key)
+
+
+func is_confirming_delete() -> bool:
+	return _confirm_row != null and _confirm_row.visible
+
+
+func ask_delete() -> void:
+	_delete_row.visible = false
+	_confirm_row.visible = true
+
+
+func cancel_delete() -> void:
+	_delete_row.visible = true
+	_confirm_row.visible = false
+
+
+## Borra la partida y vuelve a empezar (sólo si se está confirmando).
+func confirm_delete() -> bool:
+	if not is_confirming_delete():
+		return false
+	GameSession.delete_hero()
+	hero_deleted.emit()
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred(MAIN_SCENE)
+	queue_free()
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(InputSetup.MENU) or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+# --- Construcción -------------------------------------------------------------------
+
+func _build() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.08, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	dim.gui_input.connect(_on_dim_input)
+	add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.97), 26, 24))
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	add_child(panel)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 14)
+	panel.add_child(column)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
+	column.add_child(header)
+	var title := UiStyle.make_label("Ajustes", 34, UiStyle.GOLD, 10)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_button := UiStyle.make_button("✕", Color(0.85, 0.36, 0.36), Vector2(64, 60), 26)
+	UiStyle.tighten_button(close_button)
+	close_button.name = "Close"
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+
+	column.add_child(UiStyle.section_title("SONIDO Y VIBRACIÓN"))
+	var grid := _grid(column)
+	grid.add_child(_volume_row("music", "Música", GameSettings.music_volume, GameSettings.set_music_volume))
+	grid.add_child(_volume_row("sfx", "Efectos", GameSettings.sfx_volume, GameSettings.set_sfx_volume))
+	grid.add_child(_toggle_row("vibration", "Vibración", func() -> bool: return GameSettings.vibration,
+		func(on: bool) -> void:
+			GameSettings.vibration = on
+			if on:
+				GameSettings.vibrate(GameSettings.Haptic.TOGGLE)))
+	grid.add_child(_note_row("El juego aún no tiene sonido: los volúmenes ya quedan guardados."))
+
+	column.add_child(UiStyle.section_title("PANTALLA"))
+	grid = _grid(column)
+	grid.add_child(_toggle_row("damage_numbers", "Números de daño", func() -> bool: return GameSettings.damage_numbers,
+		func(on: bool) -> void: GameSettings.damage_numbers = on))
+	grid.add_child(_quality_row())
+	grid.add_child(_toggle_row("show_fps", "Mostrar FPS", func() -> bool: return GameSettings.show_fps,
+		func(on: bool) -> void: GameSettings.show_fps = on))
+
+	column.add_child(UiStyle.section_title("PARTIDA", Color(1.0, 0.55, 0.5)))
+	_delete_row = HBoxContainer.new()
+	_delete_row.add_theme_constant_override("separation", 16)
+	column.add_child(_delete_row)
+	var info := UiStyle.make_label("Empieza de cero: borra el héroe y su progreso.", 19, Color(0.85, 0.84, 0.95), 5)
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_delete_row.add_child(info)
+	var delete := UiStyle.make_button("Borrar partida", DANGER, Vector2(220, 58), 21)
+	delete.name = "DeleteSave"
+	delete.pressed.connect(ask_delete)
+	_delete_row.add_child(delete)
+
+	_confirm_row = HBoxContainer.new()
+	_confirm_row.add_theme_constant_override("separation", 14)
+	_confirm_row.visible = false
+	column.add_child(_confirm_row)
+	var who := ("¿Borrar a %s? " % _hero_summary) if not _hero_summary.is_empty() else "¿Borrar la partida? "
+	var warning := UiStyle.make_label(who + "No se puede deshacer.", 19, Color(1.0, 0.72, 0.68), 5)
+	warning.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	warning.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_confirm_row.add_child(warning)
+	var cancel := UiStyle.make_button("Cancelar", OFF_COLOR, Vector2(150, 58), 21)
+	cancel.name = "CancelDelete"
+	cancel.pressed.connect(cancel_delete)
+	_confirm_row.add_child(cancel)
+	var confirm := UiStyle.make_button("Sí, borrar", DANGER, Vector2(170, 58), 21)
+	confirm.name = "ConfirmDelete"
+	confirm.pressed.connect(confirm_delete)
+	_confirm_row.add_child(confirm)
+
+	var version := UiStyle.make_label("Brilloria v%s" % ProjectSettings.get_setting("application/config/version", ""), 15, Color(1, 1, 1, 0.5), 4)
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	column.add_child(version)
+
+
+func _grid(parent: Control) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 34)
+	grid.add_theme_constant_override("v_separation", 10)
+	parent.add_child(grid)
+	return grid
+
+
+func _row(title: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size = Vector2(440, 0)
+	row.add_theme_constant_override("separation", 10)
+	var label := UiStyle.make_label(title, 22, Color.WHITE, 7)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	return row
+
+
+func _note_row(text: String) -> Control:
+	var note := UiStyle.make_label(text, 15, Color(0.75, 0.74, 0.86), 4)
+	note.custom_minimum_size = Vector2(440, 0)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return note
+
+
+## Volumen con botones − / + (más fácil de tocar que un deslizador pequeño).
+func _volume_row(key: String, title: String, value: float, setter: Callable) -> Control:
+	var row := _row(title)
+	var minus := UiStyle.make_button("−", PICK_COLOR, Vector2(58, 54), 26)
+	UiStyle.tighten_button(minus)
+	var shown := UiStyle.make_label("", 22, UiStyle.GOLD, 7)
+	shown.custom_minimum_size = Vector2(78, 0)
+	shown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shown.name = "Value"
+	var plus := UiStyle.make_button("+", PICK_COLOR, Vector2(58, 54), 26)
+	UiStyle.tighten_button(plus)
+	var state := {"value": value}
+	var refresh := func() -> void:
+		shown.text = "%d %%" % roundi(state.value * 100.0)
+		minus.disabled = state.value <= 0.001
+		plus.disabled = state.value >= 0.999
+	var change := func(direction: int) -> void:
+		state.value = clampf(snappedf(state.value + direction * VOLUME_STEP, VOLUME_STEP), 0.0, 1.0)
+		setter.call(state.value)
+		GameSettings.save()
+		refresh.call()
+	minus.name = "Minus"
+	plus.name = "Plus"
+	minus.pressed.connect(change.bind(-1))
+	plus.pressed.connect(change.bind(1))
+	refresh.call()
+	row.add_child(minus)
+	row.add_child(shown)
+	row.add_child(plus)
+	row.name = "Setting_%s" % key
+	_controls[key] = row
+	return row
+
+
+## Interruptor Sí/No.
+func _toggle_row(key: String, title: String, getter: Callable, setter: Callable) -> Control:
+	var row := _row(title)
+	var button := UiStyle.make_button("", ON_COLOR, Vector2(110, 54), 22)
+	button.name = "Toggle"
+	var refresh := func() -> void:
+		var on: bool = getter.call()
+		button.text = "Sí" if on else "No"
+		_paint(button, ON_COLOR if on else OFF_COLOR)
+	button.pressed.connect(func() -> void:
+		setter.call(not getter.call())
+		GameSettings.save()
+		refresh.call())
+	refresh.call()
+	row.add_child(button)
+	row.name = "Setting_%s" % key
+	_controls[key] = button
+	return row
+
+
+func _quality_row() -> Control:
+	var row := _row("Calidad gráfica")
+	var buttons := {}
+	var refresh := func() -> void:
+		for quality: int in buttons:
+			_paint(buttons[quality], PICK_COLOR if GameSettings.quality == quality else OFF_COLOR)
+	for entry: Array in [[GameSettings.Quality.LOW, "Baja"], [GameSettings.Quality.HIGH, "Alta"]]:
+		var button := UiStyle.make_button(entry[1], OFF_COLOR, Vector2(96, 54), 21)
+		UiStyle.tighten_button(button, 10)
+		button.name = "Quality_%s" % entry[1]
+		var quality: GameSettings.Quality = entry[0]
+		button.pressed.connect(func() -> void:
+			GameSettings.quality = quality
+			GameSettings.save()
+			GraphicsSettings.apply(get_viewport())
+			refresh.call())
+		buttons[quality] = button
+		row.add_child(button)
+	refresh.call()
+	row.name = "Setting_quality"
+	_controls["quality"] = row
+	return row
+
+
+func _paint(button: Button, color: Color) -> void:
+	var pressed := UiStyle.button_box(color.darkened(0.08))
+	pressed.border_width_bottom = 4
+	pressed.content_margin_top = 15
+	var styles := {"normal": UiStyle.button_box(color), "hover": UiStyle.button_box(color.lightened(0.12)), "pressed": pressed}
+	for state: String in styles:
+		var style: StyleBoxFlat = styles[state]
+		var current := button.get_theme_stylebox(state) as StyleBoxFlat
+		if current:
+			style.content_margin_left = current.content_margin_left
+			style.content_margin_right = current.content_margin_right
+		button.add_theme_stylebox_override(state, style)
+
+
+func _on_dim_input(event: InputEvent) -> void:
+	if UiStyle.is_press(event) and Time.get_ticks_msec() - _opened_msec > 250:
+		close()
