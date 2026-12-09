@@ -59,6 +59,9 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 
 ## Después del MVP (orden propuesto)
 
+Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
+monetización): ver `docs/PROGRESSION.md`.
+
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales de enemigos y escenario por
    packs CC0 (ver `ASSETS.md`). El héroe ya usa KayKit desde la v0.7.0.
 2. **Audio**: golpes, esquiva, muerte de slime, música ambiente.

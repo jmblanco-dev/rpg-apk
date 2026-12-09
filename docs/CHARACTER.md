@@ -2,6 +2,7 @@
 
 Sin clases. El jugador crea un único héroe y su estilo sale de **atributos, talentos, armas y equipo**.
 El personaje elegido (y el sexo que se guarda con él) es solo visual: no entra en ninguna fórmula (lo comprueba un test).
+Propuesta de evolución (orígenes con afinidad de arma, maestría, configuraciones): ver `PROGRESSION.md`.
 
 ## 1. Flujo
 
