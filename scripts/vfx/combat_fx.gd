@@ -429,6 +429,42 @@ static func droplets(at: Vector3, color: Color, amount: int = 9, speed: float = 
 			drop.queue_free())
 
 
+## Golpe contra el suelo (Salto del Juicio): destello, columna de luz, dos ondas,
+## anillo de polvo, cascotes que saltan y un cráter que tarda en desaparecer.
+static func ground_slam(at: Vector3, radius: float) -> void:
+	var ground := Vector3(at.x, 0.0, at.z)
+	shockwave(ground, Color(1.0, 0.85, 0.35, 1.0), radius, 0.45)
+	shockwave(ground, Color(1.0, 1.0, 1.0, 0.9), radius * 0.55, 0.22)
+	burst(ground + Vector3(0, 0.4, 0), Color(1.6, 1.4, 0.7), 30, 8.0, 0.14, 0.55, -12.0, 60.0)
+	# Polvo casi horizontal que se abre en anillo.
+	burst(ground + Vector3(0, 0.15, 0), Color(0.92, 0.84, 0.68), 26, 6.5, 0.24, 0.7, -2.0, 88.0)
+	droplets(ground + Vector3(0, 0.3, 0), Color(0.55, 0.5, 0.48), 8, 5.0)
+	splat(ground, Color(0.36, 0.3, 0.26), radius * 0.45, 1.6)
+	_light_pillar(ground, Color(1.0, 0.85, 0.4))
+
+
+## Columna de luz aditiva que se ensancha y se desvanece.
+static func _light_pillar(at: Vector3, color: Color) -> void:
+	var pillar := MeshInstance3D.new()
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.6
+	mesh.bottom_radius = 1.0
+	mesh.height = 1.0
+	mesh.radial_segments = 16
+	mesh.cap_top = false
+	mesh.cap_bottom = false
+	pillar.mesh = mesh
+	pillar.material_override = _ghost_material(Color(color.r * 1.4, color.g * 1.4, color.b * 1.4, 0.7))
+	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(pillar, at + Vector3(0, 2.0, 0)):
+		return
+	pillar.scale = Vector3(0.35, 4.0, 0.35)
+	var tween := pillar.create_tween().set_parallel(true)
+	tween.tween_property(pillar, "scale", Vector3(1.3, 4.6, 1.3), 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tween.tween_property(pillar, "transparency", 1.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.chain().tween_callback(pillar.queue_free)
+
+
 static func spawn_puff(at: Vector3) -> void:
 	burst(at + Vector3(0, 0.2, 0), Color(0.75, 0.6, 1.0), 16, 3.0, 0.18, 0.6, 1.0, 180.0)
 	shockwave(at, Color(0.7, 0.5, 1.0, 0.8), 1.6, 0.45)

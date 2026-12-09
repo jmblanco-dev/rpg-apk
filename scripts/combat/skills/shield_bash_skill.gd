@@ -15,6 +15,7 @@ func start(player: Player) -> SkillAction:
 	action.setup(player, self)
 	action.direction = action.aim_direction()
 	action.velocity = action.direction * distance / duration
+	player.face_now(action.direction)
 	player.health.grant_iframes(duration)
 	CombatFX.burst(player.global_position + Vector3(0, 0.15, 0), Color(0.9, 0.8, 0.6), 10, 3.0, 0.16, 0.4, -4.0, 70.0)
 	return action
@@ -27,6 +28,7 @@ class Action extends SkillAction:
 	func tick(delta: float) -> void:
 		elapsed += delta
 		var bash := skill as ShieldBashSkill
+		player.facing = direction
 		for enemy in player.combat.enemies_in_radius(player.global_position + direction * 0.5, bash.hit_radius):
 			if enemy in _hit:
 				continue

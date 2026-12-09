@@ -48,8 +48,8 @@ cooldown = 16.0
 damage_multiplier = 3.0
 knockback = 10.0
 max_distance = 6.0
-jump_time = 0.45
-recover = 0.25
+jump_time = 0.62
+recover = 0.3
 impact_radius = 3.2
 stun_time = 1.5
 

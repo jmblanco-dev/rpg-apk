@@ -9,6 +9,8 @@ extends WeaponSkill
 @export var recover: float = 0.25
 @export var impact_radius: float = 3.2
 @export var stun_time: float = 1.5
+## Altura máxima del salto (sólo visual: el cuerpo físico no se eleva).
+@export var height: float = 2.2
 
 
 func start(player: Player) -> SkillAction:
@@ -21,7 +23,7 @@ func start(player: Player) -> SkillAction:
 	distance = maxf(0.0, distance)
 	action.direction = direction
 	action.velocity = direction * distance / jump_time
-	player.facing = direction
+	player.face_now(direction)
 	player.health.grant_iframes(jump_time + 0.1)
 	player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, false)
 	CombatFX.burst(player.global_position + Vector3(0, 0.15, 0), Color(0.9, 0.8, 0.6), 12, 3.5, 0.16, 0.4, -4.0, 70.0)
@@ -31,11 +33,17 @@ func start(player: Player) -> SkillAction:
 class Action extends SkillAction:
 	var direction: Vector3
 	var _landed := false
+	var _ghost := 0.0
 
 	func tick(delta: float) -> void:
 		elapsed += delta
 		var leap := skill as JudgmentLeapSkill
 		player.facing = direction
+		if not _landed:
+			_ghost -= delta
+			if _ghost <= 0.0 and elapsed > leap.jump_time * 0.15:
+				_ghost = 0.07
+				CombatFX.afterimage(player.model, Color(1.0, 0.85, 0.4, 0.5))
 		if not _landed and elapsed >= leap.jump_time:
 			_landed = true
 			velocity = Vector3.ZERO
@@ -53,8 +61,6 @@ class Action extends SkillAction:
 		for enemy in player.combat.enemies_in_radius(origin, leap.impact_radius):
 			player.combat.deal_damage(enemy, leap.damage_multiplier, leap.knockback, origin)
 			enemy.stun(leap.stun_time)
-		CombatFX.shockwave(origin, Color(1.0, 0.9, 0.5, 0.95), leap.impact_radius, 0.4)
-		CombatFX.shockwave(origin, Color(1.0, 1.0, 1.0, 0.8), leap.impact_radius * 0.6, 0.25)
-		CombatFX.burst(origin + Vector3(0, 0.3, 0), Color(1.5, 1.3, 0.6), 26, 7.0, 0.14, 0.6, -10.0, 70.0)
+		CombatFX.ground_slam(origin, leap.impact_radius)
 		CombatFX.hitstop(0.1)
-		CombatFX.shake(0.85)
+		CombatFX.shake(1.0)

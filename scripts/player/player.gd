@@ -221,6 +221,15 @@ func _read_move_input() -> Vector3:
 	return (right * input.x - forward * input.y).limit_length(1.0)
 
 
+## Gira el modelo al instante hacia `direction` (habilidades que salen disparadas).
+func face_now(direction: Vector3) -> void:
+	direction.y = 0.0
+	if direction.length_squared() < 0.0001:
+		return
+	facing = direction.normalized()
+	model.rotation.y = atan2(facing.x, facing.z)
+
+
 func _update_facing(delta: float) -> void:
 	var desired := facing
 	var aim := combat.get_aim_direction()

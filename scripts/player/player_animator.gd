@@ -44,6 +44,7 @@ var _squash_tween: Tween
 var _dodge_tween: Tween
 var _death_tween: Tween
 var _roll_tween: Tween
+var _leap_tween: Tween
 var _trails: Array[WeaponTrail] = []
 var _blend := Vector2.ZERO
 ## Segundos que le quedan a cada capa antes de fundirse (0: la decide el clip).
@@ -287,11 +288,43 @@ func _on_skill_started(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
 	var spec := HeroClips.skill(skill)
 	_full_is_attack = false
 	_play(spec["clip"], true, spec["contact_at"], spec["total"], spec["period"])
+	if skill is JudgmentLeapSkill:
+		var leap := skill as JudgmentLeapSkill
+		_leap_arc(leap.jump_time, leap.height)
+
+
+## Salto del Juicio: el cuerpo sube en parábola y cae en picado (la física sólo
+## avanza en el suelo). Se echa atrás al despegar, se inclina hacia delante al
+## caer y se aplasta al aterrizar.
+func _leap_arc(time: float, height: float) -> void:
+	if _leap_tween:
+		_leap_tween.kill()
+	var rig := _model.rig
+	var spin := _model.spin
+	var up := time * 0.5
+	var down := time - up
+	_leap_tween = create_tween()
+	_leap_tween.tween_property(rig, "position:y", height, up).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_leap_tween.parallel().tween_property(spin, "rotation:x", -0.25, up).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_leap_tween.tween_property(rig, "position:y", 0.0, down).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_leap_tween.parallel().tween_property(spin, "rotation:x", 0.4, down).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_leap_tween.tween_callback(func() -> void:
+		rig.scale = Vector3(1.3, 0.68, 1.3)
+		_spawn_landing_dust())
+	_leap_tween.tween_property(spin, "rotation:x", 0.0, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_leap_tween.parallel().tween_property(rig, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _spawn_landing_dust() -> void:
+	CombatFX.burst(_player.global_position + Vector3(0, 0.1, 0), Color(0.92, 0.85, 0.7), 12, 3.0, 0.2, 0.5, -3.0, 85.0)
 
 
 # --- Esquivar ------------------------------------------------------------------------------
 
 func _on_dodge_started(_direction: Vector3) -> void:
+	if _leap_tween:
+		_leap_tween.kill()
+		_model.rig.position.y = 0.0
 	if _squash_tween:
 		_squash_tween.kill()
 	if _dodge_tween:
@@ -378,6 +411,9 @@ func play_death() -> void:
 		_squash_tween.kill()
 	if _roll_tween:
 		_roll_tween.kill()
+	if _leap_tween:
+		_leap_tween.kill()
+	_model.rig.position.y = 0.0
 	_model.rig.scale = Vector3.ONE
 	_model.spin.rotation = Vector3.ZERO
 	_model.spin.scale = Vector3.ONE
