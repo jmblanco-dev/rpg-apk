@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Resource" path="res://resources/weapons/knight_sword.tres" id="3_sword"]
-[ext_resource type="Script" path="res://scripts/visuals/knight_model.gd" id="4_model"]
+[ext_resource type="Script" path="res://scripts/visuals/hero_model.gd" id="4_model"]
 [ext_resource type="Script" path="res://scripts/core/health_component.gd" id="5_health"]
 [ext_resource type="Script" path="res://scripts/core/level_component.gd" id="6_level"]
 [ext_resource type="Script" path="res://scripts/player/equipment.gd" id="7_equipment"]

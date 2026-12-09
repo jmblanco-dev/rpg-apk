@@ -24,7 +24,8 @@ Motor: **Godot 4.7 estable** · GDScript con tipado estático · Renderizador **
 
 ```
 project.godot
-art/                 # Recursos gráficos importados (modelos .glb, texturas, audio). Vacío en el MVP.
+assets/characters/kaykit/  # Personajes KayKit (.glb, CC0) y biblioteca de animaciones del héroe.
+tools/kaykit/        # Herramienta que genera esa biblioteca desde el pack (no se usa en el juego).
 docs/                # Arquitectura, hoja de ruta, recursos gráficos.
 resources/
   weapons/           # WeaponData (.tres): una por variante de arma, con su pasiva y habilidad.
@@ -32,7 +33,7 @@ resources/
   enemies/           # EnemyData (.tres): una por tipo de enemigo.
   stats/             # StatBlock (.tres): valores base del héroe (vida, resistencia…).
   progression/       # ProgressionConfig, AttributeRules, talents/ (TalentData + catalog).
-  appearance/        # HeroAppearance por sexo (solo visual).
+  appearance/        # HeroAppearance: un personaje KayKit cada uno (solo visual).
 scenes/
   boot/boot.tscn     # Arranque: monta el parche de contenido descargado y pasa a main.
   main/main.tscn     # Escena de juego: luz, entorno, arena, cámara, jugador, enemigos, HUD.
@@ -47,7 +48,7 @@ scripts/
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
-                     #        PlayerAnimator, HeroAnimations, Equipment.
+                     #        PlayerAnimator, HeroClips, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
                      #        SporeCasterAI, SporeCasterAnimator, EnemyProjectile, EnemySpawner.
   combat/            # TargetFinder, WorldQuery, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
@@ -58,7 +59,7 @@ scripts/
                      #        DodgeButton, SkillButton, EnemyBarsOverlay,
                      #        UpdateDialog.
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
-  visuals/           # ToonMaterials y modelos provisionales (KnightModel, SlimeModel,
+  visuals/           # ToonMaterials, HeroModel (KayKit) y modelos provisionales (SlimeModel,
                      #        MushroomModel) y WeaponTrail.
   world/             # ArenaBuilder, PropFactory, MeshBatcher.
   boot/              # boot.gd: aplica el parche .pck antes de cargar el juego (sólo API del motor).
@@ -78,7 +79,7 @@ tests/               # run_tests.gd (armas, actualizaciones, progresión, guarda
 | Nodo | Script | Responsabilidad |
 |---|---|---|
 | `Player` (CharacterBody3D) | `player.gd` | Lee la entrada, ordena la actualización, resistencia, recibir golpes. Toma el héroe de `GameSession` y sus estadísticas de `CharacterStats`. |
-| `Model` | `knight_model.gd` | Construye el modelo y expone sus *pivotes* (piernas, brazos, arma y mano izquierda). Las piezas del arma dependen de su estilo. |
+| `Model` | `hero_model.gd` | Instancia el personaje KayKit elegido con sombreado toon y cuelga el arma de las manos (`handslot.r/l`). Expone `rig` (deformación), `character` (raíz de las animaciones), `sword`/`offhand`. |
 | `Health` | `health_component.gd` | Vida, invulnerabilidad, señales `damaged`/`died`. |
 | `Level` | `level_component.gd` | Fachada de `ExperienceSystem` para el HUD (nivel, XP, señales). |
 | `Equipment` | `equipment.gd` | Arma equipada (`WeaponInstance`) y 8 ranuras que aportan modificadores. |
@@ -86,7 +87,7 @@ tests/               # run_tests.gd (armas, actualizaciones, progresión, guarda
 | `Dodge` | `player_dodge.gd` | Esquiva: coste, duración, invulnerabilidad, enfriamiento. |
 | `Combat` | `player_combat.gd` | Selección de objetivo, ataque con botón (búfer y asistencia de puntería), combo y remate, proyectiles, estado de la pasiva y `deal_damage()` (único punto de daño del héroe). |
 | `Skill` | `player_skill.gd` | Habilidades del arma (secundaria y principal): enfriamientos, energía y el `SkillAction` en curso. |
-| `Animator` | `player_animator.gd` | Crea un `AnimationPlayer` (biblioteca de `HeroAnimations`, una por arma) y un `AnimationTree`; reacciona a las señales de combate, esquiva y habilidades. Encima, capa procedural: squash/stretch, estelas, polvo. |
+| `Animator` | `player_animator.gd` | Crea un `AnimationPlayer` (clips KayKit de `HeroClips`) y un `AnimationTree`; reacciona a las señales de combate, esquiva y habilidades. Encima, capa procedural: squash/stretch, estelas, polvo. |
 
 El modelo se orienta con `+Z` como "delante". El cuerpo físico no rota; sólo rota `Model`.
 
@@ -134,31 +135,31 @@ obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_s
 
 ### Animación
 
-**Héroe.** `KnightModel` es una jerarquía articulada:
-`Rig → Body → {LegL/R → KneeL/R, Chest → {Head, Cape, ArmL/R → ElbowL/R → Offhand/Sword}}`.
-`PlayerAnimator` monta:
+**Héroe.** Personaje KayKit con esqueleto (`Rig_Medium`) y clips de *KayKit Character
+Animations* (`HeroClips` decide qué clip usa cada arma y habilidad). `PlayerAnimator` monta:
 
 ```
-BlendSpace2D "loco" (idle + correr adelante/atrás/izquierda/derecha; posición = velocidad
-                     en el espacio del modelo → 8 direcciones, de lado o de espaldas al atacar)
-  → OneShot "upper" (filtrado al torso: ataques y respingo; las piernas siguen corriendo)
-  → OneShot "full"  (cuerpo entero: voltereta, habilidades, torbellino)
+BlendSpace2D "loco" (espera del arma + correr adelante/atrás/izquierda/derecha; posición =
+                     velocidad en el espacio del modelo → 8 direcciones)
+  → OneShot "upper" (filtrado al torso: golpes en carrera y respingo; las piernas siguen corriendo)
+  → OneShot "full"  (cuerpo entero: golpes parado, remates, esquiva, habilidades)
   → Blend2 "death"  (se queda en la pose de muerte)
 ```
 
-- Los clips de ataque duran 1 s y se reproducen a la duración real del golpe; su impacto cae en
-  `impact_point / swing_portion`, el mismo instante en que se aplica el daño.
-- Los clips de habilidad usan los tiempos de la propia habilidad (p. ej. el Salto del Juicio cae
-  justo en `jump_time`, cuando golpea).
+- Cada clip de ataque guarda su instante de impacto (`contact`, medido por la herramienta).
+  `PlayerAnimator.fit()` calcula velocidad y desfase para que ese instante coincida con el daño
+  (`impact_point / swing_portion`): con armas rápidas se salta parte de la preparación en vez de
+  acelerar más de ×2,4. Tras el golpe se deja ver una recuperación corta y la capa se funde.
+- Las habilidades usan los tiempos de la propia habilidad (p. ej. el Salto del Juicio golpea justo
+  en `jump_time`); las de golpes repetidos repiten en bucle el tramo del impacto.
 - `Rig` queda fuera del árbol: lo usa la capa procedural (squash/stretch al golpear, recibir daño
-  y aterrizar).
-- Las vueltas completas (voltereta, torbellino…) saltan de 2π a 0 antes del fundido de salida
-  (`HeroAnimations._snap_turn`): si no, la mezcla con la locomoción desharía el giro hacia atrás.
+  y aterrizar). Las imágenes residuales hornean la pose actual del esqueleto.
 
 **Enemigos.** Procedural por estado de su IA (`SlimeAnimator`, `SporeCasterAnimator`) más
 muelles `SquashSpring` para el rebote de gelatina e inclinarse hacia el lado del golpe
 (`Enemy.hit_reacted`). Si el nodo `Animator` de un enemigo tiene `play_death()`, `Enemy` lo usa:
-el slime revienta en un charco y al hongo se le vuela el sombrero.
+el slime revienta en gotas que salen despedidas y salpican alrededor del charco, y al hongo se
+le vuela el sombrero entre esporas.
 
 ### Entrada
 
@@ -209,8 +210,8 @@ a `catalog.tres`. La fusión no cambia. Detalles de combate en `docs/WEAPONS.md`
 | Decisión | Motivo |
 |---|---|
 | El joystick se llama `TouchJoystick` | Godot 4.7 ya trae una clase nativa `VirtualJoystick`. |
-| Modelos provisionales construidos por código (primitivas suaves, proporciones *chibi*, sombreado *cel* + contorno) | Validar mecánicas sin depender de descargas; el aspecto es coherente y estilizado. Se sustituirán por `.glb` CC0 manteniendo la interfaz de pivotes del modelo. |
-| Animación del héroe con `AnimationTree` sin esqueleto | El modelo es jerárquico (cadera, cintura, hombros, codos, rodillas) y los clips animan esos nodos por ruta: animación real, mezclas y filtros sin `Skeleton3D` ni archivos externos. Los clips se generan por código (`HeroAnimations`) porque dependen del arma y de los tiempos de sus habilidades. Si algún día se usa un modelo con esqueleto, sólo cambian las rutas de las pistas. |
+| Héroe KayKit (CC0) con nuestro sombreado toon; enemigos, armas y escenario por código | Las animaciones hechas a mano por código se veían rígidas; KayKit aporta un esqueleto y clips de calidad con el mismo estilo *chibi*. Las armas siguen siendo nuestras para conservar colores, calidades y estelas. |
+| Biblioteca de animación generada por herramienta | Sólo se incluyen los clips usados, sin desplazamiento de raíz y con el impacto medido: el juego no necesita los 5 MB de `.glb` de animación. |
 | Shader *cel* propio (`toon.gdshader` + `toon_light.gdshaderinc`) y contorno en espacio de pantalla (`outline.gdshader`) | Banda de luz suave con sombra fría, *rim* y brillo opcional; el contorno tiene grosor constante en píxeles y extruye por la posición local para no abrir grietas en aristas duras. Un único shader para personajes, decorado (color por instancia, convertido de sRGB a lineal) y suelo. |
 | Suelo coloreado por píxel con una máscara horneada (`ground.gdshader`) | `ArenaBuilder` hornea camino/variación/manchas/exterior en una textura de 3 px/m (~90 ms en PC, una vez). Umbrales sobre la máscara interpolada → bordes de camino nítidos y redondeados sin geometría extra. |
 | Sombra circular bajo personajes (`ToonMaterials.make_blob_shadow`) | Los personajes no proyectan sombra direccional (en piezas pequeñas se ve ruidosa); la del slime se encoge al saltar. |

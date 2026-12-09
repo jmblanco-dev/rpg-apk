@@ -14,7 +14,8 @@ extends SubViewportContainer
 
 var _viewport: SubViewport
 var _turntable: Node3D
-var _model: KnightModel
+var _model: HeroModel
+var _anim_player: AnimationPlayer
 var _time: float = 0.0
 var _yaw: float = 0.35
 var _dragging: bool = false
@@ -51,7 +52,7 @@ func set_appearance(appearance: HeroAppearance) -> void:
 	_model.apply_appearance(appearance)
 	var shown := weapon_data if weapon_data else WeaponCatalog.get_default().get_fallback()
 	_model.set_weapon_visual(WeaponInstance.create(shown))
-	_pose()
+	_play_idle()
 	# Pequeño salto al cambiar, para que se note.
 	_model.scale = Vector3(1.12, 0.88, 1.12)
 	var tween := create_tween()
@@ -65,11 +66,6 @@ func _process(delta: float) -> void:
 		if _idle_after_drag <= 0.0:
 			_yaw += auto_rotate_speed * delta
 	_turntable.rotation.y = _yaw
-	if _model and _model.rig:
-		var breathing := sin(_time * 2.4)
-		_model.rig.position.y = breathing * 0.015
-		_model.cape.rotation.x = 0.12 + breathing * 0.04
-		_model.head.rotation.x = breathing * 0.025
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -85,12 +81,16 @@ func _gui_input(event: InputEvent) -> void:
 		_yaw += event.relative.x * 0.012
 
 
-func _pose() -> void:
-	var pose := PlayerAnimator.rest_pose(_model.style)
-	_model.arm_r.rotation = pose[0]
-	_model.arm_l.rotation = pose[1]
-	_model.elbow_r.rotation = pose[2]
-	_model.elbow_l.rotation = pose[3]
+## Espera del arma mostrada, sobre el personaje actual (se recrea al cambiarlo).
+func _play_idle() -> void:
+	if _anim_player == null:
+		_anim_player = AnimationPlayer.new()
+		_anim_player.name = "AnimationPlayer"
+		_turntable.add_child(_anim_player)
+		_anim_player.add_animation_library(&"", HeroClips.library())
+	_anim_player.root_node = _anim_player.get_path_to(_model.character)
+	_anim_player.play(HeroClips.idle(_model.style), 0.0)
+	_anim_player.seek(0.0, true)
 
 
 func _build_world() -> void:
@@ -140,5 +140,5 @@ func _build_world() -> void:
 
 	_turntable = Node3D.new()
 	_viewport.add_child(_turntable)
-	_model = KnightModel.new()
+	_model = HeroModel.new()
 	_turntable.add_child(_model)

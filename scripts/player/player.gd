@@ -15,7 +15,7 @@ signal died
 @export var hurt_invulnerability: float = 0.6
 @export var knockback_damping: float = 9.0
 
-@onready var model: KnightModel = $Model
+@onready var model: HeroModel = $Model
 @onready var health: HealthComponent = $Health
 @onready var level: LevelComponent = $Level
 @onready var equipment: Equipment = $Equipment
@@ -55,7 +55,7 @@ func _ready() -> void:
 		progression = CharacterProgression.create(CharacterProfile.create("Héroe", CharacterProfile.Sex.MALE))
 	stats = progression.stats
 	level.bind(progression.experience)
-	model.apply_appearance(HeroAppearance.for_sex(progression.profile.sex))
+	model.apply_appearance(HeroAppearance.for_profile(progression.profile))
 	_sync_equipment_modifiers()
 	_equip_profile_weapon()
 	health.set_max_health(get_max_health(), true)

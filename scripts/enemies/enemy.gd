@@ -62,7 +62,7 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical)
 	CombatFX.hit_sparks(hit_point, data.body_color.lightened(0.3), critical)
 	if model.has_method("flash"):
-		model.call("flash", Color(1, 1, 1, 0.9), 0.09)
+		model.call("flash", Color(1, 1, 1, 1.0), 0.11)
 	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)
 	brain.on_hit()
 
@@ -94,12 +94,14 @@ func _on_died() -> void:
 	brain.on_death()
 	died.emit(self)
 	var center := global_position + Vector3(0, 0.5, 0)
-	CombatFX.burst(center, data.body_color, 22, 6.0, 0.2, 0.6, -14.0, 70.0)
+	# Cada tipo de enemigo puede tener su propia muerte (nodo Animator con play_death()):
+	# sus restos los pone su animador; si no tiene, una ráfaga genérica.
+	var animator := get_node_or_null(^"Animator")
+	if not (animator and animator.has_method("play_death")):
+		CombatFX.burst(center, data.body_color, 22, 6.0, 0.2, 0.6, -14.0, 70.0)
 	CombatFX.burst(center, Color(1.4, 1.4, 1.2), 8, 8.0, 0.08, 0.25, 0.0, 180.0)
 	CombatFX.splat(global_position, data.body_color, data.body_radius * 1.5)
 	CombatFX.shake(0.3)
-	# Cada tipo de enemigo puede tener su propia muerte (nodo Animator con play_death()).
-	var animator := get_node_or_null(^"Animator")
 	var tween := create_tween()
 	if animator and animator.has_method("play_death"):
 		var duration: float = animator.call("play_death")

@@ -97,21 +97,31 @@ func _on_hit(push: Vector3, critical: bool) -> void:
 	_lean.impulse(Vector3(local.z, 0, -local.x) * 7.0 * k)
 
 
-## Muerte: se hincha, salta un poco estirado y revienta en un charco plano.
+## Muerte: se hincha temblando, destella y revienta en gotas que salen
+## despedidas y salpican el suelo alrededor del charco.
 ## Devuelve la duración (Enemy encoge el modelo después).
 func play_death() -> float:
 	_dead = true
-	_model.set_overlay(null)
 	var rig := _model.rig
 	rig.rotation = Vector3.ZERO
+	rig.position.y = 0.0
+	_model.set_overlay(ToonMaterials.flash(Color(1, 1, 1, 0.75)))
 	var tween := create_tween()
-	tween.tween_property(rig, "scale", Vector3(1.35, 0.7, 1.35), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(rig, "scale", Vector3(0.8, 1.35, 0.8), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(rig, "position:y", 0.35, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tween.tween_property(rig, "scale", Vector3(1.9, 0.07, 1.9), 0.1).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(rig, "position:y", 0.0, 0.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(rig, "scale", Vector3(2.1, 0.05, 2.1), 0.2)
-	return 0.44
+	tween.tween_property(rig, "scale", Vector3(1.4, 0.72, 1.4), 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(rig, "scale", Vector3(1.3, 1.3, 1.3), 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(_burst)
+	tween.tween_property(rig, "scale", Vector3(0.01, 0.01, 0.01), 0.05)
+	return 0.2
+
+
+func _burst() -> void:
+	var enemy := get_parent() as Enemy
+	var color := enemy.data.body_color
+	var center := enemy.global_position + Vector3(0, 0.45, 0)
+	CombatFX.droplets(center, color, 11, 4.6)
+	CombatFX.burst(center, color.lightened(0.4), 10, 5.0, 0.1, 0.3, -10.0, 180.0)
+	CombatFX.shockwave(enemy.global_position, Color(color, 0.7), 1.3, 0.3)
+	_model.set_overlay(null)
 
 
 func _on_state_changed(state: SlimeAI.State) -> void:

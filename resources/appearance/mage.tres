@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="HeroAppearance" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/hero_appearance.gd" id="1_app"]
+[ext_resource type="PackedScene" path="res://assets/characters/kaykit/Mage.glb" id="2_model"]
+
+[resource]
+script = ExtResource("1_app")
+id = "mage"
+display_name = "Arcanista"
+description = "Sombrero puntiagudo y túnica arcana."
+sex = 0
+model_scene = ExtResource("2_model")
+accent = Color(0.7, 0.55, 1.0, 1)

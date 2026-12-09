@@ -15,7 +15,7 @@ func before_each() -> void:
 
 
 func _sample() -> CharacterProfile:
-	var profile := CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE)
+	var profile := CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE, "ranger")
 	profile.level = 7
 	profile.xp = 340
 	profile.talents = {"def_vigor": 2, "mys_energy_well": 1}
@@ -35,6 +35,17 @@ func test_round_trip() -> void:
 	assert_eq(loaded.status, SaveSystem.Status.OK)
 	assert_eq(loaded.profile.to_dict(), profile.to_dict())
 	assert_eq(loaded.profile.sex, CharacterProfile.Sex.FEMALE)
+	assert_eq(loaded.profile.get_look(), "ranger")
+
+
+func test_save_without_look_keeps_old_appearance() -> void:
+	# Las partidas anteriores a los personajes KayKit sólo guardaban el sexo.
+	var female := CharacterProfile.from_dict({"name": "Lyra", "sex": "female"})
+	var male := CharacterProfile.from_dict({"name": "Kael", "sex": "male"})
+	assert_eq(female.get_look(), "rogue")
+	assert_eq(male.get_look(), "knight")
+	assert_eq(HeroAppearance.for_profile(female).id, "rogue")
+	assert_eq(HeroAppearance.by_id("no_existe").id, HeroAppearance.DEFAULT_ID)
 
 
 func test_file_is_versioned_without_derived_stats() -> void:

@@ -36,6 +36,36 @@ static func toon(color: Color, rim: float = 0.3, outlined: bool = false, emissio
 	return material
 
 
+## Material toon con la paleta en textura (personajes KayKit, con esqueleto):
+## el contorno se extruye por la normal.
+static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE) -> ShaderMaterial:
+	var key := "textured|%d|%.2f|%s|%s" % [texture.get_rid().get_id() if texture else 0, rim, outlined, tint.to_html()]
+	if _cache.has(key):
+		return _cache[key]
+	var material := ShaderMaterial.new()
+	material.shader = TOON_SHADER
+	material.set_shader_parameter(&"albedo", tint)
+	material.set_shader_parameter(&"rim", rim)
+	if texture:
+		material.set_shader_parameter(&"use_texture", true)
+		material.set_shader_parameter(&"albedo_texture", texture)
+	if outlined:
+		material.next_pass = skinned_outline(CHARACTER_OUTLINE)
+	_cache[key] = material
+	return material
+
+
+## Contorno para mallas no centradas en el origen (se extruye por la normal).
+static func skinned_outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
+	var key := "outline_normal|%.2f" % width
+	if _cache.has(key):
+		return _cache[key]
+	var material := outline(width).duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"use_normal", true)
+	_cache[key] = material
+	return material
+
+
 ## Material cuyo color viene del vértice o de la instancia del MultiMesh.
 static func vertex_colored(rim: float = 0.0, outlined: bool = false) -> ShaderMaterial:
 	var key := "vertex|%.2f|%s" % [rim, outlined]

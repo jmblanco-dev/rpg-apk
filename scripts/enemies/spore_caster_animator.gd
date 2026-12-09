@@ -96,6 +96,9 @@ func _on_hit(push: Vector3, critical: bool) -> void:
 func play_death() -> float:
 	_dead = true
 	_model.set_overlay(null)
+	# Nube de esporas al reventar.
+	var enemy := get_parent() as Enemy
+	CombatFX.burst(enemy.global_position + Vector3(0, 0.6, 0), enemy.data.accent_color, 12, 3.0, 0.12, 0.55, -3.0, 160.0)
 	var cap := _model.cap
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(cap, "position:y", cap.position.y + 1.1, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

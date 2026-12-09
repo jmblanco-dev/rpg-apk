@@ -229,6 +229,11 @@ static func shockwave(at: Vector3, color: Color, radius: float, duration: float 
 # --- Imágenes residuales de la esquiva ---------------------------------------
 
 ## Copia translúcida y estática del modelo en su pose actual.
+## Sin pantalla (tests) el renderizador no registra esqueletos: no se puede hornear la pose.
+static func _can_bake_skins() -> bool:
+	return DisplayServer.get_name() != "headless"
+
+
 static func afterimage(model: Node3D, color: Color = Color(0.45, 0.9, 1.0, 0.55)) -> void:
 	var scene := _scene()
 	if scene == null:
@@ -245,8 +250,16 @@ static func afterimage(model: Node3D, color: Color = Color(0.45, 0.9, 1.0, 0.55)
 		var source := part as MeshInstance3D
 		if not source.visible or source.name == &"BlobShadow":
 			continue
+		# Con esqueleto, la malla se hornea en la pose actual (si no, saldría en pose T).
+		var mesh := source.mesh
+		if source.skin != null:
+			if not _can_bake_skins():
+				continue
+			mesh = source.bake_mesh_from_current_skeleton_pose()
+			if mesh == null:
+				continue
 		var ghost := MeshInstance3D.new()
-		ghost.mesh = source.mesh
+		ghost.mesh = mesh
 		ghost.material_override = _ghost_material
 		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ghost)
@@ -259,24 +272,88 @@ static func afterimage(model: Node3D, color: Color = Color(0.45, 0.9, 1.0, 0.55)
 
 # --- Muertes y apariciones -----------------------------------------------------
 
-static func splat(at: Vector3, color: Color, radius: float) -> void:
-	var disc := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 1.0
-	mesh.bottom_radius = 1.0
-	mesh.height = 0.02
-	mesh.radial_segments = 10
-	disc.mesh = mesh
-	disc.material_override = ToonMaterials.toon(color.darkened(0.15), 0.0)
-	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not _spawn(disc, at + Vector3(0, 0.02, 0)):
+## Mancha en el suelo: un charco central y salpicaduras alrededor (silueta irregular).
+static func splat(at: Vector3, color: Color, radius: float, linger: float = 1.2) -> void:
+	var root := Node3D.new()
+	if not _spawn(root, Vector3(at.x, 0.02, at.z)):
 		return
-	disc.scale = Vector3(0.1, 1, 0.1)
-	var tween := disc.create_tween()
-	tween.tween_property(disc, "scale", Vector3(radius, 1, radius * 0.85), 0.15).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(1.2)
-	tween.tween_property(disc, "scale", Vector3(0.05, 1, 0.05), 0.6).set_ease(Tween.EASE_IN)
-	tween.tween_callback(disc.queue_free)
+	var material := ToonMaterials.toon(color.darkened(0.15), 0.25, false, Color.BLACK, 1.0, 0.6)
+	var blobs := [[Vector2.ZERO, 1.0]]
+	for i in 5:
+		var angle := randf() * TAU
+		blobs.append([Vector2.from_angle(angle) * radius * randf_range(0.7, 1.15), randf_range(0.2, 0.42)])
+	for blob: Array in blobs:
+		var disc := MeshInstance3D.new()
+		disc.mesh = _disc_mesh()
+		disc.material_override = material
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var offset: Vector2 = blob[0]
+		disc.position = Vector3(offset.x, 0.0, offset.y)
+		disc.rotation.y = randf() * TAU
+		root.add_child(disc)
+		var size: float = radius * float(blob[1])
+		disc.scale = Vector3(0.05, 1, 0.05)
+		var grow := disc.create_tween()
+		grow.tween_property(disc, "scale", Vector3(size, 1, size * randf_range(0.75, 0.95)), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var tween := root.create_tween()
+	tween.tween_interval(0.15 + linger)
+	tween.tween_property(root, "scale", Vector3(0.05, 1, 0.05), 0.6).set_ease(Tween.EASE_IN)
+	tween.tween_callback(root.queue_free)
+
+
+static var _disc: CylinderMesh
+
+
+static func _disc_mesh() -> CylinderMesh:
+	if _disc == null:
+		_disc = CylinderMesh.new()
+		_disc.top_radius = 1.0
+		_disc.bottom_radius = 1.0
+		_disc.height = 0.02
+		_disc.radial_segments = 16
+		_disc.rings = 1
+	return _disc
+
+
+static var _drop: SphereMesh
+
+
+## Gotas de gelatina que salen despedidas, caen en parábola y dejan una
+## salpicadura donde aterrizan (muerte del slime).
+static func droplets(at: Vector3, color: Color, amount: int = 9, speed: float = 3.2) -> void:
+	if _drop == null:
+		_drop = SphereMesh.new()
+		_drop.radius = 1.0
+		_drop.height = 2.0
+		_drop.radial_segments = 12
+		_drop.rings = 6
+	var material := ToonMaterials.toon(color, 0.5, true, Color.BLACK, 1.0, 0.8)
+	const GRAVITY := 16.0
+	for i in amount:
+		var drop := MeshInstance3D.new()
+		drop.mesh = _drop
+		drop.material_override = material
+		drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var start := at + Vector3(randf_range(-0.15, 0.15), randf_range(-0.05, 0.15), randf_range(-0.15, 0.15))
+		if not _spawn(drop, start):
+			return
+		var size := randf_range(0.07, 0.15)
+		drop.scale = Vector3.ONE * size
+		var angle := (TAU * i) / amount + randf_range(-0.3, 0.3)
+		var horizontal := Vector3(cos(angle), 0, sin(angle)) * speed * randf_range(0.45, 1.0)
+		var up := randf_range(3.0, 5.2)
+		# Tiempo hasta tocar el suelo (y = 0) desde la altura inicial.
+		var land := (up + sqrt(up * up + 2.0 * GRAVITY * start.y)) / GRAVITY
+		var tween := drop.create_tween()
+		tween.tween_method(func(t: float) -> void:
+			var velocity_y := up - GRAVITY * t
+			drop.global_position = start + horizontal * t + Vector3(0, up * t - 0.5 * GRAVITY * t * t, 0)
+			# Se estira en la dirección del movimiento.
+			var stretch := clampf(absf(velocity_y) * 0.06, 0.0, 0.45)
+			drop.scale = Vector3(size * (1.0 - stretch * 0.4), size * (1.0 + stretch), size * (1.0 - stretch * 0.4)), 0.0, land, land)
+		tween.tween_callback(func() -> void:
+			splat(drop.global_position, color, size * 2.4, 0.8)
+			drop.queue_free())
 
 
 static func spawn_puff(at: Vector3) -> void:

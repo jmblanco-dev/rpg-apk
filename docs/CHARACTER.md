@@ -1,14 +1,14 @@
 # PROJECT AETHER — Héroe y progresión (TASK 002)
 
 Sin clases. El jugador crea un único héroe y su estilo sale de **atributos, talentos, armas y equipo**.
-El sexo elegido es solo visual: no entra en ninguna fórmula (lo comprueba un test).
+El personaje elegido (y el sexo que se guarda con él) es solo visual: no entra en ninguna fórmula (lo comprueba un test).
 
 ## 1. Flujo
 
 ```
 boot → main.tscn ──¿hay héroe? (GameSession.ensure_loaded)──┐
           ▲                                                no│
-          └──── CharacterCreation (sexo + nombre) ◄───────────┘
+          └──── CharacterCreation (personaje + nombre) ◄───────────┘
 ```
 
 `main.gd` carga el héroe en `_enter_tree`, antes del `_ready` del jugador. Si no hay ninguno,
@@ -19,7 +19,7 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 
 | Archivo | Responsabilidad |
 |---|---|
-| `character/character_profile.gd` | Datos persistentes: id, nombre, sexo, fecha, nivel, XP, talentos, puntos extra. `to_dict`/`from_dict` tolerante. |
+| `character/character_profile.gd` | Datos persistentes: id, nombre, sexo, personaje (`look`), fecha, nivel, XP, talentos, puntos extra. `to_dict`/`from_dict` tolerante. |
 | `character/name_validator.gd` | Recorta y colapsa espacios. Admite de 3 a 16 caracteres: letras de cualquier idioma, números, espacio, `-` y `'`, empezando por letra. |
 | `character/progression_config.gd` + `.tres` | Curva de XP, nivel máximo, puntos de talento por nivel y desbloqueos por nivel. |
 | `character/experience_system.gd` | Suma XP, sube varios niveles de una vez y emite `leveled_up`. |
@@ -30,7 +30,7 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 | `character/character_stats.gd` | **Único** cálculo de estadísticas finales, además del daño saliente y entrante. Agrega fuentes de modificadores (`talents`, `equipment`…). |
 | `character/talent_data.gd`, `talent_catalog.gd`, `talent_tree.gd` | Talentos como datos e inversión, validación, reinicio y modificadores. |
 | `character/character_progression.gd` | Une perfil, XP, talentos y estadísticas. Es la puerta para modificar la progresión. |
-| `character/hero_appearance.gd` + `resources/appearance/*.tres` | Aspecto por sexo (colores, peinado, silueta y un futuro `model_scene`). |
+| `character/hero_appearance.gd` + `resources/appearance/*.tres` | Seis personajes KayKit (`model_scene`, nombre, descripción). Las partidas sin `look` usan Caballero o Pícara según el sexo guardado. |
 | `save/save_system.gd` | JSON versionado, escritura atómica, `.bak`, migraciones y cuarentena de archivos ilegibles. |
 | `session/game_session.gd` | Héroe activo y política de guardado. Es estático, sin autoload, para no tocar `project.godot`. |
 | `ui/character/*` | `CharacterCreation`, `CharacterSheet` (marco y pestañas), `HeroTab` (reparto de atributos con vista previa), `TalentsTab` (tres ramas → árbol de la rama), `TalentTreeView`, `HeroPreview` (3D). |

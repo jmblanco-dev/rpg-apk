@@ -104,8 +104,8 @@ func _build_portrait() -> void:
 	_preview_model.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_preview_model)
 	_preview_model.weapon_data = WeaponCatalog.get_default().find(StringName(_progression.profile.equipped_weapon))
-	_preview_model.set_appearance(HeroAppearance.for_sex(_progression.profile.sex))
-	var subtitle := UiStyle.make_label(HeroAppearance.for_sex(_progression.profile.sex).display_name, 15, Color(0.78, 0.78, 0.92), 5)
+	_preview_model.set_appearance(HeroAppearance.for_profile(_progression.profile))
+	var subtitle := UiStyle.make_label(HeroAppearance.for_profile(_progression.profile).display_name, 15, Color(0.78, 0.78, 0.92), 5)
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
 	var experience := _progression.experience

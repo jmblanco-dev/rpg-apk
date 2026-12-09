@@ -1,10 +1,13 @@
 // Material estilizado principal. El color puede venir del uniforme, del
-// vértice o de la instancia del MultiMesh (use_vertex_color).
+// vértice o de la instancia del MultiMesh (use_vertex_color) o de una textura.
 shader_type spatial;
 render_mode cull_back;
 
 uniform vec4 albedo : source_color = vec4(1.0);
 uniform bool use_vertex_color = false;
+// Paleta en textura (personajes KayKit): se multiplica por `albedo`.
+uniform bool use_texture = false;
+uniform sampler2D albedo_texture : source_color, filter_nearest, hint_default_white;
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy = 0.0;
 
@@ -19,6 +22,9 @@ void fragment() {
 	vec3 base = albedo.rgb;
 	if (use_vertex_color) {
 		base *= srgb_to_linear(COLOR.rgb);
+	}
+	if (use_texture) {
+		base *= texture(albedo_texture, UV).rgb;
 	}
 	ALBEDO = base;
 	ROUGHNESS = 1.0;

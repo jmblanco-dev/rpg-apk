@@ -86,9 +86,9 @@ WeaponData (.tres)
 - `MagicProjectile` busca enemigos por distancia (barato en móvil) y lanza un rayo contra el mundo
   (capa 1) en cada paso: los obstáculos lo detienen. Las explosiones sólo dañan a quien tenga línea
   de visión con el centro (`WorldQuery`). Lo mismo vale para las esporas enemigas (`EnemyProjectile`).
-- Animación: cada arma tiene su biblioteca de clips (`HeroAnimations`): pose de reposo, dos golpes
-  que se alternan, remate y una animación por habilidad. El clip de ataque tiene carga → impacto →
-  inercia y su fotograma de impacto coincide con el instante en que `PlayerCombat` aplica el daño.
+- Animación: `HeroClips` asigna a cada estilo clips de KayKit: espera, dos golpes que se alternan,
+  remate y uno por habilidad. Cada golpe sabe en qué segundo impacta y `PlayerAnimator` lo encaja
+  para que coincida con el instante en que `PlayerCombat` aplica el daño.
   `WeaponData.hit_weight` (peso del golpe) escala la pausa al impactar, la sacudida de cámara y el
   aplastamiento del cuerpo: mandoble 1,7 · espada 1 · bastón 0,8 · dagas 0,55. Encima, estelas
   (`WeaponTrail`) del color `slash_color`.
@@ -99,8 +99,8 @@ WeaponData (.tres)
 
 ### Añadir un arma
 
-1. Crear un `.tres` de `WeaponData` con su `style` (o uno nuevo en `KnightModel` y `HeroAnimations`:
-   pose de reposo en `REST_ARMS` y golpes en `_add_attacks`; cada habilidad nueva, su clip en `_skill`).
+1. Crear un `.tres` de `WeaponData` con su `style` (o uno nuevo: sus piezas en `HeroModel._build_weapon`
+   y sus clips en `HeroClips.idle/attacks/finisher`; cada habilidad nueva, su clip en `HeroClips.skill`).
 2. Elegir o escribir su pasiva (heredar de `WeaponPassive`) y sus dos habilidades (heredar de
    `WeaponSkill` + su `SkillAction`).
 3. Añadirla a `resources/weapons/catalog.tres`.

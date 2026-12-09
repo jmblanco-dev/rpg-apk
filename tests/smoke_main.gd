@@ -189,7 +189,8 @@ func _run() -> void:
 		_abort("sin héroe guardado se abre la creación de personaje")
 		return
 	_check(true, "sin héroe guardado se abre la creación de personaje")
-	creation.select_sex(CharacterProfile.Sex.FEMALE)
+	creation.select_look("ranger")
+	_check(creation.get_look() == "ranger", "se elige personaje en la creación")
 	creation.set_hero_name("   ")
 	_check(creation.confirm() == ERR_INVALID_PARAMETER, "un nombre vacío no se acepta")
 	creation.set_hero_name("  Lyra  ")
@@ -204,7 +205,8 @@ func _run() -> void:
 	_check(true, "tras crear el héroe se entra en el juego")
 	var player := main.get_node("Player") as Player
 	_check(player.progression.profile.display_name == "Lyra", "el jugador es el héroe creado")
-	_check(player.progression.profile.sex == CharacterProfile.Sex.FEMALE and player.model.hair == HeroAppearance.Hair.PONYTAIL, "se usa el aspecto femenino")
+	_check(player.progression.profile.look == "ranger" and player.progression.profile.sex == HeroAppearance.by_id("ranger").sex, "el perfil guarda el personaje elegido")
+	_check(player.model.character.find_child("Ranger_Body", true, false) != null, "se usa el modelo del personaje elegido")
 	_check(player.progression.profile.level == 1, "empieza en el nivel 1")
 	_check(GameSession.get_storage().has_save(), "el perfil se guarda al crearlo")
 	_check(player.health.current == player.health.max_health and player.health.max_health == 120, "vida completa calculada por CharacterStats (120)")
@@ -215,7 +217,7 @@ func _run() -> void:
 	player.request_dodge()
 	await _frames(2)
 	_check(player.dodge.is_active or player.stamina < stamina_before, "la esquiva se activa y consume resistencia")
-	_check(player.animator.current_action(&"full") == &"roll", "la esquiva reproduce la voltereta")
+	_check(player.animator.current_action(&"full") == HeroClips.DODGE, "la esquiva reproduce su animación")
 	_check(cost < player.dodge.stamina_cost and player.stamina <= stamina_before - cost + 1.0, "la Agilidad abarata la esquiva (%.2f)" % cost)
 
 	# 3. Experiencia derrotando enemigos.

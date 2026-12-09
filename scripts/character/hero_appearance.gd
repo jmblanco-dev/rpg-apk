@@ -1,36 +1,46 @@
 class_name HeroAppearance
 extends Resource
-## Aspecto visual del héroe según el sexo elegido. SÓLO visual: no contiene ni
-## influye en estadísticas.
-##
-## Hoy el modelo es procedural (KnightModel) y estas variantes cambian
-## colores, silueta y peinado. Cuando haya modelos .glb, se asigna `model_scene`
-## (escena que exponga la misma interfaz de pivotes que KnightModel) y el
-## jugador la usará sin cambiar la lógica. Ver docs/ASSETS.md.
+## Aspecto visual del héroe: uno de los personajes KayKit (CC0). SÓLO visual: no
+## contiene ni influye en estadísticas. Todos comparten esqueleto (Rig_Medium),
+## así que las mismas animaciones y armas sirven para cualquiera.
 
+## id (CharacterProfile.look) → recurso. El orden es el de la pantalla de creación.
 const PATHS := {
-	CharacterProfile.Sex.MALE: "res://resources/appearance/hero_male.tres",
-	CharacterProfile.Sex.FEMALE: "res://resources/appearance/hero_female.tres",
+	"knight": "res://resources/appearance/knight.tres",
+	"rogue": "res://resources/appearance/rogue.tres",
+	"barbarian": "res://resources/appearance/barbarian.tres",
+	"ranger": "res://resources/appearance/ranger.tres",
+	"mage": "res://resources/appearance/mage.tres",
+	"rogue_hooded": "res://resources/appearance/rogue_hooded.tres",
 }
+const DEFAULT_ID := "knight"
 
-enum Hair { SHORT, PONYTAIL }
-
-@export var sex: CharacterProfile.Sex = CharacterProfile.Sex.MALE
+@export var id: String = DEFAULT_ID
 @export var display_name: String = ""
-## Modelo definitivo (opcional). Vacío → modelo procedural.
+@export_multiline var description: String = ""
+## Sexo que se guarda en el perfil al elegir este aspecto (sólo informativo).
+@export var sex: CharacterProfile.Sex = CharacterProfile.Sex.MALE
+## Personaje .glb con el esqueleto Rig_Medium.
 @export var model_scene: PackedScene
-
-@export_group("Modelo procedural")
-@export var tunic_color := Color(0.22, 0.4, 0.82)
-@export var cape_color := Color(0.85, 0.22, 0.25)
-@export var skin_color := Color(1.0, 0.82, 0.68)
-@export var hair_color := Color(0.42, 0.24, 0.14)
-@export var hair: Hair = Hair.SHORT
-## Escala del torso (anchura, alto, fondo): silueta más estilizada o robusta.
-@export var torso_scale := Vector3.ONE
-@export var lashes: bool = false
+## Color de acento en la interfaz (tarjeta de selección).
+@export var accent := Color(0.45, 0.7, 1.0)
 
 
-static func for_sex(value: CharacterProfile.Sex) -> HeroAppearance:
-	var appearance := load(PATHS.get(value, PATHS[CharacterProfile.Sex.MALE])) as HeroAppearance
+static func ids() -> Array[String]:
+	var list: Array[String] = []
+	for key: String in PATHS:
+		list.append(key)
+	return list
+
+
+static func by_id(look: String) -> HeroAppearance:
+	var appearance := load(PATHS.get(look, PATHS[DEFAULT_ID])) as HeroAppearance
 	return appearance if appearance else HeroAppearance.new()
+
+
+## Aspecto del perfil. Las partidas anteriores a los personajes KayKit no
+## tienen `look`: se elige según el sexo que guardaron.
+static func for_profile(profile: CharacterProfile) -> HeroAppearance:
+	if profile == null:
+		return by_id(DEFAULT_ID)
+	return by_id(profile.get_look())

@@ -2,7 +2,7 @@ class_name CharacterProfile
 extends RefCounted
 ## Datos persistentes del héroe. Sólo lo que no se puede recalcular:
 ## atributos y estadísticas se derivan de nivel + talentos (+ equipo).
-## El sexo es exclusivamente visual: no interviene en ninguna fórmula.
+## Sexo y aspecto (`look`) son exclusivamente visuales: no intervienen en ninguna fórmula.
 
 enum Sex { MALE, FEMALE }
 
@@ -12,6 +12,8 @@ const SEX_KEYS := {Sex.MALE: "male", Sex.FEMALE: "female"}
 var character_id: String = ""
 var display_name: String = ""
 var sex: Sex = Sex.MALE
+## Personaje elegido (id de HeroAppearance). Vacío en partidas anteriores: ver get_look().
+var look: String = ""
 ## Unix time (segundos, UTC).
 var created_at: int = 0
 var level: int = 1
@@ -27,13 +29,21 @@ var talents: Dictionary = {}
 var equipped_weapon: String = DEFAULT_WEAPON
 
 
-static func create(hero_name: String, hero_sex: Sex) -> CharacterProfile:
+static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
 	var profile := CharacterProfile.new()
 	profile.character_id = IdUtil.uuid_v4()
 	profile.display_name = hero_name
 	profile.sex = hero_sex
+	profile.look = hero_look
 	profile.created_at = int(Time.get_unix_time_from_system())
 	return profile
+
+
+## Aspecto del héroe; las partidas sin `look` usan el del sexo que guardaron.
+func get_look() -> String:
+	if not look.is_empty():
+		return look
+	return "rogue" if sex == Sex.FEMALE else "knight"
 
 
 static func sex_to_key(value: Sex) -> String:
@@ -49,6 +59,7 @@ func to_dict() -> Dictionary:
 		"character_id": character_id,
 		"name": display_name,
 		"sex": sex_to_key(sex),
+		"look": look,
 		"created_at": created_at,
 		"level": level,
 		"xp": xp,
@@ -69,6 +80,7 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 		profile.character_id = IdUtil.uuid_v4()
 	profile.display_name = str(data.get("name", ""))
 	profile.sex = sex_from_key(str(data.get("sex", "male")))
+	profile.look = str(data.get("look", ""))
 	profile.created_at = int(data.get("created_at", 0))
 	profile.level = maxi(1, int(data.get("level", 1)))
 	profile.xp = maxi(0, int(data.get("xp", 0)))

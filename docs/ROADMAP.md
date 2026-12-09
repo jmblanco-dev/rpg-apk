@@ -12,7 +12,7 @@
 
 ## TASK 002 — Héroe y progresión ✅
 
-Creación del héroe (sexo visual + nombre), nivel y curva de XP configurables, atributos
+Creación del héroe (personaje visual + nombre), nivel y curva de XP configurables, atributos
 (Fuerza/Agilidad/Espíritu), estadísticas centralizadas, 9 talentos en 3 caminos combinables, ficha del
 héroe y guardado local versionado. Ver `docs/CHARACTER.md`.
 
@@ -42,10 +42,18 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Enemigos con rebote elástico al recibir golpes y muertes propias (charco del slime, sombrero del hongo).
 - Botones de acción más separados (sus zonas táctiles ya no se solapan).
 
+## v0.7.0 — Héroes KayKit ✅
+
+- Seis personajes con esqueleto (KayKit, CC0) a elegir al crear el héroe: Caballero, Pícara,
+  Bárbaro, Explorador, Arcanista y Sombra. Las partidas anteriores conservan su aspecto.
+- Animaciones de KayKit por arma y habilidad, con el impacto encajado en el instante del daño;
+  golpes de cuerpo entero cuando el héroe está parado.
+- Slime: destello blanco más fuerte al recibir golpes y muerte en gotas que salpican el suelo.
+
 ## Después del MVP (orden propuesto)
 
-1. **Arte definitivo de la arena**: sustituir los modelos provisionales por packs CC0 (ver `ASSETS.md`).
-   Opcional: personajes con esqueleto (p. ej. KayKit, CC0) si la animación articulada se queda corta.
+1. **Arte definitivo de la arena**: sustituir los modelos provisionales de enemigos y escenario por
+   packs CC0 (ver `ASSETS.md`). El héroe ya usa KayKit desde la v0.7.0.
 2. **Audio**: golpes, esquiva, muerte de slime, música ambiente.
 3. **Inventario y equipamiento**: UI sobre `WeaponInventory`, cambio de arma en `Equipment`.
 4. **Mejora y fusión**: UI sobre `WeaponUpgrade` y `WeaponFusion` (la lógica ya existe y está testeada).

@@ -1,0 +1,327 @@
+class_name HeroModel
+extends Node3D
+## Modelo del héroe: personaje KayKit (CC0, esqueleto Rig_Medium) con nuestro
+## sombreado toon y contorno, y las armas procedurales en las manos.
+##
+##   HeroModel
+##   ├ BlobShadow
+##   └ Rig                       → sólo código: aplastamiento/estiramiento (scale)
+##     └ Character               → escena .glb (raíz de las animaciones)
+##       └ Rig_Medium/Skeleton3D
+##         ├ mallas del personaje
+##         ├ HandR (BoneAttachment3D handslot.r) → GripR → Sword
+##         └ HandL (BoneAttachment3D handslot.l) → GripL → Offhand
+## Mira hacia +Z. Las animaciones (HeroClips) se resuelven desde Character.
+
+const MODEL_SCALE := 0.78
+## Nuestras armas se diseñaron para el modelo anterior: se escalan para que
+## mantengan su tamaño en pantalla dentro del personaje escalado.
+const WEAPON_SCALE := 1.18
+const DEFAULT_SCENE := "res://assets/characters/kaykit/Knight.glb"
+
+@export var metal_color := Color(0.78, 0.82, 0.9)
+@export var leather_color := Color(0.42, 0.27, 0.18)
+@export var gold_color := Color(1.0, 0.78, 0.3)
+@export var shield_color := Color(0.22, 0.4, 0.82)
+
+var rig: Node3D
+var character: Node3D
+var skeleton: Skeleton3D
+## Mano derecha (arma principal) y mano izquierda (escudo, segunda daga…).
+var sword: Node3D
+var offhand: Node3D
+## Estilo del arma visible (lo fija set_weapon_visual).
+var style: WeaponData.Style = WeaponData.Style.SWORD_SHIELD
+var weapon_accent := Color(1.0, 0.78, 0.3)
+var appearance: HeroAppearance
+
+var _weapon: WeaponInstance
+var _scene: PackedScene
+var _grip_r: Node3D
+var _grip_l: Node3D
+var _meshes: Array[MeshInstance3D] = []
+var _weapon_meshes: Array[MeshInstance3D] = []
+var _blade_parts: Array[MeshInstance3D] = []
+var _flash_serial: int = 0
+
+
+func _ready() -> void:
+	if rig == null:
+		_build()
+
+
+## Cambia de personaje. Sólo visual. Quien anime el modelo debe configurarse
+## DESPUÉS de llamar aquí (la escena del personaje se sustituye).
+func apply_appearance(value: HeroAppearance) -> void:
+	if value == null:
+		return
+	appearance = value
+	_scene = value.model_scene
+	if is_inside_tree():
+		_rebuild()
+
+
+func _rebuild() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	rig = null
+	_build()
+
+
+## Mallas del personaje y del arma.
+func get_meshes() -> Array[MeshInstance3D]:
+	var all: Array[MeshInstance3D] = _meshes.duplicate()
+	all.append_array(_weapon_meshes)
+	return all
+
+
+## Muestra el arma equipada: piezas según su estilo, colores y brillo de calidad.
+func set_weapon_visual(weapon: WeaponInstance) -> void:
+	if weapon == null or weapon.data == null:
+		return
+	_weapon = weapon
+	style = weapon.data.style
+	weapon_accent = weapon.data.accent_color
+	if sword != null:
+		_build_weapon()
+
+
+## Superpone un color durante `duration` segundos a todas las piezas.
+func flash(color: Color, duration: float) -> void:
+	_flash_serial += 1
+	var serial := _flash_serial
+	var overlay := ToonMaterials.flash(color)
+	for mesh in get_meshes():
+		mesh.material_overlay = overlay
+	await get_tree().create_timer(duration, false).timeout
+	if not is_inside_tree() or serial != _flash_serial:
+		return
+	for mesh in get_meshes():
+		if is_instance_valid(mesh):
+			mesh.material_overlay = null
+
+
+# --- Construcción -----------------------------------------------------------
+
+func _build() -> void:
+	add_child(ToonMaterials.make_blob_shadow(0.62))
+	rig = Node3D.new()
+	rig.name = "Rig"
+	add_child(rig)
+	_meshes.clear()
+	var scene := _scene if _scene else load(DEFAULT_SCENE) as PackedScene
+	character = scene.instantiate() as Node3D
+	character.name = "Character"
+	character.scale = Vector3.ONE * MODEL_SCALE
+	rig.add_child(character)
+	skeleton = character.get_node(HeroClips.SKELETON) as Skeleton3D
+	for node in character.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		_restyle(mesh)
+		_meshes.append(mesh)
+
+	_grip_r = _hand("HandR", "handslot.r", "GripR")
+	_grip_l = _hand("HandL", "handslot.l", "GripL")
+	sword = _pivot(_grip_r, "Sword", Vector3.ZERO)
+	offhand = _pivot(_grip_l, "Offhand", Vector3.ZERO)
+	_build_weapon()
+
+
+## Sustituye el material del .glb por el toon con su paleta y contorno.
+func _restyle(mesh: MeshInstance3D) -> void:
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for surface in mesh.mesh.get_surface_count():
+		var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
+		var texture: Texture2D = source.albedo_texture if source else null
+		mesh.set_surface_override_material(surface, ToonMaterials.toon_textured(texture, 0.3, true))
+
+
+func _hand(node_name: String, bone: String, grip_name: String) -> Node3D:
+	var attachment := BoneAttachment3D.new()
+	attachment.name = node_name
+	skeleton.add_child(attachment)
+	attachment.bone_name = bone
+	var grip := Node3D.new()
+	grip.name = grip_name
+	attachment.add_child(grip)
+	return grip
+
+
+func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	node.name = node_name
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+func _part(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3 = Vector3.ONE, rotation_: Vector3 = Vector3.ZERO, outlined: bool = true, rim: float = 0.35, gloss: float = 0.0) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = ToonMaterials.toon(color, rim, outlined, Color.BLACK, 1.0, gloss)
+	instance.position = at
+	instance.scale = scale_
+	instance.rotation = rotation_
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	_weapon_meshes.append(instance)
+	return instance
+
+
+static func _sphere(radius: float, segments: int = 20) -> SphereMesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = segments
+	mesh.rings = maxi(4, int(segments / 2.0))
+	return mesh
+
+
+static func _capsule(radius: float, height: float) -> CapsuleMesh:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 16
+	mesh.rings = 6
+	return mesh
+
+
+static func _cylinder(top: float, bottom: float, height: float, segments: int = 18) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = segments
+	mesh.rings = 1
+	return mesh
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh
+
+
+static func _tip(width: float, height: float) -> PrismMesh:
+	var tip := PrismMesh.new()
+	tip.size = Vector3(width, height, 0.035)
+	return tip
+
+
+# --- Armas ------------------------------------------------------------------------
+# Las piezas se construyen con la hoja hacia -Y del pivote (empuñadura en el
+# origen). En el hueco de la mano de KayKit el arma sale hacia +Y, así que el
+# agarre gira media vuelta (salvo el bastón, cuyo cabezal ya está en +Y).
+
+const FLIP := Vector3(0, 0, PI)
+## El bastón se lleva casi vertical, no como una lanza.
+const STAFF_TILT := Vector3(0, 0, 1.2)
+
+
+func _build_weapon() -> void:
+	for pivot: Node3D in [sword, offhand]:
+		for child in pivot.get_children():
+			pivot.remove_child(child)
+			child.queue_free()
+	_weapon_meshes.clear()
+	_blade_parts.clear()
+	var weapon_scale := Vector3.ONE * (WEAPON_SCALE / MODEL_SCALE)
+	_grip_r.rotation = FLIP
+	_grip_r.scale = weapon_scale
+	_grip_l.rotation = FLIP
+	_grip_l.scale = weapon_scale
+	sword.rotation = Vector3.ZERO
+	sword.position = Vector3.ZERO
+	offhand.rotation = Vector3.ZERO
+	offhand.position = Vector3.ZERO
+	match style:
+		WeaponData.Style.GREATSWORD:
+			_build_greatsword()
+		WeaponData.Style.DAGGERS:
+			_build_dagger(sword)
+			_build_dagger(offhand)
+		WeaponData.Style.STAFF:
+			_grip_r.rotation = STAFF_TILT
+			_build_staff()
+		_:
+			_build_sword()
+			_build_shield()
+	_apply_blade_material()
+
+
+func _build_sword() -> void:
+	_part(sword, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(sword, _sphere(0.055, 10), gold_color, Vector3(0, 0.14, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(sword, _capsule(0.05, 0.34), gold_color, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _box(Vector3(0.1, 0.74, 0.035)), metal_color, Vector3(0, -0.47, 0)))
+	_blade_parts.append(_part(sword, _tip(0.1, 0.16), metal_color, Vector3(0, -0.92, 0), Vector3.ONE, Vector3(0, 0, PI)))
+
+
+## Escudo redondo en el antebrazo izquierdo. Su orientación se calculó con la
+## mano en la espera (Idle_A): el disco mira hacia fuera, a la izquierda del héroe.
+const SHIELD_ROTATION := Vector3(0.968, -3.114, -1.542)
+const SHIELD_OFFSET := Vector3(0.0, -0.07, 0.1)
+
+
+func _build_shield() -> void:
+	var shield := _pivot(offhand, "Shield", SHIELD_OFFSET)
+	# Las piezas tienen la cara decorada hacia -X: media vuelta para que mire hacia fuera.
+	shield.basis = Basis.from_euler(SHIELD_ROTATION) * Basis(Vector3.UP, PI)
+	_part(shield, _cylinder(0.34, 0.34, 0.07), gold_color, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI * 0.5), true, 0.4, 0.5)
+	_part(shield, _cylinder(0.28, 0.28, 0.08), shield_color.darkened(0.05), Vector3(-0.014, 0, 0), Vector3.ONE, Vector3(0, 0, PI * 0.5), false)
+	_part(shield, _box(Vector3(0.02, 0.36, 0.08)), gold_color, Vector3(-0.06, 0, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(shield, _box(Vector3(0.02, 0.08, 0.36)), gold_color, Vector3(-0.06, 0.04, 0), Vector3.ONE, Vector3.ZERO, false)
+
+
+func _build_greatsword() -> void:
+	var accent := weapon_accent
+	_part(sword, _cylinder(0.04, 0.04, 0.3, 8), leather_color, Vector3(0, 0.08, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(sword, _sphere(0.07, 10), accent, Vector3(0, 0.25, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(sword, _capsule(0.06, 0.56), accent, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _box(Vector3(0.18, 1.2, 0.05)), metal_color, Vector3(0, -0.72, 0)))
+	_blade_parts.append(_part(sword, _tip(0.18, 0.26), metal_color, Vector3(0, -1.45, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	_part(sword, _box(Vector3(0.04, 0.95, 0.056)), metal_color.darkened(0.35), Vector3(0, -0.68, 0), Vector3.ONE, Vector3.ZERO, false)
+
+
+func _build_dagger(pivot: Node3D) -> void:
+	_part(pivot, _cylinder(0.03, 0.03, 0.14, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
+	_part(pivot, _capsule(0.035, 0.2), weapon_accent, Vector3(0, -0.05, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
+	_blade_parts.append(_part(pivot, _box(Vector3(0.08, 0.34, 0.03)), metal_color, Vector3(0, -0.24, 0)))
+	_blade_parts.append(_part(pivot, _tip(0.08, 0.14), metal_color, Vector3(0, -0.48, 0), Vector3.ONE, Vector3(0, 0, PI)))
+
+
+func _build_staff() -> void:
+	var wood := weapon_accent
+	_part(sword, _cylinder(0.04, 0.045, 1.55, 8), wood, Vector3(0, 0.12, 0), Vector3.ONE, Vector3.ZERO, true, 0.3)
+	_part(sword, _sphere(0.06, 8), wood.darkened(0.25), Vector3(0, -0.66, 0))
+	# Cabezal: dos garras doradas sujetando una gema que brilla.
+	for side in [-1.0, 1.0]:
+		_part(sword, _capsule(0.03, 0.3), gold_color, Vector3(0.09 * side, 0.94, 0), Vector3.ONE, Vector3(0, 0, -0.45 * side), true, 0.4, 0.6)
+	_blade_parts.append(_part(sword, _sphere(0.13, 14), metal_color, Vector3(0, 1.04, 0)))
+
+
+## Tramos de hoja que dejan estela: [[pivote, base_local, punta_local], ...].
+func get_trail_segments() -> Array:
+	match style:
+		WeaponData.Style.GREATSWORD:
+			return [[sword, Vector3(0, -0.3, 0), Vector3(0, -1.55, 0)]]
+		WeaponData.Style.DAGGERS:
+			return [[sword, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)], [offhand, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)]]
+		WeaponData.Style.STAFF:
+			return [[sword, Vector3(0, 0.85, 0), Vector3(0, 1.18, 0)]]
+	return [[sword, Vector3(0, -0.2, 0), Vector3(0, -0.98, 0)]]
+
+
+func _apply_blade_material() -> void:
+	if _weapon == null or _weapon.data == null:
+		return
+	var glow := WeaponQuality.color(_weapon.quality)
+	var energy := 0.15 + 0.25 * _weapon.quality
+	if style == WeaponData.Style.STAFF:
+		# La gema del bastón siempre brilla con el color del Éter.
+		glow = _weapon.data.slash_color
+		energy = 0.9 + 0.25 * _weapon.quality
+	var blade := ToonMaterials.toon(_weapon.data.blade_color, 0.6, true, glow, energy, 0.8)
+	for part in _blade_parts:
+		part.material_override = blade

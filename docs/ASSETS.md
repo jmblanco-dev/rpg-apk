@@ -1,47 +1,56 @@
 # PROJECT AETHER — Recursos gráficos
 
-## Estado actual (MVP)
+## Estado actual
 
-Todo el arte es **provisional y generado por código** (`scripts/visuals/`, `scripts/world/`):
-primitivas low-poly facetadas, material *toon* con borde (*rim*) y contorno, colores de la paleta
-del proyecto. No hay ficheros de terceros → ningún riesgo de licencia.
+- **Héroe:** personajes **KayKit Adventurers 2.0** y animaciones **KayKit Character Animations 1.1**
+  (Kay Lousberg, www.kaylousberg.com), licencia **CC0**. Las licencias originales están en
+  `assets/characters/kaykit/LICENSE_*.txt`. La atribución no es obligatoria; la damos igualmente.
+- **Armas, enemigos y escenario:** generados por código (`scripts/visuals/`, `scripts/world/`):
+  primitivas low-poly, material *toon* con borde (*rim*) y contorno.
 
-## Qué necesitaremos
+## Personajes del héroe (`assets/characters/kaykit/`)
+
+| Archivo | Aspecto (`resources/appearance/*.tres`) |
+|---|---|
+| `Knight.glb` | Caballero (`knight`) |
+| `Rogue.glb` | Pícara (`rogue`) |
+| `Barbarian.glb` | Bárbaro (`barbarian`) |
+| `Ranger.glb` | Explorador (`ranger`) |
+| `Mage.glb` | Arcanista (`mage`) |
+| `Rogue_Hooded.glb` | Sombra (`rogue_hooded`) |
+
+Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb`, sustituye su material
+por el toon con su textura de paleta (contorno extruido por la normal) y cuelga nuestras armas
+procedurales de los huesos `handslot.r` / `handslot.l`.
+
+### Animaciones (`hero_animations.res`)
+
+No se guardan los `.glb` de animación (≈5 MB con maniquí incluido): la biblioteca la genera
+`tools/kaykit/build_hero_animations.gd` a partir de la carpeta `Animations/gltf/Rig_Medium` del pack:
+
+```
+godot --headless --path . --script res://tools/kaykit/build_hero_animations.gd -- <carpeta Rig_Medium>
+```
+
+Copia sólo los clips usados (36), quita la traslación de la raíz (el movimiento lo hace la física),
+mide el instante de impacto de cada ataque (máxima velocidad de la punta del arma, guardado como
+metadato `contact`) y comprime la biblioteca (~140 KB). Para usar otro clip: añadirlo a `CLIPS` en la
+herramienta, regenerar y referenciarlo en `HeroClips`.
+
+Para añadir un personaje: copiar su `.glb` (esqueleto `Rig_Medium`) a `assets/characters/kaykit/`,
+crear su `.tres` de `HeroAppearance` y añadirlo a `HeroAppearance.PATHS`.
+
+## Qué falta
 
 | Recurso | Uso | Fuente propuesta | Licencia |
 |---|---|---|---|
-| Caballero con esqueleto y animaciones (idle, run, attack, roll, hit, death) | Jugador | KayKit *Adventurers* (Kay Lousberg) o Quaternius *Ultimate Modular Characters* | CC0 |
 | Slimes y criaturas | Enemigos | Quaternius *Ultimate Monsters* / KayKit *Skeletons* | CC0 |
 | Árboles, rocas, vallas, ruinas | Escenario | KayKit *Forest Nature Pack*, Kenney *Nature Kit* | CC0 |
-| Armas | Visual del arma equipada | KayKit *Adventurers* (incluye armas), Quaternius *Medieval Weapons* | CC0 |
 | Iconos de UI | Botones, calidades | Kenney *Game Icons* / diseño propio | CC0 |
-| Fuente | HUD | *Cinzel* o *Kalam* (Google Fonts) | OFL |
 | Sonido | Golpes, pasos, esquiva | Kenney *RPG Audio*, *Impact Sounds* | CC0 |
 
-CC0 y OFL permiten uso comercial sin atribución obligatoria (OFL sólo prohíbe vender la fuente sola).
-Guardar una copia de cada licencia en `art/LICENSES/` al incorporar un pack.
-
-## Héroe masculino y femenino
-
-Ahora mismo hay un único modelo procedural (`KnightModel`) con dos variantes definidas en
-`resources/appearance/hero_male.tres` y `hero_female.tres`: colores, mechones y coleta, pestañas
-y un torso algo más estrecho. Es un **placeholder**.
-
-Recursos que faltan:
-
-| Recurso | Requisitos |
-|---|---|
-| `hero_male.glb` y `hero_female.glb` | Mismo esqueleto (o compatible) y mismas animaciones: idle, run, attack, roll, hit, death. Mismas proporciones de arma en la mano. |
-
-Para integrarlos: crear una escena por modelo que exponga los mismos pivotes que `KnightModel`
-(`rig`, `body`, `head`, `cape`, `leg_l/r`, `arm_l/r`, `sword`) o un `AnimationTree`, y asignarla en
-`model_scene` del `.tres` correspondiente. La lógica (estadísticas, progresión) no cambia.
-
-## Cómo se integrarán
-
-1. Descargar el pack desde la web oficial del autor y copiar sólo los `.glb` necesarios en `art/models/`.
-2. Crear una escena heredada del `.glb` que exponga los mismos pivotes/animaciones que usa el animador.
-3. Sustituir el nodo `Model` de `player.tscn` / `slime.tscn`. El resto de componentes no cambia.
+CC0 y OFL permiten uso comercial sin atribución obligatoria. Guardar una copia de cada licencia
+junto a los recursos al incorporar un pack.
 
 ## Presupuesto orientativo (gama media Android)
 

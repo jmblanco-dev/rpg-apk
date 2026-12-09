@@ -53,14 +53,14 @@ static func ensure_loaded() -> bool:
 
 
 ## Crea y guarda un héroe nuevo. Si había archivos ilegibles se apartan antes.
-static func start_new(hero_name: String, sex: CharacterProfile.Sex) -> Error:
+static func start_new(hero_name: String, sex: CharacterProfile.Sex, look: String = "") -> Error:
 	var check := NameValidator.validate(hero_name)
 	if not check.ok:
 		return ERR_INVALID_PARAMETER
 	var save := get_storage()
 	if save.has_save():
 		save.quarantine()
-	_activate(CharacterProfile.create(check.name, sex))
+	_activate(CharacterProfile.create(check.name, sex, look))
 	var error := save_now()
 	if error != OK:
 		progression = null

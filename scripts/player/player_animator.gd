@@ -4,29 +4,38 @@ extends Node
 ## decisiones de juego.
 ##
 ## Dos capas:
-##   1. Articulaciones: AnimationPlayer con la biblioteca de HeroAnimations (una
-##      por arma) y un AnimationTree que la mezcla:
+##   1. Esqueleto: AnimationPlayer con los clips de KayKit (HeroClips) y un
+##      AnimationTree que los mezcla:
 ##        locomoción (BlendSpace2D en 8 direcciones, relativa a donde mira)
-##          → "upper"  OneShot filtrado al tren superior (ataques, daño): las piernas siguen corriendo
-##          → "full"   OneShot de cuerpo entero (rodar, habilidades, torbellino)
+##          → "upper"  OneShot filtrado al tren superior (golpes en carrera, daño)
+##          → "full"   OneShot de cuerpo entero (golpes parado, esquiva, habilidades)
 ##          → "death"  Blend2 que se queda en la pose de muerte
 ##   2. Procedural encima: aplastamiento/estiramiento de `Rig`, estelas del arma,
-##      imágenes residuales y polvo al rodar.
+##      imágenes residuales y polvo al esquivar.
 ##
-## El golpe se sincroniza con el daño: los clips de ataque llevan el impacto en
-## `impact_point / swing_portion` y se reproducen a la duración real del golpe.
+## Sincronía con el daño: cada clip de ataque sabe en qué segundo golpea
+## (HeroClips.contact). Se reproduce con la velocidad y el desfase que hacen
+## coincidir ese instante con el impacto del combate.
 
-const UPPER_FADE_IN := 0.04
-const UPPER_FADE_OUT := 0.12
-const FULL_FADE_IN := 0.05
-## Ha de ser menor que el margen que deja HeroAnimations tras cada vuelta completa.
-const FULL_FADE_OUT := 0.08
+const UPPER_FADE_IN := 0.05
+const UPPER_FADE_OUT := 0.16
+const FULL_FADE_IN := 0.06
+const FULL_FADE_OUT := 0.16
 const GHOST_INTERVAL := 0.09
+## Límites de velocidad al encajar un clip en el tiempo del juego: por encima se
+## salta parte de la preparación en lugar de acelerar más.
+const MIN_SPEED := 0.6
+const MAX_SPEED := 2.4
+## Recuperación que se deja ver tras el golpe antes de volver a la locomoción.
+const RECOVER_TIME := 0.22
+## Por debajo de esta fracción de la velocidad máxima los golpes son de cuerpo entero.
+const STILL_BLEND := 0.35
 
 var _player: Player
-var _model: KnightModel
+var _model: HeroModel
 var _anim_player: AnimationPlayer
 var _tree: AnimationTree
+var _loco: AnimationNodeBlendSpace2D
 var _upper_anim: AnimationNodeAnimation
 var _full_anim: AnimationNodeAnimation
 var _dead: bool = false
@@ -36,6 +45,9 @@ var _dodge_tween: Tween
 var _death_tween: Tween
 var _trails: Array[WeaponTrail] = []
 var _blend := Vector2.ZERO
+## Segundos que le quedan a cada capa antes de fundirse (0: la decide el clip).
+var _remaining := {&"upper": 0.0, &"full": 0.0}
+var _full_is_attack: bool = false
 
 
 func setup(player: Player) -> void:
@@ -48,37 +60,29 @@ func setup(player: Player) -> void:
 	on_weapon_changed()
 
 
-## Pose de reposo de un estilo para la vista previa del héroe:
-## [hombro derecho, hombro izquierdo, codo derecho, codo izquierdo].
-static func rest_pose(style: WeaponData.Style) -> Array:
-	var pose := HeroAnimations.rest_pose(style)
-	return [pose["arm_r"], pose["arm_l"], pose["elbow_r"], pose["elbow_l"]]
-
-
-## Nueva arma: biblioteca de su estilo y habilidades, y estelas para sus hojas.
+## Nueva arma: su espera y estelas para sus hojas.
 func on_weapon_changed() -> void:
 	var data := _player.equipment.get_weapon_data()
-	if _anim_player.has_animation_library(&""):
-		_anim_player.remove_animation_library(&"")
-	_anim_player.add_animation_library(&"", HeroAnimations.build_library(data, _player.dodge.duration, _contact()))
+	var style := data.style if data else WeaponData.Style.SWORD_SHIELD
+	(_loco.get_blend_point_node(0) as AnimationNodeAnimation).animation = HeroClips.idle(style)
 	_tree.set(&"parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	_tree.set(&"parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
 	_rebuild_trails()
 
 
-## Hay un golpe, habilidad, voltereta o respingo en curso.
+## Hay un golpe, habilidad, esquiva o respingo en curso.
 func is_playing_action() -> bool:
 	return bool(_tree.get(&"parameters/upper/active")) or bool(_tree.get(&"parameters/full/active"))
 
 
-## Animación que está sonando en la capa indicada ("upper" o "full"), o "" si ninguna.
+## Clip que está sonando en la capa indicada ("upper" o "full"), o "" si ninguno.
 func current_action(layer: StringName) -> StringName:
 	if not bool(_tree.get("parameters/%s/active" % layer)):
 		return &""
 	return (_full_anim if layer == &"full" else _upper_anim).animation
 
 
-## Fracción del clip de ataque en la que cae el daño.
+## Fracción de la duración del golpe en la que cae el daño.
 func _contact() -> float:
 	return clampf(_player.combat.impact_point / _player.combat.swing_portion, 0.2, 0.9)
 
@@ -89,18 +93,19 @@ func _build_tree() -> void:
 	_anim_player = AnimationPlayer.new()
 	_anim_player.name = "AnimationPlayer"
 	add_child(_anim_player)
-	_anim_player.root_node = _anim_player.get_path_to(_model)
+	_anim_player.root_node = _anim_player.get_path_to(_model.character)
+	_anim_player.add_animation_library(&"", HeroClips.library())
 
 	var root := AnimationNodeBlendTree.new()
-	var loco := AnimationNodeBlendSpace2D.new()
-	loco.sync = true
-	loco.add_blend_point(_clip(&"idle"), Vector2.ZERO, -1, &"idle")
+	_loco = AnimationNodeBlendSpace2D.new()
+	_loco.sync = true
+	_loco.add_blend_point(_clip(HeroClips.idle(WeaponData.Style.SWORD_SHIELD)), Vector2.ZERO, -1, &"idle")
 	# +Y = hacia donde mira; +X = hacia +X del modelo (izquierda del héroe).
-	loco.add_blend_point(_clip(&"run_fwd"), Vector2(0, 1), -1, &"run_fwd")
-	loco.add_blend_point(_clip(&"run_back"), Vector2(0, -1), -1, &"run_back")
-	loco.add_blend_point(_clip(&"run_left"), Vector2(1, 0), -1, &"run_left")
-	loco.add_blend_point(_clip(&"run_right"), Vector2(-1, 0), -1, &"run_right")
-	root.add_node(&"loco", loco)
+	_loco.add_blend_point(_clip(HeroClips.RUN), Vector2(0, 1), -1, &"run_fwd")
+	_loco.add_blend_point(_clip(HeroClips.RUN_BACK), Vector2(0, -1), -1, &"run_back")
+	_loco.add_blend_point(_clip(HeroClips.RUN_LEFT), Vector2(1, 0), -1, &"run_left")
+	_loco.add_blend_point(_clip(HeroClips.RUN_RIGHT), Vector2(-1, 0), -1, &"run_right")
+	root.add_node(&"loco", _loco)
 	root.add_node(&"loco_speed", AnimationNodeTimeScale.new())
 	root.connect_node(&"loco_speed", 0, &"loco")
 
@@ -108,9 +113,10 @@ func _build_tree() -> void:
 	upper.fadein_time = UPPER_FADE_IN
 	upper.fadeout_time = UPPER_FADE_OUT
 	upper.filter_enabled = true
-	for path in HeroAnimations.upper_body_paths():
+	for path in HeroClips.upper_body_paths():
 		upper.set_filter_path(path, true)
-	_upper_anim = _clip(&"attack_a")
+	_upper_anim = _clip(HeroClips.HURT)
+	_upper_anim.use_custom_timeline = true
 	root.add_node(&"upper", upper)
 	root.add_node(&"upper_anim", _upper_anim)
 	root.add_node(&"upper_speed", AnimationNodeTimeScale.new())
@@ -121,7 +127,8 @@ func _build_tree() -> void:
 	var full := AnimationNodeOneShot.new()
 	full.fadein_time = FULL_FADE_IN
 	full.fadeout_time = FULL_FADE_OUT
-	_full_anim = _clip(&"roll")
+	_full_anim = _clip(HeroClips.DODGE)
+	_full_anim.use_custom_timeline = true
 	root.add_node(&"full", full)
 	root.add_node(&"full_anim", _full_anim)
 	root.add_node(&"full_speed", AnimationNodeTimeScale.new())
@@ -130,7 +137,7 @@ func _build_tree() -> void:
 	root.connect_node(&"full", 1, &"full_speed")
 
 	root.add_node(&"death", AnimationNodeBlend2.new())
-	root.add_node(&"death_anim", _clip(&"death"))
+	root.add_node(&"death_anim", _clip(HeroClips.DEATH))
 	root.add_node(&"death_seek", AnimationNodeTimeSeek.new())
 	root.connect_node(&"death_seek", 0, &"death_anim")
 	root.connect_node(&"death", 0, &"full")
@@ -142,7 +149,7 @@ func _build_tree() -> void:
 	_tree.tree_root = root
 	add_child(_tree)
 	_tree.anim_player = _tree.get_path_to(_anim_player)
-	_tree.root_node = _tree.get_path_to(_model)
+	_tree.root_node = _tree.get_path_to(_model.character)
 	_tree.active = true
 	_tree.set(&"parameters/death/blend_amount", 0.0)
 
@@ -153,17 +160,58 @@ static func _clip(animation: StringName) -> AnimationNodeAnimation:
 	return node
 
 
-## Reproduce `animation` en la capa superior (filtrada) o de cuerpo entero.
-## `duration` > 0 la estira o comprime para que dure exactamente eso.
-func _play(animation: StringName, full_body: bool, duration: float = 0.0) -> void:
-	if not _anim_player.has_animation(animation):
+## Calcula cómo reproducir `clip` para que su impacto caiga a los `contact_at`
+## segundos y dure `total`: devuelve [velocidad, desfase, tramo del clip].
+static func fit(clip: StringName, contact_at: float, total: float) -> Array:
+	var length := HeroClips.length(clip)
+	if contact_at <= 0.0:
+		var plain_speed := clampf(length / total, MIN_SPEED, MAX_SPEED) if total > 0.0 else 1.0
+		return [plain_speed, 0.0, length]
+	var contact := HeroClips.contact(clip)
+	var speed := clampf(contact / contact_at, MIN_SPEED, MAX_SPEED)
+	var offset := maxf(0.0, contact - speed * contact_at)
+	# Tras el golpe se deja ver la recuperación justa, no el clip entero.
+	var span := minf(length - offset, (contact - offset) + speed * maxf(total - contact_at, 0.0) + speed * RECOVER_TIME)
+	return [speed, offset, span]
+
+
+## Reproduce `clip` en la capa superior (filtrada) o de cuerpo entero.
+##   contact_at > 0: su impacto cae a esos segundos.
+##   total > 0: la capa se funde al cabo de `total` segundos.
+##   period > 0: repite en bucle el tramo del impacto, un golpe cada `period` segundos.
+func _play(clip: StringName, full_body: bool, contact_at: float = 0.0, total: float = 0.0, period: float = 0.0) -> void:
+	if not HeroClips.has(clip):
 		return
-	var length := _anim_player.get_animation(animation).length
-	var layer := "full" if full_body else "upper"
-	(_full_anim if full_body else _upper_anim).animation = animation
-	_tree.set("parameters/%s_speed/scale" % layer, length / duration if duration > 0.0 else 1.0)
+	var layer := &"full" if full_body else &"upper"
+	var node := _full_anim if full_body else _upper_anim
+	var speed := 1.0
+	var offset := 0.0
+	var span := HeroClips.length(clip)
+	node.loop_mode = Animation.LOOP_NONE
+	if period > 0.0:
+		var contact := HeroClips.contact(clip)
+		var before := minf(contact, 0.28)
+		var after := minf(span - contact, 0.14)
+		offset = contact - before
+		span = before + after
+		speed = span / period
+		node.loop_mode = Animation.LOOP_LINEAR
+	else:
+		var fitted := fit(clip, contact_at, total)
+		speed = fitted[0]
+		offset = fitted[1]
+		span = fitted[2]
+	node.animation = clip
+	node.start_offset = offset
+	node.timeline_length = span
+	node.stretch_time_scale = false
+	_tree.set("parameters/%s_speed/scale" % layer, speed)
+	# Los golpes dejan ver un poco de recuperación antes de fundirse.
+	_remaining[layer] = total + (RECOVER_TIME * 0.5 if contact_at > 0.0 and total > 0.0 else 0.0)
 	if full_body:
 		_tree.set(&"parameters/upper/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_ABORT)
+	elif _full_is_attack:
+		_tree.set(&"parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 	_tree.set("parameters/%s/request" % layer, AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
 
 
@@ -180,7 +228,15 @@ func _process(delta: float) -> void:
 		target = target.normalized()
 	_blend = _blend.lerp(target, 1.0 - exp(-12.0 * delta))
 	_tree.set(&"parameters/loco/blend_position", _blend)
-	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.15, _blend.length()))
+	# Hacia atrás camina: se acelera para que los pies sigan al suelo.
+	var backwards := clampf(-_blend.y, 0.0, 1.0)
+	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.1, _blend.length()) + backwards * 0.5)
+
+	for layer: StringName in _remaining:
+		if _remaining[layer] > 0.0:
+			_remaining[layer] -= delta
+			if _remaining[layer] <= 0.0 and bool(_tree.get("parameters/%s/active" % layer)):
+				_tree.set("parameters/%s/request" % layer, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 	var trail_on := (_player.combat.is_attacking or _player.skills.is_active()) and not _player.dodge.is_active
 	for trail in _trails:
@@ -199,10 +255,17 @@ func _process(delta: float) -> void:
 
 func _on_attack_started(_target: Enemy, duration: float, finisher: bool, combo_index: int) -> void:
 	var data := _player.equipment.get_weapon_data()
+	var style := data.style if data else WeaponData.Style.SWORD_SHIELD
+	var clip: StringName
 	if finisher:
-		_play(&"finisher", HeroAnimations.is_full_body_finisher(data), duration)
+		clip = HeroClips.finisher(style)
 	else:
-		_play(&"attack_a" if combo_index % 2 == 0 else &"attack_b", false, duration)
+		var options := HeroClips.attacks(style)
+		clip = options[combo_index % options.size()]
+	# Parado, el golpe usa todo el cuerpo (paso y giro de cadera); en carrera, sólo el torso.
+	var full_body := finisher or _blend.length() < STILL_BLEND
+	_play(clip, full_body, duration * _contact(), duration)
+	_full_is_attack = full_body
 	_squash_strike(duration, finisher, data)
 
 
@@ -214,16 +277,18 @@ func _squash_strike(duration: float, finisher: bool, data: WeaponData) -> void:
 	var k := (1.6 if finisher else 1.0) * clampf(weight, 0.5, 1.8)
 	var contact := _contact()
 	_squash_tween = create_tween()
-	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 + 0.04 * k, 1.0 - 0.06 * k, 1.0 + 0.04 * k), duration * contact * 0.86).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 - 0.04 * k, 1.0 + 0.08 * k, 1.0 - 0.04 * k), duration * contact * 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 + 0.03 * k, 1.0 - 0.05 * k, 1.0 + 0.03 * k), duration * contact * 0.86).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 - 0.03 * k, 1.0 + 0.06 * k, 1.0 - 0.03 * k), duration * contact * 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	_squash_tween.tween_property(_model.rig, "scale", Vector3.ONE, duration * (1.0 - contact)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _on_skill_started(_skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
-	_play(&"skill_main" if slot == PlayerSkill.Slot.MAIN else &"skill_secondary", true)
+func _on_skill_started(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
+	var spec := HeroClips.skill(skill)
+	_full_is_attack = false
+	_play(spec["clip"], true, spec["contact_at"], spec["total"], spec["period"])
 
 
-# --- Rodar ------------------------------------------------------------------------------------
+# --- Esquivar ------------------------------------------------------------------------------
 
 func _on_dodge_started(_direction: Vector3) -> void:
 	if _squash_tween:
@@ -232,22 +297,23 @@ func _on_dodge_started(_direction: Vector3) -> void:
 		_dodge_tween.kill()
 	for trail in _trails:
 		trail.clear()
-	_play(&"roll", true, _player.dodge.duration)
-	_model.rig.scale = Vector3(1.15, 0.82, 1.15)
+	_full_is_attack = false
+	_play(HeroClips.DODGE, true, 0.0, _player.dodge.duration)
+	_model.rig.scale = Vector3(1.12, 0.86, 1.12)
 	_dodge_tween = create_tween()
 	_dodge_tween.tween_property(_model.rig, "scale", Vector3.ONE, _player.dodge.duration * 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_dodge_tween.tween_interval(_player.dodge.duration * 0.26)
-	_dodge_tween.tween_callback(_land_roll)
+	_dodge_tween.tween_interval(_player.dodge.duration * 0.3)
+	_dodge_tween.tween_callback(_land_dodge)
 	CombatFX.burst(_player.global_position + Vector3(0, 0.15, 0), Color(0.85, 0.75, 0.6), 10, 2.5, 0.16, 0.4, -4.0, 80.0)
 
 
-## Fin de la voltereta: aterriza con un pequeño aplastamiento y polvo.
-func _land_roll() -> void:
+## Fin de la esquiva: aterriza con un pequeño aplastamiento y polvo.
+func _land_dodge() -> void:
 	if _dead:
 		return
 	CombatFX.burst(_player.global_position + Vector3(0, 0.1, 0), Color(0.85, 0.75, 0.6), 7, 1.8, 0.13, 0.35, -3.0, 70.0)
 	_dodge_tween = create_tween()
-	_dodge_tween.tween_property(_model.rig, "scale", Vector3(1.12, 0.86, 1.12), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_dodge_tween.tween_property(_model.rig, "scale", Vector3(1.1, 0.88, 1.1), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_dodge_tween.tween_property(_model.rig, "scale", Vector3.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
@@ -276,11 +342,11 @@ func play_hurt() -> void:
 	_model.flash(Color(1.0, 0.25, 0.25, 0.75), 0.12)
 	# El respingo sólo si no interrumpe un golpe o una habilidad.
 	if not is_playing_action():
-		_play(&"hurt", false)
+		_play(HeroClips.HURT, false, 0.0, 0.38)
 	if _squash_tween:
 		_squash_tween.kill()
 	_squash_tween = create_tween()
-	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.15, 0.85, 1.15), 0.05)
+	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.12, 0.88, 1.12), 0.05)
 	_squash_tween.tween_property(_model.rig, "scale", Vector3.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
@@ -298,7 +364,7 @@ func play_death() -> void:
 	_tree.set(&"parameters/loco/blend_position", Vector2.ZERO)
 	_tree.set(&"parameters/death_seek/seek_request", 0.0)
 	_death_tween = create_tween()
-	_death_tween.tween_method(_set_death_blend, 0.0, 1.0, 0.1)
+	_death_tween.tween_method(_set_death_blend, 0.0, 1.0, 0.12)
 
 
 func _set_death_blend(amount: float) -> void:

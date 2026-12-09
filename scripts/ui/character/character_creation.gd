@@ -1,14 +1,15 @@
 class_name CharacterCreation
 extends Control
-## Pantalla de creación del héroe: sexo (sólo visual) y nombre.
+## Pantalla de creación del héroe: personaje (sólo visual) y nombre.
 ## No contiene reglas: valida con NameValidator y crea con GameSession.
 
 const GAME_SCENE := "res://scenes/main/main.tscn"
 const PANEL_WIDTH := 470.0
 
-var _sex: CharacterProfile.Sex = CharacterProfile.Sex.MALE
+var _look: String = HeroAppearance.DEFAULT_ID
 var _preview: HeroPreview
-var _sex_cards: Dictionary = {}
+var _look_cards: Dictionary = {}
+var _look_note: Label
 var _name_edit: LineEdit
 var _feedback: Label
 var _start: Button
@@ -17,7 +18,7 @@ var _start: Button
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
-	_preview.set_appearance(HeroAppearance.for_sex(_sex))
+	_select_look(_look, true)
 	_on_name_changed("")
 	if GameSession.last_load and GameSession.last_load.status in [SaveSystem.Status.CORRUPT, SaveSystem.Status.TOO_NEW]:
 		_feedback.text = "No se pudo leer la partida anterior. Se conservará una copia aparte."
@@ -30,7 +31,7 @@ func confirm() -> Error:
 	if not check.ok:
 		_show_error(check.error)
 		return ERR_INVALID_PARAMETER
-	var error := GameSession.start_new(check.name, _sex)
+	var error := GameSession.start_new(check.name, HeroAppearance.by_id(_look).sex, _look)
 	if error != OK:
 		_show_error("No se pudo guardar el héroe (error %d). Inténtalo de nuevo." % error)
 		return error
@@ -44,19 +45,27 @@ func set_hero_name(value: String) -> void:
 	_on_name_changed(value)
 
 
-func select_sex(value: CharacterProfile.Sex) -> void:
-	_select_sex(value)
+func select_look(look: String) -> void:
+	_select_look(look)
+
+
+func get_look() -> String:
+	return _look
 
 
 # --- Interacción ------------------------------------------------------------------
 
-func _select_sex(value: CharacterProfile.Sex) -> void:
-	var changed := value != _sex
-	_sex = value
-	for key: int in _sex_cards:
-		(_sex_cards[key] as Control).queue_redraw()
-	if changed:
-		_preview.set_appearance(HeroAppearance.for_sex(value))
+func _select_look(look: String, force: bool = false) -> void:
+	if not HeroAppearance.PATHS.has(look):
+		return
+	var changed := look != _look
+	_look = look
+	for key: String in _look_cards:
+		(_look_cards[key] as Control).queue_redraw()
+	var appearance := HeroAppearance.by_id(look)
+	_look_note.text = "%s  Solo cambia el aspecto: todos tienen las mismas capacidades." % appearance.description
+	if changed or force:
+		_preview.set_appearance(appearance)
 
 
 func _on_name_changed(text: String) -> void:
@@ -141,17 +150,19 @@ func _build() -> void:
 	panel.add_child(box)
 
 	box.add_child(_section_title("Aspecto"))
-	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 14)
+	var cards := GridContainer.new()
+	cards.columns = 3
+	cards.add_theme_constant_override("h_separation", 10)
+	cards.add_theme_constant_override("v_separation", 10)
 	box.add_child(cards)
-	for sex: CharacterProfile.Sex in [CharacterProfile.Sex.MALE, CharacterProfile.Sex.FEMALE]:
-		var card := _sex_card(sex)
+	for look in HeroAppearance.ids():
+		var card := _look_card(look)
 		cards.add_child(card)
-		_sex_cards[sex] = card
-	var note := UiStyle.make_label("Solo cambia el aspecto. Ambos héroes tienen las mismas capacidades.", 15, Color(0.75, 0.77, 0.92), 5)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.custom_minimum_size.x = PANEL_WIDTH - 52.0
-	box.add_child(note)
+		_look_cards[look] = card
+	_look_note = UiStyle.make_label("", 15, Color(0.75, 0.77, 0.92), 5)
+	_look_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_look_note.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 44)
+	box.add_child(_look_note)
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 4
@@ -190,40 +201,25 @@ func _section_title(text: String) -> Label:
 	return UiStyle.make_label(text.to_upper(), 17, UiStyle.GOLD, 6)
 
 
-## Tarjeta seleccionable con el símbolo y el nombre de la variante.
-func _sex_card(sex: CharacterProfile.Sex) -> Control:
+## Tarjeta seleccionable con el nombre del personaje y su color.
+func _look_card(look: String) -> Control:
+	var appearance := HeroAppearance.by_id(look)
 	var card := Control.new()
-	card.custom_minimum_size = Vector2(0, 112)
+	card.custom_minimum_size = Vector2(0, 66)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.gui_input.connect(func(event: InputEvent) -> void:
 		var tapped: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
 		if tapped:
-			_select_sex(sex))
-	var label := HeroAppearance.for_sex(sex).display_name
-	var accent := Color(0.45, 0.7, 1.0) if sex == CharacterProfile.Sex.MALE else Color(1.0, 0.55, 0.75)
+			_select_look(look))
+	var accent := appearance.accent
 	card.draw.connect(func() -> void:
-		var selected := _sex == sex
+		var selected := _look == look
 		var rect := Rect2(Vector2.ZERO, card.size)
-		card.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 20), Rect2(rect.position + Vector2(0, 5), rect.size))
-		var fill := accent.darkened(0.45) if selected else Color(0.22, 0.19, 0.33)
-		card.draw_style_box(UiStyle.box(fill, 20, UiStyle.GOLD if selected else UiStyle.INK, 4), rect)
-		var symbol_center := Vector2(rect.size.x * 0.5, 44)
-		_draw_sex_symbol(card, sex, symbol_center, 20.0, accent if selected else Color(0.6, 0.58, 0.72))
-		UiStyle.text(card, Vector2(0, rect.size.y - 18), label, 20, Color.WHITE if selected else Color(0.75, 0.74, 0.85), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 7))
+		card.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 18), Rect2(rect.position + Vector2(0, 4), rect.size))
+		var fill := accent.darkened(0.5) if selected else Color(0.22, 0.19, 0.33)
+		card.draw_style_box(UiStyle.box(fill, 18, UiStyle.GOLD if selected else UiStyle.INK, 4), rect)
+		card.draw_circle(Vector2(rect.size.x * 0.5, 18), 7.0, accent if selected else Color(0.6, 0.58, 0.72))
+		UiStyle.text(card, Vector2(0, rect.size.y - 13), appearance.display_name, 17, Color.WHITE if selected else Color(0.75, 0.74, 0.85), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 6))
 	return card
-
-
-static func _draw_sex_symbol(canvas: CanvasItem, sex: CharacterProfile.Sex, center: Vector2, radius: float, color: Color) -> void:
-	var ring_center := center + (Vector2(-4, 4) if sex == CharacterProfile.Sex.MALE else Vector2(0, -5))
-	canvas.draw_arc(ring_center, radius * 0.7, 0.0, TAU, 32, UiStyle.INK, 11.0, true)
-	if sex == CharacterProfile.Sex.MALE:
-		var tip := ring_center + Vector2(1, -1).normalized() * radius * 1.55
-		UiStyle.icon_line(canvas, PackedVector2Array([ring_center + Vector2(1, -1).normalized() * radius * 0.7, tip]), color, 5.0)
-		UiStyle.icon_line(canvas, PackedVector2Array([tip + Vector2(-11, 0), tip, tip + Vector2(0, 11)]), color, 5.0)
-	else:
-		var bottom := ring_center + Vector2(0, radius * 0.7)
-		UiStyle.icon_line(canvas, PackedVector2Array([bottom, bottom + Vector2(0, radius * 0.9)]), color, 5.0)
-		UiStyle.icon_line(canvas, PackedVector2Array([bottom + Vector2(-9, radius * 0.48), bottom + Vector2(9, radius * 0.48)]), color, 5.0)
-	canvas.draw_arc(ring_center, radius * 0.7, 0.0, TAU, 32, color, 5.0, true)
