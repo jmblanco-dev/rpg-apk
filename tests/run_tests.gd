@@ -15,6 +15,7 @@ const SUITES: Array[String] = [
 	"res://tests/test_animations.gd",
 	"res://tests/test_performance.gd",
 	"res://tests/test_hud.gd",
+	"res://tests/test_mastery.gd",
 ]
 
 
@@ -23,7 +24,7 @@ func _initialize() -> void:
 	var failed := 0
 	for path in SUITES:
 		var script := load(path) as GDScript
-		if script == null:
+		if script == null or not script.can_instantiate():
 			printerr("No se pudo cargar la suite %s" % path)
 			failed += 1
 			continue

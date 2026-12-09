@@ -43,6 +43,45 @@ invulnerable durante todo el giro.
 El **arco** queda para la segunda tanda: reutiliza `MagicProjectile`/`ProjectileData` y añade apuntado
 a distancia y bonificación por lejanía.
 
+## Maestría (TASK 005)
+
+Cada **tipo** de arma (espada y escudo, mandoble, dagas dobles, bastón arcano) tiene su nivel de
+maestría, de 1 a 5. Sube al usarla, sea cual sea el arma concreta de ese tipo:
+
+- **Golpear**: como mucho una vez por cadencia del arma, `xp_per_attack_second / ataques por segundo`
+  (2 por segundo de ataques acertados). Las dagas y el mandoble avanzan al mismo ritmo, y un golpe
+  en área o un orbe que daña varias veces no da más que atacar.
+- **Derrotar** a un enemigo con ella: 8.
+- Para pasar de n a n+1: `60 · n^1,5` redondeado a 5 → 60, 170, 310, 480 (1.020 en total).
+
+En **maestría 3** cada arma desbloquea una **variante** de su habilidad secundaria. Se elige en la
+ficha (pestaña Armas): es parte de la build, no una mejora fija. Siempre se puede volver a la original.
+
+| Arma | Variante | Qué cambia |
+|---|---|---|
+| Espada y escudo | **Doble embestida** | Segunda carga que vuelve a apuntar. Aturde 0,6 s; recarga 7,5 s. |
+| Mandoble | **Tierra quebrada** | Onda más corta (5 m) y con menos empuje; el suelo daña 2,5 s (35 % cada 0,5 s). |
+| Dagas dobles | **Danza eterna** | 4 acometidas en vez de 3, al 110 %; recarga 8,5 s. |
+| Bastón arcano | **Éter fragmentado** | Al terminar, el orbe estalla en 3 fragmentos en abanico (55 %). Cuesta 36 de energía. |
+
+En el HUD, subir de maestría muestra una cinta («¡Maestría 3 · Mandoble!») y el botón de una
+habilidad con variante lleva un rombo dorado.
+
+**Código.** `MasteryConfig` (`resources/progression/mastery.tres`) guarda la curva, la experiencia y
+las variantes. Cada `SkillVariant` indica tipo de arma, ranura, nivel necesario y `overrides`
+(propiedad → valor): `apply()` **copia** la habilidad del arma y cambia esas propiedades, así la
+original nunca se toca y la copia se reutiliza. `WeaponMastery` (dentro de `CharacterProgression`)
+lleva niveles, experiencia y elección; `PlayerSkill.get_skill()` devuelve ya la variante elegida.
+`Player` da la experiencia al recibir `PlayerCombat.enemy_hit`. Las variantes sólo añaden
+parámetros que por defecto no hacen nada (`charges`, `aftershock_*`, `split_*`; Danza eterna usa
+`dashes`), y las réplicas son un `LingeringField`.
+
+`WeaponMastery.xp_multipliers[estilo]` es el **único** punto para bonificar la experiencia de
+maestría (lo usarán los orígenes: +25 % con su arma afín).
+
+**Añadir una variante:** exponer en la habilidad el parámetro que cambia (con un valor por defecto
+que no altere la original) y añadir un `SkillVariant` a `mastery.tres`.
+
 ## Fórmula de daño
 
 Todo golpe del héroe pasa por `PlayerCombat.deal_damage()` y termina en
@@ -95,7 +134,7 @@ WeaponData (.tres)
 - `WeaponCatalog` (`resources/weapons/catalog.tres`) lista las armas elegibles. Mientras no haya
   inventario ni botín, el arsenal completo se elige en la ficha, pestaña **Armas**.
 - El arma equipada se guarda en el perfil (`equipped_weapon`, campo tolerante: las partidas
-  antiguas cargan con la espada).
+  antiguas cargan con la espada). La maestría, en `mastery` (ver «Maestría»).
 
 ### Añadir un arma
 

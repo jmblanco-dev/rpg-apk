@@ -76,6 +76,7 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	main_skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.MAIN))
 	player.skills.skill_failed.connect(_on_skill_failed)
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
+	player.progression.mastery_leveled_up.connect(_on_mastery_leveled_up)
 	player.died.connect(_on_player_died)
 	_layout()
 	var hint := "Joystick para moverte · botón grande para atacar" if OS.has_feature("mobile") \
@@ -261,6 +262,17 @@ func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	elif rewards.talent_points > 0:
 		gains.append("+%d talento%s" % [rewards.talent_points, "" if rewards.talent_points == 1 else "s"])
 	banner.show_ribbon("¡NIVEL %d!" % level, "  ·  ".join(gains), UiStyle.GOLD, 2.2)
+
+
+func _on_mastery_leveled_up(style: WeaponData.Style, level: int) -> void:
+	var unlocked: PackedStringArray = []
+	var mastery := _player.progression.mastery
+	for slot in [PlayerSkill.Slot.SECONDARY, PlayerSkill.Slot.MAIN]:
+		for variant in mastery.variants_for(style, slot):
+			if variant.required_level == level:
+				unlocked.append("nueva variante: " + variant.display_name)
+	var subtitle := "  ·  ".join(unlocked) if not unlocked.is_empty() else "Sigue luchando con ella"
+	banner.show_ribbon("¡Maestría %d · %s!" % [level, WeaponsTab.style_name(style)], subtitle, WeaponsTab.STYLE_COLORS.get(style, UiStyle.GOLD), 2.4)
 
 
 func _toggle_perf() -> void:

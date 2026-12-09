@@ -62,7 +62,7 @@ test que hoy comprueba que el aspecto no entra en fórmulas (debe seguir siendo 
 
 Decisión abierta: si el origen se puede cambiar más adelante (y a qué coste).
 
-## 4. Maestría de arma (nuevo)
+## 4. Maestría de arma (primera versión hecha en TASK 005; detalle en `docs/WEAPONS.md`)
 
 - Cada **tipo de arma** tiene su propio nivel de maestría, que sube al golpear y matar con ella.
 - Los niveles desbloquean **variantes**, no solo números. Ejemplos:
@@ -128,7 +128,7 @@ Contexto: en móvil, los jugadores de RPG valoran la progresión más que la med
 ## 9. Orden de implementación propuesto
 
 1. Separar origen y aspecto, y añadir la afinidad.
-2. Maestría de arma.
+2. Maestría de arma. ✅ Primera versión (TASK 005).
 3. Configuraciones guardadas y rendimiento decreciente de los atributos.
 4. Rehacer los talentos con nodos que cambian reglas.
 5. Equipo con habilidades de armadura, cuando haya botín.

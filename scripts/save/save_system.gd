@@ -17,7 +17,7 @@ extends RefCounted
 ##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
-const SCHEMA_VERSION := 2
+const SCHEMA_VERSION := 3
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -182,10 +182,10 @@ static func migrate(document: Dictionary) -> Dictionary:
 
 
 ## {formato_origen: Callable(documento) -> documento del formato siguiente}.
-## Ejemplo para un futuro formato 3:
-##   2: _migrate_2_to_3  (p. ej. añadir "gold": 0 al perfil)
+## Ejemplo para un futuro formato 4:
+##   3: _migrate_3_to_4  (p. ej. añadir "gold": 0 al perfil)
 static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1, 1: _migrate_1_to_2}
+	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3}
 
 
 ## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
@@ -203,5 +203,15 @@ static func _migrate_1_to_2(document: Dictionary) -> Dictionary:
 	if not profile.has("attributes"):
 		profile["attributes"] = {}
 	profile["bonus_attribute_points"] = int(profile.get("bonus_attribute_points", 0))
+	document["profile"] = profile
+	return document
+
+
+## Formato 3: maestría de arma. Las partidas antiguas empiezan con todas las
+## armas en maestría 1 y la habilidad original.
+static func _migrate_2_to_3(document: Dictionary) -> Dictionary:
+	var profile: Dictionary = document.get("profile", {})
+	if not profile.has("mastery") or not profile["mastery"] is Dictionary:
+		profile["mastery"] = {}
 	document["profile"] = profile
 	return document

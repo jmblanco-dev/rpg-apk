@@ -9,6 +9,9 @@ extends Node3D
 
 const HEIGHT := WorldQuery.SHOT_HEIGHT
 
+## Ha terminado (explotó, chocó o llegó al final): dónde y hacia dónde iba.
+signal ended(at: Vector3, heading: Vector3)
+
 var spec: ProjectileData
 var direction: Vector3 = Vector3.FORWARD
 var damage_multiplier: float = 1.0
@@ -30,7 +33,9 @@ static var _materials: Dictionary = {}
 
 
 ## Crea el proyectil y lo añade a la escena actual. null si no hay escena.
-static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, aim: Vector3, multiplier: float, push: float, damage_kind: CharacterStats.DamageKind) -> MagicProjectile:
+## `check_launcher`: si el disparo nace detrás de un muro respecto al jugador, se frena
+## allí. Los fragmentos que nacen en mitad del mundo no lo necesitan.
+static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, aim: Vector3, multiplier: float, push: float, damage_kind: CharacterStats.DamageKind, check_launcher: bool = true) -> MagicProjectile:
 	var scene := combat.get_tree().current_scene
 	if scene == null or data == null:
 		return null
@@ -43,8 +48,9 @@ static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, 
 	projectile.kind = damage_kind
 	scene.add_child(projectile)
 	projectile.global_position = Vector3(origin.x, HEIGHT, origin.z)
-	var launcher := combat.get_player().global_position
-	projectile._launcher_position = Vector3(launcher.x, HEIGHT, launcher.z)
+	if check_launcher:
+		var launcher := combat.get_player().global_position
+		projectile._launcher_position = Vector3(launcher.x, HEIGHT, launcher.z)
 	return projectile
 
 
@@ -142,11 +148,13 @@ func _explode() -> void:
 			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
+	ended.emit(center, direction)
 	queue_free()
 
 
 func _fade() -> void:
 	_done = true
+	ended.emit(_ground(), direction)
 	CombatFX.burst(global_position, spec.color * 1.4, 16, 3.0, 0.14, 0.45, 0.0, 180.0)
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector3.ONE * 0.05, 0.2).set_ease(Tween.EASE_IN)

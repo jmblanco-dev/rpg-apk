@@ -19,6 +19,9 @@ enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR }
 @export var damage_multiplier: float = 1.5
 @export var knockback: float = 8.0
 
+## Si es una variante de maestría (SkillVariant), su id; vacío en la original.
+var variant_id: StringName = &""
+
 
 ## "" si se puede empezar ahora; si no, el motivo (p. ej. "Sin objetivo").
 ## Enfriamiento, energía y resistencia ya los comprueba PlayerSkill.
@@ -28,6 +31,10 @@ func can_start(_player: Player) -> String:
 
 func start(_player: Player) -> SkillAction:
 	return SkillAction.new()
+
+
+func is_variant() -> bool:
+	return variant_id != &""
 
 
 func get_energy_cost(stats: CharacterStats) -> float:

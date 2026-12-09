@@ -97,6 +97,7 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	if enemy == null:
 		await _frames(120)
 		enemy = _enemy_in_front(player, 2.0)
+	player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, &"")
 	await _use_skill(player, data, enemy, PlayerSkill.Slot.SECONDARY)
 	await _frames(20)
 	enemy = _enemy_in_front(player, 2.0)
@@ -104,6 +105,42 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 		await _frames(120)
 		enemy = _enemy_in_front(player, 2.0)
 	await _use_skill(player, data, enemy, PlayerSkill.Slot.MAIN)
+	await _try_mastery(player, data)
+
+
+## Maestría: golpear da experiencia; en maestría 3 se elige y se usa la variante.
+func _try_mastery(player: Player, data: WeaponData) -> void:
+	var mastery := player.progression.mastery
+	# Un golpe directo (sin esperar a que la cadencia lo permita) da experiencia.
+	var target: Enemy = null
+	for i in 240:
+		var enemies := get_nodes_in_group(&"enemies").filter(func(node: Node) -> bool: return (node as Enemy).is_alive())
+		if not enemies.is_empty():
+			target = enemies[0]
+			break
+		await physics_frame
+	var progress_before := mastery.level(data.style) * 100000 + mastery.xp(data.style)
+	# Con armas rápidas un golpe da menos de 1 punto: tres golpes seguro que suman.
+	for i in 3:
+		player.set("_next_mastery_hit_msec", 0)
+		if target and target.is_alive():
+			player.combat.deal_damage(target, 0.02, 0.0, player.global_position)
+	_check(mastery.level(data.style) * 100000 + mastery.xp(data.style) > progress_before, "%s: golpear da experiencia de maestría (%d)" % [data.display_name, mastery.xp(data.style)])
+	while mastery.level(data.style) < 3:
+		player.progression.grant_mastery_xp(data.style, float(mastery.xp_to_next(data.style)))
+	var variant: SkillVariant = mastery.variants_for(data.style, PlayerSkill.Slot.SECONDARY)[0]
+	_check(player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, variant.id) == "", "%s: se elige %s" % [data.display_name, variant.display_name])
+	var skill := player.skills.get_skill(PlayerSkill.Slot.SECONDARY)
+	_check(skill.is_variant() and skill.display_name == variant.display_name, "%s: el botón usa la variante" % data.display_name)
+	_check(not data.skill.is_variant(), "%s: la habilidad original no cambia" % data.display_name)
+	player.skills.reset()
+	await _frames(20)
+	var enemy := _enemy_in_front(player, 2.0)
+	if enemy == null:
+		await _frames(120)
+		enemy = _enemy_in_front(player, 2.0)
+	await _use_skill(player, data, enemy, PlayerSkill.Slot.SECONDARY)
+	player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, &"")
 	player.skills.reset()
 
 
@@ -186,7 +223,9 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 
 
 func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkill.Slot) -> void:
-	var skill := data.get_skill(slot)
+	var skill := player.skills.get_skill(slot)
+	# Los enemigos siguen atacando durante la prueba: que no muera a mitad.
+	player.health.heal(99999)
 	var health_before := enemy.health.current if enemy else 0
 	player.energy = player.get_max_energy()
 	player.stamina = player.get_max_stamina()
@@ -201,7 +240,28 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		await _frames(8)
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
-	await _frames(160)
+	# Lo que distingue a cada variante, observado mientras dura.
+	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0}
+	for i in 160:
+		var action := player.skills.action
+		if action is ShieldBashSkill.Action:
+			seen["charges"] = maxi(seen["charges"], action.get("_charge"))
+		elif action is ShadowDanceSkill.Action:
+			seen["dashes"] = maxi(seen["dashes"], int(action.get("_dash_index")) + 1)
+		var scene_nodes := current_scene.get_children()
+		seen["fields"] = maxi(seen["fields"], scene_nodes.filter(func(node: Node) -> bool: return node is LingeringField).size())
+		seen["orbs"] = maxi(seen["orbs"], scene_nodes.filter(func(node: Node) -> bool: return node is MagicProjectile).size())
+		await physics_frame
+	if skill.is_variant():
+		match skill.variant_id:
+			&"bash_double":
+				_check(seen["charges"] == 2, "Doble embestida: carga dos veces")
+			&"slam_aftershock":
+				_check(seen["fields"] > 0, "Tierra quebrada: el suelo sigue dañando")
+			&"dance_extra":
+				_check(seen["dashes"] == 4, "Danza eterna: cuatro acometidas (%d)" % seen["dashes"])
+			&"orb_split":
+				_check(seen["orbs"] >= 3, "Éter fragmentado: el orbe se divide (%d)" % seen["orbs"])
 	var hurt := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before
 	_check(hurt, "%s: %s hace daño" % [data.display_name, skill.display_name])
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
@@ -359,6 +419,21 @@ func _run() -> void:
 	_check(sheet.weapons_tab.equip(&"twin_daggers"), "se equipan las dagas desde la ficha")
 	await process_frame
 	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
+	var daggers_card := sheet.weapons_tab.find_child("Weapon_twin_daggers", true, false)
+	var locked := daggers_card.find_child("Variant_dance_extra", true, false) as Button if daggers_card else null
+	_check(daggers_card and daggers_card.find_child("Mastery", true, false) != null and locked and locked.disabled, "la tarjeta muestra la maestría y la variante bloqueada")
+	var daggers := WeaponData.Style.DAGGERS
+	while player.progression.mastery.level(daggers) < 3:
+		player.progression.grant_mastery_xp(daggers, float(player.progression.mastery.xp_to_next(daggers)))
+	await process_frame
+	await process_frame
+	var unlocked := sheet.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
+	_check(unlocked and not unlocked.disabled, "en maestría 3 la variante se puede elegir")
+	_check(hud.banner.visible, "subir de maestría se anuncia en el HUD")
+	if unlocked:
+		unlocked.pressed.emit()
+	await process_frame
+	_check(player.skills.get_skill(PlayerSkill.Slot.SECONDARY).variant_id == &"dance_extra", "elegida desde la ficha, el botón usa Danza eterna")
 	sheet.show_tab(CharacterSheet.Tab.HERO)
 	await process_frame
 	sheet.close()
@@ -378,6 +453,7 @@ func _run() -> void:
 	GameSession.save_now()
 	var reloaded := SaveSystem.new(SAVE_DIR).load_profile()
 	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
+	_check(reloaded.has_profile() and int(reloaded.profile.mastery.get("greatsword", {}).get("level", 1)) >= 3, "la maestría se guarda")
 	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
 
 	# 6. Derrota y reinicio sin perder el progreso.

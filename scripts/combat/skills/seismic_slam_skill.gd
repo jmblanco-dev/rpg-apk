@@ -7,6 +7,12 @@ extends WeaponSkill
 @export var recover: float = 0.25
 @export var cone_range: float = 6.0
 @export_range(20.0, 180.0) var cone_degrees: float = 75.0
+@export_group("Réplicas")
+## Segundos que el suelo sigue dañando tras el golpe (variante «Tierra quebrada»). 0 = sin réplicas.
+@export var aftershock_duration: float = 0.0
+@export var aftershock_interval: float = 0.5
+@export var aftershock_multiplier: float = 0.35
+@export var aftershock_radius: float = 2.4
 
 
 func start(player: Player) -> SkillAction:
@@ -41,5 +47,8 @@ class Action extends SkillAction:
 			CombatFX.shockwave(at, Color(1.0, 0.8, 0.45, 0.9 - i * 0.15), 1.0 + i * 0.35, 0.3 + i * 0.06)
 			CombatFX.burst(at + Vector3(0, 0.1, 0), Color(0.75, 0.6, 0.45), 8, 4.0 + i, 0.16, 0.5, -14.0, 80.0)
 		CombatFX.slash(origin, direction, slam.cone_range, slam.cone_degrees, Color(1.0, 0.75, 0.35))
+		if slam.aftershock_duration > 0.0:
+			LingeringField.spawn(combat, origin + direction * slam.cone_range * 0.5, slam.aftershock_radius,
+				slam.aftershock_duration, slam.aftershock_interval, slam.aftershock_multiplier, Color(1.0, 0.62, 0.3))
 		CombatFX.hitstop(0.08)
 		CombatFX.shake(0.7)

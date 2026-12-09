@@ -27,6 +27,9 @@ var bonus_talent_points: int = 0
 var talents: Dictionary = {}
 ## variant_id del arma equipada ("" = la predeterminada del catálogo).
 var equipped_weapon: String = DEFAULT_WEAPON
+## Maestría por tipo de arma: "greatsword" → {"level", "xp", "variants": {"0": id}}.
+## La gestiona WeaponMastery.
+var mastery: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
@@ -68,6 +71,7 @@ func to_dict() -> Dictionary:
 		"bonus_talent_points": bonus_talent_points,
 		"talents": talents.duplicate(),
 		"equipped_weapon": equipped_weapon,
+		"mastery": mastery.duplicate(true),
 	}
 
 
@@ -93,6 +97,9 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 			if points > 0:
 				profile.attributes[str(key)] = points
 	profile.equipped_weapon = str(data.get("equipped_weapon", DEFAULT_WEAPON))
+	var raw_mastery: Variant = data.get("mastery", {})
+	if raw_mastery is Dictionary:
+		profile.mastery = (raw_mastery as Dictionary).duplicate(true)
 	var raw_talents: Variant = data.get("talents", {})
 	if raw_talents is Dictionary:
 		for key: Variant in raw_talents:

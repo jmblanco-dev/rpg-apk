@@ -12,11 +12,16 @@ signal talents_changed
 signal attributes_changed
 ## El jugador ha cambiado de arma equipada.
 signal weapon_changed(weapon_id: StringName)
+## Un tipo de arma sube de maestría.
+signal mastery_leveled_up(style: WeaponData.Style, level: int)
+## Se ha elegido otra variante de habilidad.
+signal skill_variant_changed(style: WeaponData.Style, slot: int)
 
 const DEFAULT_CONFIG := "res://resources/progression/progression_config.tres"
 const DEFAULT_RULES := "res://resources/progression/attribute_rules.tres"
 const DEFAULT_CATALOG := "res://resources/progression/talents/catalog.tres"
 const DEFAULT_BASE_STATS := "res://resources/stats/player_base_stats.tres"
+const DEFAULT_MASTERY := "res://resources/progression/mastery.tres"
 
 const SOURCE_TALENTS := &"talents"
 
@@ -27,9 +32,10 @@ var experience: ExperienceSystem
 var talents: TalentTree
 var attributes: AttributeAllocation
 var stats: CharacterStats
+var mastery: WeaponMastery
 
 
-static func create(character: CharacterProfile, progression_config: ProgressionConfig = null, talent_catalog: TalentCatalog = null, base_stats: StatBlock = null, rules: AttributeRules = null) -> CharacterProgression:
+static func create(character: CharacterProfile, progression_config: ProgressionConfig = null, talent_catalog: TalentCatalog = null, base_stats: StatBlock = null, rules: AttributeRules = null, mastery_config: MasteryConfig = null) -> CharacterProgression:
 	var progression := CharacterProgression.new()
 	progression.profile = character
 	progression.config = progression_config if progression_config else load(DEFAULT_CONFIG) as ProgressionConfig
@@ -44,7 +50,12 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.stats = CharacterStats.new(block, attribute_rules, character.level)
 	progression.stats.set_allocated(progression.attributes.allocated_all())
 	progression.stats.set_source(SOURCE_TALENTS, progression.talents.build_modifiers())
+	progression.mastery = WeaponMastery.new(character, mastery_config if mastery_config else load(DEFAULT_MASTERY) as MasteryConfig)
+	progression.mastery.sanitize()
 	progression.experience.leveled_up.connect(progression._on_leveled_up)
+	progression.mastery.xp_changed.connect(progression._on_mastery_xp_changed)
+	progression.mastery.leveled_up.connect(progression._on_mastery_leveled_up)
+	progression.mastery.variant_changed.connect(progression._on_skill_variant_changed)
 	# Conexiones a métodos (no lambdas): una lambda que capture `progression`
 	# crearía un ciclo de referencias y nunca se liberaría.
 	progression.experience.xp_changed.connect(progression._on_xp_changed)
@@ -93,6 +104,16 @@ func equip_weapon(weapon_id: StringName) -> bool:
 	return true
 
 
+## Experiencia de maestría para el tipo de arma. Devuelve los niveles ganados.
+func grant_mastery_xp(style: WeaponData.Style, amount: float) -> int:
+	return mastery.add_xp(style, amount)
+
+
+## Elige la variante de una habilidad (&"" = la original). "" si se aplicó; si no, el motivo.
+func select_skill_variant(style: WeaponData.Style, slot: int, variant_id: StringName) -> String:
+	return mastery.select_variant(style, slot, variant_id)
+
+
 ## Puntos sin gastar (atributos + talentos ya desbloqueados): para avisos en el HUD.
 func has_unspent_points() -> bool:
 	return attributes.points_available() > 0 or (is_feature_unlocked(&"talents") and talents.points_available() > 0)
@@ -127,3 +148,16 @@ func _on_talents_changed() -> void:
 	stats.set_source(SOURCE_TALENTS, talents.build_modifiers())
 	changed.emit()
 	talents_changed.emit()
+
+
+func _on_mastery_xp_changed(_style: WeaponData.Style) -> void:
+	changed.emit()
+
+
+func _on_mastery_leveled_up(style: WeaponData.Style, new_level: int) -> void:
+	mastery_leveled_up.emit(style, new_level)
+
+
+func _on_skill_variant_changed(style: WeaponData.Style, slot: int) -> void:
+	changed.emit()
+	skill_variant_changed.emit(style, slot)

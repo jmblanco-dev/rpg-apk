@@ -45,6 +45,8 @@ var _dodge_requested: bool = false
 var _skill_requested: int = -1
 ## El botón táctil de ataque está pulsado.
 var _touch_attack_held: bool = false
+## Hasta cuándo no da experiencia de maestría otro golpe (ver _on_enemy_hit).
+var _next_mastery_hit_msec: int = 0
 
 
 func _ready() -> void:
@@ -74,6 +76,7 @@ func _ready() -> void:
 	combat.setup(self)
 	skills.setup(self)
 	animator.setup(self)
+	combat.enemy_hit.connect(_on_enemy_hit)
 
 
 # --- Estadísticas (todas calculadas por CharacterStats) ------------------------
@@ -105,6 +108,26 @@ func _equip_profile_weapon() -> void:
 		data = WeaponCatalog.get_default().get_fallback()
 	if data and (equipment.weapon == null or equipment.weapon.data != data):
 		equipment.equip(WeaponInstance.create(data))
+
+
+# --- Maestría de arma ---------------------------------------------------------------
+
+## Experiencia de maestría al golpear: como mucho una vez por cadencia del arma,
+## así un golpe en área o un orbe que daña varias veces no da más que atacar.
+func _on_enemy_hit(_enemy: Enemy, killed: bool) -> void:
+	var data := equipment.get_weapon_data()
+	if data == null or progression == null:
+		return
+	var mastery := progression.mastery
+	var amount := 0.0
+	var now := Time.get_ticks_msec()
+	if now >= _next_mastery_hit_msec:
+		_next_mastery_hit_msec = now + roundi(1000.0 / maxf(0.1, data.attacks_per_second)) - 20
+		amount += mastery.xp_for_hit(data.attacks_per_second)
+	if killed:
+		amount += mastery.config.xp_per_kill
+	if amount > 0.0:
+		progression.grant_mastery_xp(data.style, amount)
 
 
 func _on_profile_weapon_changed(_weapon_id: StringName) -> void:

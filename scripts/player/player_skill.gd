@@ -24,9 +24,15 @@ func setup(player: Player) -> void:
 	_player = player
 
 
+## La habilidad de esa ranura, ya con la variante de maestría elegida si la hay.
 func get_skill(slot: Slot = Slot.SECONDARY) -> WeaponSkill:
 	var data := _player.equipment.get_weapon_data()
-	return data.get_skill(slot) if data else null
+	if data == null:
+		return null
+	var base := data.get_skill(slot)
+	if _player.progression == null:
+		return base
+	return _player.progression.mastery.resolve_skill(data.style, slot, base)
 
 
 func is_active() -> bool:

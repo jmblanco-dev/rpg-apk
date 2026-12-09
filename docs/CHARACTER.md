@@ -30,7 +30,8 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 | `character/stat.gd`, `stat_modifier.gd` | Identificadores de estadísticas y modificadores `FLAT`/`PERCENT`. |
 | `character/character_stats.gd` | **Único** cálculo de estadísticas finales, además del daño saliente y entrante. Agrega fuentes de modificadores (`talents`, `equipment`…). |
 | `character/talent_data.gd`, `talent_catalog.gd`, `talent_tree.gd` | Talentos como datos e inversión, validación, reinicio y modificadores. |
-| `character/character_progression.gd` | Une perfil, XP, talentos y estadísticas. Es la puerta para modificar la progresión. |
+| `character/character_progression.gd` | Une perfil, XP, talentos, maestría y estadísticas. Es la puerta para modificar la progresión. |
+| `character/weapon_mastery.gd`, `mastery_config.gd` + `mastery.tres` | Maestría por tipo de arma: experiencia, niveles y variante de habilidad elegida (ver `docs/WEAPONS.md`). |
 | `character/hero_appearance.gd` + `resources/appearance/*.tres` | Seis personajes KayKit (`model_scene`, nombre, descripción). Las partidas sin `look` usan Caballero o Pícara según el sexo guardado. |
 | `save/save_system.gd` | JSON versionado, escritura atómica, `.bak`, migraciones y cuarentena de archivos ilegibles. |
 | `session/game_session.gd` | Héroe activo y política de guardado. Es estático, sin autoload, para no tocar `project.godot`. |
@@ -103,22 +104,28 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
 
 ```json
 {
-  "schema": 2,
+  "schema": 3,
   "meta": {"save_id": "uuid", "revision": 12, "updated_at": 1765190000, "game_version": "0.1.0"},
   "profile": {"character_id": "uuid", "name": "Lyra", "sex": "female", "created_at": 1765100000,
               "level": 4, "xp": 10, "attributes": {"strength": 6, "agility": 3},
-              "bonus_attribute_points": 0, "bonus_talent_points": 0, "talents": {"def_vigor": 1}}
+              "bonus_attribute_points": 0, "bonus_talent_points": 0, "talents": {"def_vigor": 1},
+              "equipped_weapon": "greatsword",
+              "mastery": {"greatsword": {"level": 3, "xp": 40, "variants": {"0": "slam_aftershock"}}}}
 }
 ```
 
-- Se guarda **al momento** al crear el héroe, subir de nivel o cambiar talentos. La XP se guarda a
-  los 3 s, o al pasar la app a segundo plano o cerrarla.
+- Se guarda **al momento** al crear el héroe, subir de nivel, cambiar talentos o arma, subir de
+  maestría o elegir variante. La XP (también la de maestría) se guarda a los 3 s, o al pasar la
+  app a segundo plano o cerrarla.
 - No se guardan atributos ni estadísticas: si cambia el balance, las partidas se reequilibran solas.
   Al cargar, `TalentTree.sanitize()` quita talentos eliminados, recorta rangos y devuelve los puntos
   si las reglas ya no dan para lo invertido.
 - **Nuevo formato:** subir `SCHEMA_VERSION` y añadir el paso `n → n+1` en `SaveSystem._migrations()`.
   Formato 2 (v0.3.0): `attributes`. Las partidas del formato 1 cargan sin puntos asignados y
   reciben todos los de su nivel (3 por subida) para repartirlos.
+  Formato 3 (TASK 005): `mastery`. Las partidas anteriores empiezan con todas las armas en maestría 1
+  y las habilidades originales. Sólo se guardan los tipos de arma con progreso; al cargar,
+  `WeaponMastery.sanitize()` recorta niveles y descarta variantes que ya no existen.
 - Una partida con `schema` mayor (de una versión más nueva) **no se carga ni se sobrescribe**: se
   aparta con el sufijo `.unreadable-<fecha>`, igual que una partida corrupta sin copia válida.
 - **Nube (etapa futura):** `meta.save_id` y `revision` sirven para resolver conflictos. El

@@ -97,6 +97,10 @@ func _draw() -> void:
 		draw_arc(face, r + 6.0 + 16.0 * (1.0 - _ready_flash), 0.0, TAU, 48, Color(skill.color.lightened(0.4), _ready_flash), 5.0, true)
 	if _press_anim > 0.0:
 		draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.8), 5.0, true)
+	# Variante de maestría: rombo dorado abajo a la izquierda.
+	if skill.is_variant():
+		var at := face + Vector2(-r * 0.72, r * 0.72)
+		HudArt.diamond(self, at, maxf(9.0, r * 0.22))
 	# Coste de energía: píldora morada arriba a la derecha.
 	if energy_cost > 0.0:
 		var pill := Rect2(center + Vector2(-r * 0.45 - 50, -r - 6), Vector2(50, 26))

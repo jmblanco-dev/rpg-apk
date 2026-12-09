@@ -66,6 +66,16 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Enemigo seleccionado arriba al centro; barra de jefe, avisos de botín y botón de interacción
   preparados. Ver `docs/HUD.md`.
 
+## TASK 005 — Maestría de arma ✅
+
+- Maestría 1–5 por tipo de arma: sube golpeando y derrotando enemigos con ella.
+- En maestría 3, una variante elegible de la habilidad secundaria de cada arma (Doble embestida,
+  Tierra quebrada, Danza eterna, Éter fragmentado).
+- Anillo de maestría y selector en la pestaña Armas; cinta en el HUD y rombo en el botón.
+- Guardado formato 3 con migración. Punto único de multiplicador para los orígenes.
+- Pendiente (ver `docs/PROGRESSION.md`): variantes de la habilidad principal y en maestría 5,
+  orígenes con su arma afín.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
