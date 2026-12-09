@@ -1,7 +1,8 @@
 class_name EnemyTargetPanel
 extends Control
-## Arriba al centro: nombre y vida del enemigo seleccionado. Aparece al fijar
-## un objetivo y se desvanece unos segundos después de perderlo o derrotarlo.
+## Arriba al centro: nombre y vida del SUBJEFE seleccionado (EnemyData.Rank.ELITE).
+## Los enemigos normales sólo llevan su barra sobre la cabeza; los jefes, BossHealthBar.
+## Aparece al fijar un objetivo y se desvanece unos segundos después de perderlo.
 ## Escucha a PlayerCombat (objetivo) y a la vida del enemigo: no calcula nada.
 
 const SIZE := Vector2(420, 62)
@@ -43,6 +44,8 @@ func bind(combat: PlayerCombat) -> void:
 func set_enemy(value: Enemy) -> void:
 	if value == enemy:
 		return
+	if value != null and not value.data.is_important():
+		value = null
 	if value == null:
 		# Se queda un momento mostrando al último.
 		_linger = LINGER

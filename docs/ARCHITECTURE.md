@@ -192,7 +192,7 @@ base 1280×720: la altura lógica es siempre 720 y en pantallas más anchas se v
 - Imágenes residuales: 6 copias del personaje reutilizadas por héroe; sólo se les copia la pose
   de los huesos (la GPU deforma la malla).
 - Los botones del HUD sólo se redibujan cuando cambia lo que pintan.
-- `PerfMonitor`: pulsación larga en el minimapa. FPS, peor fotograma, gráfica,
+- `PerfMonitor`: pulsación larga en el minimapa (un toque abre el mapa grande). FPS, peor fotograma, gráfica,
   llamadas de dibujo y los últimos tirones (> 40 ms) con el evento que los precedió
   (`PerfMonitor.mark()`: golpe, muerte, aparición, esquiva, ataque, habilidad).
 

@@ -35,6 +35,8 @@ const TOP_GAP := 16.0
 @onready var main_skill_button: SkillButton = $Frame/MainSkillButton
 @onready var interaction_prompt: InteractionPrompt = $Frame/InteractionPrompt
 
+var _camera: Camera3D
+var _arena: ArenaBuilder
 var _player: Player
 var _perf: PerfMonitor
 var _game_over: Control
@@ -53,6 +55,8 @@ func _ready() -> void:
 
 func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	_player = player
+	_camera = camera
+	_arena = arena
 	vignette.bind(player)
 	enemy_bars.camera = camera
 	enemy_bars.combat = player.combat
@@ -61,8 +65,10 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	vitals.bind(player)
 	minimap.bind(player, camera, arena)
 	minimap.long_pressed.connect(_toggle_perf)
+	minimap.tapped.connect(open_map)
 	menu_button.pressed.connect(open_menu)
 	target_panel.bind(player.combat)
+	player.combat.target_changed.connect(_on_target_changed)
 	boss_bar.visibility_changed.connect(func() -> void: target_panel.suppressed = boss_bar.visible)
 	interaction_prompt.bind(player)
 	dodge_button.pressed.connect(player.request_dodge)
@@ -105,6 +111,16 @@ func open_menu() -> GameMenu:
 	menu.section_chosen.connect(_on_menu_section)
 	menu.open()
 	return menu
+
+
+## Mapa grande de la zona (pausa el juego). No hace nada si ya hay algo en pausa.
+func open_map() -> WorldMap:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var map := WorldMap.new()
+	add_child(map)
+	map.open(_player, _camera, _arena)
+	return map
 
 
 func show_update(info: UpdateChecker.ReleaseInfo) -> void:
@@ -201,7 +217,8 @@ func _update_skill_button(button: SkillButton, slot: PlayerSkill.Slot) -> void:
 func _layout() -> void:
 	var area := frame.size
 	hero_panel.position = Vector2.ZERO
-	loot_feed.position = Vector2(0, HeroPanel.PANEL_SIZE.y + 22.0)
+	vitals.position = hero_panel.position
+	loot_feed.position = Vector2(0, HeroPanel.PANEL_SIZE.y + 18.0)
 	# Columna derecha: minimapa en la esquina, menú a su izquierda, objetivo debajo.
 	var right_top := 0.0
 	if minimap.visible:
@@ -245,6 +262,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_character_sheet(CharacterSheet.Tab.TALENTS)
 		GameMenu.WEAPONS:
 			open_character_sheet(CharacterSheet.Tab.WEAPONS)
+		GameMenu.MAP:
+			open_map()
 
 
 func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:
@@ -262,6 +281,12 @@ func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	elif rewards.talent_points > 0:
 		gains.append("+%d talento%s" % [rewards.talent_points, "" if rewards.talent_points == 1 else "s"])
 	banner.show_ribbon("¡NIVEL %d!" % level, "  ·  ".join(gains), UiStyle.GOLD, 2.2)
+
+
+## Un jefe (EnemyData.Rank.BOSS) seleccionado ocupa la barra grande de arriba.
+func _on_target_changed(target: Enemy) -> void:
+	if target and target.data.rank == EnemyData.Rank.BOSS and boss_bar.boss != target:
+		boss_bar.show_boss(target, target.data.display_name)
 
 
 func _on_mastery_leveled_up(style: WeaponData.Style, level: int) -> void:

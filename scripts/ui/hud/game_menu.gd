@@ -21,12 +21,13 @@ const SECTIONS := [
 	[WEAPONS, "Armas", true, Color(1.0, 0.5, 0.34)],
 	[TALENTS, "Talentos", true, Color(0.62, 0.5, 1.0)],
 	[INVENTORY, "Inventario", false, Color(0.4, 0.8, 0.5)],
-	[MAP, "Mapa", false, Color(0.4, 0.75, 1.0)],
+	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],
 	[QUESTS, "Misiones", false, Color(1.0, 0.82, 0.4)],
 	[SETTINGS, "Ajustes", false, Color(0.7, 0.72, 0.8)],
 ]
 
 var _buttons: Dictionary = {}
+var _opened_msec: int = 0
 
 
 func _init() -> void:
@@ -37,6 +38,7 @@ func _init() -> void:
 func open() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = true
+	_opened_msec = Time.get_ticks_msec()
 	_build()
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
@@ -130,5 +132,6 @@ func _build() -> void:
 
 
 func _on_dim_input(event: InputEvent) -> void:
-	if (event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed):
+	# Ignora el toque que lo abrió (llega a la capa oscura justo después).
+	if UiStyle.is_press(event) and Time.get_ticks_msec() - _opened_msec > 250:
 		close()

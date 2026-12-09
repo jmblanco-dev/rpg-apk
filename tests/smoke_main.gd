@@ -154,13 +154,14 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 			outside += " " + control.name
 	_check(outside == "", "las zonas del HUD caben en pantalla%s" % outside)
 	# Las zonas fijas no se pisan entre sí.
-	var fixed: Array[Control] = [hud.hero_panel, hud.minimap, hud.menu_button, hud.quest_tracker, hud.vitals, hud.target_panel]
+	var fixed: Array[Control] = [hud.hero_panel, hud.minimap, hud.menu_button, hud.quest_tracker, hud.target_panel]
 	var overlap := ""
 	for i in fixed.size():
 		for j in range(i + 1, fixed.size()):
 			if fixed[i].get_global_rect().intersects(fixed[j].get_global_rect()):
 				overlap += " %s/%s" % [fixed[i].name, fixed[j].name]
 	_check(overlap == "", "las zonas del HUD no se solapan%s" % overlap)
+	_check(hud.hero_panel.get_global_rect().encloses(hud.vitals.get_global_rect()), "vida y energía van junto al retrato, arriba")
 	_check(hud.quest_tracker.visible and hud.quest_tracker.objective != "", "se muestra el objetivo de la arena")
 	_check(hud.quest_tracker.progress == str(hud.get_kills()), "el objetivo cuenta las bajas")
 	# Vida real del jugador en el panel.
@@ -177,7 +178,15 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	if enemy:
 		player.combat.target = null
 		await _frames(4)
-		_check(hud.target_panel.enemy != null and hud.target_panel.visible, "el enemigo seleccionado aparece arriba")
+		_check(not hud.target_panel.visible, "un enemigo normal no aparece arriba (sólo su barra encima)")
+		# Subjefe: sí aparece arriba (datos duplicados para no tocar el recurso compartido).
+		var normal_data := enemy.data
+		enemy.data = normal_data.duplicate() as EnemyData
+		enemy.data.rank = EnemyData.Rank.ELITE
+		hud.target_panel.set_enemy(enemy)
+		await _frames(4)
+		_check(hud.target_panel.enemy == enemy and hud.target_panel.visible, "un subjefe seleccionado aparece arriba")
+		enemy.data = normal_data
 		# Barra de jefe: oculta la del enemigo normal mientras está activa.
 		hud.boss_bar.show_boss(enemy, "Jefe de prueba", PackedFloat32Array([0.5]))
 		await process_frame
@@ -208,10 +217,40 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	await _frames(12)
 	_check(not hud.interaction_prompt.visible, "el botón desaparece al irse el cofre")
 	# Menú: pausa, secciones próximamente y acceso a la ficha.
+	# Un toque en Android llega dos veces (dedo + clic emulado): el menú debe seguir abierto.
+	var finger := InputEventScreenTouch.new()
+	finger.pressed = true
+	finger.position = hud.menu_button.size * 0.5
+	hud.menu_button._gui_input(finger)
+	await process_frame
+	var opened_menus := hud.get_children().filter(func(node: Node) -> bool: return node is GameMenu)
+	_check(opened_menus.size() == 1 and paused, "tocar el botón de menú lo abre")
+	var echo := InputEventMouseButton.new()
+	echo.pressed = true
+	echo.button_index = MOUSE_BUTTON_LEFT
+	echo.device = InputEvent.DEVICE_ID_EMULATION
+	if not opened_menus.is_empty():
+		var dim := (opened_menus[0] as Node).get_child(0) as Control
+		dim.gui_input.emit(echo)
+	await process_frame
+	_check(opened_menus.size() == 1 and is_instance_valid(opened_menus[0]) and paused, "el clic emulado del mismo toque no lo cierra")
+	for node in opened_menus:
+		if is_instance_valid(node):
+			(node as GameMenu).close()
+	await process_frame
+	# Mapa grande: al tocar el minimapa.
+	hud.minimap.tapped.emit()
+	await process_frame
+	var maps := hud.get_children().filter(func(node: Node) -> bool: return node is WorldMap)
+	_check(maps.size() == 1 and paused, "tocar el minimapa abre el mapa grande y pausa")
+	for node in maps:
+		(node as WorldMap).close()
+	await process_frame
+	_check(not paused, "al cerrar el mapa se reanuda el juego")
 	var menu := hud.open_menu()
 	await process_frame
 	_check(menu != null and paused, "el menú se abre y pausa el juego")
-	_check(menu.get_button(GameMenu.MAP).disabled and menu.get_button(GameMenu.CHARACTER) and not menu.get_button(GameMenu.CHARACTER).disabled, "Mapa sale como próximamente; Personaje funciona")
+	_check(menu.get_button(GameMenu.INVENTORY).disabled and not menu.get_button(GameMenu.MAP).disabled and not menu.get_button(GameMenu.CHARACTER).disabled, "Inventario sale como próximamente; Mapa y Personaje funcionan")
 	menu.choose(GameMenu.TALENTS)
 	await process_frame
 	var opened_sheet := hud.get_children().filter(func(node: Node) -> bool: return node is CharacterSheet)

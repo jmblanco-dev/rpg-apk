@@ -5,20 +5,21 @@ extends Control
 signal pressed
 
 const RADIUS := 27.0
+## Zona táctil más grande que el dibujo: el dedo no tiene que acertar en el círculo.
+const TOUCH_PADDING := 14.0
 
 var _press_anim: float = 0.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	custom_minimum_size = Vector2.ONE * (RADIUS * 2.0 + 14.0)
+	custom_minimum_size = Vector2.ONE * (RADIUS + TOUCH_PADDING) * 2.0
 	size = custom_minimum_size
 	set_process(false)
 
 
 func _gui_input(event: InputEvent) -> void:
-	var tap: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) \
-		or (event is InputEventScreenTouch and event.pressed)
+	var tap: bool = UiStyle.is_press(event)
 	if tap:
 		accept_event()
 		_press_anim = 1.0

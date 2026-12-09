@@ -33,6 +33,20 @@ static func font() -> Font:
 	return _font
 
 
+## ¿Es una pulsación (dedo o botón izquierdo)? Ignora los eventos que Godot
+## EMULA (ratón a partir del dedo en Android, dedo a partir del ratón en PC):
+## si no, un mismo toque llega dos veces y abre y cierra a la vez un menú.
+static func is_press(event: InputEvent) -> bool:
+	if is_emulated(event):
+		return false
+	return (event is InputEventScreenTouch and event.pressed) \
+		or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+
+
+static func is_emulated(event: InputEvent) -> bool:
+	return event.device == InputEvent.DEVICE_ID_EMULATION
+
+
 static func box(color: Color, radius: int, border: Color = Color.TRANSPARENT, border_width: int = 0) -> StyleBoxFlat:
 	var key := "%s|%d|%s|%d" % [color.to_html(), radius, border.to_html(), border_width]
 	if not _boxes.has(key):

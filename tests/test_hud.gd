@@ -54,9 +54,27 @@ func test_quest_tracker_hidden_without_objective_and_collapses() -> void:
 
 func test_menu_marks_unbuilt_sections_as_unavailable() -> void:
 	var menu := GameMenu.new()
-	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.WEAPONS]:
+	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.WEAPONS, GameMenu.MAP]:
 		assert_true(menu.is_available(section), "%s disponible" % section)
-	for section: StringName in [GameMenu.INVENTORY, GameMenu.MAP, GameMenu.QUESTS, GameMenu.SETTINGS]:
+	for section: StringName in [GameMenu.INVENTORY, GameMenu.QUESTS, GameMenu.SETTINGS]:
 		assert_false(menu.is_available(section), "%s próximamente" % section)
-	assert_false(menu.choose(GameMenu.MAP), "una sección no disponible no hace nada")
+	assert_false(menu.choose(GameMenu.INVENTORY), "una sección no disponible no hace nada")
 	menu.free()
+
+
+func test_emulated_events_are_not_taps() -> void:
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	assert_true(UiStyle.is_press(touch), "un dedo de verdad es un toque")
+	var mouse := InputEventMouseButton.new()
+	mouse.pressed = true
+	mouse.button_index = MOUSE_BUTTON_LEFT
+	assert_true(UiStyle.is_press(mouse), "un clic de verdad es un toque")
+	# Android emula un clic por cada dedo: si contara, abriría y cerraría el menú a la vez.
+	mouse.device = InputEvent.DEVICE_ID_EMULATION
+	assert_false(UiStyle.is_press(mouse), "el clic emulado no cuenta")
+	touch.device = InputEvent.DEVICE_ID_EMULATION
+	assert_false(UiStyle.is_press(touch), "el dedo emulado desde el ratón no cuenta")
+	touch.device = 0
+	touch.pressed = false
+	assert_false(UiStyle.is_press(touch), "soltar no es tocar")

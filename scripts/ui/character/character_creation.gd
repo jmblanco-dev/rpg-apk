@@ -211,7 +211,7 @@ func _look_card(look: String) -> Control:
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.gui_input.connect(func(event: InputEvent) -> void:
-		var tapped: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+		var tapped: bool = UiStyle.is_press(event)
 		if tapped:
 			_select_look(look))
 	var accent := appearance.accent

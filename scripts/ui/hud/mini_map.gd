@@ -4,8 +4,10 @@ extends Control
 ## en el mapa es «arriba» en la pantalla. Muestra la arena, los obstáculos, al
 ## jugador con su orientación, los enemigos cercanos y las MinimapMarker.
 ## Se redibuja unas veces por segundo, no en cada frame.
-## Pulsación larga: muestra u oculta el panel de rendimiento (pruebas en el móvil).
+## Toque: abre el mapa grande (`tapped`). Pulsación larga: muestra u oculta el
+## panel de rendimiento (pruebas en el móvil).
 
+signal tapped
 signal long_pressed
 
 const SIZE := Vector2(172, 172)
@@ -22,6 +24,7 @@ var _arena: ArenaBuilder
 var _since_refresh: float = 0.0
 var _press_serial: int = 0
 var _pressing: bool = false
+var _long_fired: bool = false
 
 
 func _ready() -> void:
@@ -53,17 +56,23 @@ func world_to_map(point: Vector3) -> Vector2:
 	return Vector2(d.dot(axes[0]), -d.dot(axes[1])) * (RADIUS / view_radius)
 
 
-## Ejes derecha y adelante de la cámara sobre el suelo.
 func _axes() -> Array[Vector3]:
+	return camera_axes(_camera)
+
+
+## Ejes derecha y adelante de la cámara sobre el suelo (también los usa WorldMap).
+static func camera_axes(camera: Camera3D) -> Array[Vector3]:
 	var right := Vector3.RIGHT
 	var forward := Vector3.FORWARD
-	if _camera:
-		right = Vector3(_camera.global_basis.x.x, 0, _camera.global_basis.x.z).normalized()
-		forward = Vector3(-_camera.global_basis.z.x, 0, -_camera.global_basis.z.z).normalized()
+	if camera:
+		right = Vector3(camera.global_basis.x.x, 0, camera.global_basis.x.z).normalized()
+		forward = Vector3(-camera.global_basis.z.x, 0, -camera.global_basis.z.z).normalized()
 	return [right, forward]
 
 
 func _gui_input(event: InputEvent) -> void:
+	if UiStyle.is_emulated(event):
+		return
 	var pressed: bool
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		pressed = event.pressed
@@ -77,10 +86,15 @@ func _gui_input(event: InputEvent) -> void:
 	_pressing = pressed
 	_press_serial += 1
 	if not pressed:
+		# Al soltar: si no fue pulsación larga, es un toque.
+		if not _long_fired:
+			tapped.emit()
 		return
+	_long_fired = false
 	var serial := _press_serial
 	await get_tree().create_timer(LONG_PRESS, true, false, true).timeout
 	if _pressing and serial == _press_serial:
+		_long_fired = true
 		long_pressed.emit()
 
 
@@ -160,15 +174,19 @@ func _draw_markers(center: Vector2) -> void:
 
 
 func _draw_player(center: Vector2) -> void:
-	var axes := _axes()
-	var facing := _player.facing
+	draw_player_arrow(self, center, _player.facing, _camera)
+
+
+## Flecha del jugador orientada como la cámara (también la usa WorldMap).
+static func draw_player_arrow(canvas: CanvasItem, center: Vector2, facing: Vector3, camera: Camera3D, scale: float = 1.0) -> void:
+	var axes := camera_axes(camera)
 	var direction := Vector2(facing.dot(axes[0]), -facing.dot(axes[1]))
 	if direction.length_squared() < 0.0001:
 		direction = Vector2.UP
-	direction = direction.normalized()
+	direction = direction.normalized() * scale
 	var side := direction.orthogonal()
 	var tip := center + direction * 11.0
 	var arrow := PackedVector2Array([tip, center - direction * 7.0 + side * 8.0, center - direction * 3.0, center - direction * 7.0 - side * 8.0])
 	var outline := PackedVector2Array([tip + direction * 3.5, center - direction * 9.5 + side * 11.0, center - direction * 4.0, center - direction * 9.5 - side * 11.0])
-	draw_colored_polygon(outline, UiStyle.INK)
-	draw_colored_polygon(arrow, Color.WHITE)
+	canvas.draw_colored_polygon(outline, UiStyle.INK)
+	canvas.draw_colored_polygon(arrow, Color.WHITE)

@@ -1,19 +1,17 @@
 class_name VitalsPanel
 extends Control
-## Abajo a la izquierda, a la derecha del joystick: vida, resistencia y, si el
-## arma la usa, energía. Encima, las cargas de la pasiva del arma.
+## Arriba a la izquierda, junto al retrato (encima de la placa de HeroPanel):
+## vida, resistencia y, si el arma la usa, energía. Debajo, las cargas de la pasiva.
 ## La resistencia (esquiva) y la energía (habilidades mágicas) son recursos
 ## distintos con barras distintas. Sólo se redibuja mientras algo cambia.
 
 ## Por debajo de esta fracción la vida se considera baja.
 const LOW_HEALTH := 0.3
-const PANEL_SIZE := Vector2(420, 112)
-const HP_WIDTH := 360.0
-const SUB_WIDTH := 270.0
 const HP_TRAIL := Color(1.0, 0.62, 0.55)
-
-## Distancia desde el borde izquierdo del marco (deja sitio al joystick en reposo).
-@export var left_offset: float = 268.0
+## Barras en coordenadas del panel (mismo origen que HeroPanel).
+const HP_RECT := Rect2(112, 40, 236, 20)
+const STAMINA_RECT := Rect2(112, 66, 176, 9)
+const ENERGY_RECT := Rect2(112, 80, 176, 8)
 
 var _player: Player
 var _hp: float = 1.0
@@ -33,15 +31,11 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	# Los toques pasan a HeroPanel (abre la ficha).
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	anchor_left = 0.0
-	anchor_right = 0.0
-	anchor_top = 1.0
-	anchor_bottom = 1.0
-	offset_left = left_offset
-	offset_right = left_offset + PANEL_SIZE.x
-	offset_top = -PANEL_SIZE.y
-	offset_bottom = 0.0
+	set_anchors_preset(Control.PRESET_TOP_LEFT)
+	position = Vector2.ZERO
+	size = HeroPanel.PANEL_SIZE
 	set_process(false)
 
 
@@ -168,63 +162,55 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if _player == null:
 		return
-	var shake := Vector2(sin(_time * 90.0), cos(_time * 70.0)) * 4.0 * _hurt
-	var bottom := PANEL_SIZE.y
-	# Energía (sólo si el arma la usa), abajo del todo.
-	var energy_rect := Rect2()
-	if _uses_energy:
-		energy_rect = Rect2(48, bottom - 12, SUB_WIDTH, 9)
-		bottom = energy_rect.position.y - 6
-	var stamina_rect := Rect2(48, bottom - 12, SUB_WIDTH, 12)
-	var hp_rect := Rect2(48, stamina_rect.position.y - 12 - 24, HP_WIDTH, 24)
+	var shake := Vector2(sin(_time * 90.0), cos(_time * 70.0)) * 3.0 * _hurt
 
 	# Vida.
 	var low := is_low_health()
 	var pulse := 0.5 + 0.5 * sin(_time * 7.0) if low else 0.0
-	var hp_rect_shaken := Rect2(hp_rect.position + shake, hp_rect.size)
+	var hp_rect := Rect2(HP_RECT.position + shake, HP_RECT.size)
 	if low:
-		draw_style_box(UiStyle.box(Color(UiStyle.HP_LOW, 0.25 + 0.3 * pulse), 18), hp_rect_shaken.grow(8.0))
+		draw_style_box(UiStyle.box(Color(UiStyle.HP_LOW, 0.25 + 0.3 * pulse), 16), hp_rect.grow(6.0))
 	var hp_color := UiStyle.HP if not low else UiStyle.HP_LOW.lerp(Color(1.0, 0.55, 0.5), pulse * 0.5)
 	hp_color = hp_color.lerp(Color(0.6, 1.0, 0.6), _heal_flash * 0.6).lerp(Color.WHITE, _hurt * 0.35)
-	UiStyle.bar(self, hp_rect_shaken, hp_color, _hp, _hp_trail, HP_TRAIL)
+	UiStyle.bar(self, hp_rect, hp_color, _hp, _hp_trail, HP_TRAIL)
 	var hp_text := "%d / %d" % [_player.health.current, _player.health.max_health]
-	UiStyle.text(self, Vector2(hp_rect_shaken.position.x, hp_rect_shaken.position.y + 19), hp_text, 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 7)
-	UiIcons.medallion(self, &"heart", Vector2(22, hp_rect.get_center().y) + shake, 18.0, UiStyle.HP_LOW if low else Color(1.0, 0.4, 0.42))
-	HudArt.diamond(self, Vector2(hp_rect.end.x + 6, hp_rect.get_center().y) + shake, 6.0)
+	UiStyle.text(self, Vector2(hp_rect.position.x, hp_rect.position.y + 16), hp_text, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 6)
+	HudArt.diamond(self, Vector2(hp_rect.end.x + 5, hp_rect.get_center().y), 5.0)
 
 	# Resistencia, con marcas del coste de cada esquiva.
 	var stamina_color := UiStyle.STAMINA.lerp(UiStyle.HP_LOW, _stamina_flash)
 	if _stamina_target > _stamina + 0.002:
 		stamina_color = stamina_color.lightened(0.15)
-	UiStyle.bar(self, stamina_rect, stamina_color, _stamina, -1.0, Color.WHITE, 3.0)
+	UiStyle.bar(self, STAMINA_RECT, stamina_color, _stamina, -1.0, Color.WHITE, 2.5)
 	var cost_ratio := _player.dodge.get_stamina_cost() / _player.get_max_stamina()
 	if cost_ratio > 0.02:
 		var mark := cost_ratio
 		while mark < 0.999:
-			var x := stamina_rect.position.x + stamina_rect.size.x * mark
-			draw_line(Vector2(x, stamina_rect.position.y), Vector2(x, stamina_rect.end.y), UiStyle.INK, 3.0)
+			var x := STAMINA_RECT.position.x + STAMINA_RECT.size.x * mark
+			draw_line(Vector2(x, STAMINA_RECT.position.y), Vector2(x, STAMINA_RECT.end.y), UiStyle.INK, 2.5)
 			mark += cost_ratio
-	UiIcons.draw(self, &"stamina", Vector2(30, stamina_rect.get_center().y), 9.0, UiStyle.STAMINA)
-	UiStyle.text(self, Vector2(stamina_rect.end.x + 8, stamina_rect.end.y + 2), "%d / %d" % [floori(_player.stamina), roundi(_player.get_max_stamina())], 14, Color(0.8, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	UiStyle.text(self, Vector2(STAMINA_RECT.end.x + 7, STAMINA_RECT.end.y + 2), "%d" % floori(_player.stamina), 13, Color(0.8, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
 	# Energía, con la marca del coste de cada habilidad.
+	var below := STAMINA_RECT.end.y
 	if _uses_energy:
-		UiStyle.bar(self, energy_rect, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 3.0)
+		below = ENERGY_RECT.end.y
+		UiStyle.bar(self, ENERGY_RECT, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 2.5)
 		var weapon := _player.equipment.get_weapon_data()
 		for skill: WeaponSkill in [weapon.skill, weapon.ultimate]:
 			if skill and skill.energy_cost > 0.0:
 				var cost := skill.get_energy_cost(_player.stats) / _player.get_max_energy()
 				if cost < 1.0:
-					var x := energy_rect.position.x + energy_rect.size.x * cost
-					draw_line(Vector2(x, energy_rect.position.y - 2), Vector2(x, energy_rect.end.y + 2), Color.WHITE, 2.0)
-		UiIcons.draw(self, &"energy", Vector2(30, energy_rect.get_center().y), 8.0, UiStyle.ENERGY)
-		UiStyle.text(self, Vector2(energy_rect.end.x + 8, energy_rect.end.y + 3), "%d / %d" % [floori(_player.energy), roundi(_player.get_max_energy())], 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+					var x := ENERGY_RECT.position.x + ENERGY_RECT.size.x * cost
+					draw_line(Vector2(x, ENERGY_RECT.position.y - 2), Vector2(x, ENERGY_RECT.end.y + 2), Color.WHITE, 2.0)
+		UiStyle.text(self, Vector2(ENERGY_RECT.end.x + 7, ENERGY_RECT.end.y + 3), "%d" % floori(_player.energy), 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
-	# Cargas de la pasiva del arma (Impulso, Sobrecarga…), encima de la vida.
+	# Cargas de la pasiva del arma (Impulso, Sobrecarga…), debajo de las barras.
 	var passive := _passive()
 	if passive:
-		var y := hp_rect.position.y - 16.0
-		UiStyle.text(self, Vector2(48, y + 6), passive.display_name.to_upper(), 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-		var pip_x := 48.0 + UiStyle.font().get_string_size(passive.display_name.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 18.0
+		var y := below + 13.0
+		var label := passive.display_name.to_upper()
+		UiStyle.text(self, Vector2(HP_RECT.position.x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		var pip_x := HP_RECT.position.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
 		for i in passive.get_max_stacks():
-			HudArt.diamond(self, Vector2(pip_x + i * 20.0, y), 5.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))
+			HudArt.diamond(self, Vector2(pip_x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))

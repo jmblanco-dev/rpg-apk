@@ -65,8 +65,7 @@ func _resize() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var tap: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) \
-		or (event is InputEventScreenTouch and event.pressed)
+	var tap: bool = UiStyle.is_press(event)
 	if tap:
 		accept_event()
 		set_collapsed(not collapsed)

@@ -166,7 +166,7 @@ func _draw_tabs() -> void:
 
 
 func _on_tabs_input(event: InputEvent) -> void:
-	var tapped: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	var tapped: bool = UiStyle.is_press(event)
 	if tapped:
 		var index := clampi(int(event.position.x / (_tabs.size.x / TAB_TITLES.size())), 0, TAB_TITLES.size() - 1)
 		show_tab(index as Tab)

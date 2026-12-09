@@ -53,6 +53,8 @@ func _draw() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if UiStyle.is_emulated(event):
+		return
 	if not pressable:
 		return
 	var is_press: bool = (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT) or event is InputEventScreenTouch

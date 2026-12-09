@@ -47,7 +47,7 @@ func node_position(talent: TalentData) -> Vector2:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var tapped: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	var tapped: bool = UiStyle.is_press(event)
 	if not tapped:
 		return
 	for talent in _talents:

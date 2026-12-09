@@ -1,14 +1,16 @@
 class_name HeroPanel
 extends Control
-## Esquina superior izquierda: retrato, nombre, nivel y experiencia.
+## Esquina superior izquierda: retrato con la experiencia como anillo, nivel y
+## nombre, sobre una placa donde VitalsPanel pinta vida, resistencia y energía.
 ## Tocarlo abre la ficha (señal `pressed`). Sólo lee la progresión: no calcula nada.
 
 signal pressed
 
-const PANEL_SIZE := Vector2(360, 108)
-const PORTRAIT_CENTER := Vector2(50, 50)
-const PORTRAIT_RADIUS := 42.0
-const XP_BAR := Rect2(112, 58, 224, 12)
+const PANEL_SIZE := Vector2(372, 118)
+const PORTRAIT_CENTER := Vector2(54, 54)
+const PORTRAIT_RADIUS := 40.0
+## Anillo de experiencia, justo por fuera del aro dorado.
+const XP_RING_WIDTH := 6.0
 
 var _player: Player
 var _portrait: HeroPortrait
@@ -70,8 +72,7 @@ func _process(delta: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	var tap: bool = (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) \
-		or (event is InputEventScreenTouch and event.pressed)
+	var tap: bool = UiStyle.is_press(event)
 	if tap:
 		accept_event()
 		pressed.emit()
@@ -81,29 +82,31 @@ func _draw() -> void:
 	if _player == null:
 		return
 	var progression := _player.progression
-	# Placa del nombre, detrás del retrato.
-	HudArt.plate(self, Rect2(PORTRAIT_CENTER.x, 16, PANEL_SIZE.x - PORTRAIT_CENTER.x, 68), 16, 1.0)
-	var name_text := progression.profile.display_name
-	UiStyle.text(self, Vector2(112, 47), name_text, 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 150, 7)
-	# Experiencia: barra fina con números.
-	var xp_color := UiStyle.XP.lerp(Color.WHITE, _xp_glow * 0.5)
-	UiStyle.bar(self, XP_BAR, xp_color, _xp_shown, -1.0, Color.WHITE, 2.5)
-	var xp_label := "MÁX" if progression.experience.is_max_level() else "%d / %d" % [_player.level.xp, _player.level.xp_to_next()]
-	UiStyle.text(self, Vector2(XP_BAR.position.x, 47), xp_label, 14, Color(0.86, 0.82, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, XP_BAR.size.x, 5)
+	# Placa detrás del nombre y de las barras (VitalsPanel).
+	HudArt.plate(self, Rect2(PORTRAIT_CENTER.x, 8, PANEL_SIZE.x - PORTRAIT_CENTER.x, 96), 16, 1.0)
+	UiStyle.text(self, Vector2(112, 31), progression.profile.display_name, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 200, 6)
 
 	# Retrato con aro dorado.
 	var pop := 1.0 + 0.12 * sin(_level_pop * PI)
 	var r := PORTRAIT_RADIUS * pop
+	draw_circle(PORTRAIT_CENTER, r + XP_RING_WIDTH + 4.0, UiStyle.INK)
 	draw_circle(PORTRAIT_CENTER, r, Color(0.22, 0.18, 0.34))
 	draw_circle(PORTRAIT_CENTER + Vector2(0, r * 0.35), r * 0.9, Color(0.3, 0.25, 0.45))
 	if _portrait:
 		HudArt.circle_texture(self, _portrait.get_texture(), PORTRAIT_CENTER, r - 3.0, Rect2(0.08, 0.02, 0.84, 0.84))
-	HudArt.gold_ring(self, PORTRAIT_CENTER, r, 7.0)
+	HudArt.gold_ring(self, PORTRAIT_CENTER, r, 6.0, false)
+	# Experiencia: anillo que se llena en el sentido del reloj desde arriba.
+	var ring_r := r + 3.0 + XP_RING_WIDTH * 0.5
+	draw_arc(PORTRAIT_CENTER, ring_r, 0.0, TAU, 56, Color(0.2, 0.16, 0.32), XP_RING_WIDTH, true)
+	var xp_ratio := 1.0 if progression.experience.is_max_level() else _xp_shown
+	if xp_ratio > 0.001:
+		var xp_color := UiStyle.XP.lerp(Color.WHITE, _xp_glow * 0.6)
+		draw_arc(PORTRAIT_CENTER, ring_r, -PI * 0.5, -PI * 0.5 + TAU * xp_ratio, 56, xp_color, XP_RING_WIDTH, true)
 	if _level_pop > 0.0:
-		draw_arc(PORTRAIT_CENTER, r + 8.0 + 26.0 * (1.0 - _level_pop), 0.0, TAU, 48, Color(UiStyle.GOLD, _level_pop), 6.0, true)
+		draw_arc(PORTRAIT_CENTER, r + 10.0 + 26.0 * (1.0 - _level_pop), 0.0, TAU, 48, Color(UiStyle.GOLD, _level_pop), 6.0, true)
 
 	# Nivel: escudete bajo el retrato.
-	var badge := Rect2(PORTRAIT_CENTER.x - 30, PORTRAIT_CENTER.y + r - 12, 60, 28)
+	var badge := Rect2(PORTRAIT_CENTER.x - 30, PORTRAIT_CENTER.y + r - 6, 60, 28)
 	draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 14), Rect2(badge.position + Vector2(0, 3), badge.size))
 	draw_style_box(UiStyle.box(HudArt.GOLD_DARK, 14, UiStyle.INK, 3), badge)
 	draw_style_box(UiStyle.box(UiStyle.GOLD, 11), Rect2(badge.position + Vector2(3, 3), Vector2(badge.size.x - 6, badge.size.y * 0.5)))

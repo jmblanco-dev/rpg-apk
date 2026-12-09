@@ -1,0 +1,163 @@
+class_name WorldMap
+extends Control
+## Mapa grande: se abre al tocar el minimapa o desde el menú («Mapa»). Pausa la
+## partida y muestra la zona entera con la misma orientación que la cámara
+## (como el minimapa), con obstáculos, enemigos, marcadores y una leyenda.
+## Se dibuja una vez al abrir: con el juego en pausa nada se mueve.
+
+signal closed
+
+const LEGEND := [
+	["Tú", Color.WHITE],
+	["Enemigo", Color(1.0, 0.36, 0.32)],
+	["Objetivo", Color(1.0, 0.82, 0.3)],
+	["Lugar de interés", Color(0.4, 0.75, 1.0)],
+]
+
+var _player: Player
+var _camera: Camera3D
+var _arena: ArenaBuilder
+var _map: Control
+var _opened_msec: int = 0
+## Metros del mundo → píxeles del mapa.
+var _scale: float = 1.0
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func open(player: Player, camera: Camera3D, arena: ArenaBuilder) -> void:
+	_player = player
+	_camera = camera
+	_arena = arena
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().paused = true
+	_opened_msec = Time.get_ticks_msec()
+	_build()
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.12)
+
+
+func close() -> void:
+	get_tree().paused = false
+	closed.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(InputSetup.MENU) or event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func _gui_input(event: InputEvent) -> void:
+	# Tocar fuera del mapa lo cierra (menos el propio toque que lo abrió).
+	if UiStyle.is_press(event) and Time.get_ticks_msec() - _opened_msec > 250:
+		accept_event()
+		close()
+
+
+## Posición en el mapa (relativa a su centro) de un punto del mundo.
+func world_to_map(point: Vector3) -> Vector2:
+	var axes := MiniMap.camera_axes(_camera)
+	return Vector2(point.dot(axes[0]), -point.dot(axes[1])) * _scale
+
+
+func _build() -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.08, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+
+	var screen := get_viewport_rect().size
+	var side := clampf(minf(screen.x - 420.0, screen.y - 130.0), 280.0, 860.0)
+	var panel := PanelContainer.new()
+	panel.name = "Panel"
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.97), 26, 20))
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	panel.add_child(row)
+	_map = Control.new()
+	_map.name = "Map"
+	_map.custom_minimum_size = Vector2(side, side)
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.draw.connect(_draw_map)
+	row.add_child(_map)
+
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.custom_minimum_size = Vector2(250, 0)
+	row.add_child(column)
+	var header := HBoxContainer.new()
+	column.add_child(header)
+	var title := UiStyle.make_label("Mapa", 32, UiStyle.GOLD, 10)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close_button := UiStyle.make_button("✕", Color(0.85, 0.36, 0.36), Vector2(60, 56), 24)
+	UiStyle.tighten_button(close_button)
+	close_button.name = "Close"
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+	column.add_child(UiStyle.make_label("Arena de entrenamiento", 18, Color(0.85, 0.86, 0.96), 5))
+	for entry: Array in LEGEND:
+		column.add_child(_legend_row(entry[0], entry[1]))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(spacer)
+	var hint := UiStyle.make_label("Toca fuera del mapa para volver.", 14, Color(0.7, 0.72, 0.85), 4)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(hint)
+
+	# La arena girada con la cámara ocupa como mucho la diagonal: que quepa entera.
+	var half := _arena.half_size if _arena else 15.0
+	_scale = (side * 0.5 - 18.0) / (half * sqrt(2.0))
+
+
+func _legend_row(text: String, color: Color) -> Control:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	var swatch := Control.new()
+	swatch.custom_minimum_size = Vector2(22, 22)
+	swatch.draw.connect(func() -> void:
+		swatch.draw_circle(Vector2(11, 11), 9.0, UiStyle.INK)
+		swatch.draw_circle(Vector2(11, 11), 6.5, color))
+	row.add_child(swatch)
+	row.add_child(UiStyle.make_label(text, 17, Color.WHITE, 5))
+	return row
+
+
+func _draw_map() -> void:
+	var c := _map.size * 0.5
+	_map.draw_style_box(UiStyle.box(Color(0.12, 0.2, 0.14, 0.95), 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
+	if _arena:
+		var h := _arena.half_size
+		var corners := PackedVector2Array()
+		for corner: Vector3 in [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]:
+			corners.append(c + world_to_map(corner))
+		_map.draw_colored_polygon(corners, Color(0.3, 0.5, 0.28, 0.6))
+		corners.append(corners[0])
+		_map.draw_polyline(corners, Color(0.95, 0.82, 0.55, 0.9), 4.0, true)
+		for obstacle: Dictionary in _arena.obstacles:
+			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
+			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and enemy.is_alive():
+			var p := c + world_to_map(enemy.global_position)
+			_map.draw_circle(p, 8.0, UiStyle.INK)
+			_map.draw_circle(p, 5.5, LEGEND[1][1])
+	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
+		var marker := node as MinimapMarker
+		if marker and marker.is_visible_in_tree():
+			HudArt.diamond(_map, c + world_to_map(marker.global_position), 9.0, marker.get_color())
+	if _player:
+		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

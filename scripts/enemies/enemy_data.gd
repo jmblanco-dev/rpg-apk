@@ -2,8 +2,12 @@ class_name EnemyData
 extends Resource
 ## Definición de un tipo de enemigo. Todo el ajuste de diseño vive aquí.
 
+## Rango: decide si el HUD lo muestra arriba (subjefes y jefes) o sólo con la barra sobre su cabeza.
+enum Rank { NORMAL, ELITE, BOSS }
+
 @export var id: StringName
 @export var display_name: String = ""
+@export var rank: Rank = Rank.NORMAL
 
 @export_group("Vida y cuerpo")
 @export var max_health: int = 40
@@ -42,3 +46,8 @@ extends Resource
 @export_group("Visual")
 @export var body_color: Color = Color(0.4, 0.85, 0.42)
 @export var accent_color: Color = Color(0.3, 0.65, 0.25)
+
+
+## Subjefe o jefe: el HUD lo destaca arriba al centro.
+func is_important() -> bool:
+	return rank != Rank.NORMAL

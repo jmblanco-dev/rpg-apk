@@ -76,6 +76,13 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Pendiente (ver `docs/PROGRESSION.md`): variantes de la habilidad principal y en maestría 5,
   orígenes con su arma afín.
 
+## v0.9.0 — Ajustes del HUD tras probarlo en el móvil ✅
+
+- Vida, resistencia y energía arriba junto al retrato; la XP, anillo alrededor del retrato.
+- Arriba al centro sólo subjefes y jefes; los demás enemigos, barra sobre la cabeza.
+- Botón de menú fiable (se ignoran los clics emulados de Android) y con zona táctil mayor.
+- Mapa grande al tocar el minimapa o desde el menú.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
