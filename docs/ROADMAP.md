@@ -109,6 +109,10 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Sistema de sonido por eventos (`Sfx`, `SoundBank`): efectos por el bus SFX y música por Music.
 - 44 efectos CC0 de Kenney (combate, progreso, interfaz) y dos pistas CC0 (carga y juego) con
   fundido entre ellas. Va como parche: no cambia el APK.
+- La pantalla de carga espera al botón **Comenzar** en lugar de entrar sola.
+- **Afinidad de clase:** cada clase da +25 % de experiencia de maestría con su arma (Caballero:
+  espada y escudo; Bárbaro: mandoble; Pícara y Sombra: dagas; Arcanista: bastón; Explorador: arco,
+  cuando exista). Se explica al elegir la clase.
 
 ## Después del MVP (orden propuesto)
 

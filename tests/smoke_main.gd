@@ -362,9 +362,27 @@ func _run() -> void:
 	DirAccess.remove_absolute(SAVE_DIR + "/settings.cfg")
 	GameSettings.use_path(SAVE_DIR + "/settings.cfg")
 
+	# 0. Pantalla de carga: al terminar espera al botón «Comenzar».
+	change_scene_to_file("res://scenes/boot/loading.tscn")
+	var loading := await _wait_scene(func(node: Node) -> bool: return node is LoadingScreen) as LoadingScreen
+	if loading == null:
+		_abort("se abre la pantalla de carga")
+		return
+	for i in 600:
+		if loading.is_ready_to_start():
+			break
+		await process_frame
+	_check(loading.is_ready_to_start() and loading.start_button != null, "al terminar la carga aparece «Comenzar»")
+	await _frames(30)
+	_check(current_scene == loading, "no entra sola: espera al jugador")
+	loading.start_button.pressed.emit()
+
 	# 1. Sin héroe, el juego manda a la creación.
-	change_scene_to_file("res://scenes/main/main.tscn")
 	var creation := await _wait_scene(func(node: Node) -> bool: return node is CharacterCreation) as CharacterCreation
+	if creation:
+		creation.select_look("barbarian")
+		var affinity := creation.find_child("Affinity", true, false) as Label
+		_check(affinity != null and affinity.text.contains("Mandoble"), "al elegir clase se ve su afinidad (%s)" % (affinity.text if affinity else "—"))
 	if creation == null:
 		_abort("sin héroe guardado se abre la creación de personaje")
 		return

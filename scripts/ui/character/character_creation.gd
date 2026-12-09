@@ -10,6 +10,7 @@ var _look: String = HeroAppearance.DEFAULT_ID
 var _preview: HeroPreview
 var _look_cards: Dictionary = {}
 var _look_note: Label
+var _affinity_note: Label
 var _name_edit: LineEdit
 var _feedback: Label
 var _start: Button
@@ -64,7 +65,9 @@ func _select_look(look: String, force: bool = false) -> void:
 	for key: String in _look_cards:
 		(_look_cards[key] as Control).queue_redraw()
 	var appearance := HeroAppearance.by_id(look)
-	_look_note.text = "%s  Solo cambia el aspecto: todos tienen las mismas capacidades." % appearance.description
+	_look_note.text = appearance.description
+	_affinity_note.text = HeroOrigin.describe(look)
+	_affinity_note.add_theme_color_override("font_color", UiStyle.GOLD if HeroOrigin.has_affinity(look) else Color(0.8, 0.8, 0.9))
 	if changed or force:
 		_preview.set_appearance(appearance)
 
@@ -116,7 +119,7 @@ func _build() -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	left.add_theme_constant_override("separation", 0)
 	layout.add_child(left)
-	var title := UiStyle.make_label("PROJECT AETHER", 22, UiStyle.GOLD, 8)
+	var title := UiStyle.make_label("BRILLORIA", 22, UiStyle.GOLD, 8)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.custom_minimum_size.y = 56
 	title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -150,7 +153,7 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 12)
 	panel.add_child(box)
 
-	box.add_child(_section_title("Aspecto"))
+	box.add_child(_section_title("Clase"))
 	var cards := GridContainer.new()
 	cards.columns = 3
 	cards.add_theme_constant_override("h_separation", 10)
@@ -162,8 +165,17 @@ func _build() -> void:
 		_look_cards[look] = card
 	_look_note = UiStyle.make_label("", 15, Color(0.75, 0.77, 0.92), 5)
 	_look_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_look_note.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 44)
+	_look_note.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 0)
 	box.add_child(_look_note)
+	_affinity_note = UiStyle.make_label("", 16, UiStyle.GOLD, 5)
+	_affinity_note.name = "Affinity"
+	_affinity_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_affinity_note.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 0)
+	box.add_child(_affinity_note)
+	var fair := UiStyle.make_label("Todas las clases pueden usar y dominar cualquier arma.", 13, Color(0.7, 0.72, 0.86), 4)
+	fair.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	fair.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 0)
+	box.add_child(fair)
 
 	var spacer := Control.new()
 	spacer.custom_minimum_size.y = 4

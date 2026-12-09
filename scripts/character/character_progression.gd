@@ -52,6 +52,8 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.stats.set_source(SOURCE_TALENTS, progression.talents.build_modifiers())
 	progression.mastery = WeaponMastery.new(character, mastery_config if mastery_config else load(DEFAULT_MASTERY) as MasteryConfig)
 	progression.mastery.sanitize()
+	# Afinidad de la clase: más experiencia de maestría con su arma (HeroOrigin).
+	progression.mastery.xp_multipliers = HeroOrigin.xp_multipliers(character.get_look())
 	progression.experience.leveled_up.connect(progression._on_leveled_up)
 	progression.mastery.xp_changed.connect(progression._on_mastery_xp_changed)
 	progression.mastery.leveled_up.connect(progression._on_mastery_leveled_up)

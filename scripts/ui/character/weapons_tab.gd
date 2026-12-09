@@ -101,6 +101,8 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var mastery_text := "MAESTRÍA %d%s" % [mastery.level(weapon.style), " MÁX" if mastery.is_max_level(weapon.style) else ""]
+	if mastery.get_xp_multiplier(weapon.style) > 1.0:
+		mastery_text += " · AFÍN"
 	var scaling := UiStyle.make_label(mastery_text + "  ·  " + weapon.scaling_text + ("  ·  Mágico" if weapon.is_magic() else ""), 13, UiStyle.GOLD, 4)
 	scaling.name = "Mastery"
 	scaling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

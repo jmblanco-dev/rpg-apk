@@ -5,8 +5,8 @@ extends Control
 ## progreso, el portal late con más fuerza y se encienden, uno a uno, los seis
 ## cristales primordiales junto a la barra.
 ##
-## La abre `boot.gd` tras montar el parche de contenido; al terminar cambia a
-## `next_scene`.
+## La abre `boot.gd` tras montar el parche de contenido. Al terminar no entra
+## sola: aparece el botón «Comenzar» (también vale Intro o Espacio).
 
 const NEXT_SCENE := "res://scenes/main/main.tscn"
 const ART := preload("res://assets/branding/source/loading_art.png")
@@ -39,6 +39,8 @@ var _loaded: float = 0.0
 var _shown: float = 0.0
 var _packed: PackedScene
 var _leaving: bool = false
+## Botón que aparece al terminar la carga.
+var start_button: Button
 var _fade: float = 0.0
 var _fireflies: Array = []
 var _title_font: FontVariation
@@ -63,6 +65,47 @@ func get_progress() -> float:
 	return _shown
 
 
+func is_ready_to_start() -> bool:
+	return start_button != null and not _leaving
+
+
+## Entra en el juego (como tocar «Comenzar»). No hace nada si aún está cargando.
+func start() -> bool:
+	if not is_ready_to_start():
+		return false
+	_leaving = true
+	start_button.disabled = true
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_ready_to_start() and (event.is_action_pressed(&"ui_accept") or event.is_action_pressed(InputSetup.ATTACK)):
+		get_viewport().set_input_as_handled()
+		start()
+
+
+func _show_start_button() -> void:
+	start_button = UiStyle.make_button("Comenzar", UiStyle.GOLD, Vector2(300, 80), 32)
+	start_button.name = "Start"
+	start_button.pressed.connect(start)
+	add_child(start_button)
+	_place_start_button()
+	start_button.pivot_offset = start_button.size * 0.5
+	start_button.scale = Vector2.ONE * 0.6
+	start_button.modulate.a = 0.0
+	var tween := create_tween().set_parallel()
+	tween.tween_property(start_button, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(start_button, "modulate:a", 1.0, 0.2)
+	resized.connect(_place_start_button)
+
+
+func _place_start_button() -> void:
+	if start_button:
+		start_button.reset_size()
+		start_button.position = Vector2((size.x - start_button.size.x) * 0.5, size.y * 0.9 - start_button.size.y * 0.5)
+		start_button.pivot_offset = start_button.size * 0.5
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	# Tras load_threaded_get la petición se consume: no volver a consultarla.
@@ -82,8 +125,8 @@ func _process(delta: float) -> void:
 	# El progreso mostrado no va más rápido que el tiempo mínimo.
 	var cap := clampf(_time / MIN_TIME, 0.0, 1.0)
 	_shown = move_toward(_shown, minf(_loaded, cap), delta * 1.2)
-	if _packed and _shown >= 0.999 and not _leaving:
-		_leaving = true
+	if _packed and _shown >= 0.999 and not _leaving and start_button == null:
+		_show_start_button()
 	if _leaving and _packed:
 		_fade += delta * 2.5
 		if _fade >= 1.0:
@@ -207,6 +250,11 @@ func _draw_progress(w: float, h: float) -> void:
 	var bar_width := minf(w * 0.5, 620.0)
 	var rect := Rect2(Vector2((w - bar_width) * 0.5, h * 0.9), Vector2(bar_width, 22))
 	var hint: String = HINTS[mini(HINTS.size() - 1, int(_shown * HINTS.size()))] if _shown < 0.999 else "¡Brilloria te espera!"
+	if start_button:
+		# Cargado: el botón ocupa el sitio de la barra y los cristales quedan encima.
+		_draw_gems(Vector2(w * 0.5, start_button.position.y - 34))
+		_draw_version(w, h)
+		return
 	_draw_gems(Vector2(w * 0.5, rect.position.y - 56))
 	var font := UiStyle.font()
 	draw_string_outline(font, rect.position + Vector2(4, -12), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, 6, INK)
@@ -226,6 +274,11 @@ func _draw_progress(w: float, h: float) -> void:
 			draw_line(Vector2(shimmer, fill.position.y), Vector2(shimmer, fill.end.y), Color(1, 1, 1, 0.5), 10.0)
 	_diamond(Vector2(rect.position.x - 14, rect.get_center().y), 7.0, GOLD)
 	_diamond(Vector2(rect.end.x + 14, rect.get_center().y), 7.0, GOLD)
+	_draw_version(w, h)
+
+
+func _draw_version(w: float, h: float) -> void:
+	var font := UiStyle.font()
 	var version := "v" + str(ProjectSettings.get_setting("application/config/version", ""))
 	var version_width := font.get_string_size(version, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string(font, Vector2(w - 16 - version_width, h - 12), version, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.55))

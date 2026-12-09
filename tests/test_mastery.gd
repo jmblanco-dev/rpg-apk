@@ -145,3 +145,25 @@ func _property_names(object: Object) -> PackedStringArray:
 	for property in object.get_property_list():
 		names.append(property.name)
 	return names
+
+
+func test_class_affinity_speeds_up_its_weapon_only() -> void:
+	var knight := CharacterProgression.create(CharacterProfile.create("Kael", CharacterProfile.Sex.MALE, "knight"))
+	knight.grant_mastery_xp(WeaponData.Style.SWORD_SHIELD, 40.0)
+	knight.grant_mastery_xp(GREAT, 40.0)
+	assert_eq(knight.mastery.xp(WeaponData.Style.SWORD_SHIELD), 50, "Caballero: +25 % con espada y escudo")
+	assert_eq(knight.mastery.xp(GREAT), 40, "las demás armas, normal")
+	var mage := CharacterProgression.create(CharacterProfile.create("Nia", CharacterProfile.Sex.FEMALE, "mage"))
+	assert_true(mage.mastery.get_xp_multiplier(STAFF) > 1.0, "Arcanista: afinidad con el bastón")
+
+
+func test_every_class_describes_its_affinity() -> void:
+	for look in HeroAppearance.ids():
+		var text := HeroOrigin.describe(look)
+		assert_true(text.begins_with("Afinidad: "), "%s explica su afinidad" % look)
+	assert_eq(HeroOrigin.affinity("rogue"), WeaponData.Style.DAGGERS)
+	assert_eq(HeroOrigin.affinity("barbarian"), WeaponData.Style.GREATSWORD)
+	assert_false(HeroOrigin.has_affinity("ranger"), "el arco aún no existe")
+	assert_true(HeroOrigin.describe("ranger").contains("Arco"))
+	var ranger := CharacterProgression.create(CharacterProfile.create("Lyra", CharacterProfile.Sex.FEMALE, "ranger"))
+	assert_true(ranger.mastery.xp_multipliers.is_empty(), "sin arma afín, sin bonificación")
