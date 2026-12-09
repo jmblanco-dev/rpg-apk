@@ -1,0 +1,172 @@
+class_name Sfx
+extends RefCounted
+## Reproductor de efectos y música. Estático (como GameSettings) para poder ir
+## en un parche. Los efectos salen por el bus SFX y la música por Music, así
+## que el volumen de Ajustes se aplica solo.
+##
+## Uso: `Sfx.play(Sfx.HIT)`. Si el evento no existe en el banco o no tiene
+## archivos, no hace nada: el juego funciona igual sin sonido.
+
+const BANK_PATH := "res://resources/audio/sound_bank.tres"
+const POOL_SIZE := 12
+const MUSIC_FADE := 1.2
+
+# Eventos (ids del banco).
+const SWING := &"swing"
+const HIT := &"hit"
+const CRIT := &"crit"
+const BLOCK := &"block"
+const DODGE := &"dodge"
+const HURT := &"hurt"
+const ENEMY_DIE := &"enemy_die"
+const BOSS_DIE := &"boss_die"
+const SKILL := &"skill"
+const SKILL_FAIL := &"skill_fail"
+const LEVEL_UP := &"level_up"
+const MASTERY_UP := &"mastery_up"
+const PLAYER_DIE := &"player_die"
+const UI_TAP := &"ui_tap"
+const UI_OPEN := &"ui_open"
+const UI_CLOSE := &"ui_close"
+const MUSIC_TITLE := &"music_title"
+const MUSIC_FIELD := &"music_field"
+
+static var bank: SoundBank
+static var _pool: Array[AudioStreamPlayer] = []
+static var _next: int = 0
+static var _last_play: Dictionary = {}
+static var _music: AudioStreamPlayer
+static var _music_id: StringName
+## Para tests: veces que se ha reproducido cada evento.
+static var played: Dictionary = {}
+
+
+## Para tests: usa otro banco (o ninguno) y vacía el estado.
+static func use_bank(value: SoundBank) -> void:
+	bank = value
+	_last_play.clear()
+	played.clear()
+
+
+static func _bank() -> SoundBank:
+	if bank == null and ResourceLoader.exists(BANK_PATH):
+		bank = load(BANK_PATH) as SoundBank
+	return bank
+
+
+static func _root() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root if tree else null
+
+
+## Reproduce un efecto. Devuelve true si ha sonado.
+static func play(id: StringName, volume_offset_db: float = 0.0) -> bool:
+	var event := _event(id)
+	if event == null or event.is_music:
+		return false
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - float(_last_play.get(id, -100.0)) < event.min_interval:
+		return false
+	if _voices(event) >= event.max_voices:
+		return false
+	var player := _free_player()
+	if player == null:
+		return false
+	_last_play[id] = now
+	played[id] = int(played.get(id, 0)) + 1
+	player.stream = event.streams.pick_random()
+	player.volume_db = event.volume_db + volume_offset_db
+	player.pitch_scale = 1.0 + randf_range(-event.pitch_jitter, event.pitch_jitter)
+	player.set_meta(&"event", id)
+	var length := player.stream.get_length() if player.stream else 0.0
+	player.set_meta(&"until", now + length / maxf(0.01, player.pitch_scale))
+	if player.is_inside_tree():
+		player.play()
+	else:
+		player.play.call_deferred()
+	return true
+
+
+## Cambia la música con un fundido. Mismo id → no la reinicia. "" → silencio.
+static func play_music(id: StringName) -> void:
+	if id == _music_id and _music and _music.playing:
+		return
+	_music_id = id
+	var root := _root()
+	if root == null:
+		return
+	var event := _event(id)
+	if _music and is_instance_valid(_music):
+		var old := _music
+		var fade := old.create_tween()
+		fade.tween_property(old, "volume_db", -40.0, MUSIC_FADE)
+		fade.tween_callback(old.queue_free)
+		_music = null
+	if event == null or not event.is_music:
+		return
+	GameSettings.ensure_loaded()
+	_music = AudioStreamPlayer.new()
+	_music.bus = GameSettings.MUSIC_BUS
+	_music.process_mode = Node.PROCESS_MODE_ALWAYS
+	_music.stream = event.streams.pick_random()
+	if "loop" in _music.stream:
+		_music.stream.set("loop", true)
+	_music.volume_db = -40.0
+	root.add_child.call_deferred(_music)
+	_music.ready.connect(func() -> void:
+		_music.play()
+		_music.create_tween().tween_property(_music, "volume_db", event.volume_db, MUSIC_FADE), CONNECT_ONE_SHOT)
+
+
+static func current_music() -> StringName:
+	return _music_id
+
+
+static func _event(id: StringName) -> SoundEvent:
+	var source := _bank()
+	if source == null:
+		return null
+	var event := source.find(id)
+	if event == null or event.streams.is_empty():
+		return null
+	return event
+
+
+## Voces de un evento que siguen sonando (por tiempo: no depende de que el nodo
+## ya esté en el árbol).
+static func _voices(event: SoundEvent) -> int:
+	var now := Time.get_ticks_msec() / 1000.0
+	var count := 0
+	for player in _pool:
+		if is_instance_valid(player) and player.get_meta(&"event", &"") == event.id and _busy(player, now):
+			count += 1
+	return count
+
+
+static func _busy(player: AudioStreamPlayer, now: float) -> bool:
+	return float(player.get_meta(&"until", 0.0)) > now
+
+
+static func _free_player() -> AudioStreamPlayer:
+	_pool = _pool.filter(func(p: AudioStreamPlayer) -> bool: return is_instance_valid(p))
+	if _pool.size() < POOL_SIZE:
+		var root := _root()
+		if root == null:
+			return null
+		GameSettings.ensure_loaded()
+		var player := AudioStreamPlayer.new()
+		player.bus = GameSettings.SFX_BUS
+		# Los sonidos de interfaz suenan también con el juego en pausa.
+		player.process_mode = Node.PROCESS_MODE_ALWAYS
+		root.add_child.call_deferred(player)
+		_pool.append(player)
+		return player
+	var now := Time.get_ticks_msec() / 1000.0
+	for i in _pool.size():
+		var candidate := _pool[(_next + i) % _pool.size()]
+		if not _busy(candidate, now):
+			_next = (_next + i + 1) % _pool.size()
+			return candidate
+	# Todos ocupados: se corta el más antiguo.
+	_next = (_next + 1) % _pool.size()
+	return _pool[_next]

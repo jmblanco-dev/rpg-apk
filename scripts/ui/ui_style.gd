@@ -169,6 +169,7 @@ static func make_button(value: String, color: Color, min_size: Vector2 = Vector2
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		button.add_theme_color_override(state, Color.WHITE)
 	button.add_theme_color_override("font_disabled_color", Color(0.75, 0.74, 0.82))
+	button.pressed.connect(Sfx.play.bind(Sfx.UI_TAP))
 	return button
 
 

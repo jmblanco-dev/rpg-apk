@@ -25,6 +25,7 @@ func _ready() -> void:
 		return
 	Engine.time_scale = 1.0
 	GraphicsSettings.apply(get_viewport())
+	Sfx.play_music(Sfx.MUSIC_FIELD)
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
 	UpdateStore.confirm_boot()
 	camera.target = player
@@ -63,6 +64,7 @@ func _notification(what: int) -> void:
 func _on_enemy_killed(enemy: Enemy) -> void:
 	if enemy.data.is_important():
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
 

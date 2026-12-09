@@ -36,6 +36,7 @@ func _init() -> void:
 
 
 func open() -> void:
+	Sfx.play(Sfx.UI_OPEN)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = true
 	_opened_msec = Time.get_ticks_msec()
@@ -45,6 +46,7 @@ func open() -> void:
 
 
 func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
 	get_tree().paused = false
 	closed.emit()
 	queue_free()

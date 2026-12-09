@@ -27,6 +27,7 @@ func _init() -> void:
 
 
 func open(progression: CharacterProgression, tab: Tab = Tab.HERO) -> void:
+	Sfx.play(Sfx.UI_OPEN)
 	_progression = progression
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	get_tree().paused = true
@@ -38,6 +39,7 @@ func open(progression: CharacterProgression, tab: Tab = Tab.HERO) -> void:
 
 
 func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
 	get_tree().paused = false
 	closed.emit()
 	queue_free()

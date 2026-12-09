@@ -29,6 +29,7 @@ func _init() -> void:
 
 
 func open(player: Player, camera: Camera3D, arena: ArenaBuilder) -> void:
+	Sfx.play(Sfx.UI_OPEN)
 	_player = player
 	_camera = camera
 	_arena = arena
@@ -41,6 +42,7 @@ func open(player: Player, camera: Camera3D, arena: ArenaBuilder) -> void:
 
 
 func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
 	get_tree().paused = false
 	closed.emit()
 	queue_free()

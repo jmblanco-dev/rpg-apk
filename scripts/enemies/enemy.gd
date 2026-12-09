@@ -62,6 +62,7 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	var hit_point := global_position + Vector3(0, data.bar_height * 0.55, 0) - away.normalized() * data.body_radius * 0.6
 	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical)
 	CombatFX.hit_sparks(hit_point, data.body_color.lightened(0.3), critical)
+	Sfx.play(Sfx.CRIT if critical else Sfx.HIT)
 	if model.has_method("flash"):
 		model.call("flash", Color(1, 1, 1, 1.0), 0.11)
 	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)

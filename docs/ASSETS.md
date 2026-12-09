@@ -66,3 +66,30 @@ junto a los recursos al incorporar un pack.
 - `godot --headless --path . -s res://tools/branding/render_icons.gd` regenera `icon_192.png`,
   `icon_512.png`, las capas adaptativas de 432 px y `splash.png`. Cambiarlos obliga a publicar un APK
   (forman parte de la huella nativa, ver `RELEASES.md`).
+
+## Sonido
+
+- Código en `scripts/audio/`: `Sfx` reproduce los eventos, `SoundBank` y `SoundEvent` los describen.
+  Los efectos salen por el bus `SFX` y la música por `Music` (volúmenes de Ajustes).
+- La tabla de sonidos es `resources/audio/sound_bank.tres`: cada evento (`hit`, `dodge`, `ui_tap`,
+  `music_field`…) tiene una lista de archivos (se elige uno al azar), volumen, variación de tono,
+  separación mínima y voces simultáneas. Un evento sin archivos no suena y no da error.
+- Para añadir un sonido: copiar el `.ogg` a `assets/audio/sfx/` (o `music/`) y añadirlo a la lista
+  `streams` de su evento en el banco. No hace falta tocar código.
+- Formato: OGG Vorbis. La música en bucle (`is_music`), unos 96–128 kbps.
+- Fuentes: Kenney *RPG Audio*, *Impact Sounds*, *Interface Sounds* (CC0); licencias en
+  `assets/audio/sfx/LICENSE_kenney_*.txt`. Música: ver `assets/audio/music/CREDITS.md` (CC0).
+
+| Evento | Sonido (Kenney) |
+|---|---|
+| `swing` | knifeSlice ×2 |
+| `hit` / `crit` | impactPunch medium / heavy ×5 |
+| `block` | impactPlate medium ×5 |
+| `dodge` | cloth ×4 |
+| `hurt` | impactSoft heavy ×5 |
+| `enemy_die` / `boss_die` | drop ×4 / impactBell heavy ×2 |
+| `skill` / `skill_fail` | glass ×3 / error |
+| `level_up` / `mastery_up` | confirmation 1 / 3 |
+| `player_die` | impactPlate heavy |
+| `ui_tap` / `ui_open` / `ui_close` | click ×3 / open / close |
+| `music_title` / `music_field` | A New Town / A Midnight's Dream |

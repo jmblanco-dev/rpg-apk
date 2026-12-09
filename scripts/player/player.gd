@@ -77,6 +77,10 @@ func _ready() -> void:
 	skills.setup(self)
 	animator.setup(self)
 	combat.enemy_hit.connect(_on_enemy_hit)
+	combat.attack_started.connect(func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
+		Sfx.play(Sfx.SWING, 2.0 if finisher else 0.0))
+	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL))
+	skills.skill_failed.connect(func(_reason: String, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL_FAIL))
 
 
 # --- Estadísticas (todas calculadas por CharacterStats) ------------------------
@@ -210,6 +214,7 @@ func _physics_process(delta: float) -> void:
 		if not skills.is_active() and dodge.try_dodge(move_input):
 			combat.on_dodge()
 			GameSettings.vibrate(GameSettings.Haptic.DODGE)
+			Sfx.play(Sfx.DODGE)
 	dodge.tick(delta)
 	skills.tick(delta)
 	if dodge.is_active:
@@ -343,12 +348,14 @@ func _show_block(source_position: Vector3) -> void:
 	var at := global_position + Vector3(0, 0.9, 0) + toward.normalized() * 0.5
 	CombatFX.hit_sparks(at, Color(1.0, 0.85, 0.4), false)
 	CombatFX.floating_text(global_position + Vector3(0, 2.1, 0), "Bloqueo", Color(1.0, 0.85, 0.45))
+	Sfx.play(Sfx.BLOCK)
 
 
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)
 	GameSettings.vibrate(GameSettings.Haptic.HURT)
+	Sfx.play(Sfx.HURT)
 	animator.play_hurt()
 
 
@@ -356,6 +363,7 @@ func _on_died() -> void:
 	combat.cancel_attack()
 	skills.cancel()
 	animator.play_death()
+	Sfx.play(Sfx.PLAYER_DIE)
 	died.emit()
 
 
@@ -363,6 +371,7 @@ func _on_leveled_up(_new_level: int, _rewards: LevelRewards) -> void:
 	if health.is_dead:
 		return
 	GameSettings.vibrate(GameSettings.Haptic.LEVEL_UP)
+	Sfx.play(Sfx.LEVEL_UP)
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	stamina_changed.emit(stamina, get_max_stamina())

@@ -104,6 +104,12 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - **Borrar partida** con confirmación: borra el héroe y vuelve a la creación; los ajustes se quedan.
 - El permiso de vibración cambia el APK: esta versión se instala como APK, no como parche.
 
+## v0.12.0 — Sonido ✅
+
+- Sistema de sonido por eventos (`Sfx`, `SoundBank`): efectos por el bus SFX y música por Music.
+- 44 efectos CC0 de Kenney (combate, progreso, interfaz) y dos pistas CC0 (carga y juego) con
+  fundido entre ellas. Va como parche: no cambia el APK.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
@@ -111,7 +117,7 @@ monetización): ver `docs/PROGRESSION.md`.
 
 1. **Arte definitivo de la arena**: sustituir los modelos provisionales de enemigos y escenario por
    packs CC0 (ver `ASSETS.md`). El héroe ya usa KayKit desde la v0.7.0.
-2. **Audio**: golpes, esquiva, muerte de slime, música ambiente.
+2. ~~Audio~~: hecho en v0.12.0 (mejorable: pasos, sonidos propios por habilidad, más música).
 3. **Inventario y equipamiento**: UI sobre `WeaponInventory`, cambio de arma en `Equipment`.
 4. **Mejora y fusión**: UI sobre `WeaponUpgrade` y `WeaponFusion` (la lógica ya existe y está testeada).
    Requiere un `Wallet` (oro y materiales).

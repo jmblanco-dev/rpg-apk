@@ -311,6 +311,7 @@ func _on_target_changed(target: Enemy) -> void:
 
 
 func _on_mastery_leveled_up(style: WeaponData.Style, level: int) -> void:
+	Sfx.play(Sfx.MASTERY_UP)
 	var unlocked: PackedStringArray = []
 	var mastery := _player.progression.mastery
 	for slot in [PlayerSkill.Slot.SECONDARY, PlayerSkill.Slot.MAIN]:

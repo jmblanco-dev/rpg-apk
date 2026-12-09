@@ -56,6 +56,7 @@ func _ready() -> void:
 		_fireflies.append([rng.randf(), rng.randf_range(0.35, 1.0), rng.randf_range(0.6, 1.6), rng.randf() * TAU, rng.randf_range(2.0, 4.0)])
 	if not next_scene.is_empty():
 		ResourceLoader.load_threaded_request(next_scene, "", true)
+		Sfx.play_music(Sfx.MUSIC_TITLE)
 
 
 func get_progress() -> float:

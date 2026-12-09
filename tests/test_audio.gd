@@ -1,0 +1,66 @@
+extends "res://tests/test_case.gd"
+## Sistema de sonido (Sfx + SoundBank) con un sonido sintético de silencio.
+
+
+func _tone() -> AudioStreamWAV:
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_8_BITS
+	wav.mix_rate = 8000
+	var samples := PackedByteArray()
+	samples.resize(8000)  # 1 s de silencio
+	wav.data = samples
+	return wav
+
+
+func _bank() -> SoundBank:
+	var bank := SoundBank.new()
+	for row: Array in [[&"hit", 0.05, 2, false], [&"tap", 0.0, 1, false], [&"song", 0.0, 1, true]]:
+		var event := SoundEvent.new()
+		event.id = row[0]
+		event.streams = [_tone()]
+		event.min_interval = row[1]
+		event.max_voices = row[2]
+		event.is_music = row[3]
+		bank.events.append(event)
+	var empty := SoundEvent.new()
+	empty.id = &"silent"
+	bank.events.append(empty)
+	return bank
+
+
+func before_each() -> void:
+	Sfx.use_bank(_bank())
+
+
+func test_plays_known_events_only() -> void:
+	assert_true(Sfx.play(&"hit"), "un evento con sonido suena")
+	assert_false(Sfx.play(&"nope"), "un evento desconocido no hace nada")
+	assert_false(Sfx.play(&"silent"), "un evento sin archivos no hace nada")
+	assert_false(Sfx.play(&"song"), "la música no se reproduce como efecto")
+
+
+func test_min_interval_and_voices() -> void:
+	assert_true(Sfx.play(&"hit"))
+	assert_false(Sfx.play(&"hit"), "dos golpes en el mismo instante: uno")
+	assert_eq(Sfx.played.get(&"hit", 0), 1)
+	assert_true(Sfx.play(&"tap"))
+	Sfx._last_play.erase(&"tap")
+	assert_false(Sfx.play(&"tap"), "máximo de voces alcanzado")
+
+
+func test_effects_go_through_sfx_bus() -> void:
+	Sfx.play(&"hit")
+	var buses := Sfx._pool.map(func(p: AudioStreamPlayer) -> StringName: return p.bus)
+	assert_true(buses.has(GameSettings.SFX_BUS), "sale por el bus de efectos (volumen de Ajustes)")
+	assert_true(AudioServer.get_bus_index(GameSettings.SFX_BUS) >= 0)
+
+
+func test_project_bank_covers_every_event() -> void:
+	var bank := load(Sfx.BANK_PATH) as SoundBank
+	assert_true(bank != null, "existe el banco de sonidos")
+	for id: StringName in [Sfx.SWING, Sfx.HIT, Sfx.CRIT, Sfx.BLOCK, Sfx.DODGE, Sfx.HURT, Sfx.ENEMY_DIE,
+			Sfx.BOSS_DIE, Sfx.SKILL, Sfx.SKILL_FAIL, Sfx.LEVEL_UP, Sfx.MASTERY_UP, Sfx.PLAYER_DIE,
+			Sfx.UI_TAP, Sfx.UI_OPEN, Sfx.UI_CLOSE, Sfx.MUSIC_TITLE, Sfx.MUSIC_FIELD]:
+		assert_true(bank.find(id) != null, "el banco define %s" % id)
+	assert_true(bank.find(Sfx.MUSIC_FIELD).is_music and not bank.find(Sfx.HIT).is_music)
+	Sfx.use_bank(null)

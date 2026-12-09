@@ -30,6 +30,7 @@ func _init() -> void:
 
 ## `hero_summary`: texto como «Aria · nivel 7» para la confirmación de borrado.
 func open(hero_summary: String = "") -> void:
+	Sfx.play(Sfx.UI_OPEN)
 	GameSettings.ensure_loaded()
 	_hero_summary = hero_summary
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -41,6 +42,7 @@ func open(hero_summary: String = "") -> void:
 
 
 func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
 	get_tree().paused = false
 	closed.emit()
 	queue_free()
