@@ -49,7 +49,8 @@ scripts/
   session/           # GameSession: héroe activo y guardado. GameSettings: ajustes del jugador y vibración.
   items/             # Armas: WeaponQuality, WeaponData, WeaponInstance, WeaponInventory,
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
-                     # Equipo: GearSlot, GearItem, HeroInventory, StarterKit, ArmorData, ArmorCatalog.
+                     # Equipo: GearSlot, GearItem, GearTuning, HeroInventory, StarterKit, ArmorData, ArmorCatalog.
+                     #        Diseño: docs/EQUIPMENT.md.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, HeroClips, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,

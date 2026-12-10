@@ -1,19 +1,22 @@
 class_name ArmorData
 extends Resource
-## Una pieza de armadura o accesorio (casco, pechera, botas, anillo, amuleto).
-## Sólo da estadísticas: los modificadores base se multiplican por la calidad.
+## Una pieza de armadura o accesorio (casco, pechera, guantes, pantalones, botas,
+## collar, anillo). Sus estadísticas principales están diseñadas (sin azar):
+## crecen con el nivel y un poco con la calidad (docs/EQUIPMENT.md §2).
 
 @export var id: StringName
 @export var display_name: String = ""
 @export var slot: GearSlot.Slot = GearSlot.Slot.HEAD
 @export_multiline var description: String = ""
 @export var modifiers: Array[StatModifier] = []
+## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
+@export var growth_per_level: float = 0.08
 
 
-## Modificadores con la calidad aplicada. Las estadísticas enteras (vida,
+## Modificadores con la calidad y el nivel aplicados. Las estadísticas enteras (vida,
 ## defensa…) se redondean para no enseñar decimales.
-func modifiers_for(grade: int) -> Array[StatModifier]:
-	var factor := WeaponQuality.stat_multiplier(grade)
+func modifiers_for(grade: int, level: int = 1) -> Array[StatModifier]:
+	var factor := WeaponQuality.stat_multiplier(grade) * (1.0 + growth_per_level * (maxi(1, level) - 1))
 	var result: Array[StatModifier] = []
 	for modifier in modifiers:
 		if modifier == null:

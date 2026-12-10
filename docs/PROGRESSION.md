@@ -25,7 +25,7 @@ encierran en un estilo.
 
 | Fuente | Peso aprox. | Qué aporta |
 |---|---|---|
-| Equipo (arma + 5 ranuras de `GearSlot`) | ~50 % | Números grandes y habilidades de armadura combinables |
+| Equipo (arma + 7 ranuras de `GearSlot`) | ~50 % | Números grandes y habilidades de armadura combinables |
 | Maestría de arma | ~20 % | Variantes de habilidades y pasivas por arma |
 | Nivel + atributos | ~20 % | Base general |
 | Talentos | ~10 % | Cambios de mecánica |

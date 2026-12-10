@@ -4,7 +4,8 @@ extends RefCounted
 ## y lo reescribe en cada cambio, así el guardado no necesita saber nada de él.
 ##
 ##   profile.inventory = {
-##     "bag": [{"uid", "id", "q"}, …],
+##     "kit": 2,                                   ← versión del equipo inicial recibido
+##     "bag": [{"uid", "id", "q", "lv", "t"}, …],
 ##     "equipped": {"weapon": {…}, "head": {…}, …},
 ##   }
 ## El arma nunca queda vacía. `profile.equipped_weapon` se mantiene al día
@@ -22,6 +23,7 @@ var bag: Array[GearItem] = []
 var equipped: Dictionary = {}
 
 var _profile: CharacterProfile
+var _kit_version: int = 0
 
 
 func _init(profile: CharacterProfile) -> void:
@@ -30,6 +32,10 @@ func _init(profile: CharacterProfile) -> void:
 		StarterKit.fill(self, profile)
 	else:
 		_load(profile.inventory)
+		var stored_kit := int(profile.inventory.get("kit", 1))
+		if stored_kit < StarterKit.VERSION:
+			StarterKit.top_up(self, stored_kit)
+	_kit_version = StarterKit.VERSION
 	_ensure_weapon()
 	_store()
 
@@ -69,16 +75,29 @@ func build_modifiers() -> Array[StatModifier]:
 
 
 ## Comparación con lo que hay puesto en su ranura: stat → [con este, con el actual].
-## Sólo los modificadores de la pieza (no las estadísticas finales).
+## Sólo los modificadores de la pieza (no las estadísticas finales). Incluye la afinación.
 static func compare(candidate: GearItem, current: GearItem) -> Dictionary:
+	return _compare(candidate.modifiers() if candidate else [], current.modifiers() if current else [])
+
+
+## Igual, pero sólo las estadísticas principales (la afinación se enseña aparte).
+static func compare_base(candidate: GearItem, current: GearItem) -> Dictionary:
+	return _compare(_base_modifiers(candidate), _base_modifiers(current))
+
+
+static func _base_modifiers(item: GearItem) -> Array[StatModifier]:
+	if item and item.armor:
+		return item.armor.modifiers_for(item.quality, item.level)
+	return []
+
+
+static func _compare(candidate_mods: Array, current_mods: Array) -> Dictionary:
 	var totals := {}
-	if candidate:
-		for modifier in candidate.modifiers():
-			totals[modifier.stat] = [_sum(totals, modifier.stat, 0) + modifier.value, 0.0]
-	if current:
-		for modifier in current.modifiers():
-			var pair: Array = totals.get(modifier.stat, [0.0, 0.0])
-			totals[modifier.stat] = [pair[0], pair[1] + modifier.value]
+	for modifier: StatModifier in candidate_mods:
+		totals[modifier.stat] = [_sum(totals, modifier.stat, 0) + modifier.value, 0.0]
+	for modifier: StatModifier in current_mods:
+		var pair: Array = totals.get(modifier.stat, [0.0, 0.0])
+		totals[modifier.stat] = [pair[0], pair[1] + modifier.value]
 	return totals
 
 
@@ -141,7 +160,7 @@ func to_dict() -> Dictionary:
 	var stored_equipped := {}
 	for slot: int in equipped:
 		stored_equipped[GearSlot.key(slot)] = (equipped[slot] as GearItem).to_dict()
-	return {"bag": stored_bag, "equipped": stored_equipped}
+	return {"kit": _kit_version, "bag": stored_bag, "equipped": stored_equipped}
 
 
 ## Tolerante: objetos desconocidos se descartan; uno en la ranura equivocada vuelve a la mochila.

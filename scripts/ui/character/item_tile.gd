@@ -96,7 +96,22 @@ static func draw_glyph(canvas: CanvasItem, gear_slot: int, weapon_style: int, c:
 			var gem := PackedVector2Array([c + Vector2(0, -20) * k, c + Vector2(9, -11) * k, c + Vector2(0, -3) * k, c + Vector2(-9, -11) * k])
 			canvas.draw_colored_polygon(gem, color.lightened(0.3))
 			canvas.draw_polyline(gem + PackedVector2Array([gem[0]]), ink, 2.5 * k)
-		GearSlot.Slot.AMULET:
+		GearSlot.Slot.HANDS:
+			var glove := PackedVector2Array([
+				c + Vector2(-12, 20) * k, c + Vector2(-12, -4) * k, c + Vector2(-20, -10) * k, c + Vector2(-15, -16) * k,
+				c + Vector2(-6, -8) * k, c + Vector2(-6, -20) * k, c + Vector2(0, -22) * k, c + Vector2(4, -20) * k,
+				c + Vector2(8, -21) * k, c + Vector2(12, -18) * k, c + Vector2(14, -14) * k, c + Vector2(14, 20) * k])
+			canvas.draw_colored_polygon(glove, color)
+			canvas.draw_polyline(glove + PackedVector2Array([glove[0]]), ink, 3.0 * k)
+			canvas.draw_line(c + Vector2(-12, 12) * k, c + Vector2(14, 12) * k, ink, 2.5 * k)
+		GearSlot.Slot.LEGS:
+			var pants := PackedVector2Array([
+				c + Vector2(-15, -20) * k, c + Vector2(15, -20) * k, c + Vector2(17, 21) * k, c + Vector2(4, 21) * k,
+				c + Vector2(0, -4) * k, c + Vector2(-4, 21) * k, c + Vector2(-17, 21) * k])
+			canvas.draw_colored_polygon(pants, color)
+			canvas.draw_polyline(pants + PackedVector2Array([pants[0]]), ink, 3.0 * k)
+			canvas.draw_line(c + Vector2(-15, -13) * k, c + Vector2(15, -13) * k, ink, 2.5 * k)
+		GearSlot.Slot.NECK:
 			canvas.draw_polyline(PackedVector2Array([c + Vector2(-16, -20) * k, c + Vector2(0, 2) * k, c + Vector2(16, -20) * k]), ink, 5 * k)
 			canvas.draw_polyline(PackedVector2Array([c + Vector2(-16, -20) * k, c + Vector2(0, 2) * k, c + Vector2(16, -20) * k]), color.darkened(0.2), 2.5 * k)
 			var gem := PackedVector2Array([c + Vector2(0, 0) * k, c + Vector2(11, 10) * k, c + Vector2(0, 22) * k, c + Vector2(-11, 10) * k])

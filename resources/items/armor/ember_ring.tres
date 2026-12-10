@@ -12,6 +12,6 @@ value = 0.04
 script = ExtResource("2_eopug")
 id = &"ember_ring"
 display_name = "Anillo de ascuas"
-slot = 4
+slot = 7
 description = "Guarda el calor de una forja antigua."
 modifiers = Array[ExtResource("1_tutge")]([SubResource("Resource_biw11")])

@@ -1,0 +1,157 @@
+# Equipamiento de BRILLORIA — diseño
+
+Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
+referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
+
+Estado: inventario (v0.13.0) y paso 1, bases (v0.14.0), hechos. El resto, por fases (§11).
+
+## 1. Principios
+
+- **El azar está en qué objeto consigues, nunca en con qué números sale.** No hay estadísticas
+  secundarias aleatorias: cada pieza tiene valores diseñados y el jugador elige su afinación.
+- **Todo lo que mejora un objeto es determinista:** el jugador sabe qué necesita y qué obtendrá.
+  Ninguna operación puede fallar ni estropear un objeto.
+- **Sin farmeo interminable:** las regiones avanzadas y los jefes sueltan piezas ya Raras o
+  Épicas; la fusión completa, no es la única vía.
+- **Ninguna variante obligatoria** y ninguna calidad Mítica necesaria para la campaña.
+- **Sin conexión y sin compras.** Las gemas se consiguen jugando; la monetización futura sería una
+  capa aparte que no toque estas reglas.
+
+## 2. Calidades
+
+Una sola escala para todo (`WeaponQuality.Grade`): **Común, Poco común, Rara, Épica, Legendaria,
+Mítica**.
+
+| Calidad | Base (multiplicador) | Huecos de afinación | Pasiva (ranuras con pasiva) | Cuenta para conjuntos |
+|---|---|---|---|---|
+| Común | ×1,0 | 0 | — | No |
+| Poco común | ×1,1 | 1 | — | No |
+| Rara | ×1,2 | 2 | — | No |
+| Épica | ×1,3 | 2 | Pasiva base | Sí |
+| Legendaria | ×1,4 | 3 | Pasiva mejorada | Sí |
+| Mítica | ×1,5 | 3 | Potencial máximo | Sí |
+
+- **Calidad y nivel son independientes.** El nivel hace crecer las estadísticas base; la calidad
+  da un poco más de base (+10 % por grado), huecos de afinación y, en algunas ranuras, la pasiva.
+- **Fusión:** tres objetos con el mismo identificador y la misma calidad → uno de la calidad
+  siguiente. El jugador elige cuál es la **base**: el resultado conserva su afinación y el nivel
+  más alto de los tres. Los objetos equipados o bloqueados no se pueden usar. Es atómica: o sale
+  el resultado o no se consume nada. Antes de confirmar se ven los tres objetos y el resultado.
+
+## 3. Ranuras
+
+Ocho: **Arma, Casco, Pechera, Guantes, Pantalones, Botas, Collar, Anillo** (`GearSlot`). Cada
+pieza sólo entra en su ranura.
+
+| Ranura | Estadísticas principales típicas | Afinación posible | Pasiva |
+|---|---|---|---|
+| Arma | Daño (por golpe) | Daño físico, daño mágico, crítico, daño crítico | Sí |
+| Casco | Vida, defensa | Vida, defensa, Espíritu, energía | No |
+| Pechera | Defensa, vida | Vida, defensa, reducción de daño | No |
+| Guantes | Daño físico, crítico | Crítico, daño crítico, velocidad de ataque, Fuerza | Sí |
+| Pantalones | Vida, defensa | Vida, defensa, resistencia | No |
+| Botas | Velocidad, resistencia | Velocidad, Agilidad, regeneración | No |
+| Collar | Energía, daño mágico | Energía, daño mágico, potencia mágica, Espíritu | Sí |
+| Anillo | Crítico o daño | Crítico, daño crítico, daño físico, Agilidad | Sí |
+
+Sólo se usan estadísticas que ya tienen efecto en combate (`Stat`). Las nuevas (esquiva,
+reducción de enfriamientos, resistencia a estados…) entran cuando exista lo que las usa.
+
+## 4. Afinación (sustituye a las secundarias aleatorias)
+
+- Cada pieza tiene tantos **huecos** como marque su calidad (§2).
+- En la **forja de Bram** el jugador elige qué estadística va en cada hueco, de la lista de su
+  ranura (§3). Paga oro y materiales. El valor es **fijo** según la estadística y la calidad: no
+  hay rangos ni tiradas.
+- Se puede **volver a afinar** cuando se quiera, pagando de nuevo. No hay límite de intentos y lo
+  que ya tiene la pieza no se pierde hasta que lo cambias.
+- No se repite una estadística en dos huecos de la misma pieza.
+
+## 5. Pasivas
+
+- Sólo en **Arma, Guantes, Collar y Anillo**: como mucho cuatro efectos automáticos a la vez,
+  legibles en combate.
+- Épica desbloquea la pasiva base; Legendaria la mejora o le añade un efecto del mismo tema;
+  Mítica, su potencial máximo. Nunca un efecto nuevo sin relación.
+- Cada pasiva: id, nombre, descripción, condición (golpe, crítico, esquiva, derrota, daño
+  recibido…), efecto, duración, probabilidad, enfriamiento y reglas de acumulación. Todo en datos.
+- Prohibidos los bucles (energía que da energía, escudo que genera escudo…): cada pasiva tiene
+  enfriamiento o tope, y una pasiva no dispara a otra.
+
+## 6. Armas estándar y avanzadas
+
+- **Estándar:** las habituales. Botín, misiones, cofres, fabricación. Cualquier calidad. Útiles
+  toda la campaña gracias al nivel (se pueden subir con oro hasta el nivel del héroe).
+- **Avanzadas:** nombre, aspecto, números y habilidad propios. Son **variantes de los tipos que ya
+  existen** (espada y escudo, mandoble, dagas, bastón; arco cuando exista): un tipo nuevo, como
+  la lanza, sería un proyecto aparte (golpes, animaciones, maestría).
+- Se consiguen **siempre en Épica**, con la habilidad ya activa, de una **fuente concreta**: la
+  primera victoria contra un jefe, un cofre especial, una mazmorra o un secreto. El juego registra
+  que ya se entregó y no se repite.
+- **Mejora sin duplicados**, en la forja de Bram:
+  - Cada victoria posterior contra su jefe da un material propio en cantidad fija (p. ej.
+    «Ascua del Fénix», 3 por victoria).
+  - Épica → Legendaria: ascuas + oro. Legendaria → Mítica: más ascuas + un núcleo de la versión
+    difícil del jefe o de su mazmorra.
+  - Con el material de una región, Bram puede fabricar otra arma avanzada **de esa región a
+    elección**.
+  - Los cofres pueden dar un **fragmento comodín** en poca cantidad, para acelerar; nunca son la
+    única vía.
+- La habilidad evoluciona: Épica (base), Legendaria (mejora + efecto complementario), Mítica
+  (potencial máximo + modificación exclusiva). Con probabilidades, duraciones, enfriamientos y
+  acumulaciones controlados.
+
+## 7. Conjuntos
+
+- Bonificaciones con **2, 4 y 6 piezas** equipadas del conjunto.
+- Sólo cuentan piezas **Épicas o superiores**; se pueden mezclar calidades.
+- El de 6 piezas **sólo pide las 6 piezas** (no depende del arma). Hay 7 ranuras de armadura y
+  accesorios, así que siempre queda una libre para combinar.
+- Se recalculan al equipar o quitar; nunca se suman dos veces. Variedad de estilos: defensa,
+  magia, recuperación, velocidad, elementos, no sólo daño.
+
+## 8. Economía
+
+- **Oro:** moneda habitual (subir nivel, afinar, fabricar).
+- **Materiales:** de monstruos y regiones; las ascuas y núcleos de las armas avanzadas.
+- **Gemas:** escasas. Sólo jugando (logros, exploración y secretos, eventos). Se gastan en
+  cofres. Todo cobro y pago pasa por un único punto (la cartera), separado de cualquier pago real.
+- No hay compras, anuncios, SDK de pago, pantallas de compra ni botones que lo aparenten.
+
+## 9. Cofres
+
+- Aventurero, Mágico y Legendario: coste en gemas, tabla de recompensas, probabilidades,
+  calidades mínima y máxima, categorías y reglas de duplicados. Todo en datos.
+- Las probabilidades se ven antes de abrir. **Garantía:** tras varias aperturas sin una
+  recompensa alta, la siguiente la asegura.
+- Transaccional: no se cobra si falla, el resultado se guarda antes de mostrarse y reiniciar la
+  app no cambia el resultado (la semilla siguiente está guardada). Un guardado editado a mano no
+  se puede impedir en un juego sin conexión.
+- Las armas avanzadas no salen en cualquier cofre: sólo en los asignados como su fuente.
+
+## 10. Arquitectura
+
+Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
+
+| Pieza | Responsable |
+|---|---|
+| Definiciones | `WeaponData` (armas) y `ArmorData` (armadura y accesorios), en `resources/` |
+| Objeto concreto | `GearItem` (id, calidad, nivel, afinación, uid) |
+| Mochila y equipo puesto | `HeroInventory`, dentro de `CharacterProgression` |
+| Estadísticas | `CharacterStats`, fuente `equipment` (no se calculan en otro sitio) |
+| Reglas de calidad | `WeaponQuality` (multiplicador, huecos) y `GearTuning` (qué se puede afinar) |
+| Forja (nivel, fusión, afinación) | Paso 3 (amplía `WeaponUpgrade` y `WeaponFusion`) |
+| Cartera (oro, materiales, gemas) | Paso 2 |
+| Pasivas, conjuntos, cofres | Pasos 4, 6 y 7: datos en `resources/` y lógica que escucha las señales de combate |
+
+## 11. Orden de trabajo
+
+0. Este documento.
+1. **Bases:** 8 ranuras, calidad Mítica, multiplicador +10 % por grado, nivel de objeto, huecos de
+   afinación (aún vacíos). → v0.14.0
+2. Cartera (oro y materiales) y botín de enemigos (sustituye al suministro de prueba).
+3. Forja de Bram: subir nivel, fusión, afinación.
+4. Pasivas conectadas al combate.
+5. Primera arma avanzada con su jefe, ascuas y evolución.
+6. Conjuntos.
+7. Gemas y cofres.

@@ -1,18 +1,22 @@
 [gd_resource type="Resource" script_class="ArmorCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="1_mjxo2"]
-[ext_resource type="Resource" path="res://resources/items/armor/leather_cap.tres" id="2_bl0bn"]
-[ext_resource type="Resource" path="res://resources/items/armor/iron_helm.tres" id="3_07tfq"]
-[ext_resource type="Resource" path="res://resources/items/armor/traveler_tunic.tres" id="4_w2ift"]
-[ext_resource type="Resource" path="res://resources/items/armor/chain_mail.tres" id="5_tnlfn"]
-[ext_resource type="Resource" path="res://resources/items/armor/worn_boots.tres" id="6_1sx47"]
-[ext_resource type="Resource" path="res://resources/items/armor/swift_boots.tres" id="7_gmvhl"]
-[ext_resource type="Resource" path="res://resources/items/armor/copper_ring.tres" id="8_mxc7q"]
-[ext_resource type="Resource" path="res://resources/items/armor/ember_ring.tres" id="9_ilmhe"]
-[ext_resource type="Resource" path="res://resources/items/armor/glow_amulet.tres" id="10_wlbrr"]
-[ext_resource type="Resource" path="res://resources/items/armor/sun_amulet.tres" id="11_7u78d"]
-[ext_resource type="Script" path="res://scripts/items/armor_catalog.gd" id="12_nfliu"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="1_tnlfn"]
+[ext_resource type="Resource" path="res://resources/items/armor/leather_cap.tres" id="2_1sx47"]
+[ext_resource type="Resource" path="res://resources/items/armor/iron_helm.tres" id="3_gmvhl"]
+[ext_resource type="Resource" path="res://resources/items/armor/traveler_tunic.tres" id="4_mxc7q"]
+[ext_resource type="Resource" path="res://resources/items/armor/chain_mail.tres" id="5_ilmhe"]
+[ext_resource type="Resource" path="res://resources/items/armor/leather_gloves.tres" id="6_wlbrr"]
+[ext_resource type="Resource" path="res://resources/items/armor/duelist_gloves.tres" id="7_7u78d"]
+[ext_resource type="Resource" path="res://resources/items/armor/traveler_pants.tres" id="8_nfliu"]
+[ext_resource type="Resource" path="res://resources/items/armor/iron_greaves.tres" id="9_h7guc"]
+[ext_resource type="Resource" path="res://resources/items/armor/worn_boots.tres" id="10_7xqiy"]
+[ext_resource type="Resource" path="res://resources/items/armor/swift_boots.tres" id="11_c4upl"]
+[ext_resource type="Resource" path="res://resources/items/armor/copper_ring.tres" id="12_tvmlp"]
+[ext_resource type="Resource" path="res://resources/items/armor/ember_ring.tres" id="13_hxuel"]
+[ext_resource type="Resource" path="res://resources/items/armor/glow_amulet.tres" id="14_uvfn2"]
+[ext_resource type="Resource" path="res://resources/items/armor/sun_amulet.tres" id="15_6jx1v"]
+[ext_resource type="Script" path="res://scripts/items/armor_catalog.gd" id="16_kf4ti"]
 
 [resource]
-script = ExtResource("12_nfliu")
-items = Array[ExtResource("1_mjxo2")]([ExtResource("2_bl0bn"), ExtResource("3_07tfq"), ExtResource("4_w2ift"), ExtResource("5_tnlfn"), ExtResource("6_1sx47"), ExtResource("7_gmvhl"), ExtResource("8_mxc7q"), ExtResource("9_ilmhe"), ExtResource("10_wlbrr"), ExtResource("11_7u78d")])
+script = ExtResource("16_kf4ti")
+items = Array[ExtResource("1_tnlfn")]([ExtResource("2_1sx47"), ExtResource("3_gmvhl"), ExtResource("4_mxc7q"), ExtResource("5_ilmhe"), ExtResource("6_wlbrr"), ExtResource("7_7u78d"), ExtResource("8_nfliu"), ExtResource("9_h7guc"), ExtResource("10_7xqiy"), ExtResource("11_c4upl"), ExtResource("12_tvmlp"), ExtResource("13_hxuel"), ExtResource("14_uvfn2"), ExtResource("15_6jx1v")])

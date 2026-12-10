@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_m5b0i"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_g3f14"]
+
+[sub_resource type="Resource" id="Resource_0byym"]
+script = ExtResource("1_m5b0i")
+stat = &"defense"
+value = 4.0
+
+[sub_resource type="Resource" id="Resource_ab362"]
+script = ExtResource("1_m5b0i")
+stat = &"max_health"
+value = 6.0
+
+[resource]
+script = ExtResource("2_g3f14")
+id = &"iron_greaves"
+display_name = "Grebas de hierro"
+slot = 4
+description = "Protegen las piernas sin frenar el paso."
+modifiers = Array[ExtResource("1_m5b0i")]([SubResource("Resource_0byym"), SubResource("Resource_ab362")])

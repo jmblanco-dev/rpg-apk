@@ -4,11 +4,11 @@ extends HBoxContainer
 ## objeto elegido comparado con lo que llevas puesto. Equipar y quitar sólo
 ## llaman a CharacterProgression; el jugador, la vista previa y el guardado escuchan.
 
-const TILE := Vector2(96, 96)
+const TILE := Vector2(92, 92)
 const BAG_TILE := Vector2(82, 82)
 const BAG_COLUMNS := 7
-const LEFT_SLOTS := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.FEET]
-const RIGHT_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.RING, GearSlot.Slot.AMULET]
+const LEFT_SLOTS := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.LEGS, GearSlot.Slot.FEET]
+const RIGHT_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HANDS, GearSlot.Slot.NECK, GearSlot.Slot.RING]
 const UP := Color(0.45, 0.92, 0.45)
 const DOWN := Color(1.0, 0.42, 0.38)
 const SAME := Color(0.72, 0.72, 0.84)
@@ -204,7 +204,7 @@ func _slot_column(slots: Array) -> Control:
 	var column := VBoxContainer.new()
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.alignment = BoxContainer.ALIGNMENT_CENTER
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 8)
 	for slot: int in slots:
 		var tile := ItemTile.new()
 		tile.name = "Slot_%s" % GearSlot.key(slot)
@@ -290,7 +290,7 @@ func _refresh_detail() -> void:
 	var kind := GearSlot.display_name(item.slot())
 	if item.weapon:
 		kind = WeaponsTab.style_name(item.weapon.style)
-	_detail_kind.text = "%s · %s%s" % [kind, item.quality_name(), "  ·  Puesto" if _selected_slot >= 0 else ""]
+	_detail_kind.text = "%s · %s · Nv. %d%s" % [kind, item.quality_name(), item.level, "  ·  Puesto" if _selected_slot >= 0 else ""]
 	var current: GearItem = null if _selected_slot >= 0 else _progression.inventory.get_equipped(item.slot())
 	_detail_stats.text = _stats_text(item, current)
 	_detail_note.text = item.description()
@@ -319,8 +319,9 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 		lines.append("%.1f ataques/s · %s" % [item.weapon.attacks_per_second, item.weapon.scaling_text])
 		if current and current.weapon.style != item.weapon.style:
 			lines.append("[color=#%s]Cambia tu forma de combatir y tus habilidades.[/color]" % SAME.to_html(false))
+		_append_tunings(lines, item)
 		return "\n".join(lines)
-	var compared := HeroInventory.compare(item, current)
+	var compared := HeroInventory.compare_base(item, current)
 	for stat: StringName in compared:
 		var pair: Array = compared[stat]
 		if is_zero_approx(pair[0]) and not current:
@@ -329,7 +330,21 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 		if current:
 			text += "  " + _delta_text_stat(stat, pair[0] - pair[1])
 		lines.append(text)
+	_append_tunings(lines, item)
 	return "\n".join(lines)
+
+
+## Huecos de afinación: los elegidos con su valor y los libres como ◇.
+func _append_tunings(lines: PackedStringArray, item: GearItem) -> void:
+	if item.tunings.is_empty():
+		return
+	var parts: PackedStringArray = []
+	for stat in item.tunings:
+		if stat == &"":
+			parts.append("◇ libre")
+		else:
+			parts.append("◆ %s %s" % [Stat.display_name(stat), Stat.format_amount(stat, StatModifier.Op.FLAT, GearTuning.value(stat, item.quality))])
+	lines.append("[color=#%s]Afinación: %s[/color]" % [UiStyle.GOLD.to_html(false), "  ".join(parts)])
 
 
 func _delta_text(delta: float, format: String) -> String:

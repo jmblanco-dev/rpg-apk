@@ -12,6 +12,6 @@ value = 0.02
 script = ExtResource("2_udgpk")
 id = &"copper_ring"
 display_name = "Anillo de cobre"
-slot = 4
+slot = 7
 description = "Un aro sencillo que afina la puntería."
 modifiers = Array[ExtResource("1_5imrf")]([SubResource("Resource_vn5yy")])

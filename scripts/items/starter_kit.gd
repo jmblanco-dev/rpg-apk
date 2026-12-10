@@ -1,6 +1,7 @@
 class_name StarterKit
 extends RefCounted
 ## Equipo con el que empieza cada héroe (también las partidas anteriores al inventario).
+## VERSION sube cuando el kit cambia: las partidas con un kit anterior reciben lo nuevo (top_up).
 ##
 ## - Puesto: el arma afín de su clase (HeroOrigin), túnica y botas comunes.
 ## - Mochila: SUMINISTRO DE PRUEBA. Mientras no haya botín ni tienda, el héroe trae
@@ -8,11 +9,15 @@ extends RefCounted
 ##   Se quitará cuando los enemigos suelten objetos.
 
 const G := WeaponQuality.Grade
+const VERSION := 2
 
-const WORN := [[&"traveler_tunic", G.COMMON], [&"worn_boots", G.COMMON]]
+const WORN := [[&"traveler_tunic", G.COMMON], [&"traveler_pants", G.COMMON], [&"worn_boots", G.COMMON]]
 
 const TEST_SUPPLY := [
 	[&"leather_cap", G.UNCOMMON],
+	[&"leather_gloves", G.UNCOMMON],
+	[&"duelist_gloves", G.MYTHIC],
+	[&"iron_greaves", G.RARE],
 	[&"iron_helm", G.COMMON],
 	[&"chain_mail", G.RARE],
 	[&"swift_boots", G.UNCOMMON],
@@ -53,3 +58,16 @@ static func fill(inventory: HeroInventory, profile: CharacterProfile) -> void:
 			inventory.bag.append(GearItem.create(other.variant_id))
 	for entry: Array in TEST_SUPPLY:
 		inventory.bag.append(GearItem.create(entry[0], entry[1]))
+
+
+## Partidas con un kit anterior: reciben lo que se añadió después (sin tocar lo que tienen).
+static func top_up(inventory: HeroInventory, from_version: int) -> void:
+	if from_version < 2:
+		var pants := GearItem.create(&"traveler_pants")
+		if inventory.get_equipped(GearSlot.Slot.LEGS) == null:
+			inventory.equipped[GearSlot.Slot.LEGS] = pants
+		elif not inventory.is_bag_full():
+			inventory.bag.append(pants)
+		for entry: Array in [[&"leather_gloves", G.UNCOMMON], [&"duelist_gloves", G.MYTHIC], [&"iron_greaves", G.RARE]]:
+			if not inventory.is_bag_full():
+				inventory.bag.append(GearItem.create(entry[0], entry[1]))

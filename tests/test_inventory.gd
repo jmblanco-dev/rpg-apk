@@ -35,8 +35,8 @@ func test_equipping_swaps_with_the_slot_and_changes_stats() -> void:
 	assert_true(hero.inventory.get_equipped(S.CHEST) == mail)
 	assert_true(hero.inventory.bag.has(tunic), "la túnica vuelve a la mochila")
 	assert_false(hero.inventory.bag.has(mail))
-	# Cota rara: 6 × 1.6 = 9.6 → 10 de defensa frente a 3 de la túnica.
-	assert_true(absf(hero.stats.get_value(Stat.DEFENSE) - (base_defense - 3.0 + 10.0)) < 0.01, "la defensa cambia con la pieza y su calidad")
+	# Cota rara: 6 × 1,2 = 7,2 → 7 de defensa frente a 3 de la túnica.
+	assert_true(absf(hero.stats.get_value(Stat.DEFENSE) - (base_defense - 3.0 + 7.0)) < 0.01, "la defensa cambia con la pieza y su calidad")
 	assert_eq(events[0], 1)
 	assert_true(hero.equip_item(mail) != "", "lo ya puesto no está en la mochila")
 
@@ -58,6 +58,8 @@ func test_compare_shows_gain_and_loss_per_stat() -> void:
 	assert_eq(diff[Stat.DEFENSE], [4.0, 2.0])
 	assert_eq(diff[Stat.MAX_HEALTH], [6.0, 12.0])
 	assert_eq(HeroInventory.compare(cap, null)[Stat.DEFENSE], [2.0, 0.0])
+	assert_eq(HeroInventory.compare_base(helm, cap)[Stat.DEFENSE], [4.0, 2.0], "también sin la afinación")
+	assert_eq(HeroInventory.compare_base(cap, null)[Stat.MAX_HEALTH], [12.0, 0.0])
 
 
 func test_inventory_survives_save_and_drops_unknown_items() -> void:
@@ -94,3 +96,41 @@ func test_gear_look_tints_only_better_than_common() -> void:
 	assert_eq(tints.get(&"chest"), WeaponQuality.Grade.RARE)
 	assert_true(GearLook.tint_for("Knight_Cape", tints) != Color.WHITE, "la capa toma el color")
 	assert_eq(GearLook.tint_for("Knight_Head", tints), Color.WHITE, "la cara no")
+
+
+func test_eight_slots_and_old_amulet_key_loads_into_neck() -> void:
+	assert_eq(GearSlot.all().size(), 8)
+	assert_eq(GearSlot.from_key("amulet"), GearSlot.Slot.NECK, "las partidas de la v0.13.0 guardaban «amulet»")
+	var profile := CharacterProfile.create("Viejo", CharacterProfile.Sex.MALE, "knight")
+	profile.inventory = {"bag": [], "equipped": {"weapon": {"uid": "w", "id": "knight_sword", "q": 0}, "amulet": {"uid": "a", "id": "sun_amulet", "q": 3}}}
+	var hero := CharacterProgression.create(profile)
+	assert_true(hero.inventory.get_equipped(S.NECK) != null and hero.inventory.get_equipped(S.NECK).uid == "a", "el amuleto sigue puesto, ahora en Collar")
+	assert_true(hero.inventory.get_equipped(S.LEGS) != null, "el kit anterior recibe los pantalones")
+	assert_true(hero.inventory.find_in_bag(&"leather_gloves") != null, "y los guantes nuevos en la mochila")
+	assert_eq(int(hero.profile.inventory["kit"]), StarterKit.VERSION)
+
+
+func test_level_grows_armor_stats() -> void:
+	var low := GearItem.create(&"iron_helm", WeaponQuality.Grade.COMMON, "", 1)
+	var high := GearItem.create(&"iron_helm", WeaponQuality.Grade.COMMON, "", 11)
+	assert_eq(HeroInventory.compare_base(high, low)[Stat.DEFENSE], [7.0, 4.0], "nivel 11: +80 % (4 → 7)")
+	var weapon := GearItem.create(&"knight_sword", WeaponQuality.Grade.COMMON, "", 3)
+	assert_eq(weapon.make_weapon_instance().level, 3, "el arma conserva su nivel")
+
+
+func test_tuning_slots_follow_quality_and_rules() -> void:
+	assert_eq(GearItem.create(&"leather_gloves", WeaponQuality.Grade.COMMON).tunings.size(), 0)
+	var gloves := GearItem.create(&"leather_gloves", WeaponQuality.Grade.RARE)
+	assert_eq(gloves.tunings.size(), 2)
+	assert_eq(gloves.set_tuning(0, &"crit_damage"), "")
+	assert_true(gloves.set_tuning(1, &"crit_damage") != "", "no se repite en dos huecos")
+	assert_true(gloves.set_tuning(1, &"max_health") != "", "vida no se afina en guantes")
+	assert_true(gloves.set_tuning(2, &"strength") != "", "no hay tercer hueco en Rara")
+	var before := 0.0
+	for modifier in gloves.modifiers():
+		if modifier.stat == &"crit_damage":
+			before += modifier.value
+	assert_true(absf(before - 0.1) < 0.0001, "daño crítico afinado en Rara: 0,08 × 1,25")
+	var restored := GearItem.from_dict(JSON.parse_string(JSON.stringify(gloves.to_dict())))
+	assert_eq(restored.tunings, [&"crit_damage", &""] as Array[StringName], "la afinación se guarda")
+	assert_eq(GearItem.create(&"duelist_gloves", WeaponQuality.Grade.MYTHIC).tunings.size(), 3)

@@ -262,6 +262,7 @@ func test_sanitize_drops_unknown_and_overspent_talents() -> void:
 
 func test_damage_formulas() -> void:
 	var stats := progression.stats
+	stats.clear_source(CharacterProgression.SOURCE_EQUIPMENT)  # sin el equipo inicial
 	# Nivel 1: FUE 5 → ×1,10. Crítico ×1,8.
 	assert_eq(stats.outgoing_damage(20, false), 22)
 	assert_eq(stats.outgoing_damage(20, true), 40)

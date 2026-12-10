@@ -17,6 +17,6 @@ value = 0.03
 script = ExtResource("2_06rv3")
 id = &"glow_amulet"
 display_name = "Amuleto de luz"
-slot = 5
+slot = 6
 description = "Un fragmento de cristal que late con el Éter."
 modifiers = Array[ExtResource("1_qfs2x")]([SubResource("Resource_3j4h6"), SubResource("Resource_5a68t")])

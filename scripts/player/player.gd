@@ -108,12 +108,13 @@ func _equip_profile_weapon() -> void:
 	var item := progression.inventory.get_weapon() if progression.inventory else null
 	var data := item.weapon if item else WeaponCatalog.get_default().find(StringName(progression.profile.equipped_weapon))
 	var grade := item.quality if item else WeaponQuality.Grade.COMMON
+	var weapon_level := item.level if item else 1
 	if data == null:
 		data = starting_weapon
 	if data == null:
 		data = WeaponCatalog.get_default().get_fallback()
-	if data and (equipment.weapon == null or equipment.weapon.data != data or equipment.weapon.quality != grade):
-		equipment.equip(WeaponInstance.create(data, grade))
+	if data and (equipment.weapon == null or equipment.weapon.data != data or equipment.weapon.quality != grade or equipment.weapon.level != weapon_level):
+		equipment.equip(WeaponInstance.create(data, grade, weapon_level))
 
 
 # --- Maestría de arma ---------------------------------------------------------------

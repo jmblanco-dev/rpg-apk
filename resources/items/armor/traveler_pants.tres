@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_11ynv"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_sllov"]
+
+[sub_resource type="Resource" id="Resource_gg8ka"]
+script = ExtResource("1_11ynv")
+stat = &"max_health"
+value = 10.0
+
+[sub_resource type="Resource" id="Resource_1hedi"]
+script = ExtResource("1_11ynv")
+stat = &"defense"
+value = 2.0
+
+[resource]
+script = ExtResource("2_sllov")
+id = &"traveler_pants"
+display_name = "Pantalones de viaje"
+slot = 4
+description = "Lona gruesa con rodilleras de cuero."
+modifiers = Array[ExtResource("1_11ynv")]([SubResource("Resource_gg8ka"), SubResource("Resource_1hedi")])

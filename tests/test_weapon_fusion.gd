@@ -43,7 +43,7 @@ func test_three_identical_commons_produce_one_uncommon() -> void:
 
 
 func test_every_grade_step_requires_exactly_three() -> void:
-	for grade in [Grade.COMMON, Grade.UNCOMMON, Grade.RARE, Grade.EPIC]:
+	for grade in [Grade.COMMON, Grade.UNCOMMON, Grade.RARE, Grade.EPIC, Grade.LEGENDARY]:
 		inventory = WeaponInventory.new()
 		assert_false(WeaponFusion.fuse(inventory, _give(knight, grade, 2)).is_ok(), "2 no bastan en grado %d" % grade)
 		inventory = WeaponInventory.new()
@@ -85,8 +85,8 @@ func test_different_grades_cannot_fuse() -> void:
 	_assert_unchanged(before)
 
 
-func test_legendary_cannot_fuse() -> void:
-	var items := _give(knight, Grade.LEGENDARY, 3)
+func test_mythic_cannot_fuse() -> void:
+	var items := _give(knight, Grade.MYTHIC, 3)
 	var before := inventory.get_all()
 	assert_eq(WeaponFusion.fuse(inventory, items).error, FE.MAX_QUALITY)
 	_assert_unchanged(before)
@@ -142,15 +142,15 @@ func test_result_keeps_highest_level() -> void:
 
 
 func test_81_commons_become_one_legendary() -> void:
-	_give(knight, Grade.COMMON, 81)
+	_give(knight, Grade.COMMON, 243)
 	var safety := 0
 	var groups := WeaponFusion.find_fusable_groups(inventory)
-	while not groups.is_empty() and safety < 100:
+	while not groups.is_empty() and safety < 200:
 		assert_true(WeaponFusion.fuse(inventory, groups[0]).is_ok())
 		groups = WeaponFusion.find_fusable_groups(inventory)
 		safety += 1
-	assert_eq(inventory.size(), 1, "3^4 = 81 comunes → 1 legendaria")
-	assert_eq(inventory.get_all()[0].quality, Grade.LEGENDARY)
+	assert_eq(inventory.size(), 1, "3^5 = 243 comunes → 1 mítica")
+	assert_eq(inventory.get_all()[0].quality, Grade.MYTHIC)
 
 
 func test_find_fusable_groups_respects_variant_and_grade() -> void:

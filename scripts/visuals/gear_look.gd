@@ -8,9 +8,10 @@ extends RefCounted
 const PARTS := {
 	&"head": {"Helmet": 0.55, "HelmetVisor": 0.45, "Hat": 0.55, "BearHat": 0.45, "Hood": 0.5},
 	&"chest": {"Cape": 0.6, "Body": 0.28},
-	&"feet": {"LegLeft": 0.3, "LegRight": 0.3},
+	&"legs": {"LegLeft": 0.32, "LegRight": 0.32},
 }
-const SLOT_GROUPS := {GearSlot.Slot.HEAD: &"head", GearSlot.Slot.CHEST: &"chest", GearSlot.Slot.FEET: &"feet"}
+## Guantes, botas y accesorios no tienen pieza propia en el modelo: no tiñen.
+const SLOT_GROUPS := {GearSlot.Slot.HEAD: &"head", GearSlot.Slot.CHEST: &"chest", GearSlot.Slot.LEGS: &"legs"}
 
 
 ## Grupo → calidad de la pieza puesta (sólo las no comunes).

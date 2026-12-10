@@ -17,6 +17,6 @@ value = 6.0
 script = ExtResource("2_31qhk")
 id = &"worn_boots"
 display_name = "Botas gastadas"
-slot = 3
+slot = 5
 description = "Han recorrido muchos caminos y aún aguantan."
 modifiers = Array[ExtResource("1_y1uah")]([SubResource("Resource_e88ph"), SubResource("Resource_02to2")])

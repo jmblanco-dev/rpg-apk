@@ -129,6 +129,19 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
 - Guardado formato 4: `inventory` en el perfil; las partidas anteriores reciben el equipo inicial
   y conservan su arma.
 
+## v0.14.0 — Bases del equipo ✅
+
+Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: afinación elegida).
+
+- Ocho ranuras: arma, casco, pechera, **guantes**, **pantalones**, botas, **collar** y anillo.
+  Cuatro piezas nuevas (guantes de cuero y de duelista, pantalones de viaje, grebas de hierro).
+- Calidad **Mítica**. La calidad ya sólo suma +10 % por grado a la base (antes hasta ×2,8).
+- **Nivel de objeto**, independiente de la calidad: las estadísticas principales crecen un 8 % por
+  nivel (las armas, con su `damage_per_level`). Se subirá en la forja.
+- **Huecos de afinación** según la calidad (0/1/2/2/3/3) y qué se puede afinar en cada ranura
+  (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
+- Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y

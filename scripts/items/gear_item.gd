@@ -1,17 +1,21 @@
 class_name GearItem
 extends RefCounted
 ## Un objeto concreto que posee el héroe: un arma (WeaponCatalog) o una pieza de
-## armadura (ArmorCatalog), con su calidad. Se guarda como {"uid", "id", "q"}.
+## armadura (ArmorCatalog), con su calidad, su nivel y su afinación.
+## Se guarda como {"uid", "id", "q", "lv", "t"} (lv y t sólo si no son los de partida).
 
 var uid: String = ""
 var id: StringName = &""
 var quality: int = WeaponQuality.Grade.COMMON
+var level: int = 1
+## Estadística elegida en cada hueco de afinación (&"" = libre). Tantos como da la calidad.
+var tunings: Array[StringName] = []
 var weapon: WeaponData
 var armor: ArmorData
 
 
 ## null si el id no existe en ningún catálogo.
-static func create(item_id: StringName, grade: int = WeaponQuality.Grade.COMMON, item_uid: String = "") -> GearItem:
+static func create(item_id: StringName, grade: int = WeaponQuality.Grade.COMMON, item_uid: String = "", item_level: int = 1) -> GearItem:
 	var weapon_data := WeaponCatalog.get_default().find(item_id)
 	var armor_data: ArmorData = null if weapon_data else ArmorCatalog.get_default().find(item_id)
 	if weapon_data == null and armor_data == null:
@@ -19,20 +23,59 @@ static func create(item_id: StringName, grade: int = WeaponQuality.Grade.COMMON,
 	var item := GearItem.new()
 	item.uid = item_uid if not item_uid.is_empty() else IdUtil.uuid_v4()
 	item.id = item_id
-	item.quality = clampi(grade, WeaponQuality.Grade.COMMON, WeaponQuality.Grade.LEGENDARY)
+	item.quality = clampi(grade, WeaponQuality.Grade.COMMON, WeaponQuality.Grade.MYTHIC)
 	item.weapon = weapon_data
 	item.armor = armor_data
+	item.level = clampi(item_level, 1, weapon_data.max_level if weapon_data else 99)
+	item.fit_tunings()
 	return item
 
 
 static func from_dict(data: Variant) -> GearItem:
 	if not data is Dictionary:
 		return null
-	return create(StringName(str(data.get("id", ""))), int(data.get("q", 0)), str(data.get("uid", "")))
+	var item := create(StringName(str(data.get("id", ""))), int(data.get("q", 0)), str(data.get("uid", "")), int(data.get("lv", 1)))
+	var raw_tunings: Variant = data.get("t", [])
+	if item and raw_tunings is Array:
+		for i in mini(item.tunings.size(), (raw_tunings as Array).size()):
+			item.set_tuning(i, StringName(str(raw_tunings[i])))
+	return item
 
 
 func to_dict() -> Dictionary:
-	return {"uid": uid, "id": String(id), "q": quality}
+	var data := {"uid": uid, "id": String(id), "q": quality}
+	if level > 1:
+		data["lv"] = level
+	if tunings.any(func(stat: StringName) -> bool: return stat != &""):
+		data["t"] = tunings.map(func(stat: StringName) -> String: return String(stat))
+	return data
+
+
+## Ajusta los huecos a la calidad (al crear o al cambiar de calidad); conserva los ya elegidos.
+func fit_tunings() -> void:
+	var count := WeaponQuality.tuning_slots(quality)
+	while tunings.size() < count:
+		tunings.append(&"")
+	tunings.resize(count)
+
+
+## Pone una estadística en un hueco (&"" lo deja libre). "" si se hizo; si no, el motivo.
+func set_tuning(index: int, stat: StringName) -> String:
+	if index < 0 or index >= tunings.size():
+		return "Esta pieza no tiene ese hueco."
+	if stat != &"":
+		if not GearTuning.is_allowed(slot(), stat):
+			return "Eso no se puede afinar en %s." % GearSlot.display_name(slot()).to_lower()
+		for i in tunings.size():
+			if i != index and tunings[i] == stat:
+				return "Ya tiene esa estadística en otro hueco."
+	tunings[index] = stat
+	return ""
+
+
+## Huecos libres.
+func free_tunings() -> int:
+	return tunings.count(&"")
 
 
 func is_weapon() -> bool:
@@ -59,17 +102,28 @@ func color() -> Color:
 	return WeaponQuality.color(quality)
 
 
-## Lo que suma a las estadísticas del héroe (las armas aportan su daño aparte).
+## Lo que suma a las estadísticas del héroe: principales (armadura) + afinación.
+## El daño del arma no está aquí: va por WeaponInstance.get_damage().
 func modifiers() -> Array[StatModifier]:
+	var result: Array[StatModifier] = []
 	if armor:
-		return armor.modifiers_for(quality)
-	return []
+		result.append_array(armor.modifiers_for(quality, level))
+	result.append_array(tuning_modifiers())
+	return result
+
+
+func tuning_modifiers() -> Array[StatModifier]:
+	var result: Array[StatModifier] = []
+	for stat in tunings:
+		if stat != &"":
+			result.append(GearTuning.modifier(stat, quality))
+	return result
 
 
 ## Daño por golpe si es un arma (0 si no).
 func weapon_damage() -> int:
-	return WeaponInstance.create(weapon, quality).get_damage() if weapon else 0
+	return make_weapon_instance().get_damage() if weapon else 0
 
 
 func make_weapon_instance() -> WeaponInstance:
-	return WeaponInstance.create(weapon, quality) if weapon else null
+	return WeaponInstance.create(weapon, quality, level) if weapon else null

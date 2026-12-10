@@ -17,6 +17,6 @@ value = 2.0
 script = ExtResource("2_uflbc")
 id = &"sun_amulet"
 display_name = "Amuleto solar"
-slot = 5
+slot = 6
 description = "Da fuerzas cuando el combate se alarga."
 modifiers = Array[ExtResource("1_7bxb5")]([SubResource("Resource_6rxbs"), SubResource("Resource_7daev")])
