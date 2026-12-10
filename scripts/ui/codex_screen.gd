@@ -1,0 +1,273 @@
+class_name CodexScreen
+extends Control
+## Códice: para consultar cómo funciona el juego. Armas (con su maestría y la versión
+## de cada habilidad, que se elige aquí), armas avanzadas, conjuntos, pasivas del equipo
+## y enemigos. Sólo lee datos y llama a CharacterProgression. Pausa el juego.
+
+signal closed
+
+enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES }
+const SECTION_TITLES := {
+	Section.WEAPONS: "Armas", Section.ADVANCED: "Avanzadas", Section.SETS: "Conjuntos",
+	Section.PASSIVES: "Pasivas", Section.ENEMIES: "Enemigos",
+}
+const ENEMIES := [
+	"res://resources/enemies/slime.tres",
+	"res://resources/enemies/spore_caster.tres",
+	"res://resources/enemies/slime_king.tres",
+]
+const ACCENT := Color(0.55, 0.85, 1.0)
+const MUTED := Color(0.78, 0.78, 0.9)
+const RANK_NAMES := {0: "Normal", 1: "Subjefe", 2: "Jefe"}
+
+var section: Section = Section.WEAPONS
+## La sección Armas (la misma tarjeta que antes estaba en la ficha del héroe).
+var weapons_tab: WeaponsTab
+
+var _progression: CharacterProgression
+var _segments: HBoxContainer
+var _body: MarginContainer
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func open(progression: CharacterProgression, start: Section = Section.WEAPONS) -> void:
+	Sfx.play(Sfx.UI_OPEN)
+	_progression = progression
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().paused = true
+	_build()
+	show_section(start)
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+
+
+func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
+	get_tree().paused = false
+	closed.emit()
+	queue_free()
+
+
+func show_section(new_section: Section) -> void:
+	section = new_section
+	weapons_tab = null
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	match section:
+		Section.WEAPONS:
+			weapons_tab = WeaponsTab.new()
+			weapons_tab.name = "Weapons"
+			_body.add_child(weapons_tab)
+			weapons_tab.setup(_progression)
+		Section.ADVANCED:
+			_body.add_child(_scroll(_advanced()))
+		Section.SETS:
+			_body.add_child(_scroll(_sets()))
+		Section.PASSIVES:
+			_body.add_child(_scroll(_passives()))
+		Section.ENEMIES:
+			_body.add_child(_scroll(_enemies()))
+	for child in _segments.get_children():
+		var button := child as Button
+		var active := button.name == "Section_%d" % section
+		button.modulate = Color.WHITE if active else Color(1, 1, 1, 0.55)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+# --- Marco ---------------------------------------------------------------------------
+
+func _build() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.03, 0.03, 0.08, 0.82)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 30)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	add_child(margin)
+	var frame := UiCard.new()
+	frame.color = Color(0.11, 0.12, 0.22)
+	frame.radius = 28
+	frame.padding = 16
+	margin.add_child(frame)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	frame.add_child(column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
+	column.add_child(header)
+	header.add_child(UiStyle.make_label("Códice", 28, ACCENT, 9))
+	_segments = HBoxContainer.new()
+	_segments.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_segments.alignment = BoxContainer.ALIGNMENT_CENTER
+	_segments.add_theme_constant_override("separation", 8)
+	header.add_child(_segments)
+	for key: Section in SECTION_TITLES:
+		var button := UiStyle.make_button(SECTION_TITLES[key], Color(0.36, 0.5, 0.85), Vector2(150, 50), 18)
+		UiStyle.tighten_button(button)
+		button.name = "Section_%d" % key
+		button.pressed.connect(show_section.bind(key))
+		_segments.add_child(button)
+	var close_button := UiStyle.make_button("✕", Color(0.86, 0.33, 0.38), Vector2(58, 54), 24)
+	UiStyle.tighten_button(close_button)
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+	_body = MarginContainer.new()
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_body)
+
+
+func _scroll(content: Control) -> ScrollContainer:
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(content)
+	return scroll
+
+
+func _grid(columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	return grid
+
+
+## Tarjeta con icono opcional, título, subtítulo y líneas (BBCode).
+func _entry(title: String, subtitle: String, lines: PackedStringArray, color: Color, item: GearItem = null, faded: bool = false) -> Control:
+	var card := UiCard.new()
+	card.color = color.darkened(0.78).lerp(Color(0.15, 0.15, 0.27), 0.45)
+	card.radius = 20
+	card.padding = 12
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if faded:
+		card.modulate = Color(1, 1, 1, 0.6)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	card.add_child(row)
+	if item:
+		var tile := ItemTile.new()
+		tile.item = item
+		tile.custom_minimum_size = Vector2(72, 72)
+		tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(tile)
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override("separation", 2)
+	row.add_child(column)
+	column.add_child(UiStyle.make_label(title, 20, color.lightened(0.3), 6))
+	if subtitle != "":
+		column.add_child(UiStyle.make_label(subtitle, 13, MUTED, 4))
+	var text := RichTextLabel.new()
+	text.bbcode_enabled = true
+	text.fit_content = true
+	text.scroll_active = false
+	text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text.add_theme_font_override("normal_font", UiStyle.font())
+	text.add_theme_font_size_override("normal_font_size", 15)
+	text.add_theme_color_override("font_outline_color", UiStyle.INK)
+	text.add_theme_constant_override("outline_size", 4)
+	text.text = "\n".join(lines)
+	column.add_child(text)
+	return card
+
+
+func _hex(color: Color) -> String:
+	return color.to_html(false)
+
+
+# --- Secciones -------------------------------------------------------------------------
+
+func _advanced() -> Control:
+	var grid := _grid(2)
+	for weapon in WeaponCatalog.get_default().weapons:
+		if not weapon.advanced:
+			continue
+		var boss_name := ""
+		for boss_id: StringName in BossRewards.BOSSES:
+			if BossRewards.BOSSES[boss_id]["region"] == weapon.region:
+				boss_name = BossRewards.BOSSES[boss_id]["name"]
+		var unlocked := BossRewards.region_unlocked(_progression, weapon.region)
+		var owned := _progression.inventory.find_in_bag(weapon.variant_id) != null or _progression.profile.equipped_weapon == String(weapon.variant_id)
+		var lines: PackedStringArray = [
+			weapon.description,
+			"Sale la primera vez que vences al %s (Épica). Después, Bram la sube y fabrica con su esencia." % boss_name,
+			"[color=#%s]%s[/color]" % [_hex(Color(0.55, 1.0, 0.6) if owned else (ACCENT if unlocked else MUTED)), "La tienes" if owned else ("Bram ya puede fabricarla" if unlocked else "Aún no has vencido a su jefe")],
+		]
+		var item := GearItem.create(weapon.variant_id, WeaponQuality.Grade.EPIC)
+		grid.add_child(_entry(weapon.display_name, "%s avanzada · Daño %d" % [WeaponsTab.style_name(weapon.style), item.weapon_damage()], lines, WeaponsTab.STYLE_COLORS.get(weapon.style, UiStyle.GOLD), item, not unlocked and not owned))
+	return grid
+
+
+func _sets() -> Control:
+	var grid := _grid(1)
+	var counts := _progression.inventory.set_counts()
+	for gear_set in GearSetCatalog.get_default().sets:
+		var count := int(counts.get(gear_set.id, 0))
+		var names: PackedStringArray = []
+		for piece_id in gear_set.pieces:
+			var armor := ArmorCatalog.get_default().find(piece_id)
+			if armor:
+				names.append(armor.display_name)
+		var lines: PackedStringArray = ["Piezas: " + ", ".join(names) + ". Sin %s: queda libre para combinar." % GearSlot.display_name(gear_set.free_slot()).to_lower()]
+		for threshold in GearSet.THRESHOLDS:
+			var lit := count >= threshold
+			lines.append("[color=#%s]%s%d piezas: %s[/color]" % [_hex(Color(0.55, 1.0, 0.6) if lit else Color(0.62, 0.62, 0.74)), "✓ " if lit else "", threshold, gear_set.describe_bonus(threshold)])
+		lines.append("[font_size=13][color=#%s]Sólo cuentan las piezas Épicas o mejores. Llevas %d/6.[/color][/font_size]" % [_hex(MUTED), count])
+		var sample := GearItem.create(gear_set.pieces[1] if gear_set.pieces.size() > 1 else gear_set.pieces[0], WeaponQuality.Grade.EPIC)
+		grid.add_child(_entry(gear_set.display_name, gear_set.description, lines, gear_set.color, sample))
+	return grid
+
+
+func _passives() -> Control:
+	var grid := _grid(2)
+	var note := UiStyle.make_label("Las pasivas se activan en Épica y mejoran en Legendaria y Mítica. Sólo las tienen armas, guantes, collares y anillos.", 14, MUTED, 4)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	column.add_child(note)
+	column.add_child(grid)
+	for passive in GearPassiveCatalog.get_default().passives:
+		var item := GearItem.create(passive.item_id, WeaponQuality.Grade.EPIC)
+		if item == null:
+			continue
+		var lines: PackedStringArray = []
+		for grade in [WeaponQuality.Grade.EPIC, WeaponQuality.Grade.LEGENDARY, WeaponQuality.Grade.MYTHIC]:
+			lines.append("[color=#%s]%s:[/color] %s" % [_hex(WeaponQuality.color(grade).lightened(0.2)), WeaponQuality.display_name(grade), passive.describe(grade)])
+		grid.add_child(_entry(passive.display_name, item.display_name(), lines, passive.color, item))
+	return column
+
+
+func _enemies() -> Control:
+	var grid := _grid(1)
+	for path: String in ENEMIES:
+		var enemy := load(path) as EnemyData
+		if enemy == null:
+			continue
+		var lines: PackedStringArray = ["Vida %d · Golpe %d · %s" % [enemy.max_health, enemy.attack_damage, "A distancia" if enemy.preferred_distance > 0.0 else "Cuerpo a cuerpo"]]
+		if enemy.loot:
+			var drops: PackedStringArray = ["%d-%d de oro" % [enemy.loot.gold_min, enemy.loot.gold_max]]
+			for entry: Dictionary in enemy.loot.materials:
+				drops.append("%s (%d %%)" % [MaterialCatalog.get_default().display_name(entry["id"]), roundi(float(entry["chance"]) * 100.0)])
+			lines.append("Botín: " + ", ".join(drops) + ", a veces una pieza.")
+		if BossRewards.is_boss(enemy.id):
+			var wins := BossRewards.wins(_progression, enemy.id)
+			lines.append("Aparece tras limpiar la arena. Primera victoria: arma avanzada y un logro. Luego, esencia.")
+			lines.append("[color=#%s]Vencido %d %s.[/color]" % [_hex(UiStyle.GOLD), wins, "vez" if wins == 1 else "veces"])
+		var color := Color(1.0, 0.55, 0.35) if enemy.rank == EnemyData.Rank.BOSS else Color(0.55, 0.85, 0.5)
+		grid.add_child(_entry(enemy.display_name, RANK_NAMES.get(int(enemy.rank), ""), lines, color))
+	return grid

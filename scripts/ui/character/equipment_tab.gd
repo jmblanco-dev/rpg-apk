@@ -404,8 +404,13 @@ func _refresh_detail() -> void:
 	var current: GearItem = null if _selected_slot >= 0 else _progression.inventory.get_equipped(item.slot())
 	_detail_stats.text = _stats_text(item, current)
 	_detail_note.text = item.description()
-	if item.weapon and HeroOrigin.affinity(_progression.profile.get_look()) == item.weapon.style:
-		_detail_note.text = "Afín a tu clase: +25 % de maestría. " + _detail_note.text
+	if item.weapon:
+		var mastery := _progression.mastery
+		var style := item.weapon.style
+		var mastery_line := "Maestría %d%s" % [mastery.level(style), " (máx.)" if mastery.is_max_level(style) else " · %d %%" % roundi(mastery.get_progress(style) * 100.0)]
+		if HeroOrigin.affinity(_progression.profile.get_look()) == style:
+			mastery_line += " · afín a tu clase (+25 %)"
+		_detail_note.text = mastery_line + ". Habilidades y versiones, en el Códice. " + _detail_note.text
 	_action.visible = true
 	if _selected_slot >= 0:
 		_action.text = "Quitar"

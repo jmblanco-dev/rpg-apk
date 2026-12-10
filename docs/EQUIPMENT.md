@@ -125,7 +125,7 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   - Armas avanzadas de la arena (`WeaponData.advanced`, `region`, `essence_id`): Égida real,
     Cuchilla del Rey, Colmillos de gel y Cetro gelatinoso. Daño base ×1,35 frente a su tipo y su
     propia pasiva fuerte (Coraza real, Furia real, Frenesí, Marea de éter). No salen como botín
-    ni se fusionan. En la pestaña Armas (maestría) cuentan como su tipo.
+    ni se fusionan. En el Códice (maestría) cuentan como su tipo.
   - Forja: **Ascender** Épica→Legendaria 12 esencias + 600 oro; Legendaria→Mítica 24 + 1500
     (el núcleo de la versión difícil llegará con las mazmorras). **Fabricar** otra de la región:
     20 esencias + 800 oro, Épica, sólo tras vencer a su jefe.

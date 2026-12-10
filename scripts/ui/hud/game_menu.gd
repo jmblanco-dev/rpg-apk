@@ -8,7 +8,7 @@ signal section_chosen(section: StringName)
 signal closed
 
 const CHARACTER := &"character"
-const WEAPONS := &"weapons"
+const CODEX := &"codex"
 const TALENTS := &"talents"
 const INVENTORY := &"inventory"
 const MAP := &"map"
@@ -19,7 +19,7 @@ const SETTINGS := &"settings"
 ## Secciones en orden: [id, título, ¿disponible?, color].
 const SECTIONS := [
 	[CHARACTER, "Personaje", true, Color(1.0, 0.72, 0.26)],
-	[WEAPONS, "Armas", true, Color(1.0, 0.5, 0.34)],
+	[CODEX, "Códice", true, Color(0.45, 0.7, 1.0)],
 	[TALENTS, "Talentos", true, Color(0.62, 0.5, 1.0)],
 	[INVENTORY, "Inventario", true, Color(0.4, 0.8, 0.5)],
 	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],

@@ -37,7 +37,7 @@ Estos pesos son la referencia para equilibrar: si una fuente se aleja mucho, hay
 
 > **Primera versión hecha (v0.12.0):** la clase es el aspecto elegido (`look`) y da +25 % de
 > experiencia de maestría con su arma afín (`scripts/character/hero_origin.gd`). Se ve al elegir
-> clase y como «AFÍN» en la pestaña Armas. El Explorador no tiene bonificación hasta que exista el
+> clase y como «AFÍN» en el Códice (sección Armas). El Explorador no tiene bonificación hasta que exista el
 > arco. Falta: el campo `origin` separado del aspecto y los pequeños extras por clase.
 
 Hoy los seis personajes KayKit (`HeroAppearance`) son solo aspecto, y un test lo garantiza. La

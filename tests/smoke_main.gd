@@ -568,10 +568,6 @@ func _run() -> void:
 	await process_frame
 	_check(player.health.max_health > max_before, "el talento aumenta la vida máxima del jugador")
 	sheet.talents_tab.show_overview()
-	sheet.show_tab(CharacterSheet.Tab.WEAPONS)
-	await process_frame
-	_check(sheet.weapons_tab.visible and sheet.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "la pestaña Armas muestra las 4 armas")
-	_check(sheet.weapons_tab.find_child("EquipButton", true, false) == null, "en Armas ya no se equipa: se hace en Equipo")
 	# La mochila empieza vacía: se simula un botín con dagas y una cota rara.
 	var bonus := LootRoll.Drop.new()
 	bonus.gold = 30
@@ -601,7 +597,13 @@ func _run() -> void:
 		_check(gear.equip_selected() == "", "se equipan las dagas desde la mochila")
 	await process_frame
 	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
-	var daggers_card := sheet.weapons_tab.find_child("Weapon_twin_daggers", true, false)
+	sheet.close()
+	await process_frame
+	var codex := hud.open_codex()
+	await process_frame
+	_check(codex != null and codex.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "el Códice muestra las 4 armas")
+	_check(codex.weapons_tab.find_child("EquipButton", true, false) == null, "en el Códice no se equipa: se hace en Equipo")
+	var daggers_card := codex.weapons_tab.find_child("Weapon_twin_daggers", true, false)
 	var locked := daggers_card.find_child("Variant_dance_extra", true, false) as Button if daggers_card else null
 	_check(daggers_card and daggers_card.find_child("Mastery", true, false) != null and locked and locked.disabled, "la tarjeta muestra la maestría y la variante bloqueada")
 	var daggers := WeaponData.Style.DAGGERS
@@ -609,16 +611,18 @@ func _run() -> void:
 		player.progression.grant_mastery_xp(daggers, float(player.progression.mastery.xp_to_next(daggers)))
 	await process_frame
 	await process_frame
-	var unlocked := sheet.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
+	var unlocked := codex.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
 	_check(unlocked and not unlocked.disabled, "en maestría 3 la variante se puede elegir")
 	_check(hud.banner.visible, "subir de maestría se anuncia en el HUD")
 	if unlocked:
 		unlocked.pressed.emit()
 	await process_frame
-	_check(player.skills.get_skill(PlayerSkill.Slot.SECONDARY).variant_id == &"dance_extra", "elegida desde la ficha, el botón usa Danza eterna")
-	sheet.show_tab(CharacterSheet.Tab.HERO)
-	await process_frame
-	sheet.close()
+	_check(player.skills.get_skill(PlayerSkill.Slot.SECONDARY).variant_id == &"dance_extra", "elegida desde el Códice, el botón usa Danza eterna")
+	for section: int in CodexScreen.Section.values():
+		codex.show_section(section)
+		await process_frame
+		_check(codex.find_child("*", true, false) != null, "el Códice abre la sección %d" % section)
+	codex.close()
 	await process_frame
 	_check(not paused, "al cerrar la ficha se reanuda el juego")
 

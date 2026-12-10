@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.25.0 — Códice ✅
+
+- La pestaña «Armas» de la ficha se sustituye por el **Códice** (menú → Códice): una
+  pantalla de consulta con Armas (maestría y elección de versión de habilidad), Avanzadas
+  (de qué jefe salen y si ya las tienes), Conjuntos (piezas, bonos y los que llevas activos),
+  Pasivas (Épica / Legendaria / Mítica) y Enemigos (vida, golpe, botín y victorias sobre jefes).
+- La ficha queda en Héroe · Equipo · Talentos. El detalle de un arma en Equipo muestra su
+  maestría. `CodexScreen`, `Hud.open_codex()`.
+
 ## v0.24.0 — Mochila sin límite ✅
 
 - La mochila ya no tiene tope (antes 30): las piezas sobrantes son material de fusión.

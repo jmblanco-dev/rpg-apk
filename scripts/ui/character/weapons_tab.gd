@@ -1,8 +1,8 @@
 class_name WeaponsTab
 extends VBoxContainer
-## Pestaña «Armas»: el arsenal inicial (WeaponCatalog) en tarjetas, con su
-## forma de ataque, pasiva, habilidades y maestría. Equipar y elegir variante
-## sólo llaman a CharacterProgression; el jugador y el guardado escuchan.
+## Sección «Armas» del Códice: el arsenal (WeaponCatalog) en tarjetas, con su
+## forma de ataque, pasiva, habilidades y maestría. Elegir la versión de una habilidad
+## sólo llama a CharacterProgression; el jugador y el guardado escuchan.
 
 const STYLE_COLORS := {
 	WeaponData.Style.SWORD_SHIELD: Color(0.4, 0.68, 1.0),
@@ -72,7 +72,7 @@ func _rebuild() -> void:
 	for weapon in _catalog.weapons:
 		if not weapon.advanced:
 			row.add_child(_weapon_card(weapon))
-	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria. Cámbiala en la pestaña Equipo.", 14, Color(0.75, 0.77, 0.92), 5)
+	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria: elígela aquí. El arma se cambia en Equipo.", 14, Color(0.75, 0.77, 0.92), 5)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)
 

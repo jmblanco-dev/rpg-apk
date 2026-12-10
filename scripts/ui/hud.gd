@@ -117,6 +117,16 @@ func open_forge() -> ForgeScreen:
 	return forge
 
 
+## Abre el Códice (pausa). null si no se puede abrir ahora.
+func open_codex(section: CodexScreen.Section = CodexScreen.Section.WEAPONS) -> CodexScreen:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var codex := CodexScreen.new()
+	add_child(codex)
+	codex.open(_player.progression, section)
+	return codex
+
+
 ## Abre la tienda de cofres de gemas (pausa). null si no se puede abrir ahora.
 func open_chests() -> ChestScreen:
 	if _player == null or _player.health.is_dead or get_tree().paused:
@@ -345,8 +355,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_character_sheet(CharacterSheet.Tab.HERO)
 		GameMenu.TALENTS:
 			open_character_sheet(CharacterSheet.Tab.TALENTS)
-		GameMenu.WEAPONS:
-			open_character_sheet(CharacterSheet.Tab.WEAPONS)
+		GameMenu.CODEX:
+			open_codex()
 		GameMenu.INVENTORY:
 			open_character_sheet(CharacterSheet.Tab.EQUIPMENT)
 		GameMenu.MAP:

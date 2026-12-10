@@ -55,7 +55,7 @@ maestría, de 1 a 5. Sube al usarla, sea cual sea el arma concreta de ese tipo:
 - Para pasar de n a n+1: `60 · n^1,5` redondeado a 5 → 60, 170, 310, 480 (1.020 en total).
 
 En **maestría 3** cada arma desbloquea una **variante** de su habilidad secundaria. Se elige en la
-ficha (pestaña Armas): es parte de la build, no una mejora fija. Siempre se puede volver a la original.
+Códice (sección Armas): es parte de la build, no una mejora fija. Siempre se puede volver a la original.
 
 | Arma | Variante | Qué cambia |
 |---|---|---|
@@ -133,7 +133,7 @@ WeaponData (.tres)
   (`WeaponTrail`) del color `slash_color`.
 - `WeaponCatalog` (`resources/weapons/catalog.tres`) lista las armas que existen. Los ejemplares
   que tiene el héroe están en su inventario (`HeroInventory`) y se cambian en la ficha, pestaña
-  **Equipo**. La pestaña **Armas** muestra maestría y variantes de todas.
+  **Equipo**. El **Códice** muestra maestría y variantes de todas.
 - El arma puesta se guarda en `inventory.equipped.weapon` (y, por compatibilidad, en
   `equipped_weapon`). La maestría, en `mastery` (ver «Maestría»).
 
