@@ -142,6 +142,14 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.29.0 — Salto del Juicio: sello ✅
+
+- Al saltar, una **marca dorada** en el suelo indica dónde caerá y se rellena durante el salto.
+- La hoja deja una **estela larga** en arco (`trail_boost`), además de las imágenes residuales.
+- Al caer se **estampa un sello** (`JudgmentSealFX`, shader `seal.gdshader`): anillo doble,
+  runas que giran, rayos y cruz, con borde de tinta; dura lo que el aturdimiento. Un **rayo
+  de luz** fino cae del cielo y se cierra. Color propio: `JudgmentLeapSkill.fx_color`.
+
 ## v0.28.0 — Ajustes de efectos ✅
 
 - El remolino de la Tormenta de acero tiene color propio de fuego (`SteelStormSkill.fx_color`)

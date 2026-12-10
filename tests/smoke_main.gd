@@ -304,7 +304,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
 	# Lo que distingue a cada variante, observado mientras dura.
-	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0}
+	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0}
 	for i in 160:
 		var action := player.skills.action
 		if action is ShieldBashSkill.Action:
@@ -315,10 +315,16 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		seen["fields"] = maxi(seen["fields"], scene_nodes.filter(func(node: Node) -> bool: return node is LingeringField).size())
 		seen["orbs"] = maxi(seen["orbs"], scene_nodes.filter(func(node: Node) -> bool: return node is MagicProjectile).size())
 		seen["whirl"] = maxi(seen["whirl"], scene_nodes.filter(func(node: Node) -> bool: return node is WhirlwindFX).size())
+		seen["seal"] = maxi(seen["seal"], scene_nodes.filter(func(node: Node) -> bool: return node is JudgmentSealFX).size())
+		seen["marker"] = maxi(seen["marker"], scene_nodes.filter(func(node: Node) -> bool: return node.name == &"LeapMarker").size())
 		seen["fissure"] = maxi(seen["fissure"], scene_nodes.filter(func(node: Node) -> bool: return node is GroundFissureFX).size())
 		for trail: WeaponTrail in player.animator.find_children("*", "WeaponTrail", true, false):
 			seen["boost"] = maxf(seen["boost"], trail.boost)
 		await physics_frame
+	if skill is JudgmentLeapSkill:
+		_check(seen["marker"] == 1 and seen["seal"] == 1, "Salto del Juicio: marca de caída y sello (%d, %d)" % [seen["marker"], seen["seal"]])
+		await _frames(40)
+		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node.name == &"LeapMarker" or node is JudgmentSealFX).is_empty(), "Salto del Juicio: marca y sello desaparecen")
 	if skill is SeismicSlamSkill:
 		_check(seen["fissure"] == 1, "Golpe sísmico: grietas en el suelo")
 		if (skill as SeismicSlamSkill).aftershock_duration > 0.0:
