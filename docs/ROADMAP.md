@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.21.0 — Tres partidas y título ✅
+
+- **Tres partidas** independientes: «Comenzar» lleva a elegir partida (héroe, personaje, nivel,
+  oro y gemas de cada una, o «Nueva partida»), con borrado confirmado en la propia tarjeta. La
+  partida de antes es la Partida 1. En Ajustes, «Cambiar de partida» vuelve a elegir.
+  `GameSession.select_slot` / `peek_slot` / `delete_slot`, `SlotScreen`.
+- **Destello del título** con un sombreador (`title_glint.gdshader`): sólo ilumina las letras,
+  con núcleo blanco, halo dorado y una chispa; pasa cada ~4 s en lugar de la franja anterior.
+
 ## v0.20.0 — Gemas y cofres ✅
 
 - **Gemas**, por ahora sólo de logros (vencer por primera vez a un jefe) y de secretos

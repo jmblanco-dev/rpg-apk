@@ -6,9 +6,15 @@ extends Control
 ## cristales primordiales junto a la barra.
 ##
 ## La abre `boot.gd` tras montar el parche de contenido. Al terminar no entra
-## sola: aparece el botón «Comenzar» (también vale Intro o Espacio).
+## sola: aparece el botón «Comenzar» (también vale Intro o Espacio), que lleva a
+## elegir una de las tres partidas (SlotScreen). Desde Ajustes, «Cambiar de partida»
+## vuelve aquí con `open_slots_on_ready` y salta directamente a las partidas.
 
 const NEXT_SCENE := "res://scenes/main/main.tscn"
+const GLINT_SHADER := preload("res://assets/shaders/title_glint.gdshader")
+## Cada cuánto pasa el destello por el título (s) y cuánto tarda en cruzarlo.
+const GLINT_PERIOD := 4.2
+const GLINT_TIME := 1.1
 const ART := preload("res://assets/branding/source/loading_art.png")
 ## Centro del portal en la ilustración, en fracción de su tamaño.
 const PORTAL_UV := Vector2(0.571, 0.43)
@@ -32,6 +38,8 @@ const HINTS := [
 ]
 
 @export var next_scene: String = NEXT_SCENE
+## La próxima vez que termine de cargar, abre las partidas sin pasar por «Comenzar».
+static var open_slots_on_ready: bool = false
 
 var _time: float = 0.0
 ## Progreso real de la carga (0–1) y el que se muestra, que lo sigue suave.
@@ -41,9 +49,18 @@ var _packed: PackedScene
 var _leaving: bool = false
 ## Botón que aparece al terminar la carga.
 var start_button: Button
+## Elección de partida (tras «Comenzar»).
+var slot_screen: SlotScreen
 var _fade: float = 0.0
 var _fireflies: Array = []
 var _title_font: FontVariation
+## Capa del destello: dibuja el título otra vez con el sombreador encima.
+var _glint: Control
+var _glint_material: ShaderMaterial
+## Dónde se dibujó el título en el último fotograma (lo usa la capa del destello).
+var _title_origin := Vector2.ZERO
+var _title_width: float = 0.0
+var _title_size: int = 0
 
 
 func _ready() -> void:
@@ -52,6 +69,15 @@ func _ready() -> void:
 	_title_font = FontVariation.new()
 	_title_font.base_font = UiStyle.font()
 	_title_font.spacing_glyph = 6
+	_glint_material = ShaderMaterial.new()
+	_glint_material.shader = GLINT_SHADER
+	_glint = Control.new()
+	_glint.name = "TitleGlint"
+	_glint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glint.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_glint.material = _glint_material
+	_glint.draw.connect(_draw_glint)
+	add_child(_glint)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	for i in 26:
@@ -67,16 +93,30 @@ func get_progress() -> float:
 
 
 func is_ready_to_start() -> bool:
-	return start_button != null and not _leaving
+	return start_button != null and not _leaving and slot_screen == null
 
 
-## Entra en el juego (como tocar «Comenzar»). No hace nada si aún está cargando.
+## Como tocar «Comenzar»: abre la elección de partida. No hace nada si aún está cargando.
 func start() -> bool:
 	if not is_ready_to_start():
 		return false
-	_leaving = true
-	start_button.disabled = true
+	Sfx.play(Sfx.UI_OPEN)
+	start_button.visible = false
+	_open_slots()
 	return true
+
+
+func _open_slots() -> void:
+	slot_screen = SlotScreen.new()
+	slot_screen.name = "Slots"
+	add_child(slot_screen)
+	slot_screen.chosen.connect(_on_slot_chosen)
+
+
+## Partida elegida: entra en el juego (main.gd carga el héroe o manda a crearlo).
+func _on_slot_chosen(_slot: int) -> void:
+	_leaving = true
+	create_tween().tween_property(slot_screen, "modulate:a", 0.0, 0.25)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,12 +173,42 @@ func _process(delta: float) -> void:
 	_shown = move_toward(_shown, minf(_loaded, cap), delta * 1.2)
 	if _packed and _shown >= 0.999 and not _leaving and start_button == null:
 		_show_start_button()
+		if open_slots_on_ready:
+			open_slots_on_ready = false
+			start()
 	if _leaving and _packed:
 		_fade += delta * 2.5
 		if _fade >= 1.0:
 			set_process(false)
 			get_tree().change_scene_to_packed(_packed)
 	queue_redraw()
+	_glint_material.set_shader_parameter("sweep", _glint_sweep())
+	_glint.queue_redraw()
+
+
+## Posición x del destello: cruza el título (de antes de la primera letra a después de
+## la última) y descansa hasta la siguiente pasada.
+func _glint_sweep() -> float:
+	var phase := fmod(_time, GLINT_PERIOD) / GLINT_TIME
+	if phase > 1.0 or _title_width <= 0.0:
+		return -100000.0
+	var eased := phase * phase * (3.0 - 2.0 * phase)
+	var slant_shift := _title_origin.y * 0.45
+	return lerpf(_title_origin.x - 140.0, _title_origin.x + _title_width + 140.0, eased) + slant_shift
+
+
+func _draw_glint() -> void:
+	if _title_size <= 0:
+		return
+	_glint.draw_string(_title_font, _title_origin, "BRILLORIA", HORIZONTAL_ALIGNMENT_LEFT, -1, _title_size, Color.WHITE)
+	# Chispa de cuatro puntas donde el destello toca la parte alta de las letras.
+	# Va con el destello (misma recta inclinada) y sólo mientras cruza las letras.
+	var y := _title_origin.y - _title_size * 0.62
+	var x := _glint_sweep() - y * 0.45
+	var t := (x - _title_origin.x) / _title_width
+	if t > 0.0 and t < 1.0:
+		var pop := sin(t * PI)
+		_star(Vector2(x, y), 20.0 * pop, Color(1, 1, 1, pop))
 
 
 func _draw() -> void:
@@ -218,9 +288,14 @@ func _draw_title(at: Vector2, h: float) -> void:
 	draw_string_outline(_title_font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 22, INK)
 	draw_string_outline(_title_font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, 12, GOLD)
 	draw_string(_title_font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(0.88, 1.0, 0.98))
-	# Brillo que recorre las letras.
-	var sweep := fmod(_time * 0.35, 1.6) - 0.3
 	draw_string(_title_font, origin, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px, Color(TEAL, 0.35 + 0.25 * sin(_time * 2.0)))
+	# El destello que recorre las letras lo dibuja la capa _glint (sombreador).
+	_title_origin = origin
+	_title_width = width
+	_title_size = size_px
+	# Al elegir partida, su título ocupa el sitio del lema.
+	if slot_screen != null:
+		return
 	var tagline := "EL DESPERTAR DE LA LUZ"
 	var tag_size := int(h * 0.028)
 	var tag_width := UiStyle.font().get_string_size(tagline, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x
@@ -232,9 +307,6 @@ func _draw_title(at: Vector2, h: float) -> void:
 		var from := Vector2(at.x + side * (tag_width * 0.5 + 16.0), line_y)
 		draw_line(from, from + Vector2(side * 70.0, 0), Color(GOLD, 0.8), 3.0, true)
 		_diamond(from + Vector2(side * 80.0, 0), 5.0, GOLD)
-	if sweep > 0.0 and sweep < 1.0:
-		var x := origin.x + width * sweep
-		draw_line(Vector2(x - 20, at.y - size_px * 0.8), Vector2(x + 10, at.y + 4), Color(1, 1, 1, 0.18), 14.0, true)
 
 
 ## Los seis cristales primordiales: se encienden uno a uno con la carga.
@@ -258,7 +330,8 @@ func _draw_progress(w: float, h: float) -> void:
 	var hint: String = HINTS[mini(HINTS.size() - 1, int(_shown * HINTS.size()))] if _shown < 0.999 else "¡Brilloria te espera!"
 	if start_button:
 		# Cargado: el botón ocupa el sitio de la barra y los cristales quedan encima.
-		_draw_gems(Vector2(w * 0.5, start_button.position.y - 34))
+		if slot_screen == null:
+			_draw_gems(Vector2(w * 0.5, start_button.position.y - 34))
 		_draw_version(w, h)
 		return
 	_draw_gems(Vector2(w * 0.5, rect.position.y - 56))
@@ -288,3 +361,13 @@ func _draw_version(w: float, h: float) -> void:
 	var version := "v" + str(ProjectSettings.get_setting("application/config/version", ""))
 	var version_width := font.get_string_size(version, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	draw_string(font, Vector2(w - 16 - version_width, h - 12), version, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.55))
+
+
+## Chispa de cuatro puntas (en la capa del destello: el sombreador la deja blanca).
+func _star(at: Vector2, s: float, color: Color) -> void:
+	if s < 1.0:
+		return
+	var thin := s * 0.18
+	_glint.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(thin, 0), at + Vector2(0, s), at + Vector2(-thin, 0)]), color)
+	_glint.draw_colored_polygon(PackedVector2Array([at + Vector2(-s, 0), at + Vector2(0, -thin), at + Vector2(s, 0), at + Vector2(0, thin)]), color)
+	_glint.draw_circle(at, thin * 1.4, color)

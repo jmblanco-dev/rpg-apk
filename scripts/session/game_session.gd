@@ -10,7 +10,14 @@ extends RefCounted
 ##     (o al pausar/cerrar la app). Evita escribir en disco en cada enemigo.
 
 const SAVE_DELAY_MSEC := 3000
+## Partidas guardadas independientes. La 1 usa la carpeta de siempre (user://save),
+## así la partida de antes de las ranuras sigue siendo la 1; las demás, «save_2», «save_3».
+const SLOT_COUNT := 3
+const DEFAULT_DIRECTORY := "user://save"
 
+## Ranura activa (1..SLOT_COUNT) y carpeta base de las ranuras.
+static var slot: int = 1
+static var base_directory: String = DEFAULT_DIRECTORY
 static var storage: SaveSystem
 static var progression: CharacterProgression
 static var last_load: SaveSystem.LoadResult
@@ -20,16 +27,51 @@ static var _dirty_since_msec: int = -1
 
 static func get_storage() -> SaveSystem:
 	if storage == null:
-		storage = SaveSystem.new()
+		storage = SaveSystem.new(slot_directory(slot))
 	return storage
 
 
-## Para tests: usa otra carpeta y olvida el héroe actual.
+## Para tests: usa otra carpeta (la de la ranura 1) y olvida el héroe actual.
 static func use_storage(save_directory: String) -> void:
+	base_directory = save_directory
+	slot = 1
 	storage = SaveSystem.new(save_directory)
 	progression = null
 	last_load = null
 	_dirty_since_msec = -1
+
+
+static func slot_directory(number: int) -> String:
+	return base_directory if number <= 1 else "%s_%d" % [base_directory, number]
+
+
+## Cambia de partida: guarda lo pendiente de la actual y olvida su héroe. La nueva
+## se carga con ensure_loaded() (main.gd) o se crea si está vacía.
+static func select_slot(number: int) -> void:
+	number = clampi(number, 1, SLOT_COUNT)
+	if progression != null and number != slot:
+		save_now()
+	slot = number
+	storage = SaveSystem.new(slot_directory(number))
+	progression = null
+	last_load = null
+	_dirty_since_msec = -1
+
+
+## Lo guardado en una ranura sin activarla (para la pantalla de partidas). null si está vacía
+## o no se puede leer.
+static func peek_slot(number: int) -> CharacterProfile:
+	var result := SaveSystem.new(slot_directory(number)).load_profile()
+	return result.profile if result.has_profile() else null
+
+
+## Borra la partida de una ranura (la activa o cualquier otra).
+static func delete_slot(number: int) -> void:
+	SaveSystem.new(slot_directory(number)).delete_all()
+	if number == slot:
+		progression = null
+		last_load = null
+		_dirty_since_msec = -1
 
 
 static func has_hero() -> bool:

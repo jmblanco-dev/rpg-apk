@@ -58,6 +58,10 @@ static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, col
 				var t := TAU * i / 28.0
 				heart.append(Vector2(16.0 * pow(sin(t), 3), -(13.0 * cos(t) - 5.0 * cos(2 * t) - 2.0 * cos(3 * t) - cos(4 * t))) / 17.0)
 			_poly(canvas, heart, c + Vector2(0, s * 0.05), s, color)
+		&"trash":
+			_poly(canvas, [Vector2(-0.6, -0.45), Vector2(0.6, -0.45), Vector2(0.48, 0.95), Vector2(-0.48, 0.95)], c, s, color)
+			_poly(canvas, [Vector2(-0.85, -0.78), Vector2(0.85, -0.78), Vector2(0.85, -0.55), Vector2(-0.85, -0.55)], c, s, color)
+			_poly(canvas, [Vector2(-0.25, -1.0), Vector2(0.25, -1.0), Vector2(0.25, -0.78), Vector2(-0.25, -0.78)], c, s, color)
 		&"shield", &"defense":
 			_poly(canvas, [Vector2(0, -0.95), Vector2(0.8, -0.6), Vector2(0.7, 0.2), Vector2(0, 0.95), Vector2(-0.7, 0.2), Vector2(-0.8, -0.6)], c, s, color)
 		&"wind", &"stamina":

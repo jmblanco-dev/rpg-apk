@@ -162,3 +162,25 @@ func test_session_rejects_invalid_name() -> void:
 	GameSession.use_storage(DIR)
 	assert_eq(GameSession.start_new(" ", CharacterProfile.Sex.MALE), ERR_INVALID_PARAMETER)
 	assert_false(GameSession.has_hero())
+
+
+func test_slots_are_independent() -> void:
+	GameSession.use_storage(DIR)
+	for n in range(1, GameSession.SLOT_COUNT + 1):
+		SaveSystem.new(GameSession.slot_directory(n)).delete_all()
+	assert_eq(GameSession.slot_directory(1), DIR, "la ranura 1 es la carpeta de siempre")
+	assert_eq(GameSession.start_new("Uno", CharacterProfile.Sex.MALE), OK)
+	GameSession.select_slot(2)
+	assert_false(GameSession.ensure_loaded(), "la ranura 2 empieza vacía")
+	assert_eq(GameSession.start_new("Dos", CharacterProfile.Sex.FEMALE), OK)
+	assert_eq(GameSession.peek_slot(1).display_name, "Uno")
+	assert_eq(GameSession.peek_slot(2).display_name, "Dos")
+	assert_true(GameSession.peek_slot(3) == null)
+	GameSession.select_slot(1)
+	assert_true(GameSession.ensure_loaded())
+	assert_eq(GameSession.progression.profile.display_name, "Uno", "cada ranura carga su héroe")
+	GameSession.delete_slot(2)
+	assert_true(GameSession.peek_slot(2) == null, "borrar una ranura")
+	assert_eq(GameSession.peek_slot(1).display_name, "Uno", "no toca las demás")
+	GameSession.delete_slot(1)
+	GameSession.use_storage(DIR)

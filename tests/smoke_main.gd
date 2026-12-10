@@ -464,6 +464,13 @@ func _run() -> void:
 	await _frames(30)
 	_check(current_scene == loading, "no entra sola: espera al jugador")
 	loading.start_button.pressed.emit()
+	await _frames(5)
+	var slots := loading.slot_screen
+	_check(slots != null and slots.get_card(1) != null and slots.get_card(3) != null, "«Comenzar» abre las tres partidas")
+	if slots:
+		var empty := slots.get_card(1).find_child("Play", true, false) as Button
+		_check(empty != null and empty.text == "Nueva partida", "una ranura vacía ofrece «Nueva partida»")
+		empty.pressed.emit()
 
 	# 1. Sin héroe, el juego manda a la creación.
 	var creation := await _wait_scene(func(node: Node) -> bool: return node is CharacterCreation) as CharacterCreation

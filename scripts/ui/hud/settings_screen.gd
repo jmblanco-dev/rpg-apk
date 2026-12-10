@@ -10,6 +10,7 @@ signal closed
 signal hero_deleted
 
 const MAIN_SCENE := "res://scenes/main/main.tscn"
+const LOADING_SCENE := "res://scenes/boot/loading.tscn"
 const ON_COLOR := Color(0.36, 0.78, 0.4)
 const OFF_COLOR := Color(0.42, 0.4, 0.52)
 const PICK_COLOR := Color(0.36, 0.65, 1.0)
@@ -79,6 +80,15 @@ func confirm_delete() -> bool:
 	return true
 
 
+## Guarda y vuelve a la elección de partida (pantalla de carga → partidas).
+func switch_slot() -> void:
+	GameSession.save_now()
+	LoadingScreen.open_slots_on_ready = true
+	get_tree().paused = false
+	get_tree().change_scene_to_file.call_deferred(LOADING_SCENE)
+	queue_free()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputSetup.MENU) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
@@ -141,9 +151,13 @@ func _build() -> void:
 	_delete_row = HBoxContainer.new()
 	_delete_row.add_theme_constant_override("separation", 16)
 	column.add_child(_delete_row)
-	var info := UiStyle.make_label("Empieza de cero: borra el héroe y su progreso.", 19, Color(0.85, 0.84, 0.95), 5)
+	var info := UiStyle.make_label("Partida %d de %d." % [GameSession.slot, GameSession.SLOT_COUNT], 19, Color(0.85, 0.84, 0.95), 5)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_delete_row.add_child(info)
+	var switch := UiStyle.make_button("Cambiar de partida", Color(0.4, 0.75, 1.0), Vector2(250, 58), 21)
+	switch.name = "SwitchSlot"
+	switch.pressed.connect(switch_slot)
+	_delete_row.add_child(switch)
 	var delete := UiStyle.make_button("Borrar partida", DANGER, Vector2(220, 58), 21)
 	delete.name = "DeleteSave"
 	delete.pressed.connect(ask_delete)
