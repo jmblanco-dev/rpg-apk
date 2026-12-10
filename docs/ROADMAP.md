@@ -142,6 +142,16 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.32.0 — Ejecución: humo, tajos y remate rojo ✅
+
+- **Humo violeta** donde desaparece y donde aparece, con un **rastro** recto entre ambos.
+- Cada puñalada dibuja un **tajo** sobre el objetivo con un ángulo distinto; la última, una
+  **cruz** más grande. Si el objetivo está malherido (bonus de daño), tajos y cruz son
+  **rojos**, y el remate congela un instante y sacude la cámara.
+- Los tajos (también los de la Danza) tienen forma de hoja con **contorno de tinta** y se
+  dibujan por encima del enemigo, así se leen sobre su destello blanco.
+  Colores: `ExecutionSkill.fx_color` / `execute_color`.
+
 ## v0.31.0 — Danza de sombras: recorrido y cortes ✅
 
 - El recorrido de todas las acometidas queda dibujado como una **línea quebrada morada**
