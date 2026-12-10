@@ -111,7 +111,7 @@ func _on_died() -> void:
 		tween.tween_interval(duration)
 		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	else:
-		tween.tween_property(model, "scale", Vector3(1.35, 0.6, 1.35), 0.07)
+		tween.tween_property(model, "scale", Vector3(1.35, 0.6, 1.35) * data.model_scale, 0.07)
 		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
 
@@ -119,4 +119,4 @@ func _on_died() -> void:
 func _play_spawn() -> void:
 	model.scale = Vector3(0.01, 0.01, 0.01)
 	var tween := create_tween()
-	tween.tween_property(model, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(model, "scale", Vector3.ONE * data.model_scale, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

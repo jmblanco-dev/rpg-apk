@@ -322,7 +322,7 @@ func _refresh_detail() -> void:
 	_detail_name.add_theme_color_override("font_color", item.color().lightened(0.25))
 	var kind := GearSlot.display_name(item.slot())
 	if item.weapon:
-		kind = WeaponsTab.style_name(item.weapon.style)
+		kind = WeaponsTab.style_name(item.weapon.style) + (" avanzada" if item.weapon.advanced else "")
 	_detail_kind.text = "%s · %s · Nv. %d%s" % [kind, item.quality_name(), item.level, "  ·  Puesto" if _selected_slot >= 0 else ""]
 	var current: GearItem = null if _selected_slot >= 0 else _progression.inventory.get_equipped(item.slot())
 	_detail_stats.text = _stats_text(item, current)

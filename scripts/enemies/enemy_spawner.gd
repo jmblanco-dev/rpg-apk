@@ -61,6 +61,19 @@ func _spawn() -> void:
 	CombatFX.spawn_puff(point)
 
 
+## Hace aparecer un enemigo especial (un jefe) lejos del jugador. No cuenta para
+## la población normal; al morir también avisa con enemy_killed.
+func spawn_special(scene: PackedScene, min_distance: float = 9.0) -> Enemy:
+	var enemy := scene.instantiate() as Enemy
+	var point := _arena.random_spawn_point(_rng, _player.global_position, min_distance)
+	add_child(enemy)
+	enemy.global_position = point
+	enemy.died.connect(func(dead: Enemy) -> void: enemy_killed.emit(dead))
+	CombatFX.spawn_puff(point)
+	CombatFX.shockwave(point, Color(1.0, 0.85, 0.3), 4.0, 0.6)
+	return enemy
+
+
 func _pick_index() -> int:
 	if spawn_weights.size() != enemy_scenes.size():
 		return _rng.randi() % enemy_scenes.size()

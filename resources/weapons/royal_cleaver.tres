@@ -1,0 +1,68 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="1_qchms"]
+[ext_resource type="Script" path="res://scripts/combat/passives/momentum_passive.gd" id="2_edg7r"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_ujnh5"]
+[ext_resource type="Script" path="res://scripts/combat/skills/seismic_slam_skill.gd" id="4_pp42x"]
+[ext_resource type="Script" path="res://scripts/combat/skills/steel_storm_skill.gd" id="5_brwol"]
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("1_qchms")
+display_name = "Torbellino"
+motion = 2
+range_bonus = 0.3
+arc_degrees = 360.0
+damage_multiplier = 1.5
+knockback_multiplier = 1.6
+duration_multiplier = 1.25
+
+[sub_resource type="Resource" id="Passive"]
+script = ExtResource("2_edg7r")
+display_name = "Impulso"
+description = "Cada ataque que acierta suma +8 % de daño (hasta 5). Se pierde al esquivar o tras 2,5 s sin acertar."
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("4_pp42x")
+display_name = "Golpe sísmico"
+description = "Golpea el suelo: una onda en cono daña y lanza lejos a todo lo que tienes delante."
+icon = 1
+color = Color(1, 0.6, 0.3, 1)
+cooldown = 8.0
+damage_multiplier = 2.2
+knockback = 16.0
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("5_brwol")
+display_name = "Tormenta de acero"
+description = "Giras sin parar 2,4 s golpeando a todo lo que te rodea. Puedes moverte despacio mientras giras."
+icon = 5
+color = Color(1, 0.42, 0.25, 1)
+cooldown = 18.0
+damage_multiplier = 0.7
+knockback = 2.5
+
+[resource]
+script = ExtResource("3_ujnh5")
+variant_id = &"royal_cleaver"
+family_id = &"greatsword"
+display_name = "Cuchilla del Rey"
+description = "Un mandoble que cortó la corona del Rey Limo. Todavía tiembla."
+style = 1
+base_damage = 35
+damage_per_level = 5
+attacks_per_second = 0.9
+attack_range = 2.8
+arc_degrees = 200.0
+knockback = 8.0
+attack_move_multiplier = 0.25
+finisher = SubResource("Finisher")
+passive = SubResource("Passive")
+skill = SubResource("Skill")
+ultimate = SubResource("Ultimate")
+advanced = true
+region = &"arena"
+essence_id = &"royal_essence"
+blade_color = Color(0.65, 1, 0.5, 1)
+accent_color = Color(1, 0.8, 0.3, 1)
+slash_color = Color(0.7, 1, 0.5, 1)
+hit_weight = 1.7

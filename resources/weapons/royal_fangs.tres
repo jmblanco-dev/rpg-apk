@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="1_ciwnu"]
+[ext_resource type="Script" path="res://scripts/combat/passives/backstab_passive.gd" id="2_t66ag"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_ohhg5"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shadow_dance_skill.gd" id="4_eb0p3"]
+[ext_resource type="Script" path="res://scripts/combat/skills/execution_skill.gd" id="5_hd5va"]
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("1_ciwnu")
+display_name = "Tajo cruzado"
+motion = 3
+range_bonus = 0.2
+arc_degrees = 120.0
+damage_multiplier = 1.6
+knockback_multiplier = 1.5
+
+[sub_resource type="Resource" id="Passive"]
+script = ExtResource("2_t66ag")
+display_name = "Puñalada"
+description = "+50 % de probabilidad de crítico golpeando a un enemigo por la espalda."
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("4_eb0p3")
+display_name = "Danza de sombras"
+description = "Tres acometidas invulnerables que atraviesan a los enemigos más cercanos y te dejan a su espalda."
+icon = 2
+color = Color(0.7, 0.45, 1, 1)
+cooldown = 7.0
+damage_multiplier = 1.3
+knockback = 2.0
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("5_hd5va")
+display_name = "Ejecución"
+description = "Apareces a la espalda del objetivo y le das 5 puñaladas invulnerable. Doble daño si le queda poca vida."
+icon = 6
+color = Color(0.85, 0.35, 0.95, 1)
+cooldown = 14.0
+damage_multiplier = 1.1
+
+[resource]
+script = ExtResource("3_ohhg5")
+variant_id = &"royal_fangs"
+family_id = &"dagger"
+display_name = "Colmillos de gel"
+description = "Dos hojas translúcidas, rápidas como un salto de limo."
+style = 2
+scaling_text = "Agilidad"
+base_damage = 8
+attacks_per_second = 3.2
+attack_range = 1.6
+arc_degrees = 100.0
+knockback = 1.5
+attack_move_multiplier = 1.0
+finisher = SubResource("Finisher")
+passive = SubResource("Passive")
+skill = SubResource("Skill")
+ultimate = SubResource("Ultimate")
+advanced = true
+region = &"arena"
+essence_id = &"royal_essence"
+blade_color = Color(0.55, 1, 0.75, 1)
+accent_color = Color(1, 0.85, 0.35, 1)
+slash_color = Color(0.6, 1, 0.8, 1)
+hit_weight = 0.55

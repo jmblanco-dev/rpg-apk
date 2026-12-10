@@ -68,8 +68,10 @@ func _rebuild() -> void:
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 12)
 	add_child(row)
+	# Una tarjeta por estilo (la maestría es del estilo): las avanzadas comparten la de su tipo.
 	for weapon in _catalog.weapons:
-		row.add_child(_weapon_card(weapon))
+		if not weapon.advanced:
+			row.add_child(_weapon_card(weapon))
 	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria. Cámbiala en la pestaña Equipo.", 14, Color(0.75, 0.77, 0.92), 5)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)

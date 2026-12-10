@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GearPassive" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_aij8l"]
+
+[resource]
+script = ExtResource("1_aij8l")
+id = &"royal_fury"
+display_name = "Furia real"
+item_id = &"royal_cleaver"
+trigger = 2
+stat = &"physical_damage"
+values = PackedFloat32Array(0.12, 0.18, 0.25)
+durations = PackedFloat32Array(5, 5, 6)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(4, 3, 3)
+color = Color(0.7, 1, 0.4, 1)

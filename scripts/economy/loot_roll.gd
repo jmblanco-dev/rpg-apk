@@ -59,7 +59,8 @@ static func roll(table: LootTable, rank: int, hero_level: int, rng: RandomNumber
 static func all_gear_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for weapon in WeaponCatalog.get_default().weapons:
-		ids.append(weapon.variant_id)
+		if not weapon.advanced:
+			ids.append(weapon.variant_id)
 	for armor in ArmorCatalog.get_default().items:
 		ids.append(armor.id)
 	return ids

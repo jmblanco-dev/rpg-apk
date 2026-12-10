@@ -6,9 +6,10 @@ extends Control
 
 signal closed
 
-enum Mode { LEVEL, FUSION, TUNING }
+enum Mode { LEVEL, FUSION, TUNING, CRAFT }
 
-const MODE_TITLES := {Mode.LEVEL: "Mejorar", Mode.FUSION: "Fusionar", Mode.TUNING: "Afinar"}
+## «Fusionar» se llama «Ascender» con un arma avanzada.
+const MODE_TITLES := {Mode.LEVEL: "Mejorar", Mode.FUSION: "Fusionar", Mode.TUNING: "Afinar", Mode.CRAFT: "Fabricar"}
 const TILE := Vector2(82, 82)
 const COLUMNS := 5
 const UP := Color(0.45, 0.92, 0.45)
@@ -19,6 +20,8 @@ var selected: GearItem
 ## Hueco de afinación elegido y estadística propuesta para él.
 var tune_index: int = 0
 var tune_stat: StringName = &""
+## Arma avanzada elegida para fabricar.
+var craft_id: StringName = &""
 
 var _progression: CharacterProgression
 var _grid: GridContainer
@@ -80,6 +83,12 @@ func set_mode(new_mode: Mode) -> void:
 	_refresh()
 
 
+func choose_craft(weapon_id: StringName) -> void:
+	craft_id = weapon_id
+	_message.text = ""
+	_refresh()
+
+
 func choose_tune_slot(index: int) -> void:
 	tune_index = index
 	tune_stat = &""
@@ -95,16 +104,24 @@ func choose_tune_stat(stat: StringName) -> void:
 
 ## Hace lo del modo actual. "" si se hizo; si no, el motivo (también se muestra).
 func confirm() -> String:
-	if selected == null:
+	if selected == null and mode != Mode.CRAFT:
 		return _say("Elige una pieza.")
 	var problem := ""
 	var done := ""
 	match mode:
+		Mode.CRAFT:
+			if craft_id == &"":
+				return _say("Elige qué arma fabricar.")
+			problem = GearForge.craft(_progression, craft_id)
+			done = "¡%s fabricada! Está en tu mochila." % WeaponCatalog.get_default().find(craft_id).display_name
 		Mode.LEVEL:
 			problem = GearForge.level_up(_progression, selected)
 			done = "¡Sube a nivel %d!" % selected.level
 		Mode.FUSION:
-			problem = GearForge.fuse(_progression, selected)
+			if GearForge.is_advanced(selected):
+				problem = GearForge.ascend(_progression, selected)
+			else:
+				problem = GearForge.fuse(_progression, selected)
 			done = "¡Ahora es %s!" % selected.quality_name()
 		Mode.TUNING:
 			if tune_stat == &"":
@@ -228,7 +245,7 @@ func _build() -> void:
 	right_column.add_child(modes_holder)
 	_modes = Control.new()
 	_modes.name = "Modes"
-	_modes.custom_minimum_size = Vector2(450, 50)
+	_modes.custom_minimum_size = Vector2(560, 50)
 	_modes.mouse_filter = Control.MOUSE_FILTER_STOP
 	_modes.draw.connect(_draw_modes)
 	_modes.gui_input.connect(_on_modes_input)
@@ -281,12 +298,15 @@ func _refresh() -> void:
 		_body.remove_child(child)
 		child.queue_free()
 	_tile.item = selected
+	if mode == Mode.CRAFT:
+		_build_craft()
+		return
 	if selected == null:
 		return
 	_name.text = selected.display_name()
 	_name.add_theme_color_override("font_color", selected.color().lightened(0.25))
 	var worn := inventory.get_equipped(selected.slot()) == selected
-	_kind.text = "%s · %s · Nv. %d%s" % [GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·  Puesto" if worn else ""]
+	_kind.text = "%s · %s · Nv. %d%s" % ["Arma avanzada" if GearForge.is_advanced(selected) else GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·  Puesto" if worn else ""]
 	match mode:
 		Mode.LEVEL:
 			_build_level()
@@ -347,6 +367,9 @@ func _build_level() -> void:
 
 func _build_fusion() -> void:
 	var item := selected
+	if GearForge.is_advanced(item):
+		_build_ascend()
+		return
 	_action.text = "Fusionar"
 	if WeaponQuality.is_max(item.quality):
 		_add_line("Ya es [b]Mítica[/b]: la calidad más alta.", 20)
@@ -382,6 +405,81 @@ func _build_fusion() -> void:
 			if other != item and other.id == item.id and other.quality == item.quality:
 				have += 1
 		_hint("Tienes %d de 3 %s %s." % [have, item.display_name(), item.quality_name().to_lower()])
+
+
+## Armas avanzadas: suben de calidad con la esencia de su jefe, sin duplicados.
+func _build_ascend() -> void:
+	var item := selected
+	_action.text = "Ascender"
+	if WeaponQuality.is_max(item.quality):
+		_add_line("Ya es [b]Mítica[/b]: su habilidad está al máximo.", 20)
+		_cost.visible = false
+		_action.disabled = true
+		return
+	var result := GearItem.create(item.id, item.quality + 1, "", item.level)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	row.add_child(_small_tile(item, item.quality_name()))
+	row.add_child(UiStyle.make_label("→", 30, Color(1.0, 0.72, 0.42), 7))
+	row.add_child(_small_tile(result, result.quality_name()))
+	_add_line("Daño por golpe  %d  →  [color=#%s][b]%d[/b][/color]  ·  Huecos %d → %d" % [item.weapon_damage(), UP.to_html(false), result.weapon_damage(), item.tunings.size(), result.tunings.size()], 18)
+	var passive := GearPassiveCatalog.get_default().for_item(item.id)
+	if passive:
+		_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
+	_add_note("Arma avanzada: no se fusiona. Bram la asciende con la esencia de su jefe (se gana venciéndolo de nuevo). Conserva nivel y afinación.")
+	_cost.show_cost(GearForge.ascend_cost(item), _progression.wallet)
+	_cost.visible = true
+	_action.disabled = false
+
+
+## Fabricar otra arma avanzada de una región cuyo jefe ya se ha vencido.
+func _build_craft() -> void:
+	_action.text = "Fabricar"
+	_name.text = "Armas avanzadas"
+	_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
+	_kind.text = "Arena · Rey Limo"
+	_tile.item = null
+	_tile.slot = GearSlot.Slot.WEAPON
+	var unlocked := BossRewards.region_unlocked(_progression, &"arena")
+	var weapons := BossRewards.region_weapons(&"arena")
+	if craft_id == &"" and not weapons.is_empty():
+		craft_id = weapons[0].variant_id
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	_body.add_child(grid)
+	for weapon in weapons:
+		var owned := _owns_weapon(weapon.variant_id)
+		var label := "%s%s" % [weapon.display_name, "  ✓" if owned else ""]
+		var button := UiStyle.make_button(label, UiStyle.GOLD if weapon.variant_id == craft_id else Color(0.36, 0.28, 0.42), Vector2(260, 46), 16)
+		button.name = "Craft_%s" % weapon.variant_id
+		button.pressed.connect(choose_craft.bind(weapon.variant_id))
+		grid.add_child(button)
+	var chosen := WeaponCatalog.get_default().find(craft_id)
+	if chosen:
+		_tile.item = GearItem.create(chosen.variant_id, WeaponQuality.Grade.EPIC)
+		var passive := GearPassiveCatalog.get_default().for_item(chosen.variant_id)
+		_add_line("%s · Épica · Daño %d" % [WeaponsTab.style_name(chosen.style), _tile.item.weapon_damage()], 17)
+		if passive:
+			_add_line("[color=#%s]✦ %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(WeaponQuality.Grade.EPIC)], 15)
+	if not unlocked:
+		_add_note("Derrota al Rey Limo (aparece tras limpiar la arena) para que Bram pueda fabricarlas. La primera victoria ya te da la de tu clase.")
+		_cost.visible = false
+		_action.disabled = true
+		return
+	_cost.show_cost(GearForge.craft_cost(chosen), _progression.wallet)
+	_cost.visible = chosen != null
+	_action.disabled = chosen == null
+
+
+func _owns_weapon(weapon_id: StringName) -> bool:
+	var inventory := _progression.inventory
+	if inventory.get_weapon() and inventory.get_weapon().id == weapon_id:
+		return true
+	return inventory.find_in_bag(weapon_id) != null
 
 
 func _build_tuning() -> void:
@@ -517,7 +615,10 @@ func _draw_modes() -> void:
 		var active := m == mode
 		if active:
 			UiStyle.card(_modes, segment, Color(1.0, 0.56, 0.26), int(segment.size.y * 0.5), Color.TRANSPARENT, true)
-		UiStyle.text(_modes, Vector2(segment.position.x, segment.get_center().y + 8), MODE_TITLES[m], 20, Color.WHITE if active else Color(0.75, 0.66, 0.7), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+		var title: String = MODE_TITLES[m]
+		if m == Mode.FUSION and GearForge.is_advanced(selected):
+			title = "Ascender"
+		UiStyle.text(_modes, Vector2(segment.position.x, segment.get_center().y + 8), title, 20, Color.WHITE if active else Color(0.75, 0.66, 0.7), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
 
 
 func _on_modes_input(event: InputEvent) -> void:

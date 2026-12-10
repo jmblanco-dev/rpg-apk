@@ -17,6 +17,11 @@ const ARMOR_MAX_LEVEL := 30
 const FUSION_GOLD: Array[int] = [40, 120, 360, 1000, 3000]
 ## Afinar un hueco: oro y material según la calidad de la pieza.
 const TUNE_GOLD_PER_GRADE := 20
+## Armas avanzadas: ascender de calidad con la esencia de su jefe (sin duplicados).
+## Épica→Legendaria y Legendaria→Mítica: [esencia, oro].
+const ASCEND_COST := {WeaponQuality.Grade.EPIC: [12, 600], WeaponQuality.Grade.LEGENDARY: [24, 1500]}
+## Fabricar otra arma avanzada de una región ya liberada: [esencia, oro].
+const CRAFT_COST := [20, 800]
 ## Estadísticas «mágicas»: se afinan con Polvo de esporas; el resto, con Gel de limo.
 const MAGIC_STATS: Array[StringName] = [&"magic_damage", &"effect_power", &"spirit", &"max_energy"]
 
@@ -65,7 +70,7 @@ static func level_up(progression: CharacterProgression, item: GearItem) -> Strin
 ## mochila (no la puesta), las de menor nivel primero. Vacío si no hay dos.
 static func fusion_partners(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
 	var partners: Array[GearItem] = []
-	if base == null or WeaponQuality.is_max(base.quality):
+	if base == null or WeaponQuality.is_max(base.quality) or is_advanced(base):
 		return partners
 	for item in inventory.bag:
 		if item != base and item.id == base.id and item.quality == base.quality:
@@ -92,6 +97,8 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 		return "No tienes esa pieza."
 	if WeaponQuality.is_max(base.quality):
 		return "Las piezas míticas no se pueden fusionar."
+	if is_advanced(base):
+		return "Las armas avanzadas no se fusionan: se ascienden con esencia."
 	if partners.is_empty():
 		partners = fusion_partners(inventory, base)
 	if partners.size() != WeaponQuality.FUSION_COST - 1:
@@ -112,6 +119,57 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 	base.level = best_level
 	base.fit_tunings()
 	inventory.item_changed(base)
+	return ""
+
+
+# --- Armas avanzadas -----------------------------------------------------------
+
+static func is_advanced(item: GearItem) -> bool:
+	return item != null and item.weapon != null and item.weapon.advanced
+
+
+## Coste de subirla a la calidad siguiente (null si no es avanzada o ya es Mítica).
+static func ascend_cost(item: GearItem) -> Wallet.Cost:
+	if not is_advanced(item) or not ASCEND_COST.has(item.quality):
+		return null
+	var spec: Array = ASCEND_COST[item.quality]
+	return Wallet.Cost.make(spec[1], {item.weapon.essence_id: spec[0]})
+
+
+## Sube una calidad un arma avanzada. Conserva nivel y afinación (gana huecos).
+static func ascend(progression: CharacterProgression, item: GearItem) -> String:
+	if item == null or not progression.inventory.owns(item):
+		return "No tienes esa pieza."
+	if not is_advanced(item):
+		return "Sólo las armas avanzadas se ascienden."
+	var cost := ascend_cost(item)
+	if cost == null:
+		return "Ya es Mítica: la calidad más alta."
+	if not progression.wallet.pay(cost):
+		return missing_text(progression.wallet, cost)
+	item.quality += 1
+	item.fit_tunings()
+	progression.inventory.item_changed(item)
+	return ""
+
+
+static func craft_cost(weapon: WeaponData) -> Wallet.Cost:
+	return Wallet.Cost.make(CRAFT_COST[1], {weapon.essence_id: CRAFT_COST[0]})
+
+
+## Fabrica un arma avanzada (Épica) de una región cuyo jefe ya se ha vencido.
+static func craft(progression: CharacterProgression, weapon_id: StringName) -> String:
+	var weapon := WeaponCatalog.get_default().find(weapon_id)
+	if weapon == null or not weapon.advanced:
+		return "Bram no sabe fabricar eso."
+	if not BossRewards.region_unlocked(progression, weapon.region):
+		return "Derrota antes al jefe de esa región."
+	if progression.inventory.is_bag_full():
+		return "Haz sitio en la mochila."
+	var cost := craft_cost(weapon)
+	if not progression.wallet.pay(cost):
+		return missing_text(progression.wallet, cost)
+	progression.inventory.add(GearItem.create(weapon_id, WeaponQuality.Grade.EPIC))
 	return ""
 
 

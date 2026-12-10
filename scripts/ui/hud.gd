@@ -198,6 +198,16 @@ func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], _bag_was_full: bool =
 			show_toast("Mochila llena: vendida por %d de oro" % item.sell_value(), LootFeed.GOLD)
 
 
+## Lo que da un jefe además de su botín: su arma avanzada la primera vez; luego, esencia.
+func show_boss_reward(reward: BossRewards.Reward) -> void:
+	if reward.weapon:
+		notify_loot(reward.weapon.display_name(), 1, &"sword", reward.weapon.color())
+		show_toast("¡Arma avanzada: %s!" % reward.weapon.display_name(), reward.weapon.color(), 3.2)
+	elif reward.essence > 0:
+		var material := MaterialCatalog.get_default().find(reward.essence_id)
+		notify_loot(material.display_name if material else String(reward.essence_id), reward.essence, material.icon if material else &"gem", material.color if material else LootFeed.GOLD)
+
+
 func register_kill() -> void:
 	_kills += 1
 	quest_tracker.set_progress(str(_kills))

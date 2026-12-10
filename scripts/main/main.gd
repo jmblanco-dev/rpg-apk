@@ -4,6 +4,10 @@ extends Node3D
 ## Si todavía no hay héroe, manda a la pantalla de creación.
 
 const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
+## Jefe de la arena: aparece tras KILLS_PER_BOSS bajas y vuelve a aparecer otras tantas después.
+const BOSS_SCENE := preload("res://scenes/enemies/slime_king.tscn")
+const KILLS_PER_BOSS := 15
+const ARENA_OBJECTIVE := "Limpia la arena"
 
 @onready var arena: ArenaBuilder = $Arena
 @onready var player: Player = $Player
@@ -13,6 +17,9 @@ const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
 
 var _needs_hero: bool = false
 var _loot_rng := RandomNumberGenerator.new()
+## Bajas que faltan para que aparezca el jefe; el jefe vivo (o null).
+var kills_to_boss: int = KILLS_PER_BOSS
+var boss: Enemy
 
 
 func _enter_tree() -> void:
@@ -37,7 +44,7 @@ func _ready() -> void:
 		arena.forge.interacted.connect(func(_who: Player) -> void: hud.open_forge())
 	hud.bind(player, camera, arena)
 	# Arena de pruebas: el objetivo es seguir derrotando enemigos.
-	hud.set_objective("Limpia la arena", "0")
+	_show_arena_objective()
 	hud.restart_requested.connect(_restart)
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)
@@ -72,6 +79,41 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
 	_give_loot(enemy)
+	if enemy == boss:
+		_on_boss_defeated(enemy)
+	elif boss == null:
+		kills_to_boss -= 1
+		if kills_to_boss <= 0:
+			spawn_boss()
+		else:
+			_show_arena_objective()
+
+
+## Hace aparecer al jefe (también lo usan las pruebas).
+func spawn_boss() -> Enemy:
+	if boss and is_instance_valid(boss):
+		return boss
+	boss = spawner.spawn_special(BOSS_SCENE)
+	Sfx.play(Sfx.BOSS_DIE)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.show_toast("¡Ha llegado el %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
+	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array([0.5]))
+	hud.set_objective("Derrota al %s" % boss.data.display_name, "")
+	return boss
+
+
+func _on_boss_defeated(enemy: Enemy) -> void:
+	boss = null
+	kills_to_boss = KILLS_PER_BOSS
+	_show_arena_objective()
+	var reward := BossRewards.claim(player.progression, enemy.data.id)
+	if reward:
+		hud.show_boss_reward(reward)
+	GameSession.save_now()
+
+
+func _show_arena_objective() -> void:
+	hud.set_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
 
 
 ## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.

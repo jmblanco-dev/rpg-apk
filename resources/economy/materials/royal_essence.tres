@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_abb74"]
+
+[resource]
+script = ExtResource("1_abb74")
+id = &"royal_essence"
+display_name = "Esencia real"
+description = "Gelatina dorada del Rey Limo. Bram la usa para ascender y fabricar armas avanzadas de la arena."
+color = Color(1, 0.82, 0.3, 1)
+icon = &"gem"

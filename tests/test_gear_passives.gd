@@ -26,7 +26,7 @@ func _wear(hero: CharacterProgression, id: StringName, grade: int) -> GearItem:
 
 func test_catalog_only_in_passive_slots() -> void:
 	var catalog := GearPassiveCatalog.get_default()
-	assert_eq(catalog.passives.size(), 10)
+	assert_eq(catalog.passives.size(), 14, "10 de equipo y 4 de armas avanzadas")
 	var items: Array[StringName] = []
 	for passive in catalog.passives:
 		var item := GearItem.create(passive.item_id)

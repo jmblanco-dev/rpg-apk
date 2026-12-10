@@ -108,8 +108,10 @@ static func _sum(totals: Dictionary, stat: StringName, index: int) -> float:
 # --- Cambios -----------------------------------------------------------------------
 
 ## Añade a la mochila. false si está llena.
-func add(item: GearItem) -> bool:
-	if item == null or is_bag_full():
+## Mete en la mochila. `force` la deja pasar de su capacidad (recompensas únicas,
+## como un arma avanzada, que no se pueden perder).
+func add(item: GearItem, force: bool = false) -> bool:
+	if item == null or (is_bag_full() and not force):
 		return false
 	bag.append(item)
 	_store()

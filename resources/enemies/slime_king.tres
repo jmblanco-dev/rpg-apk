@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://resources/economy/loot/slime_king.tres" id="1_pt5vv"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_twsex"]
+
+[resource]
+script = ExtResource("1_twsex")
+id = &"slime_king"
+display_name = "Rey Limo"
+rank = 2
+max_health = 900
+body_radius = 1.35
+bar_height = 3.2
+knockback_scale = 0.12
+model_scale = 2.4
+move_speed = 2.4
+aggro_range = 40.0
+attack_damage = 26
+attack_trigger_range = 6.0
+attack_windup = 1.05
+attack_duration = 0.5
+impact_radius = 2.9
+attack_knockback = 12.0
+attack_cooldown = 2.0
+recover_time = 1.0
+xp_reward = 220
+loot = ExtResource("1_pt5vv")
+body_color = Color(0.5, 0.9, 0.38, 1)
+accent_color = Color(1, 0.78, 0.25, 1)

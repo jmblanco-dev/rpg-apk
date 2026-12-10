@@ -56,6 +56,15 @@ enum DamageType { PHYSICAL, MAGIC }
 @export var base_upgrade_materials: int = 2
 @export var materials_per_level: int = 1
 
+@export_group("Avanzada")
+## Arma avanzada (docs/EQUIPMENT.md §6): siempre Épica o mejor, no sale como botín
+## ni se fusiona; sube de calidad con la esencia de su jefe.
+@export var advanced: bool = false
+## Región a la que pertenece (fabricar otra de la misma región).
+@export var region: StringName
+## Material del jefe que la mejora.
+@export var essence_id: StringName
+
 @export_group("Visual")
 @export var blade_color: Color = Color(0.85, 0.9, 1.0)
 @export var accent_color: Color = Color(1.0, 0.78, 0.3)

@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) y paso 4 (pasivas, v0.17.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) y paso 5 (jefe y armas avanzadas, v0.18.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -115,6 +115,20 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
     elección**.
   - Los cofres pueden dar un **fragmento comodín** en poca cantidad, para acelerar; nunca son la
     única vía.
+- **Implementado (v0.18.0), en la arena de pruebas:**
+  - **Rey Limo** (`slime_king`): aparece tras 15 bajas, ocupa la barra de jefe y vuelve a
+    aparecer otras 15 bajas después. Además de su botín (oro ×10, materiales, pieza Rara o mejor):
+    primera victoria → arma avanzada Épica del estilo afín a la clase (si no tiene, del arma que
+    lleva), aunque la mochila esté llena; cada victoria siguiente → 3 **Esencia real**
+    (`BossRewards`, victorias guardadas en `profile.boss_kills`, formato 6).
+  - Armas avanzadas de la arena (`WeaponData.advanced`, `region`, `essence_id`): Égida real,
+    Cuchilla del Rey, Colmillos de gel y Cetro gelatinoso. Daño base ×1,35 frente a su tipo y su
+    propia pasiva fuerte (Coraza real, Furia real, Frenesí, Marea de éter). No salen como botín
+    ni se fusionan. En la pestaña Armas (maestría) cuentan como su tipo.
+  - Forja: **Ascender** Épica→Legendaria 12 esencias + 600 oro; Legendaria→Mítica 24 + 1500
+    (el núcleo de la versión difícil llegará con las mazmorras). **Fabricar** otra de la región:
+    20 esencias + 800 oro, Épica, sólo tras vencer a su jefe.
+  - Generado con `tools/items/make_advanced.gd` (después `make_loot.gd` y `make_passives.gd`).
 - La habilidad evoluciona: Épica (base), Legendaria (mejora + efecto complementario), Mítica
   (potencial máximo + modificación exclusiva). Con probabilidades, duraciones, enfriamientos y
   acumulaciones controlados.

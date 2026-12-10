@@ -330,6 +330,29 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
 
 
+func _check_boss(main: Node, player: Player) -> void:
+	var hud := main.get_node("HUD") as Hud
+	# (Si en la prueba ya cayeron 15 enemigos, el jefe puede estar en la arena.)
+	var counting: bool = main.boss == null and main.kills_to_boss > 0 and hud.quest_tracker.objective.contains("jefe en")
+	var fighting: bool = main.boss != null and hud.quest_tracker.objective.begins_with("Derrota")
+	_check(counting or fighting, "el objetivo cuenta las bajas que faltan para el jefe (%s)" % hud.quest_tracker.objective)
+	var boss: Enemy = main.spawn_boss()
+	await _frames(5)
+	_check(boss != null and boss.data.rank == EnemyData.Rank.BOSS, "aparece el Rey Limo")
+	_check(hud.boss_bar.visible and hud.boss_bar.boss == boss, "con la barra de jefe")
+	var wins := BossRewards.wins(player.progression, &"slime_king")
+	boss.health.invulnerable = false
+	boss.health.take_damage(boss.health.current, player.global_position)
+	await _frames(5)
+	_check(main.boss == null and main.kills_to_boss == main.KILLS_PER_BOSS, "al vencerlo vuelve la cuenta")
+	_check(BossRewards.wins(player.progression, &"slime_king") == wins + 1, "se registra la victoria")
+	var advanced := false
+	for item in player.progression.inventory.bag:
+		advanced = advanced or GearForge.is_advanced(item)
+	_check(advanced, "la primera victoria da un arma avanzada")
+	await _frames(40)
+
+
 func _check_forge(main: Node, player: Player) -> void:
 	var arena := main.get_node("Arena") as ArenaBuilder
 	var hud := main.get_node("HUD") as Hud
@@ -600,6 +623,9 @@ func _run() -> void:
 
 	# 4c. Hongo lanzaesporas y disparos frenados por obstáculos.
 	await _check_ranged(main, player)
+
+	# 4c2. Jefe: aparece, ocupa la barra grande y su primera derrota da el arma avanzada.
+	await _check_boss(main, player)
 
 	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
 	await _check_forge(main, player)

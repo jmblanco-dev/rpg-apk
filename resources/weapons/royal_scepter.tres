@@ -1,0 +1,81 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/passives/overload_passive.gd" id="1_kyn8k"]
+[ext_resource type="Script" path="res://scripts/items/projectile_data.gd" id="2_rgjqt"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_p22s4"]
+[ext_resource type="Script" path="res://scripts/combat/skills/ether_orb_skill.gd" id="4_c48sr"]
+[ext_resource type="Script" path="res://scripts/combat/skills/arcane_storm_skill.gd" id="5_yg51m"]
+
+[sub_resource type="Resource" id="Passive"]
+script = ExtResource("1_kyn8k")
+color = Color(0.5, 0.8, 1, 1)
+display_name = "Sobrecarga"
+description = "Cada 4.º ataque libera una nova elemental a tu alrededor que daña y empuja."
+
+[sub_resource type="Resource" id="Bolt"]
+script = ExtResource("2_rgjqt")
+speed = 15.0
+color = Color(0.45, 0.75, 1, 1)
+
+[sub_resource type="Resource" id="Orb"]
+script = ExtResource("2_rgjqt")
+speed = 4.5
+max_distance = 10.0
+hit_radius = 1.4
+explosion_radius = 0.0
+pierce = true
+size = 0.55
+color = Color(0.75, 0.5, 1, 1)
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("4_c48sr")
+cast_time = 0.28
+orb = SubResource("Orb")
+display_name = "Esfera de Éter"
+description = "Gasta 30 de energía: un orbe lento atraviesa a los enemigos y daña a todo lo que toca."
+icon = 3
+color = Color(0.72, 0.5, 1, 1)
+cooldown = 3.0
+energy_cost = 30.0
+damage_multiplier = 0.65
+knockback = 1.0
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("5_yg51m")
+display_name = "Tormenta arcana"
+description = "Gasta 55 de energía: seis meteoros de Éter caen sobre los enemigos cercanos, uno tras otro."
+icon = 7
+color = Color(0.85, 0.45, 1, 1)
+cooldown = 16.0
+energy_cost = 55.0
+damage_multiplier = 2.2
+knockback = 6.0
+
+[resource]
+script = ExtResource("3_p22s4")
+variant_id = &"royal_scepter"
+family_id = &"staff"
+display_name = "Cetro gelatinoso"
+description = "El cetro del Rey Limo. Su núcleo dorado guarda Éter."
+style = 3
+scaling_text = "Espíritu"
+base_damage = 19
+damage_per_level = 4
+attacks_per_second = 1.25
+attack_range = 7.0
+arc_degrees = 30.0
+knockback = 3.0
+damage_type = 1
+attack_move_multiplier = 0.6
+combo_length = 0
+projectile = SubResource("Bolt")
+passive = SubResource("Passive")
+skill = SubResource("Skill")
+ultimate = SubResource("Ultimate")
+advanced = true
+region = &"arena"
+essence_id = &"royal_essence"
+blade_color = Color(1, 0.85, 0.45, 1)
+accent_color = Color(0.5, 1, 0.55, 1)
+slash_color = Color(1, 0.9, 0.5, 1)
+hit_weight = 0.8

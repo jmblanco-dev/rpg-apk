@@ -17,6 +17,11 @@ const PASSIVES := [
 	["solar_flare", "Llamarada", "sun_amulet", T.SKILL, E.BUFF, "magic_damage", [0.08, 0.12, 0.16], [5, 5, 6], [1, 1, 1], [8, 7, 6], Color(1.0, 0.75, 0.3)],
 	["light_step", "Paso ligero", "copper_ring", T.KILL, E.BUFF, "move_speed", [0.5, 0.75, 1.0], [3, 3, 4], [1, 1, 1], [4, 4, 3], Color(0.55, 0.95, 0.9)],
 	["ember", "Brasa", "ember_ring", T.CRIT, E.BUFF, "crit_damage", [0.1, 0.15, 0.2], [4, 4, 5], [1, 1, 1], [3, 3, 2.5], Color(1.0, 0.5, 0.25)],
+	# Armas avanzadas: su habilidad propia, más fuerte que la de un arma normal.
+	["royal_guard", "Coraza real", "royal_aegis", T.DAMAGED, E.BUFF, "defense", [15, 22, 30], [5, 5, 6], [1, 1, 1], [8, 7, 6], Color(1.0, 0.88, 0.4)],
+	["royal_fury", "Furia real", "royal_cleaver", T.KILL, E.BUFF, "physical_damage", [0.12, 0.18, 0.25], [5, 5, 6], [1, 1, 1], [4, 3, 3], Color(0.7, 1.0, 0.4)],
+	["royal_frenzy", "Frenesí", "royal_fangs", T.CRIT, E.BUFF, "attack_speed", [0.2, 0.28, 0.36], [3, 3, 3.5], [1, 1, 1], [4, 3.5, 3], Color(0.6, 1.0, 0.8)],
+	["royal_tide", "Marea de éter", "royal_scepter", T.SKILL, E.BUFF, "magic_damage", [0.15, 0.22, 0.3], [6, 6, 7], [1, 1, 1], [8, 7, 6], Color(1.0, 0.85, 0.45)],
 ]
 
 

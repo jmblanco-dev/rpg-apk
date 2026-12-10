@@ -34,6 +34,8 @@ var mastery: Dictionary = {}
 var inventory: Dictionary = {}
 ## Oro, gemas y materiales (lo gestiona Wallet).
 var wallet: Dictionary = {}
+## Victorias contra cada jefe (id → veces). La primera entrega su arma avanzada.
+var boss_kills: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
@@ -78,6 +80,7 @@ func to_dict() -> Dictionary:
 		"mastery": mastery.duplicate(true),
 		"inventory": inventory.duplicate(true),
 		"wallet": wallet.duplicate(true),
+		"boss_kills": boss_kills.duplicate(true),
 	}
 
 
@@ -109,6 +112,10 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	var raw_inventory: Variant = data.get("inventory", {})
 	if raw_inventory is Dictionary:
 		profile.inventory = (raw_inventory as Dictionary).duplicate(true)
+	var raw_bosses: Variant = data.get("boss_kills", {})
+	if raw_bosses is Dictionary:
+		for id: Variant in raw_bosses:
+			profile.boss_kills[str(id)] = maxi(0, int(raw_bosses[id]))
 	var raw_wallet: Variant = data.get("wallet", {})
 	if raw_wallet is Dictionary:
 		profile.wallet = (raw_wallet as Dictionary).duplicate(true)

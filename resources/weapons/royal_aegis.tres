@@ -1,0 +1,66 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="1_i3sx2"]
+[ext_resource type="Script" path="res://scripts/combat/passives/guard_passive.gd" id="2_v3cmb"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_lmdl1"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shield_bash_skill.gd" id="4_vbu7p"]
+[ext_resource type="Script" path="res://scripts/combat/skills/judgment_leap_skill.gd" id="5_e5jhu"]
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("1_i3sx2")
+display_name = "Estocada"
+motion = 1
+range_bonus = 0.8
+arc_degrees = 55.0
+damage_multiplier = 1.7
+knockback_multiplier = 1.6
+duration_multiplier = 1.1
+lunge = 1.2
+
+[sub_resource type="Resource" id="Passive"]
+script = ExtResource("2_v3cmb")
+display_name = "Guardia"
+description = "Recibes un 25 % menos de daño frontal mientras no atacas."
+
+[sub_resource type="Resource" id="Skill"]
+script = ExtResource("4_vbu7p")
+display_name = "Embestida"
+description = "Carga con el escudo, golpea a todo lo que encuentra y lo aturde 1 s. Interrumpe los saltos de los slimes."
+color = Color(1, 0.76, 0.3, 1)
+damage_multiplier = 1.2
+knockback = 9.0
+
+[sub_resource type="Resource" id="Ultimate"]
+script = ExtResource("5_e5jhu")
+jump_time = 0.62
+recover = 0.3
+display_name = "Salto del Juicio"
+description = "Saltas hacia el objetivo (invulnerable) y caes con la espada: daño enorme en área y aturde 1,5 s a todos."
+icon = 4
+color = Color(1, 0.85, 0.35, 1)
+cooldown = 16.0
+damage_multiplier = 3.0
+knockback = 10.0
+
+[resource]
+script = ExtResource("3_lmdl1")
+variant_id = &"royal_aegis"
+family_id = &"sword"
+display_name = "Égida real"
+description = "Espada y escudo bañados en la gelatina dorada del Rey Limo. Lo que golpea, rebota."
+scaling_text = "Fuerza y Agilidad"
+base_damage = 16
+damage_per_level = 3
+attacks_per_second = 1.6
+attack_range = 2.3
+arc_degrees = 150.0
+finisher = SubResource("Finisher")
+passive = SubResource("Passive")
+skill = SubResource("Skill")
+ultimate = SubResource("Ultimate")
+advanced = true
+region = &"arena"
+essence_id = &"royal_essence"
+blade_color = Color(1, 0.92, 0.55, 1)
+accent_color = Color(0.45, 0.95, 0.45, 1)
+slash_color = Color(1, 0.9, 0.5, 1)

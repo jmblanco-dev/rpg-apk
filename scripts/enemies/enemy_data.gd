@@ -16,6 +16,8 @@ enum Rank { NORMAL, ELITE, BOSS }
 @export var bar_height: float = 1.35
 ## 0 = inamovible, 1 = retroceso normal.
 @export var knockback_scale: float = 1.0
+## Tamaño del modelo (los jefes son versiones grandes). La colisión va en la escena.
+@export var model_scale: float = 1.0
 
 @export_group("Movimiento")
 @export var move_speed: float = 2.8

@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.18.0 — Jefe y armas avanzadas ✅
+
+- **Rey Limo**, jefe de la arena: llega tras 15 bajas (el objetivo cuenta las que faltan) con
+  su barra grande, y vuelve cada 15 bajas más.
+- Su **primera derrota** da un **arma avanzada** Épica de tu estilo; las siguientes, **Esencia
+  real**. Con ella Bram **asciende** el arma a Legendaria y Mítica (sin duplicados) y puede
+  **fabricar** las otras tres de la arena. Cada arma avanzada tiene su habilidad propia.
+- Guardado formato 6 (`boss_kills`).
+
 ## v0.17.0 — Pasivas del equipo ✅
 
 - Diez pasivas, una por arma, guantes, collar y anillo. Se activan desde **Épica** y se
