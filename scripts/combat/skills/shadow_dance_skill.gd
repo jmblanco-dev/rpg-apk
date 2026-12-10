@@ -2,7 +2,9 @@ class_name ShadowDanceSkill
 extends WeaponSkill
 ## Danza de sombras (dagas): varias acometidas encadenadas que atraviesan a
 ## los enemigos (invulnerable durante toda la danza). Cada acometida busca al
-## enemigo más cercano y lo cruza, quedando a su espalda.
+## enemigo más cercano y lo cruza, quedando a su espalda. El recorrido queda
+## dibujado como una línea quebrada morada y cada enemigo atravesado recibe un
+## destello en cruz (ShadowDanceFX).
 
 @export var dashes: int = 3
 @export var dash_distance: float = 4.2
@@ -10,6 +12,9 @@ extends WeaponSkill
 @export var pause_time: float = 0.07
 @export var hit_radius: float = 1.0
 @export var seek_range: float = 7.0
+
+## Color del recorrido y de los cortes.
+@export var fx_color: Color = Color(0.7, 0.42, 1.0)
 
 const ENEMY_LAYER := 3
 
@@ -19,6 +24,7 @@ func start(player: Player) -> SkillAction:
 	action.setup(player, self)
 	player.set_collision_mask_value(ENEMY_LAYER, false)
 	player.health.grant_iframes(dashes * (dash_time + pause_time) + 0.1)
+	action.fx = ShadowDanceFX.spawn(fx_color)
 	action.begin_dash()
 	return action
 
@@ -29,6 +35,7 @@ class Action extends SkillAction:
 	var _dash_elapsed := 0.0
 	var _hit: Array[Enemy] = []
 	var _ghost := 0.0
+	var fx: ShadowDanceFX
 
 	func begin_dash() -> void:
 		var dance := skill as ShadowDanceSkill
@@ -37,6 +44,8 @@ class Action extends SkillAction:
 		direction = _pick_direction(dance)
 		velocity = direction * dance.dash_distance / dance.dash_time
 		player.facing = direction
+		if fx and is_instance_valid(fx):
+			fx.add_point(player.global_position)
 
 	func tick(delta: float) -> void:
 		elapsed += delta
@@ -50,6 +59,9 @@ class Action extends SkillAction:
 					continue
 				_hit.append(enemy)
 				player.combat.deal_damage(enemy, dance.damage_multiplier, dance.knockback, player.global_position)
+				ShadowDanceFX.cut(enemy.global_position + Vector3(0, 0.9, 0), dance.fx_color)
+			if fx and is_instance_valid(fx):
+				fx.add_point(player.global_position)
 			_ghost -= delta
 			if _ghost <= 0.0:
 				_ghost = 0.06
@@ -66,6 +78,9 @@ class Action extends SkillAction:
 
 	func _end() -> void:
 		finished = true
+		if fx and is_instance_valid(fx):
+			fx.add_point(player.global_position)
+			fx.finish()
 		velocity = Vector3.ZERO
 		player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
 

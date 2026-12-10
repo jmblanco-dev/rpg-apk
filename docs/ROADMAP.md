@@ -142,6 +142,13 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.31.0 — Danza de sombras: recorrido y cortes ✅
+
+- El recorrido de todas las acometidas queda dibujado como una **línea quebrada morada**
+  (tinta ancha y núcleo brillante, más fina en la cola) que se apaga al acabar.
+- Cada enemigo atravesado recibe un **destello en cruz**: dos tajos de frente a la cámara,
+  uno tras otro (`ShadowDanceFX`). Color: `ShadowDanceSkill.fx_color`.
+
 ## v0.30.0 — Embestida: frente de escudo ✅
 
 - Durante la carga: un **frente de energía** curvo por delante (franjas que corren), el
