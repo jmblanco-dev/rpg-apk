@@ -117,6 +117,32 @@ func open_forge() -> ForgeScreen:
 	return forge
 
 
+## Abre la tienda de cofres de gemas (pausa). null si no se puede abrir ahora.
+func open_chests() -> ChestScreen:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var screen := ChestScreen.new()
+	add_child(screen)
+	screen.open(_player.progression)
+	return screen
+
+
+func notify_gems(amount: int) -> void:
+	if amount > 0:
+		notify_loot("Gemas", amount, &"gem", ChestScreen.GEM_COLOR)
+
+
+func show_achievement(title: String, gems: int) -> void:
+	show_toast("Logro: %s · +%d gemas" % [title, gems], ChestScreen.GEM_COLOR, 2.4)
+	notify_gems(gems)
+
+
+func show_secret(title: String, gems: int) -> void:
+	if gems > 0:
+		show_toast("¡Secreto! %s · +%d gemas" % [title, gems], ChestScreen.GEM_COLOR, 2.4)
+	notify_gems(gems)
+
+
 ## Abre el menú del juego (pausa). Devuelve null si no se puede abrir ahora.
 func open_menu() -> GameMenu:
 	if _player == null or _player.health.is_dead or get_tree().paused:
@@ -325,6 +351,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_character_sheet(CharacterSheet.Tab.EQUIPMENT)
 		GameMenu.MAP:
 			open_map()
+		GameMenu.SHOP:
+			open_chests()
 		GameMenu.SETTINGS:
 			open_settings()
 

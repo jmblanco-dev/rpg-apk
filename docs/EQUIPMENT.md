@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) paso 5 (jefe y armas avanzadas, v0.18.0) y paso 6 (conjuntos, v0.19.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) paso 5 (jefe y armas avanzadas, v0.18.0) paso 6 (conjuntos, v0.19.0) y paso 7 (gemas y cofres, v0.20.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -178,6 +178,29 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   app no cambia el resultado (la semilla siguiente está guardada). Un guardado editado a mano no
   se puede impedir en un juego sin conexión.
 - Las armas avanzadas no salen en cualquier cofre: sólo en los asignados como su fuente.
+
+- **Implementado (v0.20.0):** la sección **Tienda** del menú del juego abre los cofres (sólo con
+  gemas; nada se compra con dinero real). `ChestData` / `ChestCatalog` (generados con `tools/items/make_loot.gd`),
+  `ChestOpening` (transaccional: comprueba gemas y sitio antes de cobrar; semilla guardada en
+  `profile.chests`, que avanza tras cada apertura; garantía por cofre) y `ChestScreen`.
+
+| Cofre | Gemas | Contenido | Garantía |
+|---|---|---|---|
+| Aventurero | 10 | 70 % pieza (Poco común 70 · Rara 28 · Épica 2), si no oro y materiales | Rara o mejor en 6 |
+| Mágico | 30 | 85 % pieza (Rara 75 · Épica 25); 10 % +1 fragmento comodín | Épica o mejor en 8 |
+| Legendario | 80 | Siempre pieza (Épica 85 · Legendaria 15); 30 % +2 fragmentos | Legendaria o mejor en 6 |
+
+- **Gemas (por ahora):** sólo de **logros** (de momento, vencer por primera vez a cada jefe: +20)
+  y de **secretos** descubiertos (tres destellos escondidos en la arena, +10 cada uno). Cada uno
+  se cobra una sola vez (`profile.gem_awards`). Más logros y fuentes se definirán después
+  (`GemRewards.ACHIEVEMENTS` / `SECRETS`). `SecretSpot`.
+- **Cofre del tesoro:** el jefe deja uno al caer (botón de interacción): oro, materiales y a veces
+  un fragmento comodín. No da gemas. `TreasureChest`.
+- La garantía de cada cofre (calidad y número de aperturas) es un dato del cofre
+  (`pity_quality`, `pity_after`).
+- **Fragmento comodín:** cubre la esencia que falte al Ascender o Fabricar armas avanzadas (nunca
+  sustituye al jefe: la primera arma sólo sale de su victoria). Ningún cofre da armas avanzadas.
+- Guardado formato 7 (`_migrate_6_to_7`).
 
 ## 10. Arquitectura
 

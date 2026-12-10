@@ -429,7 +429,7 @@ func _build_ascend() -> void:
 	if passive:
 		_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
 	_add_note("Arma avanzada: no se fusiona. Bram la asciende con la esencia de su jefe (se gana venciéndolo de nuevo). Conserva nivel y afinación.")
-	_cost.show_cost(GearForge.ascend_cost(item), _progression.wallet)
+	_cost.show_cost(GearForge.ascend_cost(item, _progression.wallet), _progression.wallet)
 	_cost.visible = true
 	_action.disabled = false
 
@@ -470,7 +470,7 @@ func _build_craft() -> void:
 		_cost.visible = false
 		_action.disabled = true
 		return
-	_cost.show_cost(GearForge.craft_cost(chosen), _progression.wallet)
+	_cost.show_cost(GearForge.craft_cost(chosen, _progression.wallet), _progression.wallet)
 	_cost.visible = chosen != null
 	_action.disabled = chosen == null
 

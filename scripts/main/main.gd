@@ -42,6 +42,7 @@ func _ready() -> void:
 	spawner.enemy_killed.connect(_on_enemy_killed)
 	if arena.forge:
 		arena.forge.interacted.connect(func(_who: Player) -> void: hud.open_forge())
+	_place_secrets()
 	hud.bind(player, camera, arena)
 	# Arena de pruebas: el objetivo es seguir derrotando enemigos.
 	_show_arena_objective()
@@ -109,7 +110,39 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
 		hud.show_boss_reward(reward)
+	var achievement := GemRewards.boss_achievement(enemy.data.id)
+	var gems := GemRewards.claim(player.progression, achievement)
+	if gems > 0:
+		hud.show_achievement(GemRewards.display_name(achievement), gems)
+	_drop_treasure(enemy.global_position)
 	GameSession.save_now()
+
+
+## Cofre del tesoro donde cayó el jefe.
+func _drop_treasure(at: Vector3) -> TreasureChest:
+	var chest := TreasureChest.new()
+	add_child(chest)
+	chest.global_position = Vector3(at.x, 0.0, at.z)
+	chest.opened.connect(func(drop: LootRoll.Drop) -> void:
+		hud.show_loot(drop, [] as Array[GearItem])
+		GameSession.save_now())
+	return chest
+
+
+## Secretos de la arena que este personaje aún no ha encontrado.
+func _place_secrets() -> void:
+	if not arena is ArenaBuilder:
+		return
+	for id: StringName in ArenaBuilder.SECRET_SPOTS:
+		if GemRewards.has_claimed(player.progression, id):
+			continue
+		var spot := SecretSpot.new()
+		spot.setup(id)
+		add_child(spot)
+		spot.global_position = ArenaBuilder.SECRET_SPOTS[id]
+		spot.found.connect(func(secret: StringName, gems: int) -> void:
+			hud.show_secret(GemRewards.display_name(secret), gems)
+			GameSession.save_now())
 
 
 func _show_arena_objective() -> void:

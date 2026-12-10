@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ChestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/chest_data.gd" id="1_po2py"]
+
+[resource]
+script = ExtResource("1_po2py")
+id = &"adventurer"
+display_name = "Cofre de aventurero"
+description = "Equipo útil para el camino."
+color = Color(0.55, 0.8, 1, 1)
+quality_weights = PackedFloat32Array(0, 70, 28, 2, 0, 0)
+fragments = 0
+pity_quality = 2
+pity_after = 6

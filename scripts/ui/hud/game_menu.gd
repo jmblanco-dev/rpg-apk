@@ -13,6 +13,7 @@ const TALENTS := &"talents"
 const INVENTORY := &"inventory"
 const MAP := &"map"
 const QUESTS := &"quests"
+const SHOP := &"shop"
 const SETTINGS := &"settings"
 
 ## Secciones en orden: [id, título, ¿disponible?, color].
@@ -23,6 +24,7 @@ const SECTIONS := [
 	[INVENTORY, "Inventario", true, Color(0.4, 0.8, 0.5)],
 	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],
 	[QUESTS, "Misiones", false, Color(1.0, 0.82, 0.4)],
+	[SHOP, "Tienda", true, Color(1.0, 0.45, 0.75)],
 	[SETTINGS, "Ajustes", true, Color(0.7, 0.72, 0.8)],
 ]
 

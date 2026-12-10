@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ChestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/chest_data.gd" id="1_x3t56"]
+
+[resource]
+script = ExtResource("1_x3t56")
+id = &"magic"
+display_name = "Cofre mágico"
+description = "Piezas Raras y Épicas; a veces, un fragmento comodín."
+color = Color(0.75, 0.5, 1, 1)
+cost_gems = 30
+gear_chance = 0.85
+quality_weights = PackedFloat32Array(0, 0, 75, 25, 0, 0)
+gold_min = 120
+gold_max = 200
+materials_min = 4
+materials_max = 7
+fragment_chance = 0.1
+pity_after = 8

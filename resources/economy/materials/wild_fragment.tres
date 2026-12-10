@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_r1qfb"]
+
+[resource]
+script = ExtResource("1_r1qfb")
+id = &"wild_fragment"
+display_name = "Fragmento comodín"
+description = "Bram lo funde en lugar de la esencia de cualquier jefe. Sale en cofres, en poca cantidad."
+color = Color(0.85, 0.95, 1, 1)
+icon = &"gem"

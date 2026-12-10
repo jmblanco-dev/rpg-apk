@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="MaterialCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_u0ici"]
-[ext_resource type="Resource" path="res://resources/economy/materials/iron_ore.tres" id="2_56px0"]
-[ext_resource type="Resource" path="res://resources/economy/materials/slime_gel.tres" id="3_t212u"]
-[ext_resource type="Resource" path="res://resources/economy/materials/spore_dust.tres" id="4_lkwam"]
-[ext_resource type="Resource" path="res://resources/economy/materials/royal_essence.tres" id="5_3ogu7"]
-[ext_resource type="Script" path="res://scripts/economy/material_catalog.gd" id="6_xht4k"]
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_56px0"]
+[ext_resource type="Resource" path="res://resources/economy/materials/iron_ore.tres" id="2_t212u"]
+[ext_resource type="Resource" path="res://resources/economy/materials/slime_gel.tres" id="3_lkwam"]
+[ext_resource type="Resource" path="res://resources/economy/materials/spore_dust.tres" id="4_3ogu7"]
+[ext_resource type="Resource" path="res://resources/economy/materials/wild_fragment.tres" id="5_xht4k"]
+[ext_resource type="Resource" path="res://resources/economy/materials/royal_essence.tres" id="6_5luub"]
+[ext_resource type="Script" path="res://scripts/economy/material_catalog.gd" id="7_545y8"]
 
 [resource]
-script = ExtResource("6_xht4k")
-materials = Array[ExtResource("1_u0ici")]([ExtResource("2_56px0"), ExtResource("3_t212u"), ExtResource("4_lkwam"), ExtResource("5_3ogu7")])
+script = ExtResource("7_545y8")
+materials = Array[ExtResource("1_56px0")]([ExtResource("2_t212u"), ExtResource("3_lkwam"), ExtResource("4_3ogu7"), ExtResource("5_xht4k"), ExtResource("6_5luub")])

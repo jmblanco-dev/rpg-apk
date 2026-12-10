@@ -44,6 +44,12 @@ const EMBER := Color(1.0, 0.5, 0.18)
 var obstacles: Array[Dictionary] = []
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
+## Secretos con gemas (sólo los que aún no se han encontrado; los pone main.gd).
+const SECRET_SPOTS := {
+	&"arena_rocks": Vector3(-12.6, 0.0, 2.2),
+	&"arena_pillar": Vector3(-5.4, 0.0, 10.6),
+	&"arena_corner": Vector3(12.4, 0.0, -12.2),
+}
 
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()

@@ -129,11 +129,24 @@ static func is_advanced(item: GearItem) -> bool:
 
 
 ## Coste de subirla a la calidad siguiente (null si no es avanzada o ya es Mítica).
-static func ascend_cost(item: GearItem) -> Wallet.Cost:
+## `wallet`: si se da, la esencia que falte se cubre con fragmentos comodín.
+static func ascend_cost(item: GearItem, wallet: Wallet = null) -> Wallet.Cost:
 	if not is_advanced(item) or not ASCEND_COST.has(item.quality):
 		return null
 	var spec: Array = ASCEND_COST[item.quality]
-	return Wallet.Cost.make(spec[1], {item.weapon.essence_id: spec[0]})
+	return essence_cost(item.weapon.essence_id, spec[0], spec[1], wallet)
+
+
+## Oro + esencia; con `wallet`, lo que falte de esencia lo ponen los fragmentos
+## comodín que haya (nunca son la única vía: sólo completan).
+static func essence_cost(essence_id: StringName, amount: int, gold: int, wallet: Wallet = null) -> Wallet.Cost:
+	var materials := {essence_id: amount}
+	if wallet:
+		var short := amount - wallet.material(essence_id)
+		var fragments := mini(maxi(0, short), wallet.material(ChestOpening.FRAGMENT))
+		if fragments > 0:
+			materials = {essence_id: amount - fragments, ChestOpening.FRAGMENT: fragments}
+	return Wallet.Cost.make(gold, materials)
 
 
 ## Sube una calidad un arma avanzada. Conserva nivel y afinación (gana huecos).
@@ -142,7 +155,7 @@ static func ascend(progression: CharacterProgression, item: GearItem) -> String:
 		return "No tienes esa pieza."
 	if not is_advanced(item):
 		return "Sólo las armas avanzadas se ascienden."
-	var cost := ascend_cost(item)
+	var cost := ascend_cost(item, progression.wallet)
 	if cost == null:
 		return "Ya es Mítica: la calidad más alta."
 	if not progression.wallet.pay(cost):
@@ -153,8 +166,8 @@ static func ascend(progression: CharacterProgression, item: GearItem) -> String:
 	return ""
 
 
-static func craft_cost(weapon: WeaponData) -> Wallet.Cost:
-	return Wallet.Cost.make(CRAFT_COST[1], {weapon.essence_id: CRAFT_COST[0]})
+static func craft_cost(weapon: WeaponData, wallet: Wallet = null) -> Wallet.Cost:
+	return essence_cost(weapon.essence_id, CRAFT_COST[0], CRAFT_COST[1], wallet)
 
 
 ## Fabrica un arma avanzada (Épica) de una región cuyo jefe ya se ha vencido.
@@ -166,7 +179,7 @@ static func craft(progression: CharacterProgression, weapon_id: StringName) -> S
 		return "Derrota antes al jefe de esa región."
 	if progression.inventory.is_bag_full():
 		return "Haz sitio en la mochila."
-	var cost := craft_cost(weapon)
+	var cost := craft_cost(weapon, progression.wallet)
 	if not progression.wallet.pay(cost):
 		return missing_text(progression.wallet, cost)
 	progression.inventory.add(GearItem.create(weapon_id, WeaponQuality.Grade.EPIC))

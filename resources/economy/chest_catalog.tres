@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ChestCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/chest_data.gd" id="1_505de"]
+[ext_resource type="Resource" path="res://resources/economy/chests/adventurer.tres" id="2_n27mw"]
+[ext_resource type="Resource" path="res://resources/economy/chests/magic.tres" id="3_crt2w"]
+[ext_resource type="Resource" path="res://resources/economy/chests/legendary.tres" id="4_pjutq"]
+[ext_resource type="Script" path="res://scripts/economy/chest_catalog.gd" id="5_fr05p"]
+
+[resource]
+script = ExtResource("5_fr05p")
+chests = Array[ExtResource("1_505de")]([ExtResource("2_n27mw"), ExtResource("3_crt2w"), ExtResource("4_pjutq")])

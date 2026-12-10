@@ -142,6 +142,17 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.20.0 — Gemas y cofres ✅
+
+- **Gemas**, por ahora sólo de logros (vencer por primera vez a un jefe) y de secretos
+  escondidos en la arena; cada uno una vez. Más fuentes, más adelante. Sin compras, anuncios
+  ni pagos.
+- **Tienda** en el menú del juego: cofres de aventurero, mágico y legendario, con sus
+  probabilidades y la garantía a la vista antes de abrir.
+- **Cofre del tesoro** al caer el jefe: oro, materiales y a veces un fragmento comodín. Apertura transaccional con
+  semilla guardada (reiniciar no cambia el resultado).
+- **Fragmento comodín:** completa la esencia que falte en la forja.
+
 ## v0.19.0 — Conjuntos ✅
 
 - Tres conjuntos de 6 piezas (18 piezas nuevas): **Guardián de piedra** (defensa), **Filo del

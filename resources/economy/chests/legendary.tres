@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ChestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/chest_data.gd" id="1_15dag"]
+
+[resource]
+script = ExtResource("1_15dag")
+id = &"legendary"
+display_name = "Cofre legendario"
+description = "Siempre una pieza Épica o mejor."
+color = Color(1, 0.75, 0.3, 1)
+cost_gems = 80
+gear_chance = 1.0
+quality_weights = PackedFloat32Array(0, 0, 0, 85, 15, 0)
+gold_min = 0
+gold_max = 0
+materials_min = 0
+materials_max = 0
+fragment_chance = 0.3
+fragments = 2
+pity_quality = 4
+pity_after = 6

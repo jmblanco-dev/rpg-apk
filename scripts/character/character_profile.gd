@@ -36,6 +36,10 @@ var inventory: Dictionary = {}
 var wallet: Dictionary = {}
 ## Victorias contra cada jefe (id → veces). La primera entrega su arma avanzada.
 var boss_kills: Dictionary = {}
+## Cofres de gemas: semilla del siguiente y garantía (lo gestiona ChestOpening).
+var chests: Dictionary = {}
+## Gemas de logros y secretos ya cobradas: id → true (lo gestiona GemRewards).
+var gem_awards: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
@@ -81,6 +85,8 @@ func to_dict() -> Dictionary:
 		"inventory": inventory.duplicate(true),
 		"wallet": wallet.duplicate(true),
 		"boss_kills": boss_kills.duplicate(true),
+		"chests": chests.duplicate(true),
+		"gem_awards": gem_awards.duplicate(),
 	}
 
 
@@ -112,6 +118,14 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	var raw_inventory: Variant = data.get("inventory", {})
 	if raw_inventory is Dictionary:
 		profile.inventory = (raw_inventory as Dictionary).duplicate(true)
+	var raw_chests: Variant = data.get("chests", {})
+	if raw_chests is Dictionary:
+		profile.chests = (raw_chests as Dictionary).duplicate(true)
+		if profile.chests.has("seed"):
+			profile.chests["seed"] = int(profile.chests["seed"])
+	var raw_awards: Variant = data.get("gem_awards", {})
+	if raw_awards is Dictionary:
+		profile.gem_awards = (raw_awards as Dictionary).duplicate()
 	var raw_bosses: Variant = data.get("boss_kills", {})
 	if raw_bosses is Dictionary:
 		for id: Variant in raw_bosses:

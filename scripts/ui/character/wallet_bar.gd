@@ -20,6 +20,8 @@ func setup(wallet: Wallet) -> void:
 ## [icono, color, cantidad, nombre] de lo que se muestra.
 func entries() -> Array:
 	var list: Array = [[&"coin", LootFeed.GOLD, _wallet.gold(), "Oro"]]
+	if _wallet.gems() > 0:
+		list.append([&"gem", ChestScreen.GEM_COLOR, _wallet.gems(), "Gemas"])
 	var catalog := MaterialCatalog.get_default()
 	for material in catalog.materials:
 		var amount := _wallet.material(material.id)
