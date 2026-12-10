@@ -304,7 +304,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
 	# Lo que distingue a cada variante, observado mientras dura.
-	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0}
+	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0}
 	for i in 160:
 		var action := player.skills.action
 		if action is ShieldBashSkill.Action:
@@ -314,7 +314,14 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var scene_nodes := current_scene.get_children()
 		seen["fields"] = maxi(seen["fields"], scene_nodes.filter(func(node: Node) -> bool: return node is LingeringField).size())
 		seen["orbs"] = maxi(seen["orbs"], scene_nodes.filter(func(node: Node) -> bool: return node is MagicProjectile).size())
+		seen["whirl"] = maxi(seen["whirl"], scene_nodes.filter(func(node: Node) -> bool: return node is WhirlwindFX).size())
+		for trail: WeaponTrail in player.animator.find_children("*", "WeaponTrail", true, false):
+			seen["boost"] = maxf(seen["boost"], trail.boost)
 		await physics_frame
+	if skill is SteelStormSkill:
+		_check(seen["whirl"] == 1 and seen["boost"] > 1.0, "Tormenta de acero: remolino y estela larga (%d, %.1f)" % [seen["whirl"], seen["boost"]])
+		await _frames(70)
+		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node is WhirlwindFX).is_empty(), "Tormenta de acero: el remolino se deshace al acabar")
 	if skill.is_variant():
 		match skill.variant_id:
 			&"bash_double":

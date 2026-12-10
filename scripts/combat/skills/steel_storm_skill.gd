@@ -2,6 +2,8 @@ class_name SteelStormSkill
 extends WeaponSkill
 ## Tormenta de acero (mandoble, principal): gira sin parar unos segundos
 ## dañando a todo lo que está alrededor. Puedes moverte despacio mientras giras.
+## Se ve como un remolino de acero continuo (WhirlwindFX) con la estela de la hoja
+## alargada; cada enemigo alcanzado suelta chispas.
 
 @export var duration: float = 2.4
 @export var tick_interval: float = 0.25
@@ -20,10 +22,17 @@ func start(player: Player) -> SkillAction:
 
 class Action extends SkillAction:
 	var _tick_left := 0.0
+	var _fx: WhirlwindFX
+
+	func _init() -> void:
+		trail_boost = 2.6
 
 	func tick(delta: float) -> void:
-		elapsed += delta
 		var storm := skill as SteelStormSkill
+		if elapsed == 0.0:
+			var data := player.equipment.get_weapon_data()
+			_fx = WhirlwindFX.spawn(player, storm.radius, data.slash_color if data else Color(1.0, 0.75, 0.45))
+		elapsed += delta
 		_tick_left -= delta
 		if _tick_left <= 0.0:
 			_tick_left = storm.tick_interval
@@ -32,8 +41,17 @@ class Action extends SkillAction:
 			for enemy in player.combat.enemies_in_radius(origin, storm.radius):
 				player.combat.deal_damage(enemy, storm.damage_multiplier, storm.knockback, origin)
 				hits += 1
-			CombatFX.slash(origin, player.facing.rotated(Vector3.UP, elapsed * 9.0), storm.radius, 220.0, Color(1.0, 0.75, 0.45))
 			if hits > 0:
 				CombatFX.shake(0.18)
 		if elapsed >= storm.duration:
 			finished = true
+			_end_fx()
+
+	func cancel() -> void:
+		super.cancel()
+		_end_fx()
+
+	func _end_fx() -> void:
+		if _fx and is_instance_valid(_fx):
+			_fx.stop()
+		_fx = null

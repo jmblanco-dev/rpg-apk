@@ -142,6 +142,16 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.26.0 — Tormenta de acero: remolino ✅
+
+- Primer paso de la mejora de efectos de habilidades. La Tormenta de acero deja de lanzar
+  tajos sueltos: un **remolino continuo** (`WhirlwindFX`, shader `whirlwind.gdshader`) con
+  dos capas de viento, espiral en el suelo con borde de tinta, polvo que gira
+  (`CombatFX.dust_emitter`) y un **viento en bucle** generado por código, más el silbido
+  de la hoja en cada vuelta. Crece al empezar y se deshace al acabar o si se interrumpe.
+- La estela del arma dura más y es más ancha mientras gira (`SkillAction.trail_boost`).
+- Los shaders nuevos se precalientan al empezar la partida.
+
 ## v0.25.0 — Códice ✅
 
 - La pestaña «Armas» de la ficha se sustituye por el **Códice** (menú → Códice): una

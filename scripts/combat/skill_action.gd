@@ -13,6 +13,8 @@ var locks_movement: bool = true
 var velocity: Vector3 = Vector3.ZERO
 var move_multiplier: float = 1.0
 var elapsed: float = 0.0
+## Cuánto más dura la estela del arma mientras dura la habilidad (1 = normal).
+var trail_boost: float = 1.0
 
 
 func setup(owner_player: Player, owner_skill: WeaponSkill) -> SkillAction:

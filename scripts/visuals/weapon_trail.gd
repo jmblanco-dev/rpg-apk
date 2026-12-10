@@ -9,6 +9,9 @@ extends MeshInstance3D
 @export var min_step: float = 0.04
 
 var emitting: bool = false
+## Multiplica la duración de la estela y la ensancha hacia la empuñadura
+## (habilidades de giro). 1 = normal.
+var boost: float = 1.0
 var color := Color(0.75, 0.92, 1.0)
 
 var _source: Node3D
@@ -51,7 +54,7 @@ func clear() -> void:
 func _process(delta: float) -> void:
 	for sample: Array in _samples:
 		sample[2] += delta
-	while not _samples.is_empty() and _samples[0][2] > lifetime:
+	while not _samples.is_empty() and _samples[0][2] > lifetime * boost:
 		_samples.pop_front()
 	if emitting and _source and is_instance_valid(_source) and _source.is_inside_tree():
 		var base := _source.global_transform * _base
@@ -71,14 +74,14 @@ func _draw() -> void:
 	var count := _samples.size()
 	for i in count:
 		var sample: Array = _samples[i]
-		var fade := 1.0 - clampf(float(sample[2]) / lifetime, 0.0, 1.0)
+		var fade := 1.0 - clampf(float(sample[2]) / (lifetime * boost), 0.0, 1.0)
 		# Más fino y transparente en la cola; la punta brilla más que la base.
 		var along := float(i) / float(count - 1)
 		var alpha := fade * lerpf(0.15, 0.85, along)
 		var base: Vector3 = sample[0]
 		var tip: Vector3 = sample[1]
 		_mesh.surface_set_color(Color(color.r, color.g, color.b, alpha * 0.25))
-		_mesh.surface_add_vertex(base.lerp(tip, 0.35))
+		_mesh.surface_add_vertex(base.lerp(tip, 0.35 if boost <= 1.0 else 0.1))
 		_mesh.surface_set_color(Color(color.r, color.g, color.b, alpha))
 		_mesh.surface_add_vertex(tip)
 	_mesh.surface_end()

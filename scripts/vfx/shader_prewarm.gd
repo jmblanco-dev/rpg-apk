@@ -61,6 +61,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 		ToonMaterials.toon(Color.WHITE, 0.5, true, Color(1, 1, 1), 0.8, 0.8),
 	]
 	variants.append_array(_effect_materials())
+	variants.append_array(WhirlwindFX.materials())
 	for i in variants.size():
 		var quad := MeshInstance3D.new()
 		var mesh := QuadMesh.new()

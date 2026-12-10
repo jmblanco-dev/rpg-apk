@@ -58,15 +58,7 @@ static func shake(amount: float) -> void:
 
 static func burst(at: Vector3, color: Color, amount: int = 14, speed: float = 4.0, size: float = 0.12, lifetime: float = 0.45, gravity: float = -10.0, spread: float = 75.0) -> void:
 	if _particle_mesh == null:
-		var box := BoxMesh.new()
-		box.size = Vector3.ONE
-		_particle_mesh = box
-		_particle_material = StandardMaterial3D.new()
-		_particle_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_particle_material.vertex_color_use_as_albedo = true
-		_shrink_curve = Curve.new()
-		_shrink_curve.add_point(Vector2(0.0, 1.0))
-		_shrink_curve.add_point(Vector2(1.0, 0.0))
+		burst_assets()
 	var particles := CPUParticles3D.new()
 	particles.one_shot = true
 	particles.explosiveness = 0.95
@@ -89,6 +81,56 @@ static func burst(at: Vector3, color: Color, amount: int = 14, speed: float = 4.
 	if _spawn(particles, at):
 		particles.emitting = true
 		particles.finished.connect(particles.queue_free)
+
+
+## Malla, material y curva compartidos de las partículas.
+static func burst_assets() -> void:
+	if _particle_mesh != null:
+		return
+	var box := BoxMesh.new()
+	box.size = Vector3.ONE
+	_particle_mesh = box
+	_particle_material = StandardMaterial3D.new()
+	_particle_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_particle_material.vertex_color_use_as_albedo = true
+	_shrink_curve = Curve.new()
+	_shrink_curve.add_point(Vector2(0.0, 1.0))
+	_shrink_curve.add_point(Vector2(1.0, 0.0))
+
+
+## Emisor continuo de polvo en un anillo de `radius` que gira alrededor de su
+## nodo (remolinos). Comparte malla y material con burst(). Lo libera su dueño.
+static func dust_emitter(radius: float, color: Color) -> CPUParticles3D:
+	if _particle_mesh == null:
+		burst_assets()
+	var particles := CPUParticles3D.new()
+	particles.name = "Dust"
+	particles.amount = 26
+	particles.lifetime = 0.6
+	particles.mesh = _particle_mesh
+	particles.material_override = _particle_material
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.local_coords = false
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	particles.emission_ring_axis = Vector3.UP
+	particles.emission_ring_height = 0.05
+	particles.emission_ring_radius = radius * 0.9
+	particles.emission_ring_inner_radius = radius * 0.55
+	particles.direction = Vector3.UP
+	particles.spread = 25.0
+	particles.initial_velocity_min = 1.0
+	particles.initial_velocity_max = 2.2
+	particles.gravity = Vector3(0, -3.5, 0)
+	particles.tangential_accel_min = 9.0
+	particles.tangential_accel_max = 14.0
+	particles.angular_velocity_min = -360.0
+	particles.angular_velocity_max = 360.0
+	particles.scale_amount_min = 0.08
+	particles.scale_amount_max = 0.17
+	particles.scale_amount_curve = _shrink_curve
+	particles.color = color
+	particles.emitting = true
+	return particles
 
 
 static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:

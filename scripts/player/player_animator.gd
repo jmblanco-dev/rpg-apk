@@ -241,8 +241,10 @@ func _process(delta: float) -> void:
 				_tree.set("parameters/%s/request" % layer, AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
 
 	var trail_on := (_player.combat.is_attacking or _player.skills.is_active()) and not _player.dodge.is_active
+	var boost: float = _player.skills.action.trail_boost if _player.skills.is_active() else 1.0
 	for trail in _trails:
 		trail.emitting = trail_on
+		trail.boost = boost
 
 	if _player.dodge.is_active:
 		_ghost_timer -= delta
