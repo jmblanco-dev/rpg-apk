@@ -110,6 +110,8 @@ func _on_boss_left(left: Enemy) -> void:
 	if boss != left or is_queued_for_deletion() or not is_inside_tree():
 		return
 	boss = null
+	# La cuenta ya había llegado a 0: la siguiente baja lo vuelve a traer.
+	kills_to_boss = maxi(kills_to_boss, 1)
 	_show_arena_objective()
 
 

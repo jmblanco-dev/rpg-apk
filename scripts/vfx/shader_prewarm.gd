@@ -62,6 +62,8 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	]
 	variants.append_array(_effect_materials())
 	variants.append_array(WhirlwindFX.materials())
+	variants.append(GroundFissureFX.material())
+	variants.append(ToonMaterials.toon(GroundFissureFX.ROCK, 0.3, true))
 	for i in variants.size():
 		var quad := MeshInstance3D.new()
 		var mesh := QuadMesh.new()

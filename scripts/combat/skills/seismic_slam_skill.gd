@@ -1,7 +1,8 @@
 class_name SeismicSlamSkill
 extends WeaponSkill
 ## Golpe sísmico (mandoble): se planta, levanta el arma y golpea el suelo.
-## Una onda en cono daña y lanza lejos a todo lo que tiene delante.
+## Una onda en cono daña y lanza lejos a todo lo que tiene delante. Se ve como
+## grietas incandescentes que avanzan por el suelo con picos de roca (GroundFissureFX).
 
 @export var windup: float = 0.32
 @export var recover: float = 0.25
@@ -41,12 +42,7 @@ class Action extends SkillAction:
 		var combat := player.combat
 		for enemy in combat.enemies_in_cone(origin, direction, slam.cone_range, slam.cone_degrees):
 			combat.deal_damage(enemy, slam.damage_multiplier, slam.knockback, origin)
-		# Onda: anillos que avanzan en el cono.
-		for i in 4:
-			var at := origin + direction * (1.2 + i * 1.4)
-			CombatFX.shockwave(at, Color(1.0, 0.8, 0.45, 0.9 - i * 0.15), 1.0 + i * 0.35, 0.3 + i * 0.06)
-			CombatFX.burst(at + Vector3(0, 0.1, 0), Color(0.75, 0.6, 0.45), 8, 4.0 + i, 0.16, 0.5, -14.0, 80.0)
-		CombatFX.slash(origin, direction, slam.cone_range, slam.cone_degrees, Color(1.0, 0.75, 0.35))
+		GroundFissureFX.spawn(origin, direction, slam.cone_range, slam.cone_degrees, Color(1.0, 0.6, 0.25))
 		if slam.aftershock_duration > 0.0:
 			LingeringField.spawn(combat, origin + direction * slam.cone_range * 0.5, slam.aftershock_radius,
 				slam.aftershock_duration, slam.aftershock_interval, slam.aftershock_multiplier, Color(1.0, 0.62, 0.3))

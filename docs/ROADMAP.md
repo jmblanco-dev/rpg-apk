@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.27.0 — Golpe sísmico: grietas ✅
+
+- El Golpe sísmico deja de usar tajo y anillos: **grietas en zigzag** con línea de tinta y
+  núcleo incandescente avanzan en cono por el suelo (`GroundFissureFX`), con ramas,
+  **picos de roca** que brotan y se hunden al paso del frente, piedras que saltan y polvo
+  que queda flotando. Anillo y polvo en el punto del golpe. Todo en una sola malla.
+- Arreglo: si el jefe salía de la arena sin morir, el objetivo se quedaba en «jefe en 0»;
+  ahora la siguiente baja lo vuelve a traer.
+
 ## v0.26.0 — Tormenta de acero: remolino ✅
 
 - Primer paso de la mejora de efectos de habilidades. La Tormenta de acero deja de lanzar
