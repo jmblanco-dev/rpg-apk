@@ -17,7 +17,7 @@ extends RefCounted
 ##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
-const SCHEMA_VERSION := 4
+const SCHEMA_VERSION := 5
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -185,7 +185,7 @@ static func migrate(document: Dictionary) -> Dictionary:
 ## Ejemplo para un futuro formato 4:
 ##   3: _migrate_3_to_4  (p. ej. añadir "gold": 0 al perfil)
 static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4}
+	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5}
 
 
 ## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
@@ -223,5 +223,14 @@ static func _migrate_3_to_4(document: Dictionary) -> Dictionary:
 	var profile: Dictionary = document.get("profile", {})
 	if not profile.get("inventory") is Dictionary:
 		profile["inventory"] = {}
+	document["profile"] = profile
+	return document
+
+
+## Formato 5: cartera (oro, gemas y materiales). Las partidas antiguas empiezan sin nada.
+static func _migrate_4_to_5(document: Dictionary) -> Dictionary:
+	var profile: Dictionary = document.get("profile", {})
+	if not profile.get("wallet") is Dictionary:
+		profile["wallet"] = {}
 	document["profile"] = profile
 	return document

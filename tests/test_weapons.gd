@@ -130,6 +130,8 @@ func test_equip_weapon_updates_profile_and_signals() -> void:
 	var seen: Array[StringName] = []
 	progression.weapon_changed.connect(func(id: StringName) -> void: seen.append(id))
 	assert_eq(progression.profile.equipped_weapon, "twin_daggers", "la Pícara empieza con su arma afín")
+	assert_false(progression.equip_weapon(&"greatsword"), "sin tenerla no se equipa")
+	progression.inventory.add(GearItem.create(&"greatsword"))
 	assert_true(progression.equip_weapon(&"greatsword"))
 	assert_false(progression.equip_weapon(&"greatsword"), "repetir no hace nada")
 	assert_eq(progression.profile.equipped_weapon, "greatsword")

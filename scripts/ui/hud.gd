@@ -168,6 +168,26 @@ func notify_loot(item_name: String, amount: int = 1, icon: StringName = &"burst"
 	loot_feed.notify(item_name, amount, icon, color)
 
 
+## Avisos de un botín: oro y materiales primero y las piezas al final, para que
+## sean lo último en salir (el aviso muestra pocas filas y descarta las antiguas).
+func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], _bag_was_full: bool = false) -> void:
+	if drop == null:
+		return
+	if drop.gold > 0:
+		notify_loot("Oro", drop.gold, &"coin", LootFeed.GOLD)
+	var catalog := MaterialCatalog.get_default()
+	for id: StringName in drop.materials:
+		var material := catalog.find(id)
+		notify_loot(material.display_name if material else String(id), int(drop.materials[id]), material.icon if material else &"ore", material.color if material else LootFeed.MATERIAL)
+	for item in drop.gear:
+		if kept.has(item):
+			notify_loot(item.display_name(), 1, &"sword" if item.is_weapon() else &"shield", item.color())
+			if item.quality >= WeaponQuality.Grade.RARE:
+				show_toast("¡%s · %s!" % [item.display_name(), item.quality_name()], item.color())
+		else:
+			show_toast("Mochila llena: vendida por %d de oro" % item.sell_value(), LootFeed.GOLD)
+
+
 func register_kill() -> void:
 	_kills += 1
 	quest_tracker.set_progress(str(_kills))

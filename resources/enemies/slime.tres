@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/slime.tres" id="1_wcmes"]
 
 [resource]
 script = ExtResource("1_data")
@@ -8,18 +9,9 @@ id = &"moss_slime"
 display_name = "Slime de musgo"
 max_health = 42
 body_radius = 0.58
-bar_height = 1.35
-knockback_scale = 1.0
-move_speed = 2.8
 aggro_range = 13.0
 attack_damage = 16
-attack_trigger_range = 3.4
-attack_windup = 0.75
-attack_duration = 0.36
-impact_radius = 1.35
-attack_knockback = 7.0
-attack_cooldown = 1.4
-recover_time = 0.75
 xp_reward = 12
+loot = ExtResource("1_wcmes")
 body_color = Color(0.42, 0.86, 0.45, 1)
 accent_color = Color(0.95, 0.55, 0.3, 1)

@@ -142,6 +142,18 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.15.0 — Cartera y botín ✅
+
+- **Cartera** (`Wallet`): oro, gemas (aún sin uso) y materiales. Todo cobro pasa por un único
+  punto que cobra todo o nada. Guardado formato 5 (`wallet`).
+- **Botín al derrotar enemigos** (`LootTable`, `LootRoll`): oro, materiales propios de cada
+  enemigo, Mineral de hierro y, a veces, una pieza al nivel del héroe. Avisos en el HUD (las
+  piezas Raras o mejores, también en grande).
+- Tres materiales: Mineral de hierro, Gel de limo y Polvo de esporas (`MaterialData`).
+- **Equipo:** oro y materiales junto a la mochila, oro en la cabecera y botón **Vender**.
+- Se acabó el **suministro de prueba**: los héroes nuevos empiezan con la mochila vacía (las
+  partidas que lo recibieron lo conservan).
+
 ## Después del MVP (orden propuesto)
 
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y

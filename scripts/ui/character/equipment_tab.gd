@@ -26,6 +26,9 @@ var _detail_kind: Label
 var _detail_stats: RichTextLabel
 var _detail_note: Label
 var _action: Button
+var _sell: Button
+var _sell_armed: bool = false
+var wallet_bar: WalletBar
 var _selected: GearItem
 var _selected_slot: int = -1
 var _refresh_queued: bool = false
@@ -66,6 +69,24 @@ func equip_selected() -> String:
 		_flash_slot(item.slot())
 	_show_problem(problem)
 	return problem
+
+
+## Vende lo elegido de la mochila. Las piezas Épicas o mejores piden un segundo toque.
+## Devuelve el oro recibido (0 si no se vendió todavía o no se pudo).
+func sell_selected(confirmed: bool = false) -> int:
+	if _selected == null or _selected_slot >= 0:
+		return 0
+	if _selected.quality >= WeaponQuality.Grade.EPIC and not confirmed and not _sell_armed:
+		_sell_armed = true
+		_sell.text = "¿Seguro? +%d" % _selected.sell_value()
+		return 0
+	var gold := _progression.sell_item(_selected)
+	_sell_armed = false
+	if gold > 0:
+		Sfx.play(Sfx.UI_TAP)
+		_selected = null
+		_selected_slot = -1
+	return gold
 
 
 ## Quita lo de la ranura elegida. "" si se hizo; si no, el motivo.
@@ -141,8 +162,15 @@ func _build() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	add_child(right)
+	var bag_header := HBoxContainer.new()
+	right.add_child(bag_header)
 	_bag_title = UiStyle.make_label("", 18, UiStyle.GOLD, 6)
-	right.add_child(_bag_title)
+	bag_header.add_child(_bag_title)
+	wallet_bar = WalletBar.new()
+	wallet_bar.name = "Wallet"
+	wallet_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bag_header.add_child(wallet_bar)
+	wallet_bar.setup(_progression.wallet)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -198,6 +226,10 @@ func _build() -> void:
 	_action.name = "Action"
 	_action.pressed.connect(_on_action)
 	actions.add_child(_action)
+	_sell = UiStyle.make_button("Vender", Color(0.5, 0.46, 0.62), Vector2(170, 48), 17)
+	_sell.name = "Sell"
+	_sell.pressed.connect(_on_sell)
+	actions.add_child(_sell)
 
 
 func _slot_column(slots: Array) -> Control:
@@ -284,6 +316,7 @@ func _refresh_detail() -> void:
 		_detail_stats.text = ""
 		_detail_note.text = "Elige en la mochila una pieza de este tipo para ponértela."
 		_action.visible = false
+		_sell.visible = false
 		return
 	_detail_name.text = item.display_name()
 	_detail_name.add_theme_color_override("font_color", item.color().lightened(0.25))
@@ -305,6 +338,9 @@ func _refresh_detail() -> void:
 	else:
 		_action.text = "Equipar"
 		_action.disabled = false
+	_sell_armed = false
+	_sell.visible = _selected_slot < 0
+	_sell.text = "Vender +%d" % item.sell_value()
 
 
 ## Estadísticas del objeto con la diferencia frente a lo puesto (▲ mejora, ▼ empeora).
@@ -372,6 +408,10 @@ func _summary_text() -> String:
 	for stat: StringName in totals:
 		parts.append("%s %s" % [Stat.display_name(stat), Stat.format_amount(stat, StatModifier.Op.FLAT, totals[stat])])
 	return "Tu equipo suma: " + " · ".join(parts)
+
+
+func _on_sell() -> void:
+	sell_selected()
 
 
 func _on_action() -> void:

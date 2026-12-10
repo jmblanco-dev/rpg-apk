@@ -37,6 +37,7 @@ var attributes: AttributeAllocation
 var stats: CharacterStats
 var mastery: WeaponMastery
 var inventory: HeroInventory
+var wallet: Wallet
 
 
 static func create(character: CharacterProfile, progression_config: ProgressionConfig = null, talent_catalog: TalentCatalog = null, base_stats: StatBlock = null, rules: AttributeRules = null, mastery_config: MasteryConfig = null) -> CharacterProgression:
@@ -58,6 +59,8 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.mastery.sanitize()
 	# Afinidad de la clase: más experiencia de maestría con su arma (HeroOrigin).
 	progression.mastery.xp_multipliers = HeroOrigin.xp_multipliers(character.get_look())
+	progression.wallet = Wallet.new(character)
+	progression.wallet.changed.connect(progression._on_wallet_changed)
 	progression.inventory = HeroInventory.new(character)
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
 	progression.inventory.changed.connect(progression._on_inventory_changed)
@@ -111,6 +114,33 @@ func equip_item(item: GearItem) -> String:
 ## Quita lo de una ranura (a la mochila). "" si se hizo; si no, el motivo.
 func unequip_slot(slot: int) -> String:
 	return inventory.unequip(slot)
+
+
+## Entrega un botín: oro, materiales y piezas. Si la mochila está llena, la pieza
+## se convierte en su oro de venta. Devuelve las piezas que entraron en la mochila.
+func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
+	var kept: Array[GearItem] = []
+	if drop == null:
+		return kept
+	var gold := drop.gold
+	for item in drop.gear:
+		if inventory.add(item):
+			kept.append(item)
+		else:
+			gold += item.sell_value()
+	wallet.add_gold(gold)
+	for id: StringName in drop.materials:
+		wallet.add_material(id, int(drop.materials[id]))
+	return kept
+
+
+## Vende una pieza de la mochila. Devuelve el oro recibido (0 si no se pudo).
+func sell_item(item: GearItem) -> int:
+	if item == null or not inventory.remove_from_bag(item):
+		return 0
+	var value := item.sell_value()
+	wallet.add_gold(value)
+	return value
 
 
 ## Equipa el arma de ese tipo que haya en la mochila (la de mejor calidad).
@@ -190,3 +220,7 @@ func _on_inventory_changed() -> void:
 func _on_slot_changed(slot: int) -> void:
 	if slot == GearSlot.Slot.WEAPON:
 		weapon_changed.emit(StringName(profile.equipped_weapon))
+
+
+func _on_wallet_changed() -> void:
+	changed.emit()

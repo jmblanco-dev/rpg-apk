@@ -51,6 +51,7 @@ scripts/
                      #        WeaponFusion, WeaponUpgrade, WeaponCatalog, AttackPattern, ProjectileData.
                      # Equipo: GearSlot, GearItem, GearTuning, HeroInventory, StarterKit, ArmorData, ArmorCatalog.
                      #        Diseño: docs/EQUIPMENT.md.
+  economy/           # Wallet, MaterialData, MaterialCatalog, LootTable, LootRoll.
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, HeroClips, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,

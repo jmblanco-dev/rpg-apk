@@ -42,6 +42,8 @@ enum Rank { NORMAL, ELITE, BOSS }
 
 @export_group("Recompensa")
 @export var xp_reward: int = 10
+## Botín (oro, materiales, equipo). null = no suelta nada.
+@export var loot: LootTable
 
 @export_group("Visual")
 @export var body_color: Color = Color(0.4, 0.85, 0.42)

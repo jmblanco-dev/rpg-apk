@@ -117,6 +117,16 @@ func add(item: GearItem) -> bool:
 	return true
 
 
+## Quita de la mochila (para venderlo). false si no está en la mochila: lo puesto no se toca.
+func remove_from_bag(item: GearItem) -> bool:
+	if item == null or not bag.has(item):
+		return false
+	bag.erase(item)
+	_store()
+	changed.emit()
+	return true
+
+
 ## Se pone un objeto de la mochila; lo que había en su ranura vuelve a la mochila.
 ## "" si se hizo; si no, el motivo.
 func equip(item: GearItem) -> String:

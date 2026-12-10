@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/loot_table.gd" id="1_8dn8p"]
+
+[resource]
+script = ExtResource("1_8dn8p")
+gold_min = 3
+gold_max = 7
+materials = Array[Dictionary]([{
+"chance": 0.45,
+"id": &"spore_dust",
+"max": 2,
+"min": 1
+}, {
+"chance": 0.15,
+"id": &"iron_ore",
+"max": 1,
+"min": 1
+}])
+gear_chance = 0.09
+quality_weights = PackedFloat32Array(70, 24, 5, 1, 0, 0)

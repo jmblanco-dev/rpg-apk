@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/loot_table.gd" id="1_gewgc"]
+
+[resource]
+script = ExtResource("1_gewgc")
+materials = Array[Dictionary]([{
+"chance": 0.45,
+"id": &"slime_gel",
+"max": 1,
+"min": 1
+}, {
+"chance": 0.15,
+"id": &"iron_ore",
+"max": 1,
+"min": 1
+}])
+quality_weights = PackedFloat32Array(70, 24, 5, 1, 0, 0)

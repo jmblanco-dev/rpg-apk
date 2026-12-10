@@ -125,5 +125,11 @@ func weapon_damage() -> int:
 	return make_weapon_instance().get_damage() if weapon else 0
 
 
+## Oro que se recibe al venderla (o si llega con la mochila llena).
+func sell_value() -> int:
+	const BY_QUALITY: Array[int] = [1, 2, 4, 8, 16, 32]
+	return (5 + 3 * (level - 1)) * BY_QUALITY[clampi(quality, 0, BY_QUALITY.size() - 1)]
+
+
 func make_weapon_instance() -> WeaponInstance:
 	return WeaponInstance.create(weapon, quality, level) if weapon else null

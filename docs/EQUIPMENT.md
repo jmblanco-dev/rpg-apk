@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0) y paso 1, bases (v0.14.0), hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -117,6 +117,13 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
 - **Gemas:** escasas. Sólo jugando (logros, exploración y secretos, eventos). Se gastan en
   cofres. Todo cobro y pago pasa por un único punto (la cartera), separado de cualquier pago real.
 - No hay compras, anuncios, SDK de pago, pantallas de compra ni botones que lo aparenten.
+- **Botín (v0.15.0):** cada enemigo tiene su tabla: oro, sus materiales (Gel de limo, Polvo de
+  esporas) y, a veces, Mineral de hierro; un 7-9 % de las veces una pieza al nivel del héroe
+  (Común 70 %, Poco común 24 %, Rara 5 %, Épica 1 %). Subjefes: ×3 oro, 45 % de pieza Poco común
+  o mejor. Jefes: ×10 oro, pieza Rara o mejor segura. Se recoge al momento. Con la mochila llena,
+  la pieza se convierte en su oro de venta.
+- **Vender:** sólo desde la mochila (lo puesto no). Valor = (5 + 3 × (nivel − 1)) × 1/2/4/8/16/32
+  según la calidad. Las Épicas o mejores piden confirmación.
 
 ## 9. Cofres
 
@@ -141,7 +148,8 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Estadísticas | `CharacterStats`, fuente `equipment` (no se calculan en otro sitio) |
 | Reglas de calidad | `WeaponQuality` (multiplicador, huecos) y `GearTuning` (qué se puede afinar) |
 | Forja (nivel, fusión, afinación) | Paso 3 (amplía `WeaponUpgrade` y `WeaponFusion`) |
-| Cartera (oro, materiales, gemas) | Paso 2 |
+| Cartera (oro, materiales, gemas) | `Wallet` (en `CharacterProgression`); `Wallet.Cost` + `pay()` cobra todo o nada |
+| Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |
 | Pasivas, conjuntos, cofres | Pasos 4, 6 y 7: datos en `resources/` y lógica que escucha las señales de combate |
 
 ## 11. Orden de trabajo

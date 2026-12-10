@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_t0bju"]
+
+[resource]
+script = ExtResource("1_t0bju")
+id = &"spore_dust"
+display_name = "Polvo de esporas"
+description = "Brilla en la oscuridad. Sirve para afinar piezas mágicas."
+color = Color(0.8, 0.55, 1, 1)
+icon = &"orb"

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/spore_caster.tres" id="1_j73yq"]
 
 [resource]
 script = ExtResource("1_data")
@@ -21,9 +22,7 @@ attack_knockback = 5.0
 attack_cooldown = 2.2
 recover_time = 0.5
 preferred_distance = 5.5
-projectile_speed = 9.0
-projectile_radius = 0.35
-projectile_range = 13.0
 xp_reward = 15
+loot = ExtResource("1_j73yq")
 body_color = Color(0.66, 0.38, 0.9, 1)
 accent_color = Color(0.98, 0.9, 0.76, 1)

@@ -75,6 +75,17 @@ static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, col
 			_poly(canvas, [Vector2(0, -1.0), Vector2(0.75, 0), Vector2(0, 1.0), Vector2(-0.75, 0)], c, s, color)
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.45) * s, c + Vector2(0, 0.45) * s]), UiStyle.INK, w * 0.4)
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.3, -0.05) * s, c + Vector2(0.3, 0.2) * s]), UiStyle.INK, w * 0.4)
+		&"coin":
+			canvas.draw_circle(c, s * 0.95, UiStyle.INK)
+			canvas.draw_circle(c, s * 0.72, color)
+			canvas.draw_arc(c, s * 0.45, 0.0, TAU, 24, color.darkened(0.3), maxf(2.0, s * 0.14), true)
+			canvas.draw_circle(c + Vector2(-0.25, -0.28) * s, s * 0.14, Color(1, 1, 1, 0.8))
+		&"ore":
+			_poly(canvas, [Vector2(-0.2, -0.95), Vector2(0.45, -0.55), Vector2(0.85, 0.35), Vector2(0.2, 0.9), Vector2(-0.7, 0.6), Vector2(-0.85, -0.25)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.2, -0.95) * s, c + Vector2(0.0, 0.1) * s, c + Vector2(0.85, 0.35) * s]), color.darkened(0.35), w * 0.45)
+		&"gem":
+			_poly(canvas, [Vector2(-0.8, -0.35), Vector2(-0.4, -0.85), Vector2(0.4, -0.85), Vector2(0.8, -0.35), Vector2(0, 0.95)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.8, -0.35) * s, c + Vector2(0.8, -0.35) * s]), color.darkened(0.35), w * 0.45)
 		&"crit":
 			draw(canvas, &"burst", c, s, color)
 		&"speed":

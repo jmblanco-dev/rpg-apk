@@ -104,7 +104,7 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
 
 ```json
 {
-  "schema": 4,
+  "schema": 5,
   "meta": {"save_id": "uuid", "revision": 12, "updated_at": 1765190000, "game_version": "0.1.0"},
   "profile": {"character_id": "uuid", "name": "Lyra", "sex": "female", "created_at": 1765100000,
               "level": 4, "xp": 10, "attributes": {"strength": 6, "agility": 3},
@@ -113,7 +113,8 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
               "mastery": {"greatsword": {"level": 3, "xp": 40, "variants": {"0": "slam_aftershock"}}},
               "inventory": {"bag": [{"uid": "uuid", "id": "iron_helm", "q": 0}],
                             "equipped": {"weapon": {"uid": "uuid", "id": "greatsword", "q": 0},
-                                         "chest": {"uid": "uuid", "id": "chain_mail", "q": 2}}}}
+                                         "chest": {"uid": "uuid", "id": "chain_mail", "q": 2}}},
+              "wallet": {"gold": 120, "gems": 0, "materials": {"slime_gel": 4}}}
 }
 ```
 
@@ -132,6 +133,7 @@ requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar
   Formato 4 (v0.13.0): `inventory` (mochila y equipo puesto, ver `HeroInventory`). Las partidas
   anteriores reciben el equipo inicial y conservan el arma que llevaban. Al cargar se descartan
   los objetos que ya no existen. `equipped_weapon` se sigue escribiendo (es el arma de la ranura).
+  Formato 5 (v0.15.0): `wallet` (oro, gemas y materiales). Las partidas anteriores empiezan a 0.
 - Una partida con `schema` mayor (de una versión más nueva) **no se carga ni se sobrescribe**: se
   aparta con el sufijo `.unreadable-<fecha>`, igual que una partida corrupta sin copia válida.
 - **Nube (etapa futura):** `meta.save_id` y `revision` sirven para resolver conflictos. El

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="MaterialCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_akhxy"]
+[ext_resource type="Resource" path="res://resources/economy/materials/iron_ore.tres" id="2_u0ici"]
+[ext_resource type="Resource" path="res://resources/economy/materials/slime_gel.tres" id="3_56px0"]
+[ext_resource type="Resource" path="res://resources/economy/materials/spore_dust.tres" id="4_t212u"]
+[ext_resource type="Script" path="res://scripts/economy/material_catalog.gd" id="5_lkwam"]
+
+[resource]
+script = ExtResource("5_lkwam")
+materials = Array[ExtResource("1_akhxy")]([ExtResource("2_u0ici"), ExtResource("3_56px0"), ExtResource("4_t212u")])

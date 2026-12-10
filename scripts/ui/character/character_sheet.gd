@@ -180,7 +180,9 @@ func _on_tabs_input(event: InputEvent) -> void:
 
 func _draw_pill() -> void:
 	var rect := Rect2(Vector2(0, 2), _pill.size - Vector2(0, 6))
-	if _tab == Tab.WEAPONS or _tab == Tab.EQUIPMENT:
+	if _tab == Tab.EQUIPMENT:
+		UiStyle.counter_pill(_pill, rect, &"coin", "Oro", _progression.wallet.gold(), UiStyle.GOLD)
+	elif _tab == Tab.WEAPONS:
 		var weapon := WeaponCatalog.get_default().find(StringName(_progression.profile.equipped_weapon))
 		UiStyle.text(_pill, Vector2(0, rect.get_center().y + 7), weapon.display_name if weapon else "", 19, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 6)
 	elif _tab == Tab.HERO:

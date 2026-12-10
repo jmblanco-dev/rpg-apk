@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3]
+
+[ext_resource type="Script" path="res://scripts/economy/material_data.gd" id="1_646jk"]
+
+[resource]
+script = ExtResource("1_646jk")
+id = &"iron_ore"
+display_name = "Mineral de hierro"
+description = "Lo usa Bram para subir de nivel armas y armaduras."
+color = Color(0.72, 0.74, 0.82, 1)

@@ -16,12 +16,13 @@ func test_starting_kit_follows_class_affinity() -> void:
 	var hero := _hero()
 	assert_true(hero.inventory.get_equipped(S.CHEST) != null and hero.inventory.get_equipped(S.FEET) != null, "túnica y botas puestas")
 	assert_true(hero.inventory.get_equipped(S.HEAD) == null, "sin casco al empezar")
-	assert_true(hero.inventory.find_in_bag(&"greatsword") != null, "las demás armas, en la mochila (suministro de prueba)")
+	assert_true(hero.inventory.bag.is_empty(), "la mochila empieza vacía: lo demás llega como botín")
 	assert_eq(hero.profile.equipped_weapon, "knight_sword")
 
 
 func test_equipping_swaps_with_the_slot_and_changes_stats() -> void:
 	var hero := _hero()
+	hero.inventory.add(GearItem.create(&"chain_mail", WeaponQuality.Grade.RARE))
 	var base_defense := hero.stats.get_value(Stat.DEFENSE)
 	var mail: GearItem = null
 	for item in hero.inventory.bag:
@@ -64,6 +65,7 @@ func test_compare_shows_gain_and_loss_per_stat() -> void:
 
 func test_inventory_survives_save_and_drops_unknown_items() -> void:
 	var hero := _hero()
+	hero.inventory.add(GearItem.create(&"ember_ring", WeaponQuality.Grade.RARE))
 	var ring: GearItem = null
 	for item in hero.inventory.bag:
 		if item.id == &"ember_ring":
@@ -89,6 +91,7 @@ func test_old_save_gets_kit_and_keeps_its_weapon() -> void:
 func test_gear_look_tints_only_better_than_common() -> void:
 	var hero := _hero()
 	assert_true(GearLook.tints(hero.inventory).is_empty(), "lo común no tiñe")
+	hero.inventory.add(GearItem.create(&"chain_mail", WeaponQuality.Grade.RARE))
 	for item in hero.inventory.bag.duplicate():
 		if item.id == &"chain_mail":
 			hero.equip_item(item)

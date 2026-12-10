@@ -12,6 +12,7 @@ const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
 @onready var hud: Hud = $HUD
 
 var _needs_hero: bool = false
+var _loot_rng := RandomNumberGenerator.new()
 
 
 func _enter_tree() -> void:
@@ -68,6 +69,16 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
+	_give_loot(enemy)
+
+
+## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.
+func _give_loot(enemy: Enemy) -> void:
+	var progression := player.progression
+	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng)
+	var bag_was_full := progression.inventory.is_bag_full()
+	var kept := progression.collect_loot(drop)
+	hud.show_loot(drop, kept, bag_was_full)
 
 
 func _restart() -> void:

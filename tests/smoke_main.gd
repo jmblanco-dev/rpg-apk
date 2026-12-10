@@ -79,6 +79,8 @@ func _bag_tile(gear: EquipmentTab, item_id: StringName) -> ItemTile:
 
 
 func _try_weapon(player: Player, weapon_id: StringName) -> void:
+	if player.progression.profile.equipped_weapon != String(weapon_id) and player.progression.inventory.find_in_bag(weapon_id) == null:
+		player.progression.inventory.add(GearItem.create(weapon_id))
 	player.progression.equip_weapon(weapon_id)
 	await _frames(2)
 	var data := player.equipment.get_weapon_data()
@@ -492,9 +494,18 @@ func _run() -> void:
 	await process_frame
 	_check(sheet.weapons_tab.visible and sheet.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "la pestaña Armas muestra las 4 armas")
 	_check(sheet.weapons_tab.find_child("EquipButton", true, false) == null, "en Armas ya no se equipa: se hace en Equipo")
+	# La mochila empieza vacía: se simula un botín con dagas y una cota rara.
+	var bonus := LootRoll.Drop.new()
+	bonus.gold = 30
+	bonus.gear.append(GearItem.create(&"twin_daggers"))
+	bonus.gear.append(GearItem.create(&"chain_mail", WeaponQuality.Grade.RARE))
+	var gold_before := player.progression.wallet.gold()
+	_check(player.progression.collect_loot(bonus).size() == 2, "el botín entra en la mochila")
+	hud.show_loot(bonus, bonus.gear)
 	sheet.show_tab(CharacterSheet.Tab.EQUIPMENT)
 	await process_frame
 	var gear := sheet.equipment_tab
+	_check(player.progression.wallet.gold() == gold_before + 30 and gear.wallet_bar.entries()[0][2] == player.progression.wallet.gold(), "el oro se ve en Equipo")
 	_check(gear.visible and gear.get_slot_tile(GearSlot.Slot.WEAPON).item != null and gear.get_bag_tiles().size() > 0, "Equipo muestra las ranuras y la mochila")
 	var mail_tile := _bag_tile(gear, &"chain_mail")
 	var health_before := player.health.max_health
@@ -543,9 +554,11 @@ func _run() -> void:
 	await _check_ranged(main, player)
 
 	# 5. Guardado y recarga ("cerrar y abrir").
+	_check(player.progression.wallet.gold() > 30, "derrotar enemigos da oro (%d)" % player.progression.wallet.gold())
 	GameSession.save_now()
 	var reloaded := SaveSystem.new(SAVE_DIR).load_profile()
 	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
+	_check(reloaded.has_profile() and int(reloaded.profile.wallet.get("gold", 0)) == player.progression.wallet.gold(), "el oro se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.mastery.get("greatsword", {}).get("level", 1)) >= 3, "la maestría se guarda")
 	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
 
