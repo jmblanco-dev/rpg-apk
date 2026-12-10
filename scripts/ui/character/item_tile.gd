@@ -17,6 +17,17 @@ var selected: bool = false:
 		queue_redraw()
 ## Texto pequeño bajo el dibujo (nombre de la ranura).
 var caption: String = ""
+## Etiqueta en la esquina superior («PUESTO», «USAR»…) y su color.
+var badge: String = "":
+	set(value):
+		badge = value
+		queue_redraw()
+var badge_color: Color = UiStyle.GOLD
+## Contorno extra (p. ej. las piezas que sirven para fusionar). Transparente = ninguno.
+var highlight: Color = Color.TRANSPARENT:
+	set(value):
+		highlight = value
+		queue_redraw()
 var _down: bool = false
 
 
@@ -41,6 +52,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
+	if highlight.a > 0.0:
+		draw_style_box(UiStyle.box(Color.TRANSPARENT, 19, highlight, 4), rect.grow(3))
 	var grade_color := item.color() if item else Color(0.42, 0.4, 0.55)
 	var fill := Color(0.1, 0.08, 0.17) if item == null else grade_color.darkened(0.72).lerp(Color(0.14, 0.11, 0.24), 0.4)
 	UiStyle.card(self, rect, fill, 16, UiStyle.GOLD if selected else (grade_color if item else Color.TRANSPARENT), _down)
@@ -55,6 +68,12 @@ func _draw() -> void:
 		draw_glyph(self, slot, -1, center, k, Color(1, 1, 1, 0.18))
 	if caption != "":
 		UiStyle.text(self, Vector2(0, rect.size.y - 10), caption, 13, Color(0.82, 0.8, 0.94) if item else Color(0.6, 0.58, 0.72), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 4)
+	if badge != "":
+		var font := UiStyle.font()
+		var text_width := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
+		var pill := Rect2(Vector2(rect.size.x - text_width - 14, -6), Vector2(text_width + 12, 18))
+		draw_style_box(UiStyle.box(badge_color, 9, UiStyle.INK, 2), pill)
+		draw_string(font, pill.position + Vector2(6, 13.5), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.INK)
 
 
 ## Dibujo de un objeto por ranura (las armas, por estilo). `k` = escala (1 ≈ 84 px de casilla).

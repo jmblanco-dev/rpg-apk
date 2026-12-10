@@ -33,9 +33,10 @@ Mítica**.
 
 - **Calidad y nivel son independientes.** El nivel hace crecer las estadísticas base; la calidad
   da un poco más de base (+10 % por grado), huecos de afinación y, en algunas ranuras, la pasiva.
-- **Fusión:** tres objetos con el mismo identificador y la misma calidad → uno de la calidad
-  siguiente. El jugador elige cuál es la **base**: el resultado conserva su afinación y el nivel
-  más alto de los tres. Los objetos equipados o bloqueados no se pueden usar. Es atómica: o sale
+- **Fusión (v0.22.0):** tres objetos de la **misma ranura y la misma calidad**, del modelo que
+  sea (antes tenían que ser idénticos: con tantos modelos era casi imposible reunirlos) → uno de
+  la calidad siguiente. El jugador elige cuál es la **base**: el resultado conserva su modelo,
+  conjunto y afinación, y el nivel más alto de los tres. Los objetos equipados o bloqueados no se pueden usar. Es atómica: o sale
   el resultado o no se consume nada. Antes de confirmar se ven los tres objetos y el resultado.
 
 ## 3. Ranuras
@@ -227,8 +228,9 @@ cualquier pieza, puesta o de la mochila:
 - **Mejorar:** +1 nivel, como mucho hasta el nivel del héroe (y 30). Armas: el coste de cada arma
   (`base_upgrade_gold` × `gold_growth`^(nivel−1) y su material). Armadura y accesorios:
   30 × 1,2^(nivel−1) de oro y 1 + (nivel−1)/2 de Mineral de hierro.
-- **Fusionar:** la pieza elegida es la base; las otras dos, iguales y de la misma calidad, salen
-  de la mochila (las de menor nivel primero). La base sube de calidad, conserva su afinación,
+- **Fusionar:** la pieza elegida es la base; las otras dos, de la misma ranura y calidad, salen
+  de la mochila. Por defecto se proponen las que menos se pierden (menor nivel, menos afinadas,
+  fuera de conjunto); las que sirven se marcan en naranja y se cambian tocándolas («USAR»). La base sube de calidad, conserva su afinación,
   gana los huecos nuevos y se queda con el nivel más alto. Oro: 40 / 120 / 360 / 1000 / 3000
   según la calidad de partida. Si la base está puesta, sigue puesta.
 - **Afinar:** se elige el hueco y la estadística (sólo las de su ranura, sin repetir). Oro =

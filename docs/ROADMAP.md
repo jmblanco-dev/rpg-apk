@@ -142,6 +142,13 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.22.0 — Fusión por ranura y forja más clara ✅
+
+- **Fusión:** basta con 3 piezas de la misma ranura y calidad (cualquier modelo); la base
+  conserva su modelo, conjunto y afinación. Se eligen las dos que se sacrifican tocándolas.
+- **Forja:** la lista se separa en «Equipado» (etiqueta PUESTO) y «Mochila (N)»; en Fusionar,
+  las piezas que sirven se marcan en naranja y las elegidas llevan «USAR».
+
 ## v0.21.0 — Tres partidas y título ✅
 
 - **Tres partidas** independientes: «Comenzar» lleva a elegir partida (héroe, personaje, nivel,

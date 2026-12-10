@@ -95,12 +95,22 @@ func spawn_boss() -> Enemy:
 	if boss and is_instance_valid(boss):
 		return boss
 	boss = spawner.spawn_special(BOSS_SCENE)
+	boss.tree_exiting.connect(_on_boss_left.bind(boss))
 	Sfx.play(Sfx.BOSS_DIE)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("¡Ha llegado el %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
 	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array([0.5]))
 	hud.set_objective("Derrota al %s" % boss.data.display_name, "")
 	return boss
+
+
+## El jefe sale de la escena sin haber caído (lo retiran las pruebas o algún sistema):
+## se olvida y vuelve la cuenta atrás, para que el objetivo no se quede en «Derrota…».
+func _on_boss_left(left: Enemy) -> void:
+	if boss != left or is_queued_for_deletion() or not is_inside_tree():
+		return
+	boss = null
+	_show_arena_objective()
 
 
 func _on_boss_defeated(enemy: Enemy) -> void:

@@ -66,20 +66,51 @@ static func level_up(progression: CharacterProgression, item: GearItem) -> Strin
 
 # --- Fusión ------------------------------------------------------------------
 
-## Las otras dos piezas para fusionar con `base`: misma pieza y calidad, en la
-## mochila (no la puesta), las de menor nivel primero. Vacío si no hay dos.
-static func fusion_partners(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
-	var partners: Array[GearItem] = []
+## ¿Puede `other` servir de material para fusionar `base`? Misma ranura y misma
+## calidad (el modelo da igual), de la mochila, y ninguna de las dos avanzada.
+static func can_fuse_with(base: GearItem, other: GearItem) -> bool:
+	return base != null and other != null and other != base \
+		and other.slot() == base.slot() and other.quality == base.quality \
+		and not is_advanced(base) and not is_advanced(other)
+
+
+## Todas las piezas de la mochila que sirven de material para `base`, de la que menos
+## se pierde a la que más: menor nivel, menos afinada y fuera de conjunto primero.
+static func fusion_candidates(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
+	var candidates: Array[GearItem] = []
 	if base == null or WeaponQuality.is_max(base.quality) or is_advanced(base):
-		return partners
+		return candidates
 	for item in inventory.bag:
-		if item != base and item.id == base.id and item.quality == base.quality:
-			partners.append(item)
-	if partners.size() < WeaponQuality.FUSION_COST - 1:
-		partners.clear()
-		return partners
-	partners.sort_custom(func(a: GearItem, b: GearItem) -> bool: return a.level < b.level)
-	return partners.slice(0, WeaponQuality.FUSION_COST - 1)
+		if can_fuse_with(base, item):
+			candidates.append(item)
+	candidates.sort_custom(func(a: GearItem, b: GearItem) -> bool:
+		if a.level != b.level:
+			return a.level < b.level
+		var a_tuned := _tuned_count(a)
+		var b_tuned := _tuned_count(b)
+		if a_tuned != b_tuned:
+			return a_tuned < b_tuned
+		var a_set := GearSetCatalog.get_default().for_item(a.id) != null
+		var b_set := GearSetCatalog.get_default().for_item(b.id) != null
+		return not a_set and b_set)
+	return candidates
+
+
+## Las dos piezas que se usarían por defecto (vacío si no hay dos).
+static func fusion_partners(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
+	var candidates := fusion_candidates(inventory, base)
+	if candidates.size() < WeaponQuality.FUSION_COST - 1:
+		candidates.clear()
+		return candidates
+	return candidates.slice(0, WeaponQuality.FUSION_COST - 1)
+
+
+static func _tuned_count(item: GearItem) -> int:
+	var count := 0
+	for stat in item.tunings:
+		if stat != &"":
+			count += 1
+	return count
 
 
 static func fusion_cost(base: GearItem) -> Wallet.Cost:
@@ -88,9 +119,10 @@ static func fusion_cost(base: GearItem) -> Wallet.Cost:
 	return Wallet.Cost.make(FUSION_GOLD[base.quality])
 
 
-## Fusiona `base` (puede estar puesta) con dos iguales de la mochila. El resultado
-## es la propia base: sube de calidad, conserva su afinación (gana los huecos nuevos)
-## y se queda con el nivel más alto de las tres.
+## Fusiona `base` (puede estar puesta) con otras dos piezas de la mochila de la misma
+## ranura y calidad (del modelo que sea). El resultado es la propia base: sube de
+## calidad, conserva su modelo, conjunto y afinación (gana los huecos nuevos) y se
+## queda con el nivel más alto de las tres.
 static func fuse(progression: CharacterProgression, base: GearItem, partners: Array[GearItem] = []) -> String:
 	var inventory := progression.inventory
 	if base == null or not inventory.owns(base):
@@ -102,10 +134,10 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 	if partners.is_empty():
 		partners = fusion_partners(inventory, base)
 	if partners.size() != WeaponQuality.FUSION_COST - 1:
-		return "Necesitas 3 %s %s iguales." % [base.display_name().to_lower(), base.quality_name().to_lower()]
+		return "Necesitas 3 piezas de %s %s." % [GearSlot.display_name(base.slot()), base.quality_name()]
 	for other in partners:
-		if other == base or not inventory.bag.has(other) or other.id != base.id or other.quality != base.quality:
-			return "Las piezas deben ser iguales, de la misma calidad y estar en la mochila."
+		if not inventory.bag.has(other) or not can_fuse_with(base, other):
+			return "Las piezas deben ser de la misma ranura y calidad, y estar en la mochila."
 	if partners[0] == partners[1]:
 		return "No se puede usar la misma pieza dos veces."
 	var cost := fusion_cost(base)

@@ -14,6 +14,8 @@ const TILE := Vector2(82, 82)
 const COLUMNS := 5
 const UP := Color(0.45, 0.92, 0.45)
 const MUTED := Color(0.72, 0.72, 0.86)
+## Piezas que sirven para fusionar (no se confunde con el verde de Poco común).
+const FUSE_MARK := Color(1.0, 0.6, 0.22)
 
 var mode: Mode = Mode.LEVEL
 var selected: GearItem
@@ -23,8 +25,14 @@ var tune_stat: StringName = &""
 ## Arma avanzada elegida para fabricar.
 var craft_id: StringName = &""
 
+## Piezas de la mochila elegidas como material de fusión (por defecto, las que menos
+## se pierden; en modo Fusionar se cambian tocando las piezas resaltadas).
+var fusion_choice: Array[GearItem] = []
+
 var _progression: CharacterProgression
 var _grid: GridContainer
+var _worn_grid: GridContainer
+var _bag_header: Container
 var _modes: Control
 var _tile: ItemTile
 var _name: Label
@@ -69,18 +77,40 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # --- Acciones (también las usan los tests) -----------------------------------
 
+## Toca una pieza: la elige como base. En Fusionar, tocar una pieza que sirve de
+## material la añade o la quita de las dos que se usarán.
 func select(item: GearItem) -> void:
+	if mode == Mode.FUSION and GearForge.can_fuse_with(selected, item) and _progression.inventory.bag.has(item):
+		toggle_fusion_partner(item)
+		return
 	selected = item
 	tune_index = 0
 	tune_stat = &""
 	_message.text = ""
+	_reset_fusion_choice()
 	_refresh()
 
 
 func set_mode(new_mode: Mode) -> void:
 	mode = new_mode
 	_message.text = ""
+	_reset_fusion_choice()
 	_refresh()
+
+
+func toggle_fusion_partner(item: GearItem) -> void:
+	if fusion_choice.has(item):
+		fusion_choice.erase(item)
+	else:
+		fusion_choice.append(item)
+		if fusion_choice.size() > WeaponQuality.FUSION_COST - 1:
+			fusion_choice.pop_front()
+	_message.text = ""
+	_refresh()
+
+
+func _reset_fusion_choice() -> void:
+	fusion_choice = GearForge.fusion_partners(_progression.inventory, selected) if selected else ([] as Array[GearItem])
 
 
 func choose_craft(weapon_id: StringName) -> void:
@@ -121,7 +151,11 @@ func confirm() -> String:
 			if GearForge.is_advanced(selected):
 				problem = GearForge.ascend(_progression, selected)
 			else:
-				problem = GearForge.fuse(_progression, selected)
+				if fusion_choice.size() < WeaponQuality.FUSION_COST - 1:
+					return _say("Elige %d pieza(s) más para fusionar." % (WeaponQuality.FUSION_COST - 1 - fusion_choice.size()))
+				problem = GearForge.fuse(_progression, selected, fusion_choice)
+				if problem.is_empty():
+					_reset_fusion_choice()
 			done = "¡Ahora es %s!" % selected.quality_name()
 		Mode.TUNING:
 			if tune_stat == &"":
@@ -141,9 +175,10 @@ func confirm() -> String:
 
 func get_item_tiles() -> Array[ItemTile]:
 	var tiles: Array[ItemTile] = []
-	for child in _grid.get_children():
-		if child is ItemTile and child.item:
-			tiles.append(child)
+	for grid in [_worn_grid, _grid]:
+		for child in grid.get_children():
+			if child is ItemTile and child.item:
+				tiles.append(child)
 	return tiles
 
 
@@ -203,17 +238,21 @@ func _build() -> void:
 	var left_column := VBoxContainer.new()
 	left_column.add_theme_constant_override("separation", 8)
 	left.add_child(left_column)
-	left_column.add_child(UiStyle.section_title("Tu equipo", Color(1.0, 0.72, 0.42)))
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left_column.add_child(scroll)
-	_grid = GridContainer.new()
-	_grid.name = "Items"
-	_grid.columns = COLUMNS
-	_grid.add_theme_constant_override("h_separation", 10)
-	_grid.add_theme_constant_override("v_separation", 10)
-	scroll.add_child(_grid)
+	var lists := VBoxContainer.new()
+	lists.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lists.add_theme_constant_override("separation", 10)
+	scroll.add_child(lists)
+	lists.add_child(UiStyle.section_title("Equipado", UiStyle.GOLD))
+	_worn_grid = _item_grid("Worn")
+	lists.add_child(_worn_grid)
+	_bag_header = MarginContainer.new()
+	lists.add_child(_bag_header)
+	_grid = _item_grid("Items")
+	lists.add_child(_grid)
 
 	# Derecha: la pieza elegida y lo que se le puede hacer.
 	var right := UiCard.new()
@@ -316,16 +355,29 @@ func _refresh() -> void:
 			_build_tuning()
 
 
+func _item_grid(grid_name: String) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = grid_name
+	grid.columns = COLUMNS
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 14)
+	return grid
+
+
 func _refresh_grid() -> void:
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
+	for grid in [_worn_grid, _grid]:
+		for child in grid.get_children():
+			grid.remove_child(child)
+			child.queue_free()
 	var inventory := _progression.inventory
-	var items: Array[GearItem] = []
 	for slot in GearSlot.all():
 		var worn := inventory.get_equipped(slot)
 		if worn:
-			items.append(worn)
+			_worn_grid.add_child(_grid_tile(worn, true))
+	for child in _bag_header.get_children():
+		_bag_header.remove_child(child)
+		child.queue_free()
+	_bag_header.add_child(UiStyle.section_title("Mochila (%d)" % inventory.bag.size(), Color(1.0, 0.72, 0.42)))
 	var bag := inventory.bag.duplicate()
 	bag.sort_custom(func(a: GearItem, b: GearItem) -> bool:
 		if a.slot() != b.slot():
@@ -333,15 +385,26 @@ func _refresh_grid() -> void:
 		if a.id != b.id:
 			return String(a.id) < String(b.id)
 		return a.quality > b.quality)
-	items.append_array(bag)
-	for item in items:
-		var tile := ItemTile.new()
-		tile.item = item
-		tile.custom_minimum_size = TILE
-		tile.caption = ("✓ Nv. %d" if inventory.get_equipped(item.slot()) == item else "Nv. %d") % item.level
-		tile.selected = item == selected
-		tile.pressed.connect(select.bind(item))
-		_grid.add_child(tile)
+	for item in bag:
+		_grid.add_child(_grid_tile(item, false))
+
+
+func _grid_tile(item: GearItem, worn: bool) -> ItemTile:
+	var tile := ItemTile.new()
+	tile.item = item
+	tile.custom_minimum_size = TILE
+	tile.caption = "Nv. %d" % item.level
+	tile.selected = item == selected
+	if worn:
+		tile.badge = "PUESTO"
+		tile.badge_color = UiStyle.GOLD
+	if mode == Mode.FUSION and not worn and GearForge.can_fuse_with(selected, item) and not WeaponQuality.is_max(selected.quality):
+		tile.highlight = Color(FUSE_MARK, 1.0 if fusion_choice.has(item) else 0.5)
+		if fusion_choice.has(item):
+			tile.badge = "USAR"
+			tile.badge_color = FUSE_MARK
+	tile.pressed.connect(select.bind(item))
+	return tile
 
 
 func _build_level() -> void:
@@ -376,7 +439,7 @@ func _build_fusion() -> void:
 		_cost.visible = false
 		_action.disabled = true
 		return
-	var partners := GearForge.fusion_partners(_progression.inventory, item)
+	var partners := fusion_choice
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
@@ -394,17 +457,17 @@ func _build_fusion() -> void:
 	if passive and GearPassive.tier(result.quality) >= 0:
 		var verb := "Activa" if GearPassive.tier(item.quality) < 0 else "Mejora"
 		_add_line("[color=#%s]✦ %s %s:[/color] %s" % [passive.color.to_html(false), verb, passive.display_name, passive.describe(result.quality)], 16)
-	_add_note("La base conserva su afinación y se queda con el nivel más alto de las tres. Las otras dos (de la mochila) desaparecen.")
+	_add_note("Sirven 2 piezas de %s %s cualesquiera (marcadas en naranja): toca una para usarla o quitarla. La base conserva su modelo, conjunto y afinación, y se queda con el nivel más alto." % [GearSlot.display_name(item.slot()), item.quality_name()])
 	var cost := GearForge.fusion_cost(item)
 	_cost.show_cost(cost, _progression.wallet)
 	_cost.visible = true
 	_action.disabled = partners.size() < 2
 	if partners.size() < 2:
-		var have := 1
-		for other in _progression.inventory.bag:
-			if other != item and other.id == item.id and other.quality == item.quality:
-				have += 1
-		_hint("Tienes %d de 3 %s %s." % [have, item.display_name(), item.quality_name().to_lower()])
+		var available := GearForge.fusion_candidates(_progression.inventory, item).size()
+		if available < 2:
+			_hint("Tienes %d de 3 piezas de %s %s." % [available + 1, GearSlot.display_name(item.slot()), item.quality_name()])
+		else:
+			_hint("Elige %d pieza(s) más de las marcadas en naranja." % (2 - partners.size()))
 
 
 ## Armas avanzadas: suben de calidad con la esencia de su jefe, sin duplicados.

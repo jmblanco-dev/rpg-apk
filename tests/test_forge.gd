@@ -90,6 +90,25 @@ func test_fusion_rejects_and_changes_nothing() -> void:
 	assert_true(GearForge.fusion_cost(mythic) == null)
 
 
+func test_fusion_uses_any_model_of_same_slot_and_quality() -> void:
+	var hero := _hero()
+	_rich(hero)
+	var base := GearItem.create(&"stone_plate", G.RARE, "", 3)
+	var other_model := GearItem.create(&"chain_mail", G.RARE, "", 1)
+	var another := GearItem.create(&"traveler_tunic", G.RARE, "", 2)
+	var wrong_slot := GearItem.create(&"iron_helm", G.RARE)
+	var wrong_quality := GearItem.create(&"chain_mail", G.UNCOMMON)
+	for item in [base, other_model, another, wrong_slot, wrong_quality]:
+		hero.inventory.add(item)
+	var candidates := GearForge.fusion_candidates(hero.inventory, base)
+	assert_eq(candidates, [other_model, another] as Array[GearItem], "sólo pecheras Raras, la de menor nivel primero")
+	assert_eq(GearForge.fuse(hero, base, [another, wrong_slot] as Array[GearItem]), "Las piezas deben ser de la misma ranura y calidad, y estar en la mochila.")
+	assert_eq(GearForge.fuse(hero, base, [another, other_model] as Array[GearItem]), "")
+	assert_eq(base.id, &"stone_plate", "la base conserva su modelo (y su conjunto)")
+	assert_eq(base.quality, G.EPIC)
+	assert_true(hero.inventory.owns(wrong_slot) and hero.inventory.owns(wrong_quality))
+
+
 func test_fusion_base_can_be_equipped() -> void:
 	var hero := _hero()
 	_rich(hero)
