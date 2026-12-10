@@ -124,14 +124,54 @@ func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
 		return kept
 	var gold := drop.gold
 	for item in drop.gear:
-		if inventory.add(item):
-			kept.append(item)
-		else:
+		if is_quick_sellable(item, profile.auto_sell_quality):
 			gold += item.sell_value()
+		elif inventory.add(item):
+			kept.append(item)
 	wallet.add_gold(gold)
 	for id: StringName in drop.materials:
 		wallet.add_material(id, int(drop.materials[id]))
 	return kept
+
+
+## ¿Entra en una venta rápida hasta `max_quality`? Nunca piezas de conjunto, afinadas
+## ni armas avanzadas: ésas se deciden a mano. -1 = ninguna.
+static func is_quick_sellable(item: GearItem, max_quality: int) -> bool:
+	if item == null or max_quality < 0 or item.quality > max_quality:
+		return false
+	if GearForge.is_advanced(item) or GearSetCatalog.get_default().for_item(item.id) != null:
+		return false
+	for stat in item.tunings:
+		if stat != &"":
+			return false
+	return true
+
+
+## Lo que vendería una venta rápida hasta `max_quality` (sólo de la mochila).
+func quick_sell_items(max_quality: int) -> Array[GearItem]:
+	var items: Array[GearItem] = []
+	for item in inventory.bag:
+		if is_quick_sellable(item, max_quality):
+			items.append(item)
+	return items
+
+
+## Vende de golpe todo lo de quick_sell_items. Devuelve el oro recibido.
+func quick_sell(max_quality: int) -> int:
+	var items := quick_sell_items(max_quality)
+	var gold := 0
+	for item in items:
+		inventory.bag.erase(item)
+		gold += item.sell_value()
+	if not items.is_empty():
+		inventory.item_changed(null)
+		wallet.add_gold(gold)
+	return gold
+
+
+func set_auto_sell(max_quality: int) -> void:
+	profile.auto_sell_quality = clampi(max_quality, -1, WeaponQuality.Grade.RARE)
+	changed.emit()
 
 
 ## Vende una pieza de la mochila. Devuelve el oro recibido (0 si no se pudo).

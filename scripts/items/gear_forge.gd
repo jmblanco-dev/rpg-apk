@@ -209,8 +209,6 @@ static func craft(progression: CharacterProgression, weapon_id: StringName) -> S
 		return "Bram no sabe fabricar eso."
 	if not BossRewards.region_unlocked(progression, weapon.region):
 		return "Derrota antes al jefe de esa región."
-	if progression.inventory.is_bag_full():
-		return "Haz sitio en la mochila."
 	var cost := craft_cost(weapon, progression.wallet)
 	if not progression.wallet.pay(cost):
 		return missing_text(progression.wallet, cost)

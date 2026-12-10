@@ -75,7 +75,7 @@ static func claim(progression: CharacterProgression, boss_id: StringName) -> Rew
 			reward.first = true
 			reward.weapon = GearItem.create(data.variant_id, WeaponQuality.Grade.EPIC)
 			# Única: entra aunque la mochila esté llena.
-			progression.inventory.add(reward.weapon, true)
+			progression.inventory.add(reward.weapon)
 			return reward
 	reward.essence = ESSENCE_PER_WIN
 	progression.wallet.add_material(reward.essence_id, reward.essence)

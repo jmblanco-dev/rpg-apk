@@ -23,6 +23,8 @@ var badge: String = "":
 		badge = value
 		queue_redraw()
 var badge_color: Color = UiStyle.GOLD
+## Opacidad de la silueta de la ranura cuando la casilla está vacía.
+var silhouette_alpha: float = 0.18
 ## Contorno extra (p. ej. las piezas que sirven para fusionar). Transparente = ninguno.
 var highlight: Color = Color.TRANSPARENT:
 	set(value):
@@ -65,7 +67,7 @@ func _draw() -> void:
 			for i in item.quality:
 				draw_circle(Vector2(12 + i * 9, 14), 3.2, grade_color.lightened(0.2))
 	elif slot >= 0:
-		draw_glyph(self, slot, -1, center, k, Color(1, 1, 1, 0.18))
+		draw_glyph(self, slot, -1, center, k, Color(1, 1, 1, silhouette_alpha))
 	if caption != "":
 		UiStyle.text(self, Vector2(0, rect.size.y - 10), caption, 13, Color(0.82, 0.8, 0.94) if item else Color(0.6, 0.58, 0.72), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 4)
 	if badge != "":

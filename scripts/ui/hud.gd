@@ -206,7 +206,7 @@ func notify_loot(item_name: String, amount: int = 1, icon: StringName = &"burst"
 
 ## Avisos de un botín: oro y materiales primero y las piezas al final, para que
 ## sean lo último en salir (el aviso muestra pocas filas y descarta las antiguas).
-func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], _bag_was_full: bool = false) -> void:
+func show_loot(drop: LootRoll.Drop, kept: Array[GearItem]) -> void:
 	if drop == null:
 		return
 	if drop.gold > 0:

@@ -142,6 +142,14 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.24.0 — Mochila sin límite ✅
+
+- La mochila ya no tiene tope (antes 30): las piezas sobrantes son material de fusión.
+- En Equipo: filtros por ranura, orden (calidad, nivel, nuevas) y **Venta rápida**: vende de
+  golpe hasta Comunes, Poco comunes o Raras (nunca lo puesto, piezas de conjunto ni afinadas).
+- **Venta al recoger** (por partida): las piezas de la calidad elegida o menor se venden solas al
+  caer, salvo las de conjunto. `CharacterProgression.quick_sell` / `profile.auto_sell_quality`.
+
 ## v0.23.0 — Iconos propios por pieza ✅
 
 - Cada pieza tiene su icono (`ItemIcon`): una forma propia (yelmo, capucha, diadema, coraza,

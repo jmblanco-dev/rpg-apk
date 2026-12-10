@@ -47,8 +47,7 @@ static func top_up(inventory: HeroInventory, from_version: int) -> void:
 		var pants := GearItem.create(&"traveler_pants")
 		if inventory.get_equipped(GearSlot.Slot.LEGS) == null:
 			inventory.equipped[GearSlot.Slot.LEGS] = pants
-		elif not inventory.is_bag_full():
+		else:
 			inventory.bag.append(pants)
 		for entry: Array in [[&"leather_gloves", G.UNCOMMON], [&"duelist_gloves", G.MYTHIC], [&"iron_greaves", G.RARE]]:
-			if not inventory.is_bag_full():
-				inventory.bag.append(GearItem.create(entry[0], entry[1]))
+			inventory.bag.append(GearItem.create(entry[0], entry[1]))

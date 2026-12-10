@@ -24,10 +24,8 @@ func test_first_win_gives_affinity_weapon_once() -> void:
 	assert_true(BossRewards.claim(hero, &"slime") == null, "un enemigo normal no da nada")
 
 
-func test_first_weapon_fits_even_with_full_bag_and_is_saved() -> void:
+func test_first_weapon_is_kept_and_saved() -> void:
 	var hero := _hero("mage")
-	while not hero.inventory.is_bag_full():
-		hero.inventory.add(GearItem.create(&"copper_ring"))
 	var reward := BossRewards.claim(hero, &"slime_king")
 	assert_eq(reward.weapon.id, &"royal_scepter")
 	assert_true(hero.inventory.owns(reward.weapon), "un arma única no se pierde")

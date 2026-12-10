@@ -67,13 +67,40 @@ func test_collect_loot_and_full_bag_turns_gear_into_gold() -> void:
 	assert_eq(hero.wallet.gold(), 5)
 	assert_eq(hero.wallet.material(&"slime_gel"), 2)
 	assert_true(hero.inventory.bag.has(kept[0]))
-	while not hero.inventory.is_bag_full():
+	for i in 60:
 		hero.inventory.add(GearItem.create(&"copper_ring"))
 	var extra := LootRoll.Drop.new()
 	var helm := GearItem.create(&"iron_helm", G.EPIC)
 	extra.gear.append(helm)
-	assert_true(hero.collect_loot(extra).is_empty(), "no cabe")
-	assert_eq(hero.wallet.gold(), 5 + helm.sell_value(), "se convierte en su oro de venta")
+	assert_eq(hero.collect_loot(extra), [helm] as Array[GearItem], "la mochila no tiene límite")
+
+
+func test_auto_sell_and_quick_sell() -> void:
+	var hero := _hero()
+	hero.set_auto_sell(G.COMMON)
+	var drop := LootRoll.Drop.new()
+	var common := GearItem.create(&"iron_helm", G.COMMON)
+	var common_set := GearItem.create(&"stone_helm", G.COMMON)
+	var rare := GearItem.create(&"iron_helm", G.RARE)
+	drop.gear.append_array([common, common_set, rare])
+	var kept := hero.collect_loot(drop)
+	assert_eq(kept, [common_set, rare] as Array[GearItem], "se vende la común; la de conjunto no")
+	assert_eq(hero.wallet.gold(), common.sell_value())
+	var loaded := CharacterProfile.from_dict(JSON.parse_string(JSON.stringify(hero.profile.to_dict())))
+	assert_eq(loaded.auto_sell_quality, G.COMMON, "se guarda por partida")
+	hero.set_auto_sell(-1)
+	var tuned := GearItem.create(&"chain_mail", G.UNCOMMON)
+	tuned.set_tuning(0, &"defense")
+	var plain := GearItem.create(&"chain_mail", G.UNCOMMON)
+	for item in [tuned, plain, GearItem.create(&"copper_ring", G.COMMON)]:
+		hero.inventory.add(item)
+	var preview := hero.quick_sell_items(G.UNCOMMON)
+	assert_eq(preview.size(), 2, "ni afinadas ni de conjunto")
+	var before := hero.wallet.gold()
+	var gold := hero.quick_sell(G.UNCOMMON)
+	assert_eq(hero.wallet.gold(), before + gold)
+	assert_true(hero.inventory.owns(tuned) and hero.inventory.owns(common_set) and hero.inventory.owns(rare))
+	assert_false(hero.inventory.owns(plain))
 
 
 func test_selling_only_from_bag() -> void:

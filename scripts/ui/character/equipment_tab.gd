@@ -14,6 +14,16 @@ const DOWN := Color(1.0, 0.42, 0.38)
 const SAME := Color(0.72, 0.72, 0.84)
 
 var preview: HeroPreview
+## Filtro de la mochila: una ranura (GearSlot) o -1 = todo.
+var filter_slot: int = -1
+## Orden de la mochila.
+enum Sort { QUALITY, LEVEL, NEWEST }
+const SORT_NAMES := {Sort.QUALITY: "Calidad", Sort.LEVEL: "Nivel", Sort.NEWEST: "Nuevas"}
+const FILTER_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.HANDS, GearSlot.Slot.LEGS, GearSlot.Slot.FEET, GearSlot.Slot.NECK, GearSlot.Slot.RING]
+var sort_mode: Sort = Sort.QUALITY
+var _filters: Dictionary = {}
+var _all_filter: Button
+var _sort_button: Button
 
 var _progression: CharacterProgression
 var _slot_tiles: Dictionary = {}
@@ -102,6 +112,24 @@ func unequip_selected() -> String:
 	return problem
 
 
+func set_filter(slot: int) -> void:
+	filter_slot = slot
+	_queue_refresh()
+
+
+func cycle_sort() -> void:
+	sort_mode = ((sort_mode + 1) % Sort.size()) as Sort
+	_queue_refresh()
+
+
+func open_quick_sell() -> QuickSellPanel:
+	var panel := QuickSellPanel.new()
+	panel.name = "QuickSellPanel"
+	add_child(panel)
+	panel.open(_progression)
+	return panel
+
+
 func get_slot_tile(slot: int) -> ItemTile:
 	return _slot_tiles.get(slot)
 
@@ -171,6 +199,37 @@ func _build() -> void:
 	wallet_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bag_header.add_child(wallet_bar)
 	wallet_bar.setup(_progression.wallet)
+	var tools := HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 5)
+	right.add_child(tools)
+	_all_filter = UiStyle.make_button("Todo", Color(0.4, 0.75, 1.0), Vector2(62, 44), 15)
+	UiStyle.tighten_button(_all_filter)
+	_all_filter.name = "Filter_all"
+	_all_filter.pressed.connect(set_filter.bind(-1))
+	tools.add_child(_all_filter)
+	for slot: int in FILTER_SLOTS:
+		var chip := ItemTile.new()
+		chip.name = "Filter_%s" % GearSlot.key(slot)
+		chip.slot = slot
+		chip.custom_minimum_size = Vector2(44, 44)
+		chip.silhouette_alpha = 0.8
+		chip.tooltip_text = GearSlot.display_name(slot)
+		chip.pressed.connect(set_filter.bind(slot))
+		tools.add_child(chip)
+		_filters[slot] = chip
+	var tools_gap := Control.new()
+	tools_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(tools_gap)
+	_sort_button = UiStyle.make_button("", Color(0.42, 0.38, 0.62), Vector2(96, 44), 14)
+	UiStyle.tighten_button(_sort_button)
+	_sort_button.name = "Sort"
+	_sort_button.pressed.connect(cycle_sort)
+	tools.add_child(_sort_button)
+	var quick := UiStyle.make_button("Venta rápida", Color(0.95, 0.62, 0.3), Vector2(120, 44), 14)
+	UiStyle.tighten_button(quick)
+	quick.name = "QuickSell"
+	quick.pressed.connect(open_quick_sell)
+	tools.add_child(quick)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -265,11 +324,25 @@ func _refresh() -> void:
 	for child in _bag_grid.get_children():
 		_bag_grid.remove_child(child)
 		child.queue_free()
-	var items := inventory.bag.duplicate()
-	items.sort_custom(func(a: GearItem, b: GearItem) -> bool:
-		if a.slot() != b.slot():
-			return a.slot() < b.slot()
-		return a.quality > b.quality)
+	var items: Array[GearItem] = []
+	for item in inventory.bag:
+		if filter_slot < 0 or item.slot() == filter_slot:
+			items.append(item)
+	match sort_mode:
+		Sort.NEWEST:
+			items.reverse()
+		Sort.LEVEL:
+			items.sort_custom(func(a: GearItem, b: GearItem) -> bool:
+				if a.level != b.level:
+					return a.level > b.level
+				return a.quality > b.quality)
+		_:
+			items.sort_custom(func(a: GearItem, b: GearItem) -> bool:
+				if a.quality != b.quality:
+					return a.quality > b.quality
+				if a.slot() != b.slot():
+					return a.slot() < b.slot()
+				return a.level > b.level)
 	for item: GearItem in items:
 		var tile := ItemTile.new()
 		tile.item = item
@@ -282,7 +355,11 @@ func _refresh() -> void:
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		empty.modulate.a = 0.55
 		_bag_grid.add_child(empty)
-	_bag_title.text = "Mochila  %d/%d" % [inventory.bag.size(), HeroInventory.BAG_CAPACITY]
+	_bag_title.text = "Mochila  %d" % inventory.bag.size() if filter_slot < 0 else "%s  %d de %d" % [GearSlot.display_name(filter_slot), items.size(), inventory.bag.size()]
+	_all_filter.modulate = Color.WHITE if filter_slot < 0 else Color(1, 1, 1, 0.55)
+	for slot: int in _filters:
+		(_filters[slot] as ItemTile).selected = filter_slot == slot
+	_sort_button.text = "Orden: %s" % SORT_NAMES[sort_mode]
 	_summary.text = _summary_text()
 	var weapon := inventory.get_weapon()
 	preview.set_gear(weapon.weapon if weapon else null, weapon.quality if weapon else 0, GearLook.tints(inventory))

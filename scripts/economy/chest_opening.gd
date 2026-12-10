@@ -1,7 +1,7 @@
 class_name ChestOpening
 extends RefCounted
 ## Abre cofres de gemas de forma transaccional (docs/EQUIPMENT.md §9):
-## - Si algo impide abrirlo (gemas, mochila llena), no se cobra nada.
+## - Si algo impide abrirlo (faltan gemas), no se cobra nada.
 ## - El azar sale de una semilla guardada en el perfil: reiniciar la app no cambia
 ##   el resultado siguiente. Tras abrir, la semilla avanza y se guarda con el resto.
 ## - Garantía por cofre: tras varias aperturas sin una pieza alta, la siguiente la asegura.
@@ -41,8 +41,6 @@ static func check(progression: CharacterProgression, chest: ChestData) -> String
 		return "Ese cofre no existe."
 	if progression.wallet.gems() < chest.cost_gems:
 		return "Te faltan %d gemas." % (chest.cost_gems - progression.wallet.gems())
-	if progression.inventory.is_bag_full():
-		return "Haz sitio en la mochila antes de abrirlo."
 	return ""
 
 

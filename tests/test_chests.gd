@@ -26,16 +26,13 @@ func test_catalog_and_odds_add_up() -> void:
 	assert_eq(_chest(&"legendary").gear_chance, 1.0, "el legendario siempre da pieza")
 
 
-func test_cannot_open_without_gems_or_space_and_nothing_is_charged() -> void:
+func test_cannot_open_without_gems_and_nothing_is_charged() -> void:
 	var hero := _hero()
 	var chest := _chest(&"adventurer")
-	assert_eq(ChestOpening.check(hero, chest), "Te faltan 10 gemas.")
+	hero.wallet.add_gems(4)
+	assert_eq(ChestOpening.check(hero, chest), "Te faltan 6 gemas.")
 	assert_true(ChestOpening.open(hero, chest) == null)
-	hero.wallet.add_gems(10)
-	while not hero.inventory.is_bag_full():
-		hero.inventory.add(GearItem.create(&"copper_ring"))
-	assert_true(ChestOpening.open(hero, chest) == null, "mochila llena")
-	assert_eq(hero.wallet.gems(), 10, "no se cobra")
+	assert_eq(hero.wallet.gems(), 4, "no se cobra")
 
 
 func test_saved_seed_fixes_the_next_result() -> void:

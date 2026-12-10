@@ -16,7 +16,8 @@ signal changed
 ## Ha cambiado lo que hay en una ranura.
 signal slot_changed(slot: int)
 
-const BAG_CAPACITY := 30
+## La mochila no tiene límite (docs/EQUIPMENT.md §8): las piezas sobrantes son el
+## material de fusión, y la venta rápida y la venta al recoger mantienen el orden.
 
 var bag: Array[GearItem] = []
 ## GearSlot.Slot → GearItem
@@ -48,10 +49,6 @@ func get_equipped(slot: int) -> GearItem:
 
 func get_weapon() -> GearItem:
 	return equipped.get(GearSlot.Slot.WEAPON)
-
-
-func is_bag_full() -> bool:
-	return bag.size() >= BAG_CAPACITY
 
 
 func owns(item: GearItem) -> bool:
@@ -129,11 +126,9 @@ static func _sum(totals: Dictionary, stat: StringName, index: int) -> float:
 
 # --- Cambios -----------------------------------------------------------------------
 
-## Añade a la mochila. false si está llena.
-## Mete en la mochila. `force` la deja pasar de su capacidad (recompensas únicas,
-## como un arma avanzada, que no se pueden perder).
-func add(item: GearItem, force: bool = false) -> bool:
-	if item == null or (is_bag_full() and not force):
+## Mete en la mochila. false sólo si no hay objeto.
+func add(item: GearItem) -> bool:
+	if item == null:
 		return false
 	bag.append(item)
 	_store()
@@ -184,8 +179,6 @@ func unequip(slot: int) -> String:
 	var item: GearItem = equipped.get(slot)
 	if item == null:
 		return "No llevas nada ahí."
-	if is_bag_full():
-		return "La mochila está llena."
 	equipped.erase(slot)
 	bag.append(item)
 	_store()
@@ -212,7 +205,7 @@ func _load(data: Dictionary) -> void:
 	if raw_bag is Array:
 		for entry: Variant in raw_bag:
 			var item := GearItem.from_dict(entry)
-			if item and bag.size() < BAG_CAPACITY:
+			if item:
 				bag.append(item)
 	var raw_equipped: Variant = data.get("equipped", {})
 	if raw_equipped is Dictionary:
@@ -223,7 +216,7 @@ func _load(data: Dictionary) -> void:
 				continue
 			if item.slot() == slot and not equipped.has(slot):
 				equipped[slot] = item
-			elif bag.size() < BAG_CAPACITY:
+			else:
 				bag.append(item)
 
 

@@ -163,9 +163,8 @@ func _show_arena_objective() -> void:
 func _give_loot(enemy: Enemy) -> void:
 	var progression := player.progression
 	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng)
-	var bag_was_full := progression.inventory.is_bag_full()
 	var kept := progression.collect_loot(drop)
-	hud.show_loot(drop, kept, bag_was_full)
+	hud.show_loot(drop, kept)
 
 
 func _restart() -> void:

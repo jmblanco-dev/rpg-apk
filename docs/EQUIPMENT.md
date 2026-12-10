@@ -166,6 +166,9 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   (Común 70 %, Poco común 24 %, Rara 5 %, Épica 1 %). Subjefes: ×3 oro, 45 % de pieza Poco común
   o mejor. Jefes: ×10 oro, pieza Rara o mejor segura. Se recoge al momento. Con la mochila llena,
   la pieza se convierte en su oro de venta.
+- **Mochila sin límite (v0.24.0):** filtros por ranura, orden, venta rápida (hasta Comunes /
+  Poco comunes / Raras) y venta al recoger por partida; ninguna toca piezas de conjunto,
+  afinadas, avanzadas ni lo puesto. Antes había un tope de 30 y lo que no cabía se vendía.
 - **Vender:** sólo desde la mochila (lo puesto no). Valor = (5 + 3 × (nivel − 1)) × 1/2/4/8/16/32
   según la calidad. Las Épicas o mejores piden confirmación.
 
