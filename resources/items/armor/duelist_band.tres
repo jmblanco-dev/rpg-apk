@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_v4ohf"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_alpeq"]
+
+[sub_resource type="Resource" id="Resource_f8w64"]
+script = ExtResource("1_v4ohf")
+stat = &"crit_chance"
+value = 0.03
+
+[resource]
+script = ExtResource("2_alpeq")
+id = &"duelist_band"
+display_name = "Sortija del duelista"
+slot = 7
+description = "Un sello de torneo con una muesca por victoria."
+modifiers = Array[ExtResource("1_v4ohf")]([SubResource("Resource_f8w64")])

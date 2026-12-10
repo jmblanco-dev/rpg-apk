@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_57je3"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_qxvvy"]
+
+[sub_resource type="Resource" id="Resource_6lvmm"]
+script = ExtResource("1_57je3")
+stat = &"defense"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_ueo78"]
+script = ExtResource("1_57je3")
+stat = &"crit_damage"
+value = 0.06
+
+[resource]
+script = ExtResource("2_qxvvy")
+id = &"duelist_vest"
+display_name = "Jubón del duelista"
+slot = 2
+description = "Cuero fino que no estorba al girar."
+modifiers = Array[ExtResource("1_57je3")]([SubResource("Resource_6lvmm"), SubResource("Resource_ueo78")])

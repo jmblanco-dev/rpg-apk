@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_58hag"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_vwuf0"]
+
+[sub_resource type="Resource" id="Resource_wfr8t"]
+script = ExtResource("1_58hag")
+stat = &"defense"
+value = 5.0
+
+[sub_resource type="Resource" id="Resource_wjjgo"]
+script = ExtResource("1_58hag")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_vwuf0")
+id = &"stone_greaves"
+display_name = "Grebas del guardián"
+slot = 4
+description = "Nadie mueve a quien las lleva."
+modifiers = Array[ExtResource("1_58hag")]([SubResource("Resource_wfr8t"), SubResource("Resource_wjjgo")])

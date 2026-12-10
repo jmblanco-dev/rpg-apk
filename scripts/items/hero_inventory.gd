@@ -71,6 +71,28 @@ func build_modifiers() -> Array[StatModifier]:
 	var result: Array[StatModifier] = []
 	for slot: int in equipped:
 		result.append_array((equipped[slot] as GearItem).modifiers())
+	result.append_array(set_modifiers())
+	return result
+
+
+## Piezas puestas de cada conjunto que cuentan (Épicas o mejores): id → número.
+func set_counts() -> Dictionary:
+	var counts := {}
+	var catalog := GearSetCatalog.get_default()
+	for slot: int in equipped:
+		var item := equipped[slot] as GearItem
+		var gear_set := catalog.for_item(item.id)
+		if gear_set and GearSet.counts(item):
+			counts[gear_set.id] = int(counts.get(gear_set.id, 0)) + 1
+	return counts
+
+
+## Bonificaciones de conjunto activas (cada umbral se suma una sola vez).
+func set_modifiers() -> Array[StatModifier]:
+	var result: Array[StatModifier] = []
+	var counts := set_counts()
+	for id: StringName in counts:
+		result.append_array(GearSetCatalog.get_default().find(id).modifiers_for(int(counts[id])))
 	return result
 
 

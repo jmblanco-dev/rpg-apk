@@ -369,7 +369,23 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 		lines.append(text)
 	_append_tunings(lines, item)
 	_append_passive(lines, item)
+	_append_set(lines, item)
 	return "\n".join(lines)
+
+
+## Conjunto de la pieza: piezas que cuentan y sus tres bonificaciones (activas, en su color).
+func _append_set(lines: PackedStringArray, item: GearItem) -> void:
+	var gear_set := GearSetCatalog.get_default().for_item(item.id)
+	if gear_set == null:
+		return
+	var count := int(_progression.inventory.set_counts().get(gear_set.id, 0))
+	var header := "[color=#%s]◈ %s  %d/6[/color]" % [gear_set.color.to_html(false), gear_set.display_name, count]
+	if not GearSet.counts(item):
+		header += "[color=#%s]  (desde Épica)[/color]" % SAME.to_html(false)
+	lines.append(header)
+	for threshold in GearSet.THRESHOLDS:
+		var lit := count >= threshold
+		lines.append("[font_size=14][color=#%s]  %d piezas: %s[/color][/font_size]" % [(gear_set.color.lightened(0.3) if lit else SAME.darkened(0.2)).to_html(false), threshold, gear_set.describe_bonus(threshold)])
 
 
 ## Pasiva de la pieza: activa (Épica o mejor) o, en gris, lo que dará al llegar a Épica.
@@ -420,7 +436,14 @@ func _summary_text() -> String:
 	var parts: PackedStringArray = []
 	for stat: StringName in totals:
 		parts.append("%s %s" % [Stat.display_name(stat), Stat.format_amount(stat, StatModifier.Op.FLAT, totals[stat])])
-	return "Tu equipo suma: " + " · ".join(parts)
+	var text := "Tu equipo suma: " + " · ".join(parts)
+	var counts := _progression.inventory.set_counts()
+	var sets: PackedStringArray = []
+	for id: StringName in counts:
+		sets.append("%s %d/6" % [GearSetCatalog.get_default().find(id).display_name, int(counts[id])])
+	if not sets.is_empty():
+		text += "\nConjuntos: " + " · ".join(sets)
+	return text
 
 
 func _on_sell() -> void:

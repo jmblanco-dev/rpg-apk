@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0nnie"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_yajnr"]
+
+[sub_resource type="Resource" id="Resource_erq48"]
+script = ExtResource("1_0nnie")
+stat = &"defense"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_8n0nm"]
+script = ExtResource("1_0nnie")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_yajnr")
+id = &"stone_gauntlets"
+display_name = "Guanteletes del guardián"
+slot = 3
+description = "Pesados como un muro, igual de firmes."
+modifiers = Array[ExtResource("1_0nnie")]([SubResource("Resource_erq48"), SubResource("Resource_8n0nm")])

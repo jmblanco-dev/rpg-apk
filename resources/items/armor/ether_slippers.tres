@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7bbvy"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_uegqq"]
+
+[sub_resource type="Resource" id="Resource_aw3bi"]
+script = ExtResource("1_7bbvy")
+stat = &"move_speed"
+value = 0.2
+
+[sub_resource type="Resource" id="Resource_n00pl"]
+script = ExtResource("1_7bbvy")
+stat = &"max_energy"
+value = 6.0
+
+[resource]
+script = ExtResource("2_uegqq")
+id = &"ether_slippers"
+display_name = "Zapatillas del eterista"
+slot = 5
+description = "Apenas tocan el suelo."
+modifiers = Array[ExtResource("1_7bbvy")]([SubResource("Resource_aw3bi"), SubResource("Resource_n00pl")])

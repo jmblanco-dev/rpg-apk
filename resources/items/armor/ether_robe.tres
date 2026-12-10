@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_k1owc"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_yj7ro"]
+
+[sub_resource type="Resource" id="Resource_bsa2i"]
+script = ExtResource("1_k1owc")
+stat = &"max_health"
+value = 12.0
+
+[sub_resource type="Resource" id="Resource_dp2to"]
+script = ExtResource("1_k1owc")
+stat = &"magic_damage"
+value = 0.04
+
+[resource]
+script = ExtResource("2_yj7ro")
+id = &"ether_robe"
+display_name = "Túnica del eterista"
+slot = 2
+description = "Tela tejida con hilos de luz."
+modifiers = Array[ExtResource("1_k1owc")]([SubResource("Resource_bsa2i"), SubResource("Resource_dp2to")])

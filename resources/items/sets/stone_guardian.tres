@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_dgc3b"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_wyvg7"]
+
+[sub_resource type="Resource" id="Resource_euiba"]
+script = ExtResource("1_dgc3b")
+stat = &"max_health"
+value = 25.0
+
+[sub_resource type="Resource" id="Resource_0tqup"]
+script = ExtResource("1_dgc3b")
+stat = &"defense"
+value = 8.0
+
+[sub_resource type="Resource" id="Resource_qcji6"]
+script = ExtResource("1_dgc3b")
+stat = &"damage_taken"
+value = -0.1
+
+[sub_resource type="Resource" id="Resource_krio4"]
+script = ExtResource("1_dgc3b")
+stat = &"max_health"
+value = 40.0
+
+[resource]
+script = ExtResource("2_wyvg7")
+id = &"stone_guardian"
+display_name = "Guardián de piedra"
+description = "Para aguantar en primera línea."
+color = Color(0.62, 0.75, 0.95, 1)
+pieces = Array[StringName]([&"stone_helm", &"stone_plate", &"stone_gauntlets", &"stone_greaves", &"stone_boots", &"stone_pendant"])
+bonus_2 = Array[ExtResource("1_dgc3b")]([SubResource("Resource_euiba")])
+bonus_4 = Array[ExtResource("1_dgc3b")]([SubResource("Resource_0tqup")])
+bonus_6 = Array[ExtResource("1_dgc3b")]([SubResource("Resource_qcji6"), SubResource("Resource_krio4")])

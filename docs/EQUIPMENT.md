@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) y paso 5 (jefe y armas avanzadas, v0.18.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) paso 5 (jefe y armas avanzadas, v0.18.0) y paso 6 (conjuntos, v0.19.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -141,6 +141,17 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   accesorios, así que siempre queda una libre para combinar.
 - Se recalculan al equipar o quitar; nunca se suman dos veces. Variedad de estilos: defensa,
   magia, recuperación, velocidad, elementos, no sólo daño.
+
+- **Implementado (v0.19.0):** `GearSet` / `GearSetCatalog` (generados con
+  `tools/items/make_armor.gd`), sumados en `HeroInventory.build_modifiers` (`set_counts`,
+  `set_modifiers`). Las piezas de conjunto caen como botín como cualquier otra y no tienen pasiva:
+  en guantes, collar y anillo se elige entre pasiva y conjunto.
+
+| Conjunto | Piezas (libre) | 2 piezas | 4 piezas | 6 piezas |
+|---|---|---|---|---|
+| Guardián de piedra | Casco, pechera, guantes, pantalones, botas, collar (anillo) | +25 Vida | +8 Defensa | −10 % daño recibido, +40 Vida |
+| Filo del duelista | Casco, pechera, guantes, pantalones, botas, anillo (collar) | +4 % crítico | +20 % daño crítico | +10 % vel. de ataque, +6 % crítico |
+| Manto del eterista | Casco, pechera, pantalones, botas, collar, anillo (guantes) | +20 Energía | +10 % daño mágico | +15 % potencia mágica, +10 % daño mágico |
 
 ## 8. Economía
 

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_m5w8h"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ntsck"]
+
+[sub_resource type="Resource" id="Resource_gf3bh"]
+script = ExtResource("1_m5w8h")
+stat = &"max_energy"
+value = 10.0
+
+[sub_resource type="Resource" id="Resource_t8e7b"]
+script = ExtResource("1_m5w8h")
+stat = &"spirit"
+value = 1.0
+
+[resource]
+script = ExtResource("2_ntsck")
+id = &"ether_circlet"
+display_name = "Diadema del eterista"
+description = "Un aro fino que zumba con el Éter."
+modifiers = Array[ExtResource("1_m5w8h")]([SubResource("Resource_gf3bh"), SubResource("Resource_t8e7b")])

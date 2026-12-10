@@ -142,6 +142,14 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.19.0 — Conjuntos ✅
+
+- Tres conjuntos de 6 piezas (18 piezas nuevas): **Guardián de piedra** (defensa), **Filo del
+  duelista** (crítico) y **Manto del eterista** (magia). Bonificaciones con 2, 4 y 6 piezas
+  Épicas o mejores; cada conjunto deja una ranura libre para combinar.
+- En Equipo: el conjunto de cada pieza con sus bonificaciones (las activas, en color) y los
+  conjuntos que llevas bajo el héroe.
+
 ## v0.18.0 — Jefe y armas avanzadas ✅
 
 - **Rey Limo**, jefe de la arena: llega tras 15 bajas (el objetivo cuenta las que faltan) con

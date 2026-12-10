@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_in23g"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_8hdel"]
+
+[sub_resource type="Resource" id="Resource_ck8ce"]
+script = ExtResource("1_in23g")
+stat = &"crit_chance"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_gbint"]
+script = ExtResource("1_in23g")
+stat = &"crit_damage"
+value = 0.2
+
+[sub_resource type="Resource" id="Resource_j1iiu"]
+script = ExtResource("1_in23g")
+stat = &"attack_speed"
+value = 0.1
+
+[sub_resource type="Resource" id="Resource_35w3y"]
+script = ExtResource("1_in23g")
+stat = &"crit_chance"
+value = 0.06
+
+[resource]
+script = ExtResource("2_8hdel")
+id = &"duelist_edge"
+display_name = "Filo del duelista"
+description = "Golpes certeros y rápidos."
+color = Color(1, 0.7, 0.35, 1)
+pieces = Array[StringName]([&"duelist_hood", &"duelist_vest", &"duelist_wraps", &"duelist_trousers", &"duelist_boots", &"duelist_band"])
+bonus_2 = Array[ExtResource("1_in23g")]([SubResource("Resource_ck8ce")])
+bonus_4 = Array[ExtResource("1_in23g")]([SubResource("Resource_gbint")])
+bonus_6 = Array[ExtResource("1_in23g")]([SubResource("Resource_j1iiu"), SubResource("Resource_35w3y")])

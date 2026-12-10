@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0gawh"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_7wb5h"]
+
+[sub_resource type="Resource" id="Resource_devcv"]
+script = ExtResource("1_0gawh")
+stat = &"max_energy"
+value = 20.0
+
+[sub_resource type="Resource" id="Resource_mnv01"]
+script = ExtResource("1_0gawh")
+stat = &"magic_damage"
+value = 0.1
+
+[sub_resource type="Resource" id="Resource_g3j1x"]
+script = ExtResource("1_0gawh")
+stat = &"effect_power"
+value = 0.15
+
+[sub_resource type="Resource" id="Resource_btei6"]
+script = ExtResource("1_0gawh")
+stat = &"magic_damage"
+value = 0.1
+
+[resource]
+script = ExtResource("2_7wb5h")
+id = &"ether_mantle"
+display_name = "Manto del eterista"
+description = "Más Éter y hechizos más fuertes."
+color = Color(0.72, 0.55, 1, 1)
+pieces = Array[StringName]([&"ether_circlet", &"ether_robe", &"ether_leggings", &"ether_slippers", &"ether_amulet", &"ether_ring"])
+bonus_2 = Array[ExtResource("1_0gawh")]([SubResource("Resource_devcv")])
+bonus_4 = Array[ExtResource("1_0gawh")]([SubResource("Resource_mnv01")])
+bonus_6 = Array[ExtResource("1_0gawh")]([SubResource("Resource_g3j1x"), SubResource("Resource_btei6")])

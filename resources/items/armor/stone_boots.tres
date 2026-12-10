@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_1kgo4"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_52luo"]
+
+[sub_resource type="Resource" id="Resource_wma67"]
+script = ExtResource("1_1kgo4")
+stat = &"defense"
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_t48ii"]
+script = ExtResource("1_1kgo4")
+stat = &"max_stamina"
+value = 8.0
+
+[resource]
+script = ExtResource("2_52luo")
+id = &"stone_boots"
+display_name = "Botas del guardián"
+slot = 5
+description = "Suela de roca: pisan fuerte."
+modifiers = Array[ExtResource("1_1kgo4")]([SubResource("Resource_wma67"), SubResource("Resource_t48ii")])

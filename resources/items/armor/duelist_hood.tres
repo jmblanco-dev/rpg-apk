@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_hmgg0"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_1ijae"]
+
+[sub_resource type="Resource" id="Resource_kuxcc"]
+script = ExtResource("1_hmgg0")
+stat = &"crit_chance"
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_406pe"]
+script = ExtResource("1_hmgg0")
+stat = &"max_health"
+value = 6.0
+
+[resource]
+script = ExtResource("2_1ijae")
+id = &"duelist_hood"
+display_name = "Capucha del duelista"
+description = "Ensombrece los ojos y afila la mirada."
+modifiers = Array[ExtResource("1_hmgg0")]([SubResource("Resource_kuxcc"), SubResource("Resource_406pe")])

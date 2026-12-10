@@ -1,5 +1,5 @@
 extends SceneTree
-## Genera resources/items/armor/*.tres y el catálogo. Ejecutar:
+## Genera resources/items/armor/*.tres, el catálogo y los conjuntos. Ejecutar:
 ##   Godot --headless --path . -s res://tools/items/make_armor.gd
 ## Valores para calidad común y nivel 1; calidad y nivel los hacen crecer.
 
@@ -21,6 +21,40 @@ const ITEMS := [
 	["ember_ring", "Anillo de ascuas", S.RING, "Guarda el calor de una forja antigua.", [["physical_damage", 0.04]]],
 	["glow_amulet", "Amuleto de luz", S.NECK, "Un fragmento de cristal que late con el Éter.", [["max_energy", 10.0], ["magic_damage", 0.03]]],
 	["sun_amulet", "Amuleto solar", S.NECK, "Da fuerzas cuando el combate se alarga.", [["max_health", 15.0], ["stamina_regen", 2.0]]],
+	# Guardián de piedra (defensa). Sin anillo.
+	["stone_helm", "Yelmo del guardián", S.HEAD, "Piedra tallada que aún recuerda la montaña.", [["defense", 5.0], ["max_health", 10.0]]],
+	["stone_plate", "Coraza del guardián", S.CHEST, "Losas de piedra unidas con raíces.", [["defense", 7.0], ["max_health", 16.0]]],
+	["stone_gauntlets", "Guanteletes del guardián", S.HANDS, "Pesados como un muro, igual de firmes.", [["defense", 3.0], ["max_health", 8.0]]],
+	["stone_greaves", "Grebas del guardián", S.LEGS, "Nadie mueve a quien las lleva.", [["defense", 5.0], ["max_health", 8.0]]],
+	["stone_boots", "Botas del guardián", S.FEET, "Suela de roca: pisan fuerte.", [["defense", 2.0], ["max_stamina", 8.0]]],
+	["stone_pendant", "Colgante del guardián", S.NECK, "Un guijarro que nunca se enfría.", [["max_health", 18.0]]],
+	# Filo del duelista (crítico). Sin collar.
+	["duelist_hood", "Capucha del duelista", S.HEAD, "Ensombrece los ojos y afila la mirada.", [["crit_chance", 0.02], ["max_health", 6.0]]],
+	["duelist_vest", "Jubón del duelista", S.CHEST, "Cuero fino que no estorba al girar.", [["defense", 3.0], ["crit_damage", 0.06]]],
+	["duelist_wraps", "Vendas del duelista", S.HANDS, "Muñecas libres para el golpe exacto.", [["crit_chance", 0.02], ["physical_damage", 0.03]]],
+	["duelist_trousers", "Calzas del duelista", S.LEGS, "Ceñidas para moverse sin ruido.", [["max_health", 8.0], ["crit_damage", 0.05]]],
+	["duelist_boots", "Botas del duelista", S.FEET, "Un paso adelante, siempre.", [["move_speed", 0.25], ["max_stamina", 4.0]]],
+	["duelist_band", "Sortija del duelista", S.RING, "Un sello de torneo con una muesca por victoria.", [["crit_chance", 0.03]]],
+	# Manto del eterista (magia). Sin guantes.
+	["ether_circlet", "Diadema del eterista", S.HEAD, "Un aro fino que zumba con el Éter.", [["max_energy", 10.0], ["spirit", 1.0]]],
+	["ether_robe", "Túnica del eterista", S.CHEST, "Tela tejida con hilos de luz.", [["max_health", 12.0], ["magic_damage", 0.04]]],
+	["ether_leggings", "Calzas del eterista", S.LEGS, "Bordados que brillan al conjurar.", [["max_health", 8.0], ["max_energy", 8.0]]],
+	["ether_slippers", "Zapatillas del eterista", S.FEET, "Apenas tocan el suelo.", [["move_speed", 0.2], ["max_energy", 6.0]]],
+	["ether_amulet", "Amuleto del eterista", S.NECK, "Un cristal de Éter puro.", [["magic_damage", 0.05], ["max_energy", 6.0]]],
+	["ether_ring", "Anillo del eterista", S.RING, "Late al ritmo de quien lo lleva.", [["effect_power", 0.04]]],
+]
+
+## [id, nombre, descripción, color, piezas, bonus 2, bonus 4, bonus 6]
+const SETS := [
+	["stone_guardian", "Guardián de piedra", "Para aguantar en primera línea.", Color(0.62, 0.75, 0.95),
+		["stone_helm", "stone_plate", "stone_gauntlets", "stone_greaves", "stone_boots", "stone_pendant"],
+		[["max_health", 25.0]], [["defense", 8.0]], [["damage_taken", -0.1], ["max_health", 40.0]]],
+	["duelist_edge", "Filo del duelista", "Golpes certeros y rápidos.", Color(1.0, 0.7, 0.35),
+		["duelist_hood", "duelist_vest", "duelist_wraps", "duelist_trousers", "duelist_boots", "duelist_band"],
+		[["crit_chance", 0.04]], [["crit_damage", 0.2]], [["attack_speed", 0.1], ["crit_chance", 0.06]]],
+	["ether_mantle", "Manto del eterista", "Más Éter y hechizos más fuertes.", Color(0.72, 0.55, 1.0),
+		["ether_circlet", "ether_robe", "ether_leggings", "ether_slippers", "ether_amulet", "ether_ring"],
+		[["max_energy", 20.0]], [["magic_damage", 0.1]], [["effect_power", 0.15], ["magic_damage", 0.1]]],
 ]
 
 
@@ -41,4 +75,30 @@ func _initialize() -> void:
 		catalog.items.append(load(path) as ArmorData)
 	ResourceSaver.save(catalog, ArmorCatalog.DEFAULT_PATH)
 	print("armadura: %d piezas" % catalog.items.size())
+	var sets := GearSetCatalog.new()
+	for entry: Array in SETS:
+		var gear_set := GearSet.new()
+		gear_set.id = StringName(entry[0])
+		gear_set.display_name = entry[1]
+		gear_set.description = entry[2]
+		gear_set.color = entry[3]
+		var pieces: Array[StringName] = []
+		for piece: String in entry[4]:
+			pieces.append(StringName(piece))
+		gear_set.pieces = pieces
+		gear_set.bonus_2 = _mods(entry[5])
+		gear_set.bonus_4 = _mods(entry[6])
+		gear_set.bonus_6 = _mods(entry[7])
+		var path := "res://resources/items/sets/%s.tres" % entry[0]
+		ResourceSaver.save(gear_set, path)
+		sets.sets.append(load(path) as GearSet)
+	ResourceSaver.save(sets, GearSetCatalog.DEFAULT_PATH)
+	print("conjuntos: %d" % sets.sets.size())
 	quit()
+
+
+func _mods(pairs: Array) -> Array[StatModifier]:
+	var mods: Array[StatModifier] = []
+	for pair: Array in pairs:
+		mods.append(StatModifier.make(StringName(pair[0]), pair[1], F))
+	return mods

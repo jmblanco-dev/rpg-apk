@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="GearSetCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_set_catalog.gd" id="1_irpug"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_6jn05"]
+[ext_resource type="Resource" path="res://resources/items/sets/stone_guardian.tres" id="3_5f8ry"]
+[ext_resource type="Resource" path="res://resources/items/sets/duelist_edge.tres" id="4_qxwie"]
+[ext_resource type="Resource" path="res://resources/items/sets/ether_mantle.tres" id="5_rdvpu"]
+
+[resource]
+script = ExtResource("1_irpug")
+sets = Array[ExtResource("2_6jn05")]([ExtResource("3_5f8ry"), ExtResource("4_qxwie"), ExtResource("5_rdvpu")])
