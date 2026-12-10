@@ -142,6 +142,16 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.28.0 — Ajustes de efectos ✅
+
+- El remolino de la Tormenta de acero tiene color propio de fuego (`SteelStormSkill.fx_color`)
+  en vez del color del tajo del arma: con la Cuchilla del Rey salía verde. Las armas
+  elementales podrán darle el suyo.
+- **Tierra quebrada** (variante de maestría del Golpe sísmico) ya no dibuja un círculo: las
+  grietas y los picos se quedan mientras el suelo daña, con brasa naranja, y en cada golpe
+  de daño las grietas se avivan y los picos parpadean y botan (`GroundFissureFX.linger`,
+  `pulse()`, `LingeringField` con efecto visual).
+
 ## v0.27.0 — Golpe sísmico: grietas ✅
 
 - El Golpe sísmico deja de usar tajo y anillos: **grietas en zigzag** con línea de tinta y

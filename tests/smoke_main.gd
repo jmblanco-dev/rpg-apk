@@ -321,6 +321,8 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		await physics_frame
 	if skill is SeismicSlamSkill:
 		_check(seen["fissure"] == 1, "Golpe sísmico: grietas en el suelo")
+		if (skill as SeismicSlamSkill).aftershock_duration > 0.0:
+			await _frames(150)
 		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node is GroundFissureFX).is_empty(), "Golpe sísmico: las grietas desaparecen")
 	if skill is SteelStormSkill:
 		_check(seen["whirl"] == 1 and seen["boost"] > 1.0, "Tormenta de acero: remolino y estela larga (%d, %.1f)" % [seen["whirl"], seen["boost"]])

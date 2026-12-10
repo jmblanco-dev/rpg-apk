@@ -4,6 +4,9 @@ extends Node3D
 ## cono desde el golpe, con una línea de tinta y un núcleo incandescente. Al
 ## pasar el frente brotan picos de roca, saltan piedras y queda polvo flotando.
 ## Todo en una sola malla que se redibuja mientras crece y se desvanece.
+## Con `linger` (variante «Tierra quebrada») las grietas y los picos se quedan ese
+## tiempo latiendo: cada pulse() (un golpe de daño de LingeringField) aviva el
+## brillo y hace parpadear y botar los picos.
 
 ## Segundos que tarda el frente en llegar al final del cono.
 const GROW := 0.24
@@ -19,18 +22,22 @@ static var _material: StandardMaterial3D
 
 var color := Color(1.0, 0.62, 0.28)
 var length: float = 6.0
+## Segundos que las grietas siguen activas tras abrirse (0 = se apagan solas).
+var linger: float = 0.0
 
 ## Cada grieta: {points: PackedVector3Array, dist: PackedFloat32Array, width: float, start: float}
 var _cracks: Array[Dictionary] = []
 ## Sitios donde brota algo cuando llega el frente: [distancia, posición local, ¿pico?].
 var _events: Array = []
 var _age := 0.0
+var _pulse := 0.0
+var _spikes: Array[MeshInstance3D] = []
 var _mesh := ImmediateMesh.new()
 var _rng := RandomNumberGenerator.new()
 
 
 ## Lanza las grietas en la escena actual desde `origin` hacia `direction`.
-static func spawn(origin: Vector3, direction: Vector3, range_: float, degrees: float, color_: Color) -> GroundFissureFX:
+static func spawn(origin: Vector3, direction: Vector3, range_: float, degrees: float, color_: Color, linger_: float = 0.0) -> GroundFissureFX:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.current_scene == null:
 		return null
@@ -38,6 +45,7 @@ static func spawn(origin: Vector3, direction: Vector3, range_: float, degrees: f
 	fx.name = "GroundFissure"
 	fx.color = color_
 	fx.length = range_
+	fx.linger = maxf(linger_, 0.0)
 	tree.current_scene.add_child(fx)
 	fx.global_position = Vector3(origin.x, origin.y + 0.04, origin.z)
 	fx.rotation.y = atan2(direction.x, direction.z)
@@ -108,9 +116,36 @@ func _crack(from: Vector3, angle: float, reach: float, width: float, start: floa
 	return {"points": points, "dist": dist, "width": width}
 
 
+## Un latido de las grietas activas: más brillo, picos que parpadean y botan.
+func pulse() -> void:
+	_pulse = 1.0
+	var flash := ToonMaterials.flash(Color(color, 0.8))
+	for spike in _spikes:
+		if not is_instance_valid(spike):
+			continue
+		spike.material_overlay = flash
+		var tween := spike.create_tween()
+		tween.tween_property(spike, "scale", Vector3(1.18, 1.25, 1.18), 0.06).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tween.tween_property(spike, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_callback(func() -> void: spike.material_overlay = null).set_delay(0.1)
+	# Un poco de polvo y piedras en un pico al azar (un solo emisor por latido).
+	var alive := _spikes.filter(func(spike: MeshInstance3D) -> bool: return is_instance_valid(spike))
+	if not alive.is_empty():
+		var at: Vector3 = (alive[_rng.randi() % alive.size()] as MeshInstance3D).global_position
+		CombatFX.burst(Vector3(at.x, global_position.y + 0.15, at.z), ROCK, 6, 3.5, 0.16, 0.45, -16.0, 50.0)
+
+
+## Edad efectiva para apagarse: mientras dura `linger` el reloj se detiene tras abrirse.
+func _fade_age() -> float:
+	if _age <= GROW:
+		return _age
+	return maxf(GROW, _age - linger)
+
+
 func _process(delta: float) -> void:
 	_age += delta
-	if _age >= LIFE:
+	_pulse = maxf(_pulse - delta * 3.5, 0.0)
+	if _fade_age() >= LIFE:
 		queue_free()
 		return
 	var front := length * clampf(_age / GROW, 0.0, 1.0)
@@ -142,20 +177,25 @@ func _spike(local: Vector3) -> void:
 	spike.mesh = cone
 	spike.material_override = ToonMaterials.toon(ROCK, 0.3, true)
 	add_child(spike)
+	_spikes.append(spike)
 	var height := cone.height
 	spike.position = local + Vector3(0, -height * 0.5, 0)
 	spike.rotation = Vector3(_rng.randf_range(0.15, 0.35), _rng.randf_range(0, TAU), _rng.randf_range(-0.2, 0.2))
 	var tween := spike.create_tween()
 	tween.tween_property(spike, "position:y", height * 0.38, 0.09).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(0.35)
+	tween.tween_interval(0.35 + linger)
 	tween.tween_property(spike, "position:y", -height * 0.6, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(spike.queue_free)
 
 
 func _draw(front: float) -> void:
 	_mesh.clear_surfaces()
-	var ink_alpha := 1.0 - clampf((_age - GLOW_END) / (LIFE - GLOW_END), 0.0, 1.0)
-	var glow := 1.0 - clampf((_age - GROW) / (GLOW_END - GROW), 0.0, 1.0)
+	var age := _fade_age()
+	var ink_alpha := 1.0 - clampf((age - GLOW_END) / (LIFE - GLOW_END), 0.0, 1.0)
+	var glow := 1.0 - clampf((age - GROW) / (GLOW_END - GROW), 0.0, 1.0)
+	if linger > 0.0 and _age > GROW and _age < GROW + linger:
+		# Grietas activas: brasa de fondo que se aviva en cada latido.
+		glow = 0.75 + 0.25 * _pulse + 0.08 * sin(_age * 10.0)
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	var wrote := false
 	for crack in _cracks:

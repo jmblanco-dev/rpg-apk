@@ -42,9 +42,9 @@ class Action extends SkillAction:
 		var combat := player.combat
 		for enemy in combat.enemies_in_cone(origin, direction, slam.cone_range, slam.cone_degrees):
 			combat.deal_damage(enemy, slam.damage_multiplier, slam.knockback, origin)
-		GroundFissureFX.spawn(origin, direction, slam.cone_range, slam.cone_degrees, Color(1.0, 0.6, 0.25))
+		var cracks := GroundFissureFX.spawn(origin, direction, slam.cone_range, slam.cone_degrees, Color(1.0, 0.45, 0.1), slam.aftershock_duration)
 		if slam.aftershock_duration > 0.0:
 			LingeringField.spawn(combat, origin + direction * slam.cone_range * 0.5, slam.aftershock_radius,
-				slam.aftershock_duration, slam.aftershock_interval, slam.aftershock_multiplier, Color(1.0, 0.62, 0.3))
+				slam.aftershock_duration, slam.aftershock_interval, slam.aftershock_multiplier, Color(1.0, 0.62, 0.3), cracks)
 		CombatFX.hitstop(0.08)
 		CombatFX.shake(0.7)

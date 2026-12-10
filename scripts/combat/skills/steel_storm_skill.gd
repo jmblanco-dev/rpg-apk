@@ -10,6 +10,9 @@ extends WeaponSkill
 @export var radius: float = 3.0
 ## Velocidad del joystick mientras gira.
 @export_range(0.0, 1.0) var move_multiplier: float = 0.55
+## Color del remolino. Propio de la habilidad, no del arma: con armas de tajo
+## pálido o verdoso se perdía. Las armas elementales podrán darle el suyo.
+@export var fx_color: Color = Color(1.0, 0.45, 0.1)
 
 
 func start(player: Player) -> SkillAction:
@@ -30,8 +33,7 @@ class Action extends SkillAction:
 	func tick(delta: float) -> void:
 		var storm := skill as SteelStormSkill
 		if elapsed == 0.0:
-			var data := player.equipment.get_weapon_data()
-			_fx = WhirlwindFX.spawn(player, storm.radius, data.slash_color if data else Color(1.0, 0.75, 0.45))
+			_fx = WhirlwindFX.spawn(player, storm.radius, storm.fx_color)
 		elapsed += delta
 		_tick_left -= delta
 		if _tick_left <= 0.0:

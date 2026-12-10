@@ -37,7 +37,7 @@ static func spawn(target: Node3D, radius_: float, color_: Color) -> WhirlwindFX:
 	fx.name = "Whirlwind"
 	fx.follow = target
 	fx.radius = radius_
-	# Más saturado que el tajo: sobre la arena clara un color pálido no se lee.
+	# Saturado: sobre la arena clara un color pálido no se lee.
 	fx.color = Color.from_hsv(color_.h, maxf(color_.s, 0.62), minf(color_.v, 0.98))
 	tree.current_scene.add_child(fx)
 	fx.global_position = target.global_position
