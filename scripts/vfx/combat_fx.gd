@@ -133,6 +133,36 @@ static func dust_emitter(radius: float, color: Color) -> CPUParticles3D:
 	return particles
 
 
+## Polvo que salta de los pies al correr o cargar: emisor continuo que se queda
+## atrás (coordenadas de mundo). Comparte malla y material con burst().
+static func kick_dust(color: Color) -> CPUParticles3D:
+	burst_assets()
+	var particles := CPUParticles3D.new()
+	particles.name = "KickDust"
+	particles.amount = 18
+	particles.lifetime = 0.45
+	particles.mesh = _particle_mesh
+	particles.material_override = _particle_material
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.local_coords = false
+	particles.position = Vector3(0, 0.1, 0)
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.3
+	particles.direction = Vector3.UP
+	particles.spread = 45.0
+	particles.initial_velocity_min = 1.0
+	particles.initial_velocity_max = 2.4
+	particles.gravity = Vector3(0, -5.0, 0)
+	particles.angular_velocity_min = -360.0
+	particles.angular_velocity_max = 360.0
+	particles.scale_amount_min = 0.1
+	particles.scale_amount_max = 0.2
+	particles.scale_amount_curve = _shrink_curve
+	particles.color = color
+	particles.emitting = true
+	return particles
+
+
 static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
 	burst(at, color, 18 if critical else 10, 6.0 if critical else 4.5, 0.11, 0.35, -6.0, 90.0)
 	burst(at, Color(1.4, 1.3, 1.0), 6, 7.0, 0.07, 0.2, 0.0, 180.0)

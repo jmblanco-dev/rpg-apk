@@ -304,7 +304,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
 	# Lo que distingue a cada variante, observado mientras dura.
-	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0}
+	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0, "bash": 0}
 	for i in 160:
 		var action := player.skills.action
 		if action is ShieldBashSkill.Action:
@@ -315,12 +315,20 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		seen["fields"] = maxi(seen["fields"], scene_nodes.filter(func(node: Node) -> bool: return node is LingeringField).size())
 		seen["orbs"] = maxi(seen["orbs"], scene_nodes.filter(func(node: Node) -> bool: return node is MagicProjectile).size())
 		seen["whirl"] = maxi(seen["whirl"], scene_nodes.filter(func(node: Node) -> bool: return node is WhirlwindFX).size())
+		seen["bash"] = maxi(seen["bash"], scene_nodes.filter(func(node: Node) -> bool: return node is ShieldBashFX).size())
 		seen["seal"] = maxi(seen["seal"], scene_nodes.filter(func(node: Node) -> bool: return node is JudgmentSealFX).size())
 		seen["marker"] = maxi(seen["marker"], scene_nodes.filter(func(node: Node) -> bool: return node.name == &"LeapMarker").size())
 		seen["fissure"] = maxi(seen["fissure"], scene_nodes.filter(func(node: Node) -> bool: return node is GroundFissureFX).size())
 		for trail: WeaponTrail in player.animator.find_children("*", "WeaponTrail", true, false):
 			seen["boost"] = maxf(seen["boost"], trail.boost)
 		await physics_frame
+	if skill is ShieldBashSkill:
+		_check(seen["bash"] >= 1, "Embestida: frente de energía al cargar")
+		# Sólo el brillo de la Embestida: el destello rojo al recibir daño también tiñe el escudo.
+		var glow := ToonMaterials.flash(Color((skill as ShieldBashSkill).fx_color, 0.85))
+		var shield_lit := player.model.offhand.find_children("*", "MeshInstance3D", true, false).any(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay == glow)
+		var left := current_scene.get_children().filter(func(node: Node) -> bool: return node is ShieldBashFX).size()
+		_check(left == 0 and not shield_lit, "Embestida: el efecto y el brillo del escudo se quitan (%d, %s)" % [left, shield_lit])
 	if skill is JudgmentLeapSkill:
 		_check(seen["marker"] == 1 and seen["seal"] == 1, "Salto del Juicio: marca de caída y sello (%d, %d)" % [seen["marker"], seen["seal"]])
 		await _frames(40)

@@ -104,6 +104,15 @@ func apply_gear_tints(grades: Dictionary) -> void:
 
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
+## Brillo sólo en la mano izquierda (el escudo en la Embestida). Transparente = quitar.
+func glow_offhand(color: Color) -> void:
+	if offhand == null:
+		return
+	var overlay: Material = ToonMaterials.flash(color) if color.a > 0.0 else null
+	for mesh in offhand.find_children("*", "MeshInstance3D", true, false):
+		(mesh as MeshInstance3D).material_overlay = overlay
+
+
 func flash(color: Color, duration: float) -> void:
 	_flash_serial += 1
 	var serial := _flash_serial

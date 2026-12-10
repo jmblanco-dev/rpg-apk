@@ -142,6 +142,14 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.30.0 — Embestida: frente de escudo ✅
+
+- Durante la carga: un **frente de energía** curvo por delante (franjas que corren), el
+  **escudo brilla**, **imágenes residuales** azules y **polvo** que salta de los pies
+  (`ShieldBashFX`, `CombatFX.kick_dust`, `HeroModel.glow_offhand`).
+- Cada choque estampa un **emblema de escudo** de frente a la cámara que se abre y se apaga.
+  En «Doble embestida» cada carga tiene su propio frente. Color: `ShieldBashSkill.fx_color`.
+
 ## v0.29.0 — Salto del Juicio: sello ✅
 
 - Al saltar, una **marca dorada** en el suelo indica dónde caerá y se rellena durante el salto.
