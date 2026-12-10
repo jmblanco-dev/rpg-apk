@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) y paso 3 (forja de Bram, v0.16.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) y paso 4 (pasivas, v0.17.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -77,6 +77,24 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   recibido…), efecto, duración, probabilidad, enfriamiento y reglas de acumulación. Todo en datos.
 - Prohibidos los bucles (energía que da energía, escudo que genera escudo…): cada pasiva tiene
   enfriamiento o tope, y una pasiva no dispara a otra.
+- **Implementado (v0.17.0):** `GearPassive` (datos, tres valores: Épica / Legendaria / Mítica),
+  `GearPassiveCatalog` (generado con `tools/items/make_passives.gd`) y `GearPassiveRunner` en el
+  jugador. Efectos: subida temporal de una estadística (fuente `gear_passives` de
+  `CharacterStats`), curación (fracción de la vida máxima) o energía. Ninguna hace daño, así que
+  no pueden encadenarse. Quitar y volver a poner la pieza no reinicia el enfriamiento.
+
+| Pieza | Pasiva | Cuándo | Efecto (Épica → Mítica) | Enfr. |
+|---|---|---|---|---|
+| Espada y escudo | Bastión | Al recibir daño | +6 → +12 Defensa, 4-6 s | 10 → 8 s |
+| Mandoble | Sed de sangre | Al derrotar | Cura 4 → 8 % de la vida | 3 → 2 s |
+| Dagas | Filo veloz | Al hacer un crítico | +10 → +20 % vel. de ataque, 3-3,5 s | 6 → 4 s |
+| Bastón | Eco arcano | Al golpear (15 → 25 %) | +6 → +12 de energía | 2 s |
+| Guantes de cuero | Puño firme | Al golpear (20 → 25 %) | +6 → +12 % daño físico, 4-5 s | 8 → 6 s |
+| Guantes de duelista | Contraataque | Al esquivar | +15 → +30 % crítico, 2,5-3 s | 5 → 4 s |
+| Amuleto de luz | Luz serena | Al recibir daño | Cura 5 → 10 % de la vida | 15 → 11 s |
+| Amuleto solar | Llamarada | Al usar una habilidad | +8 → +16 % daño mágico, 5-6 s | 8 → 6 s |
+| Anillo de cobre | Paso ligero | Al derrotar | +0,5 → +1 velocidad, 3-4 s | 4 → 3 s |
+| Anillo de ascuas | Brasa | Al hacer un crítico | +10 → +20 % daño crítico, 4-5 s | 3 → 2,5 s |
 
 ## 6. Armas estándar y avanzadas
 
@@ -150,7 +168,8 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Forja (nivel, fusión, afinación) | `GearForge` (reglas, cobra por `Wallet`) y `ForgeScreen`; el yunque es un `Interactable` de la arena. `WeaponUpgrade`/`WeaponFusion` quedan sólo para `WeaponInstance` sueltas |
 | Cartera (oro, materiales, gemas) | `Wallet` (en `CharacterProgression`); `Wallet.Cost` + `pay()` cobra todo o nada |
 | Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |
-| Pasivas, conjuntos, cofres | Pasos 4, 6 y 7: datos en `resources/` y lógica que escucha las señales de combate |
+| Pasivas | `GearPassive`, `GearPassiveCatalog`, `GearPassiveRunner` (en `Player`) |
+| Conjuntos, cofres | Pasos 6 y 7 |
 
 ## 10b. Forja de Bram (v0.16.0)
 

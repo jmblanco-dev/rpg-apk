@@ -367,6 +367,10 @@ func _build_fusion() -> void:
 		result.level = maxi(item.level, maxi(partners[0].level, partners[1].level))
 	row.add_child(_small_tile(result, WeaponQuality.display_name(result.quality)))
 	_add_line("%s  →  [color=#%s][b]%s[/b][/color]  ·  Nv. %d  ·  Huecos %d → %d" % [item.quality_name(), result.color().lightened(0.2).to_html(false), result.quality_name(), result.level, item.tunings.size(), result.tunings.size()], 18)
+	var passive := GearPassiveCatalog.get_default().for_item(item.id)
+	if passive and GearPassive.tier(result.quality) >= 0:
+		var verb := "Activa" if GearPassive.tier(item.quality) < 0 else "Mejora"
+		_add_line("[color=#%s]✦ %s %s:[/color] %s" % [passive.color.to_html(false), verb, passive.display_name, passive.describe(result.quality)], 16)
 	_add_note("La base conserva su afinación y se queda con el nivel más alto de las tres. Las otras dos (de la mochila) desaparecen.")
 	var cost := GearForge.fusion_cost(item)
 	_cost.show_cost(cost, _progression.wallet)

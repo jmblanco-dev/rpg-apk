@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GearPassive" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_mlbsb"]
+
+[resource]
+script = ExtResource("1_mlbsb")
+id = &"serene_light"
+display_name = "Luz serena"
+item_id = &"glow_amulet"
+trigger = 3
+effect = 1
+values = PackedFloat32Array(0.05, 0.07, 0.1)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(15, 13, 11)
+color = Color(0.6, 1, 0.8, 1)

@@ -361,6 +361,13 @@ func _check_forge(main: Node, player: Player) -> void:
 		forge.close()
 		await process_frame
 		_check(not paused, "al cerrar la forja sigue el juego")
+	# Pasivas: un anillo Épico de ascuas salta con un crítico.
+	var ring := GearItem.create(&"ember_ring", WeaponQuality.Grade.EPIC)
+	player.progression.inventory.add(ring)
+	player.progression.equip_item(ring)
+	await process_frame
+	player.combat.hit_dealt.emit(null, true, false)
+	_check(player.passives.is_buff_active(&"ember"), "la pasiva del anillo se activa con un crítico")
 	player.global_position = back
 
 

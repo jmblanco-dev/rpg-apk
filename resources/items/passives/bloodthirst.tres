@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GearPassive" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_cfp18"]
+
+[resource]
+script = ExtResource("1_cfp18")
+id = &"bloodthirst"
+display_name = "Sed de sangre"
+item_id = &"greatsword"
+trigger = 2
+effect = 1
+values = PackedFloat32Array(0.04, 0.06, 0.08)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(3, 2.5, 2)
+color = Color(1, 0.4, 0.4, 1)

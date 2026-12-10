@@ -226,7 +226,10 @@ static func counter_pill(canvas: CanvasItem, rect: Rect2, icon: StringName, labe
 	var lit := value > 0
 	UiIcons.medallion(canvas, icon, Vector2(rect.position.x + radius, rect.get_center().y), radius - 6.0, color, lit)
 	text(canvas, Vector2(rect.position.x + radius * 2.0 + 4.0, rect.get_center().y + 6), label, 15, Color(0.8, 0.8, 0.92), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
-	text(canvas, Vector2(rect.end.x - 50, rect.get_center().y + 10), str(value), 26, color.lightened(0.3) if lit else Color(0.75, 0.74, 0.84), HORIZONTAL_ALIGNMENT_CENTER, 40, 8)
+	# Alineado a la derecha: caben números largos (oro) sin cortarse.
+	var digits := str(value)
+	var value_size := 26 if digits.length() <= 3 else (22 if digits.length() <= 5 else 18)
+	text(canvas, Vector2(rect.position.x, rect.get_center().y + 4 + value_size * 0.25), digits, value_size, color.lightened(0.3) if lit else Color(0.75, 0.74, 0.84), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 16.0, 8)
 
 
 ## Título de sección: texto dorado pequeño con una línea que llena el resto.

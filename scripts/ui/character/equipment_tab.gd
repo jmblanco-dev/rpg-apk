@@ -356,6 +356,7 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 		if current and current.weapon.style != item.weapon.style:
 			lines.append("[color=#%s]Cambia tu forma de combatir y tus habilidades.[/color]" % SAME.to_html(false))
 		_append_tunings(lines, item)
+		_append_passive(lines, item)
 		return "\n".join(lines)
 	var compared := HeroInventory.compare_base(item, current)
 	for stat: StringName in compared:
@@ -367,7 +368,19 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 			text += "  " + _delta_text_stat(stat, pair[0] - pair[1])
 		lines.append(text)
 	_append_tunings(lines, item)
+	_append_passive(lines, item)
 	return "\n".join(lines)
+
+
+## Pasiva de la pieza: activa (Épica o mejor) o, en gris, lo que dará al llegar a Épica.
+func _append_passive(lines: PackedStringArray, item: GearItem) -> void:
+	var passive := GearPassiveCatalog.get_default().for_item(item.id)
+	if passive == null:
+		return
+	if GearPassive.tier(item.quality) >= 0:
+		lines.append("[color=#%s]✦ %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(item.quality)])
+	else:
+		lines.append("[color=#%s]✧ %s (desde Épica): %s[/color]" % [SAME.darkened(0.15).to_html(false), passive.display_name, passive.describe(item.quality)])
 
 
 ## Huecos de afinación: los elegidos con su valor y los libres como ◇.

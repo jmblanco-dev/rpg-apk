@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearPassive" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_lv7ma"]
+
+[resource]
+script = ExtResource("1_lv7ma")
+id = &"steady_fist"
+display_name = "Puño firme"
+item_id = &"leather_gloves"
+stat = &"physical_damage"
+values = PackedFloat32Array(0.06, 0.09, 0.12)
+durations = PackedFloat32Array(4, 4, 5)
+chances = PackedFloat32Array(0.2, 0.2, 0.25)
+cooldowns = PackedFloat32Array(8, 7, 6)
+color = Color(1, 0.6, 0.35, 1)

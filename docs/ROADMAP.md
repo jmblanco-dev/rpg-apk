@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.17.0 — Pasivas del equipo ✅
+
+- Diez pasivas, una por arma, guantes, collar y anillo. Se activan desde **Épica** y se
+  refuerzan en Legendaria y Mítica. Saltan al golpear, hacer un crítico, derrotar, recibir daño,
+  esquivar o usar una habilidad; todas con enfriamiento y sin bucles.
+- Al saltar, su nombre aparece sobre el héroe. En Equipo se ve la pasiva (o, en gris, la que
+  dará al llegar a Épica) y la forja avisa de que una fusión la activa o la mejora.
+- Arreglo: el oro de la cabecera de Equipo ya no se corta con cifras de tres dígitos.
+
 ## v0.16.0 — Forja de Bram ✅
 
 - **Yunque y horno en la arena** (lado norte de la plaza, marcado en el minimapa). Cerca aparece

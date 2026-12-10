@@ -28,6 +28,8 @@ signal died
 ## Progresión del héroe (perfil, nivel, talentos, estadísticas). La aporta
 ## GameSession; si no hay héroe (escena suelta, tests) se usa uno temporal.
 var progression: CharacterProgression
+## Pasivas del equipo puesto (Arma, Guantes, Collar, Anillo).
+var passives := GearPassiveRunner.new()
 var stats: CharacterStats
 var stamina: float = 0.0
 ## Energía: la gastan las habilidades mágicas. Máximo por Espíritu.
@@ -63,6 +65,9 @@ func _ready() -> void:
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	energy = get_max_energy()
+	passives.setup(stats, _passive_heal, _passive_energy)
+	passives.rebuild(progression.inventory)
+	passives.triggered.connect(_on_passive_triggered)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	progression.leveled_up.connect(_on_leveled_up)
@@ -77,6 +82,9 @@ func _ready() -> void:
 	skills.setup(self)
 	animator.setup(self)
 	combat.enemy_hit.connect(_on_enemy_hit)
+	combat.hit_dealt.connect(_on_hit_dealt)
+	dodge.dodge_started.connect(func(_direction: Vector3) -> void: passives.notify(GearPassive.Trigger.DODGE))
+	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: passives.notify(GearPassive.Trigger.SKILL))
 	combat.attack_started.connect(func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
 		Sfx.play(Sfx.SWING, 2.0 if finisher else 0.0))
 	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL))
@@ -151,6 +159,7 @@ func _on_weapon_changed(weapon: WeaponInstance) -> void:
 
 ## Equipo cambiado: estadísticas (las suma CharacterProgression), arma y colores.
 func _on_equipment_changed() -> void:
+	passives.rebuild(progression.inventory)
 	_equip_profile_weapon()
 	_apply_gear_look()
 	_on_stats_changed()
@@ -212,6 +221,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _move_velocity
 		move_and_slide()
 		return
+	passives.tick(delta)
 	move_input = _read_move_input()
 	if _skill_requested >= 0:
 		var slot := _skill_requested as PlayerSkill.Slot
@@ -303,6 +313,29 @@ func _regen_stamina(delta: float) -> void:
 		stamina_changed.emit(stamina, get_max_stamina())
 
 
+# --- Pasivas del equipo -------------------------------------------------------------
+
+func _on_hit_dealt(_enemy: Enemy, critical: bool, killed: bool) -> void:
+	passives.notify(GearPassive.Trigger.HIT)
+	if critical:
+		passives.notify(GearPassive.Trigger.CRIT)
+	if killed:
+		passives.notify(GearPassive.Trigger.KILL)
+
+
+func _passive_heal(fraction: float) -> void:
+	health.heal(maxi(1, roundi(health.max_health * fraction)))
+
+
+func _passive_energy(amount: float) -> void:
+	energy = minf(get_max_energy(), energy + amount)
+	energy_changed.emit(energy, get_max_energy())
+
+
+func _on_passive_triggered(passive: GearPassive) -> void:
+	CombatFX.floating_text(global_position + Vector3(0, 2.3, 0), passive.display_name, passive.color)
+
+
 # --- Energía -----------------------------------------------------------------------
 
 func consume_energy(amount: float) -> bool:
@@ -360,6 +393,7 @@ func _show_block(source_position: Vector3) -> void:
 
 
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
+	passives.notify(GearPassive.Trigger.DAMAGED)
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)
 	GameSettings.vibrate(GameSettings.Haptic.HURT)
@@ -368,6 +402,7 @@ func _on_damaged(amount: int, _source_position: Vector3) -> void:
 
 
 func _on_died() -> void:
+	passives.reset()
 	combat.cancel_attack()
 	skills.cancel()
 	animator.play_death()

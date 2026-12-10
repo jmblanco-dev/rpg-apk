@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GearPassive" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_dngx8"]
+
+[resource]
+script = ExtResource("1_dngx8")
+id = &"arcane_echo"
+display_name = "Eco arcano"
+item_id = &"arcane_staff"
+effect = 2
+values = PackedFloat32Array(6, 9, 12)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(0.15, 0.2, 0.25)
+cooldowns = PackedFloat32Array(2, 2, 2)
+color = Color(0.6, 0.75, 1, 1)

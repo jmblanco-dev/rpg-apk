@@ -22,6 +22,8 @@ signal attack_landed(hit_count: int)
 signal target_changed(target: Enemy)
 ## Un golpe del héroe (ataque, habilidad o efecto) ha dañado a `enemy`. `killed` si lo ha derrotado.
 signal enemy_hit(enemy: Enemy, killed: bool)
+## Igual que enemy_hit, con el crítico (para las pasivas del equipo).
+signal hit_dealt(enemy: Enemy, critical: bool, killed: bool)
 
 @export var acquire_range: float = 8.0
 @export var switch_margin: float = 1.2
@@ -311,6 +313,7 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
 	enemy.take_hit(damage, source_position, knockback, critical)
 	enemy_hit.emit(enemy, enemy.health.is_dead)
+	hit_dealt.emit(enemy, critical, enemy.health.is_dead)
 	return damage
 
 

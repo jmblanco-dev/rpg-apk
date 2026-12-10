@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GearPassiveCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_2mowj"]
+[ext_resource type="Resource" path="res://resources/items/passives/bulwark.tres" id="2_an8yj"]
+[ext_resource type="Resource" path="res://resources/items/passives/bloodthirst.tres" id="3_5m5in"]
+[ext_resource type="Resource" path="res://resources/items/passives/swift_edge.tres" id="4_q12yb"]
+[ext_resource type="Resource" path="res://resources/items/passives/arcane_echo.tres" id="5_unn57"]
+[ext_resource type="Resource" path="res://resources/items/passives/steady_fist.tres" id="6_lku3k"]
+[ext_resource type="Resource" path="res://resources/items/passives/riposte.tres" id="7_364pb"]
+[ext_resource type="Resource" path="res://resources/items/passives/serene_light.tres" id="8_et2mo"]
+[ext_resource type="Resource" path="res://resources/items/passives/solar_flare.tres" id="9_71j6x"]
+[ext_resource type="Resource" path="res://resources/items/passives/light_step.tres" id="10_xmmnq"]
+[ext_resource type="Resource" path="res://resources/items/passives/ember.tres" id="11_ic78x"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive_catalog.gd" id="12_8s8xx"]
+
+[resource]
+script = ExtResource("12_8s8xx")
+passives = Array[ExtResource("1_2mowj")]([ExtResource("2_an8yj"), ExtResource("3_5m5in"), ExtResource("4_q12yb"), ExtResource("5_unn57"), ExtResource("6_lku3k"), ExtResource("7_364pb"), ExtResource("8_et2mo"), ExtResource("9_71j6x"), ExtResource("10_xmmnq"), ExtResource("11_ic78x")])
