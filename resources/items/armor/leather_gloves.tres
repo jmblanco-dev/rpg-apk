@@ -20,3 +20,4 @@ display_name = "Guantes de cuero"
 slot = 3
 description = "Agarre firme para golpes más certeros."
 modifiers = Array[ExtResource("1_mr87j")]([SubResource("Resource_my7vn"), SubResource("Resource_45cxl")])
+icon_shape = &"glove"

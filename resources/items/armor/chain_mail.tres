@@ -20,3 +20,5 @@ display_name = "Cota de malla"
 slot = 2
 description = "Anillas de hierro bien remachadas."
 modifiers = Array[ExtResource("1_2xku1")]([SubResource("Resource_tgdff"), SubResource("Resource_jggw8")])
+icon_shape = &"mail"
+icon_material = 1

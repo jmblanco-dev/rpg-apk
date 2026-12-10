@@ -20,3 +20,5 @@ display_name = "Amuleto del eterista"
 slot = 6
 description = "Un cristal de Éter puro."
 modifiers = Array[ExtResource("1_0shl8")]([SubResource("Resource_m80ph"), SubResource("Resource_tvc02")])
+icon_shape = &"pendant"
+icon_material = 5

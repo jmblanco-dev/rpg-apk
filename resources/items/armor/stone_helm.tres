@@ -19,3 +19,5 @@ id = &"stone_helm"
 display_name = "Yelmo del guardián"
 description = "Piedra tallada que aún recuerda la montaña."
 modifiers = Array[ExtResource("1_ic5yg")]([SubResource("Resource_2oi02"), SubResource("Resource_36cmk")])
+icon_shape = &"helm"
+icon_material = 3

@@ -142,6 +142,16 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.23.0 — Iconos propios por pieza ✅
+
+- Cada pieza tiene su icono (`ItemIcon`): una forma propia (yelmo, capucha, diadema, coraza,
+  cota, túnica, jubón, guanteletes, vendas, grebas, zapatillas, sello, medallón, sol…) con los
+  colores de su material (cuero, hierro, tela, piedra, seda, Éter, cobre, ascuas, cristal, oro).
+  La calidad va en el marco, el fondo y los puntos; las piezas de conjunto llevan su emblema y
+  las armas avanzadas, una corona.
+- `ArmorData.icon` / `WeaponData.icon`: cuando existan las imágenes definitivas, sustituyen al
+  dibujo sin tocar código.
+
 ## v0.22.0 — Fusión por ranura y forja más clara ✅
 
 - **Fusión:** basta con 3 piezas de la misma ranura y calidad (cualquier modelo); la base

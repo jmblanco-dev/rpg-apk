@@ -44,6 +44,26 @@ const ITEMS := [
 	["ether_ring", "Anillo del eterista", S.RING, "Late al ritmo de quien lo lleva.", [["effect_power", 0.04]]],
 ]
 
+## Icono de cada pieza: [forma, material].
+const LOOKS := {
+	"leather_cap": [&"cap", "LEATHER"], "iron_helm": [&"helm", "IRON"],
+	"traveler_tunic": [&"tunic", "CLOTH"], "chain_mail": [&"mail", "IRON"],
+	"leather_gloves": [&"glove", "LEATHER"], "duelist_gloves": [&"glove", "SILK"],
+	"traveler_pants": [&"pants", "CLOTH"], "iron_greaves": [&"greaves", "IRON"],
+	"worn_boots": [&"boots", "LEATHER"], "swift_boots": [&"slippers", "CLOTH"],
+	"copper_ring": [&"band", "COPPER"], "ember_ring": [&"signet", "EMBER"],
+	"glow_amulet": [&"pendant", "CRYSTAL"], "sun_amulet": [&"sun", "GOLD"],
+	"stone_helm": [&"helm", "STONE"], "stone_plate": [&"plate", "STONE"],
+	"stone_gauntlets": [&"gauntlet", "STONE"], "stone_greaves": [&"greaves", "STONE"],
+	"stone_boots": [&"heavy_boots", "STONE"], "stone_pendant": [&"medallion", "STONE"],
+	"duelist_hood": [&"hood", "SILK"], "duelist_vest": [&"vest", "SILK"],
+	"duelist_wraps": [&"wraps", "SILK"], "duelist_trousers": [&"leggings", "SILK"],
+	"duelist_boots": [&"boots", "SILK"], "duelist_band": [&"signet", "SILK"],
+	"ether_circlet": [&"circlet", "ETHER"], "ether_robe": [&"robe", "ETHER"],
+	"ether_leggings": [&"leggings", "ETHER"], "ether_slippers": [&"slippers", "ETHER"],
+	"ether_amulet": [&"pendant", "ETHER"], "ether_ring": [&"gem_ring", "ETHER"],
+}
+
 ## [id, nombre, descripción, color, piezas, bonus 2, bonus 4, bonus 6]
 const SETS := [
 	["stone_guardian", "Guardián de piedra", "Para aguantar en primera línea.", Color(0.62, 0.75, 0.95),
@@ -70,6 +90,10 @@ func _initialize() -> void:
 		for pair: Array in entry[4]:
 			mods.append(StatModifier.make(StringName(pair[0]), pair[1], F))
 		item.modifiers = mods
+		var look: Array = LOOKS.get(entry[0], [])
+		if not look.is_empty():
+			item.icon_shape = look[0]
+			item.icon_material = ItemIcon.Fabric[look[1]]
 		var path := "res://resources/items/armor/%s.tres" % entry[0]
 		ResourceSaver.save(item, path)
 		catalog.items.append(load(path) as ArmorData)

@@ -20,3 +20,5 @@ display_name = "Botas del guardián"
 slot = 5
 description = "Suela de roca: pisan fuerte."
 modifiers = Array[ExtResource("1_1kgo4")]([SubResource("Resource_wma67"), SubResource("Resource_t48ii")])
+icon_shape = &"heavy_boots"
+icon_material = 3

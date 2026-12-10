@@ -66,6 +66,8 @@ enum DamageType { PHYSICAL, MAGIC }
 @export var essence_id: StringName
 
 @export_group("Visual")
+## Imagen definitiva del arma para las casillas. Si no está, se dibuja según su estilo.
+@export var icon: Texture2D
 @export var blade_color: Color = Color(0.85, 0.9, 1.0)
 @export var accent_color: Color = Color(1.0, 0.78, 0.3)
 ## Color del tajo (efecto visual) al atacar.

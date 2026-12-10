@@ -20,3 +20,5 @@ display_name = "Vendas del duelista"
 slot = 3
 description = "Muñecas libres para el golpe exacto."
 modifiers = Array[ExtResource("1_3mo2i")]([SubResource("Resource_02dcj"), SubResource("Resource_5jujo")])
+icon_shape = &"wraps"
+icon_material = 4

@@ -20,3 +20,5 @@ display_name = "Botas ligeras"
 slot = 5
 description = "Suela fina para moverse rápido y esquivar más."
 modifiers = Array[ExtResource("1_8814m")]([SubResource("Resource_782ch"), SubResource("Resource_w8bb4")])
+icon_shape = &"slippers"
+icon_material = 2

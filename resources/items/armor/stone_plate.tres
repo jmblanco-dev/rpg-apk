@@ -20,3 +20,5 @@ display_name = "Coraza del guardián"
 slot = 2
 description = "Losas de piedra unidas con raíces."
 modifiers = Array[ExtResource("1_guudh")]([SubResource("Resource_31l2k"), SubResource("Resource_4m31o")])
+icon_shape = &"plate"
+icon_material = 3

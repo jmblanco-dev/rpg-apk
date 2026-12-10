@@ -20,3 +20,5 @@ display_name = "Pantalones de viaje"
 slot = 4
 description = "Lona gruesa con rodilleras de cuero."
 modifiers = Array[ExtResource("1_11ynv")]([SubResource("Resource_gg8ka"), SubResource("Resource_1hedi")])
+icon_shape = &"pants"
+icon_material = 2

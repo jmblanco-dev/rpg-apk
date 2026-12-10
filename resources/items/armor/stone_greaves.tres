@@ -20,3 +20,5 @@ display_name = "Grebas del guardián"
 slot = 4
 description = "Nadie mueve a quien las lleva."
 modifiers = Array[ExtResource("1_58hag")]([SubResource("Resource_wfr8t"), SubResource("Resource_wjjgo")])
+icon_shape = &"greaves"
+icon_material = 3

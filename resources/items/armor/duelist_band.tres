@@ -15,3 +15,5 @@ display_name = "Sortija del duelista"
 slot = 7
 description = "Un sello de torneo con una muesca por victoria."
 modifiers = Array[ExtResource("1_v4ohf")]([SubResource("Resource_f8w64")])
+icon_shape = &"signet"
+icon_material = 4

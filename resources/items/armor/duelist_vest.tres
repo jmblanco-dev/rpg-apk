@@ -20,3 +20,5 @@ display_name = "Jubón del duelista"
 slot = 2
 description = "Cuero fino que no estorba al girar."
 modifiers = Array[ExtResource("1_57je3")]([SubResource("Resource_6lvmm"), SubResource("Resource_ueo78")])
+icon_shape = &"vest"
+icon_material = 4

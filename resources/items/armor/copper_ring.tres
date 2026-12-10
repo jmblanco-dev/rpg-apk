@@ -15,3 +15,5 @@ display_name = "Anillo de cobre"
 slot = 7
 description = "Un aro sencillo que afina la puntería."
 modifiers = Array[ExtResource("1_5imrf")]([SubResource("Resource_vn5yy")])
+icon_shape = &"band"
+icon_material = 6

@@ -15,3 +15,5 @@ display_name = "Anillo de ascuas"
 slot = 7
 description = "Guarda el calor de una forja antigua."
 modifiers = Array[ExtResource("1_tutge")]([SubResource("Resource_biw11")])
+icon_shape = &"signet"
+icon_material = 7

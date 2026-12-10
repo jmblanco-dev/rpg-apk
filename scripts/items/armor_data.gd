@@ -9,6 +9,14 @@ extends Resource
 @export var slot: GearSlot.Slot = GearSlot.Slot.HEAD
 @export_multiline var description: String = ""
 @export var modifiers: Array[StatModifier] = []
+@export_group("Icono")
+## Forma del icono (ItemIcon: &"helm", &"hood", &"plate", &"robe", &"gauntlet"…).
+@export var icon_shape: StringName
+## Material del icono: sus colores (ItemIcon.Fabric).
+@export var icon_material: int = 0
+## Imagen definitiva de la pieza. Si está, sustituye al dibujo.
+@export var icon: Texture2D
+@export_group("")
 ## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
 @export var growth_per_level: float = 0.08
 

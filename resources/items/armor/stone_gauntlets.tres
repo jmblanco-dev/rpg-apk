@@ -20,3 +20,5 @@ display_name = "Guanteletes del guardián"
 slot = 3
 description = "Pesados como un muro, igual de firmes."
 modifiers = Array[ExtResource("1_0nnie")]([SubResource("Resource_erq48"), SubResource("Resource_8n0nm")])
+icon_shape = &"gauntlet"
+icon_material = 3

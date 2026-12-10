@@ -203,6 +203,9 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
   sustituye al jefe: la primera arma sólo sale de su victoria). Ningún cofre da armas avanzadas.
 - Guardado formato 7 (`_migrate_6_to_7`).
 
+- **Iconos (v0.23.0):** `ItemIcon` dibuja cada pieza con su forma (`ArmorData.icon_shape`) y su
+  material (`icon_material`); la calidad, en el marco. `icon` (imagen) tiene prioridad.
+
 ## 10. Arquitectura
 
 Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:

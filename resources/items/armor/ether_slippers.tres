@@ -20,3 +20,5 @@ display_name = "Zapatillas del eterista"
 slot = 5
 description = "Apenas tocan el suelo."
 modifiers = Array[ExtResource("1_7bbvy")]([SubResource("Resource_aw3bi"), SubResource("Resource_n00pl")])
+icon_shape = &"slippers"
+icon_material = 5

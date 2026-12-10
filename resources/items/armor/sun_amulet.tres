@@ -20,3 +20,5 @@ display_name = "Amuleto solar"
 slot = 6
 description = "Da fuerzas cuando el combate se alarga."
 modifiers = Array[ExtResource("1_7bxb5")]([SubResource("Resource_6rxbs"), SubResource("Resource_7daev")])
+icon_shape = &"sun"
+icon_material = 9

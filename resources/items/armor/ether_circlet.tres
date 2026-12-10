@@ -19,3 +19,5 @@ id = &"ether_circlet"
 display_name = "Diadema del eterista"
 description = "Un aro fino que zumba con el Éter."
 modifiers = Array[ExtResource("1_m5w8h")]([SubResource("Resource_gf3bh"), SubResource("Resource_t8e7b")])
+icon_shape = &"circlet"
+icon_material = 5

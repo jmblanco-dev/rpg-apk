@@ -20,3 +20,5 @@ display_name = "Grebas de hierro"
 slot = 4
 description = "Protegen las piernas sin frenar el paso."
 modifiers = Array[ExtResource("1_m5b0i")]([SubResource("Resource_0byym"), SubResource("Resource_ab362")])
+icon_shape = &"greaves"
+icon_material = 1

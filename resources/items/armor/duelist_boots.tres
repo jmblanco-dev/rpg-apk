@@ -20,3 +20,5 @@ display_name = "Botas del duelista"
 slot = 5
 description = "Un paso adelante, siempre."
 modifiers = Array[ExtResource("1_r4rs1")]([SubResource("Resource_uatyw"), SubResource("Resource_rh1ss")])
+icon_shape = &"boots"
+icon_material = 4

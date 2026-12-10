@@ -20,3 +20,5 @@ display_name = "Calzas del duelista"
 slot = 4
 description = "Ceñidas para moverse sin ruido."
 modifiers = Array[ExtResource("1_r502a")]([SubResource("Resource_4a0jc"), SubResource("Resource_gmr7t")])
+icon_shape = &"leggings"
+icon_material = 4

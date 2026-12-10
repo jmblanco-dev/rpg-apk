@@ -19,3 +19,5 @@ id = &"duelist_hood"
 display_name = "Capucha del duelista"
 description = "Ensombrece los ojos y afila la mirada."
 modifiers = Array[ExtResource("1_hmgg0")]([SubResource("Resource_kuxcc"), SubResource("Resource_406pe")])
+icon_shape = &"hood"
+icon_material = 4

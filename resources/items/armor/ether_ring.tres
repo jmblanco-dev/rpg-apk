@@ -15,3 +15,5 @@ display_name = "Anillo del eterista"
 slot = 7
 description = "Late al ritmo de quien lo lleva."
 modifiers = Array[ExtResource("1_m521k")]([SubResource("Resource_squft")])
+icon_shape = &"gem_ring"
+icon_material = 5

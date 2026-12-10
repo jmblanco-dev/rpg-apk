@@ -20,3 +20,5 @@ display_name = "Calzas del eterista"
 slot = 4
 description = "Bordados que brillan al conjurar."
 modifiers = Array[ExtResource("1_0tagt")]([SubResource("Resource_b2tfb"), SubResource("Resource_vi6bm")])
+icon_shape = &"leggings"
+icon_material = 5

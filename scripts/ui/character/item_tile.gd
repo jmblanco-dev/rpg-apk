@@ -60,7 +60,7 @@ func _draw() -> void:
 	var center := Vector2(rect.size.x * 0.5, rect.size.y * (0.44 if caption != "" else 0.5))
 	var k := minf(rect.size.x, rect.size.y) / 84.0
 	if item:
-		draw_glyph(self, item.slot(), item.weapon.style if item.weapon else -1, center, k, grade_color.lightened(0.35))
+		ItemIcon.draw(self, item, center, k)
 		if item.quality > WeaponQuality.Grade.COMMON:
 			for i in item.quality:
 				draw_circle(Vector2(12 + i * 9, 14), 3.2, grade_color.lightened(0.2))
