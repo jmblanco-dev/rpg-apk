@@ -35,9 +35,15 @@ const PATHS: Array = [
 	[Vector2(0, 0), Vector2(4.2, 17)],
 ]
 const PLAZA_RADIUS := 4.8
+## Forja de Bram (lado lejano: el horno es alto).
+const FORGE_POSITION := Vector3(2.0, 0.0, -8.0)
+const IRON := Color(0.36, 0.36, 0.42)
+const EMBER := Color(1.0, 0.5, 0.18)
 
 ## Obstáculos interiores {"position": Vector3, "radius": float}.
 var obstacles: Array[Dictionary] = []
+## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
+var forge: Interactable
 
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
@@ -66,6 +72,7 @@ func build() -> void:
 	_build_fence()
 	_build_ruins()
 	_build_shrine()
+	_build_forge()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
@@ -359,6 +366,55 @@ func _build_shrine() -> void:
 	sparkles.gravity = Vector3(0, 0.25, 0)
 	add_child(sparkles)
 	_add_obstacle(base, 2.0)
+
+
+func _build_forge() -> void:
+	var base := FORGE_POSITION
+	# Horno: cuerpo de piedra, boca encendida mirando a la cámara y chimenea.
+	var furnace := base + Vector3(-0.6, 0, -0.9)
+	_put(PropFactory.box(), furnace + Vector3(0, 0.12, 0), Vector3(1.9, 0.24, 1.5), STONE_DARK)
+	_put(PropFactory.box(), furnace + Vector3(0, 0.85, 0), Vector3(1.5, 1.3, 1.15), Color(0.62, 0.42, 0.36))
+	_put(PropFactory.box(), furnace + Vector3(0, 1.56, 0), Vector3(1.65, 0.14, 1.3), STONE_DARK)
+	_put(PropFactory.prism_column(2), furnace + Vector3(0.3, 2.0, -0.15), Vector3(0.38, 1.3, 0.38), _vary(STONE_DARK))
+	var mouth := MeshInstance3D.new()
+	mouth.name = "ForgeFire"
+	mouth.mesh = PropFactory.box()
+	mouth.material_override = ToonMaterials.unshaded(Color(1.0, 0.62, 0.2), false, false)
+	mouth.scale = Vector3(0.75, 0.5, 0.08)
+	mouth.position = furnace + Vector3(0, 0.62, 0.58)
+	mouth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mouth)
+	var light := OmniLight3D.new()
+	light.light_color = EMBER
+	light.light_energy = 0.7
+	light.omni_range = 2.2
+	light.position = furnace + Vector3(0, 0.5, 1.2)
+	add_child(light)
+	var sparks := _make_particles(14, 1.4, Color(1.6, 0.8, 0.3), 0.05)
+	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	sparks.emission_sphere_radius = 0.2
+	sparks.position = furnace + Vector3(0.3, 2.7, -0.15)
+	sparks.gravity = Vector3(0, 0.8, 0)
+	add_child(sparks)
+	# Yunque sobre un tocón.
+	var anvil := base + Vector3(0.9, 0, 0.4)
+	_put(PropFactory.trunk(), anvil + Vector3(0, 0.25, 0), Vector3(0.45, 0.5, 0.45), WOOD)
+	_put(PropFactory.box(), anvil + Vector3(0, 0.62, 0), Vector3(0.32, 0.25, 0.26), IRON)
+	_put(PropFactory.box(), anvil + Vector3(0, 0.82, 0), Vector3(0.85, 0.16, 0.34), IRON.lightened(0.15), 0.25)
+	_put(PropFactory.cone(), anvil + Vector3(0.52, 0.82, 0.13), Vector3(0.12, 0.3, 0.12), IRON.lightened(0.15), 0.25, true, Vector3(0, 0, -PI * 0.5))
+	_add_obstacle(furnace, 1.0)
+	_add_obstacle(anvil, 0.45, 1.0)
+	forge = Interactable.new()
+	forge.name = "Forge"
+	forge.prompt = "Forja de Bram"
+	forge.kind = Interactable.Kind.FORGE
+	forge.radius = 2.6
+	forge.position = anvil
+	add_child(forge)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.NPC
+	marker.pin_to_edge = false
+	forge.add_child(marker)
 
 
 func _add_pine(position_: Vector3, size: float) -> void:

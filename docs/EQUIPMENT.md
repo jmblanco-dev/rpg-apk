@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) y paso 3 (forja de Bram, v0.16.0) hechos. El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -147,10 +147,29 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Mochila y equipo puesto | `HeroInventory`, dentro de `CharacterProgression` |
 | Estadísticas | `CharacterStats`, fuente `equipment` (no se calculan en otro sitio) |
 | Reglas de calidad | `WeaponQuality` (multiplicador, huecos) y `GearTuning` (qué se puede afinar) |
-| Forja (nivel, fusión, afinación) | Paso 3 (amplía `WeaponUpgrade` y `WeaponFusion`) |
+| Forja (nivel, fusión, afinación) | `GearForge` (reglas, cobra por `Wallet`) y `ForgeScreen`; el yunque es un `Interactable` de la arena. `WeaponUpgrade`/`WeaponFusion` quedan sólo para `WeaponInstance` sueltas |
 | Cartera (oro, materiales, gemas) | `Wallet` (en `CharacterProgression`); `Wallet.Cost` + `pay()` cobra todo o nada |
 | Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |
 | Pasivas, conjuntos, cofres | Pasos 4, 6 y 7: datos en `resources/` y lógica que escucha las señales de combate |
+
+## 10b. Forja de Bram (v0.16.0)
+
+Junto al yunque de la arena (plaza, lado norte) aparece el botón «Forja de Bram». Se elige
+cualquier pieza, puesta o de la mochila:
+
+- **Mejorar:** +1 nivel, como mucho hasta el nivel del héroe (y 30). Armas: el coste de cada arma
+  (`base_upgrade_gold` × `gold_growth`^(nivel−1) y su material). Armadura y accesorios:
+  30 × 1,2^(nivel−1) de oro y 1 + (nivel−1)/2 de Mineral de hierro.
+- **Fusionar:** la pieza elegida es la base; las otras dos, iguales y de la misma calidad, salen
+  de la mochila (las de menor nivel primero). La base sube de calidad, conserva su afinación,
+  gana los huecos nuevos y se queda con el nivel más alto. Oro: 40 / 120 / 360 / 1000 / 3000
+  según la calidad de partida. Si la base está puesta, sigue puesta.
+- **Afinar:** se elige el hueco y la estadística (sólo las de su ranura, sin repetir). Oro =
+  20 × calidad; material = calidad (1-5): Polvo de esporas para lo mágico (daño mágico, potencia
+  mágica, Espíritu, energía) y Gel de limo para lo demás. Volver a afinar cuesta lo mismo; no hay
+  límite.
+
+Todo cobra con `Wallet.pay` (todo o nada) y, si algo falla, no se toca nada.
 
 ## 11. Orden de trabajo
 

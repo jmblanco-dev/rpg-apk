@@ -57,6 +57,7 @@ los enemigos heridos y la flecha del objetivo), que ocupan la pantalla entera.
 - **Objetivo de misión:** `hud.set_objective("Encuentra la entrada de las ruinas")` y `hud.quest_tracker.set_progress("1 / 3")`.
 - **Algo en el mapa:** un `MinimapMarker` hijo del objeto, con su `kind`.
 - **Algo interactivo:** un `Interactable` hijo del objeto (texto, tipo, radio) y conectar `interacted`.
+  Ejemplo: la forja (`ArenaBuilder.forge`, tipo `FORGE`) abre `Hud.open_forge()` (`ui/forge/forge_screen.gd`).
 - **Botín:** `hud.notify_loot("Mineral de hierro", 3, &"rune", LootFeed.MATERIAL)`.
 - **Subjefe o jefe:** `rank = ELITE` o `BOSS` en su `EnemyData`. Para fases: `hud.boss_bar.show_boss(jefe, "Rey Slime", PackedFloat32Array([0.66, 0.33]))`.
 - **Quitar el minimapa** en zonas pequeñas: `hud.set_minimap_enabled(false)`.

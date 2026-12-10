@@ -17,6 +17,7 @@ const KIND_ICONS := {
 	Interactable.Kind.TALK: &"heart",
 	Interactable.Kind.GATHER: &"agility",
 	Interactable.Kind.DUNGEON: &"sword",
+	Interactable.Kind.FORGE: &"ore",
 }
 
 var target: Interactable

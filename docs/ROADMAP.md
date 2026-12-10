@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.16.0 — Forja de Bram ✅
+
+- **Yunque y horno en la arena** (lado norte de la plaza, marcado en el minimapa). Cerca aparece
+  el botón «Forja de Bram».
+- **Mejorar** cualquier pieza hasta tu nivel, **fusionar** tres iguales (la elegida es la base:
+  conserva su afinación y el nivel más alto) y **afinar** cada hueco con la estadística que
+  quieras, las veces que quieras. Paga con oro y materiales (`GearForge`, `ForgeScreen`).
+- Detalle de costes en docs/EQUIPMENT.md §10b.
+
 ## v0.15.0 — Cartera y botín ✅
 
 - **Cartera** (`Wallet`): oro, gemas (aún sin uso) y materiales. Todo cobro pasa por un único

@@ -117,6 +117,15 @@ func add(item: GearItem) -> bool:
 	return true
 
 
+## Avisa de que una pieza cambió por dentro (nivel, calidad, afinación): se guarda
+## y, si está puesta, se recalculan las estadísticas.
+func item_changed(item: GearItem) -> void:
+	_store()
+	changed.emit()
+	if item and get_equipped(item.slot()) == item:
+		slot_changed.emit(item.slot())
+
+
 ## Quita de la mochila (para venderlo). false si no está en la mochila: lo puesto no se toca.
 func remove_from_bag(item: GearItem) -> bool:
 	if item == null or not bag.has(item):

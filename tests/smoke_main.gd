@@ -185,6 +185,12 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	player.health.heal(99999)
 	var before := player.health.current
 	player.health.invulnerable = false
+	# Si un enemigo acaba de golpearle, espera a que pasen los fotogramas de invulnerabilidad.
+	for i in 90:
+		if player.health.can_be_damaged():
+			break
+		await process_frame
+	before = player.health.current
 	player.health.take_damage(10, player.global_position)
 	await _frames(3)
 	_check(player.health.current < before and hud.vitals.is_processing(), "el panel de vida reacciona al daño")
@@ -214,7 +220,8 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 		hud.boss_bar.hide_boss()
 		await process_frame
 		_check(not hud.boss_bar.visible, "la barra de jefe se oculta")
-	# Botín.
+	# Botín (antes se vacía: los enemigos derrotados ya pueden haber soltado algo).
+	hud.loot_feed.clear()
 	hud.notify_loot("Oro", 25)
 	_check(hud.loot_feed.rows.size() == 1, "aparece el aviso de botín")
 	# Interacción: sólo con algo cerca.
@@ -321,6 +328,40 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	var hurt := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before
 	_check(hurt, "%s: %s hace daño" % [data.display_name, skill.display_name])
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
+
+
+func _check_forge(main: Node, player: Player) -> void:
+	var arena := main.get_node("Arena") as ArenaBuilder
+	var hud := main.get_node("HUD") as Hud
+	_check(arena.forge != null, "la arena tiene la forja de Bram")
+	var back := player.global_position
+	player.global_position = arena.forge.global_position + Vector3(0.5, 0, 1.6)
+	_check(Interactable.find_nearest(player, self) == arena.forge, "junto al yunque se puede usar la forja")
+	arena.forge.interact(player)
+	await process_frame
+	var forge: ForgeScreen = null
+	for child in hud.get_children():
+		if child is ForgeScreen:
+			forge = child
+	_check(forge != null and paused, "la forja se abre y pausa el juego")
+	if forge:
+		var progression := player.progression
+		progression.wallet.add_gold(500)
+		progression.wallet.add_material(GearForge.ORE, 10)
+		var weapon := progression.inventory.get_weapon()
+		var level := weapon.level
+		forge.select(weapon)
+		forge.set_mode(ForgeScreen.Mode.LEVEL)
+		var held_level := player.equipment.weapon.level
+		_check(forge.confirm() == "" and weapon.level == level + 1, "la forja sube de nivel el arma puesta")
+		await process_frame
+		_check(player.equipment.weapon.level == held_level + 1, "el arma en mano sube con ella")
+		forge.set_mode(ForgeScreen.Mode.TUNING)
+		_check(forge.confirm() != "", "una pieza común no se afina")
+		forge.close()
+		await process_frame
+		_check(not paused, "al cerrar la forja sigue el juego")
+	player.global_position = back
 
 
 func _check_ranged(main: Node, player: Player) -> void:
@@ -552,6 +593,9 @@ func _run() -> void:
 
 	# 4c. Hongo lanzaesporas y disparos frenados por obstáculos.
 	await _check_ranged(main, player)
+
+	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
+	await _check_forge(main, player)
 
 	# 5. Guardado y recarga ("cerrar y abrir").
 	_check(player.progression.wallet.gold() > 30, "derrotar enemigos da oro (%d)" % player.progression.wallet.gold())

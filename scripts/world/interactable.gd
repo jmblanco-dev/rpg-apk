@@ -9,7 +9,7 @@ signal interacted(player: Player)
 
 const GROUP := &"interactables"
 
-enum Kind { GENERIC, CHEST, DOOR, TALK, GATHER, DUNGEON }
+enum Kind { GENERIC, CHEST, DOOR, TALK, GATHER, DUNGEON, FORGE }
 
 ## Texto del botón («Abrir cofre», «Hablar»…).
 @export var prompt: String = "Interactuar"

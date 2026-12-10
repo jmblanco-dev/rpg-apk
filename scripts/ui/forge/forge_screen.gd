@@ -1,0 +1,521 @@
+class_name ForgeScreen
+extends Control
+## Forja de Bram: elige una pieza (puesta o de la mochila) y súbela de nivel,
+## fusiónala con dos iguales o afina sus huecos. Pausa el juego mientras está
+## abierta. No calcula nada: muestra lo que dice GearForge y llama a sus reglas.
+
+signal closed
+
+enum Mode { LEVEL, FUSION, TUNING }
+
+const MODE_TITLES := {Mode.LEVEL: "Mejorar", Mode.FUSION: "Fusionar", Mode.TUNING: "Afinar"}
+const TILE := Vector2(82, 82)
+const COLUMNS := 5
+const UP := Color(0.45, 0.92, 0.45)
+const MUTED := Color(0.72, 0.72, 0.86)
+
+var mode: Mode = Mode.LEVEL
+var selected: GearItem
+## Hueco de afinación elegido y estadística propuesta para él.
+var tune_index: int = 0
+var tune_stat: StringName = &""
+
+var _progression: CharacterProgression
+var _grid: GridContainer
+var _modes: Control
+var _tile: ItemTile
+var _name: Label
+var _kind: Label
+var _body: VBoxContainer
+var _cost: CostView
+var _message: Label
+var _action: Button
+var _refresh_queued: bool = false
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
+func open(progression: CharacterProgression) -> void:
+	Sfx.play(Sfx.UI_OPEN)
+	_progression = progression
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().paused = true
+	_build()
+	_progression.equipment_changed.connect(_queue_refresh)
+	_progression.wallet.changed.connect(_queue_refresh)
+	select(_progression.inventory.get_weapon())
+	modulate.a = 0.0
+	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
+
+
+func close() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
+	get_tree().paused = false
+	closed.emit()
+	queue_free()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+# --- Acciones (también las usan los tests) -----------------------------------
+
+func select(item: GearItem) -> void:
+	selected = item
+	tune_index = 0
+	tune_stat = &""
+	_message.text = ""
+	_refresh()
+
+
+func set_mode(new_mode: Mode) -> void:
+	mode = new_mode
+	_message.text = ""
+	_refresh()
+
+
+func choose_tune_slot(index: int) -> void:
+	tune_index = index
+	tune_stat = &""
+	_message.text = ""
+	_refresh()
+
+
+func choose_tune_stat(stat: StringName) -> void:
+	tune_stat = stat
+	_message.text = ""
+	_refresh()
+
+
+## Hace lo del modo actual. "" si se hizo; si no, el motivo (también se muestra).
+func confirm() -> String:
+	if selected == null:
+		return _say("Elige una pieza.")
+	var problem := ""
+	var done := ""
+	match mode:
+		Mode.LEVEL:
+			problem = GearForge.level_up(_progression, selected)
+			done = "¡Sube a nivel %d!" % selected.level
+		Mode.FUSION:
+			problem = GearForge.fuse(_progression, selected)
+			done = "¡Ahora es %s!" % selected.quality_name()
+		Mode.TUNING:
+			if tune_stat == &"":
+				return _say("Elige qué estadística poner en el hueco.")
+			problem = GearForge.tune(_progression, selected, tune_index, tune_stat)
+			done = "Afinado: %s." % Stat.display_name(tune_stat)
+			if problem.is_empty():
+				tune_stat = &""
+	if problem.is_empty():
+		Sfx.play(Sfx.MASTERY_UP)
+		_flash()
+		_refresh()
+		_say(done, UP)
+		return ""
+	return _say(problem)
+
+
+func get_item_tiles() -> Array[ItemTile]:
+	var tiles: Array[ItemTile] = []
+	for child in _grid.get_children():
+		if child is ItemTile and child.item:
+			tiles.append(child)
+	return tiles
+
+
+# --- Construcción --------------------------------------------------------------
+
+func _build() -> void:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.05, 0.02, 0.03, 0.8)
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_" + side, 30)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 14)
+	add_child(margin)
+	var frame := UiCard.new()
+	frame.color = Color(0.17, 0.11, 0.13)
+	frame.radius = 28
+	frame.padding = 18
+	margin.add_child(frame)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	frame.add_child(column)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
+	column.add_child(header)
+	var titles := VBoxContainer.new()
+	titles.add_theme_constant_override("separation", -4)
+	header.add_child(titles)
+	titles.add_child(UiStyle.make_label("Forja de Bram", 28, Color(1.0, 0.72, 0.42), 9))
+	titles.add_child(UiStyle.make_label("«Tráeme oro y material, y lo dejo como nuevo.»", 14, Color(0.85, 0.78, 0.74), 4))
+	var wallet := WalletBar.new()
+	wallet.name = "Wallet"
+	wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	wallet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	header.add_child(wallet)
+	wallet.setup(_progression.wallet)
+	var close_button := UiStyle.make_button("✕", Color(0.86, 0.33, 0.38), Vector2(58, 54), 24)
+	UiStyle.tighten_button(close_button)
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 14)
+	column.add_child(body)
+
+	# Izquierda: todo el equipo (lo puesto primero).
+	var left := UiCard.new()
+	left.color = Color(0.22, 0.14, 0.16)
+	left.padding = 14
+	left.custom_minimum_size.x = 486
+	body.add_child(left)
+	var left_column := VBoxContainer.new()
+	left_column.add_theme_constant_override("separation", 8)
+	left.add_child(left_column)
+	left_column.add_child(UiStyle.section_title("Tu equipo", Color(1.0, 0.72, 0.42)))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left_column.add_child(scroll)
+	_grid = GridContainer.new()
+	_grid.name = "Items"
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override("h_separation", 10)
+	_grid.add_theme_constant_override("v_separation", 10)
+	scroll.add_child(_grid)
+
+	# Derecha: la pieza elegida y lo que se le puede hacer.
+	var right := UiCard.new()
+	right.color = Color(0.24, 0.15, 0.18)
+	right.padding = 16
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	var right_column := VBoxContainer.new()
+	right_column.add_theme_constant_override("separation", 10)
+	right.add_child(right_column)
+	var item_row := HBoxContainer.new()
+	item_row.add_theme_constant_override("separation", 14)
+	right_column.add_child(item_row)
+	_tile = ItemTile.new()
+	_tile.custom_minimum_size = Vector2(88, 88)
+	_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	item_row.add_child(_tile)
+	var names := VBoxContainer.new()
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	item_row.add_child(names)
+	_name = UiStyle.make_label("", 24, Color.WHITE, 7)
+	_name.name = "ItemName"
+	names.add_child(_name)
+	_kind = UiStyle.make_label("", 15, MUTED, 5)
+	names.add_child(_kind)
+
+	var modes_holder := CenterContainer.new()
+	right_column.add_child(modes_holder)
+	_modes = Control.new()
+	_modes.name = "Modes"
+	_modes.custom_minimum_size = Vector2(450, 50)
+	_modes.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modes.draw.connect(_draw_modes)
+	_modes.gui_input.connect(_on_modes_input)
+	modes_holder.add_child(_modes)
+
+	_body = VBoxContainer.new()
+	_body.name = "ModeBody"
+	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body.add_theme_constant_override("separation", 8)
+	right_column.add_child(_body)
+
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	right_column.add_child(footer)
+	var footer_text := VBoxContainer.new()
+	footer_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer_text.alignment = BoxContainer.ALIGNMENT_CENTER
+	footer.add_child(footer_text)
+	_cost = CostView.new()
+	_cost.name = "Cost"
+	footer_text.add_child(_cost)
+	_message = UiStyle.make_label("", 15, MUTED, 5)
+	_message.name = "Message"
+	_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	footer_text.add_child(_message)
+	_action = UiStyle.make_button("", Color(1.0, 0.56, 0.26), Vector2(210, 64), 22)
+	_action.name = "Action"
+	_action.pressed.connect(confirm)
+	footer.add_child(_action)
+
+
+# --- Refresco ------------------------------------------------------------------
+
+func _queue_refresh() -> void:
+	if not _refresh_queued:
+		_refresh_queued = true
+		_refresh.call_deferred()
+
+
+func _refresh() -> void:
+	_refresh_queued = false
+	if _grid == null:
+		return
+	var inventory := _progression.inventory
+	if selected and not inventory.owns(selected):
+		selected = inventory.get_weapon()
+	_refresh_grid()
+	_modes.queue_redraw()
+	for child in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	_tile.item = selected
+	if selected == null:
+		return
+	_name.text = selected.display_name()
+	_name.add_theme_color_override("font_color", selected.color().lightened(0.25))
+	var worn := inventory.get_equipped(selected.slot()) == selected
+	_kind.text = "%s · %s · Nv. %d%s" % [GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·  Puesto" if worn else ""]
+	match mode:
+		Mode.LEVEL:
+			_build_level()
+		Mode.FUSION:
+			_build_fusion()
+		Mode.TUNING:
+			_build_tuning()
+
+
+func _refresh_grid() -> void:
+	for child in _grid.get_children():
+		_grid.remove_child(child)
+		child.queue_free()
+	var inventory := _progression.inventory
+	var items: Array[GearItem] = []
+	for slot in GearSlot.all():
+		var worn := inventory.get_equipped(slot)
+		if worn:
+			items.append(worn)
+	var bag := inventory.bag.duplicate()
+	bag.sort_custom(func(a: GearItem, b: GearItem) -> bool:
+		if a.slot() != b.slot():
+			return a.slot() < b.slot()
+		if a.id != b.id:
+			return String(a.id) < String(b.id)
+		return a.quality > b.quality)
+	items.append_array(bag)
+	for item in items:
+		var tile := ItemTile.new()
+		tile.item = item
+		tile.custom_minimum_size = TILE
+		tile.caption = ("✓ Nv. %d" if inventory.get_equipped(item.slot()) == item else "Nv. %d") % item.level
+		tile.selected = item == selected
+		tile.pressed.connect(select.bind(item))
+		_grid.add_child(tile)
+
+
+func _build_level() -> void:
+	var item := selected
+	var cap := GearForge.level_cap(item, _progression.profile.level)
+	var maxed := item.level >= GearForge.max_level(item)
+	_add_line("Nivel  [b]%d[/b]%s" % [item.level, "" if maxed else "  →  [color=#%s][b]%d[/b][/color]" % [UP.to_html(false), item.level + 1]], 22)
+	if not maxed:
+		var next := GearItem.create(item.id, item.quality, "", item.level + 1)
+		for line in _stat_changes(item, next):
+			_add_line(line, 18)
+	_add_note("Una pieza puede subir hasta tu nivel (%d). La calidad no cambia." % _progression.profile.level)
+	var cost := GearForge.level_cost(item)
+	_cost.show_cost(cost, _progression.wallet)
+	_cost.visible = cost != null and item.level < cap
+	_action.text = "Subir nivel"
+	_action.disabled = maxed or item.level >= cap
+	if maxed:
+		_hint("Ya está al nivel máximo.")
+	elif item.level >= cap:
+		_hint("Sube tú de nivel para poder mejorarla más.")
+
+
+func _build_fusion() -> void:
+	var item := selected
+	_action.text = "Fusionar"
+	if WeaponQuality.is_max(item.quality):
+		_add_line("Ya es [b]Mítica[/b]: la calidad más alta.", 20)
+		_cost.visible = false
+		_action.disabled = true
+		return
+	var partners := GearForge.fusion_partners(_progression.inventory, item)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	row.add_child(_small_tile(item, "Base"))
+	for i in 2:
+		row.add_child(_small_tile(partners[i] if i < partners.size() else null, "+"))
+	row.add_child(UiStyle.make_label("→", 30, Color(1.0, 0.72, 0.42), 7))
+	var result := GearItem.create(item.id, item.quality + 1, "", item.level)
+	if partners.size() == 2:
+		result.level = maxi(item.level, maxi(partners[0].level, partners[1].level))
+	row.add_child(_small_tile(result, WeaponQuality.display_name(result.quality)))
+	_add_line("%s  →  [color=#%s][b]%s[/b][/color]  ·  Nv. %d  ·  Huecos %d → %d" % [item.quality_name(), result.color().lightened(0.2).to_html(false), result.quality_name(), result.level, item.tunings.size(), result.tunings.size()], 18)
+	_add_note("La base conserva su afinación y se queda con el nivel más alto de las tres. Las otras dos (de la mochila) desaparecen.")
+	var cost := GearForge.fusion_cost(item)
+	_cost.show_cost(cost, _progression.wallet)
+	_cost.visible = true
+	_action.disabled = partners.size() < 2
+	if partners.size() < 2:
+		var have := 1
+		for other in _progression.inventory.bag:
+			if other != item and other.id == item.id and other.quality == item.quality:
+				have += 1
+		_hint("Tienes %d de 3 %s %s." % [have, item.display_name(), item.quality_name().to_lower()])
+
+
+func _build_tuning() -> void:
+	var item := selected
+	_action.text = "Afinar"
+	if item.tunings.is_empty():
+		_add_line("Las piezas comunes no tienen huecos.", 20)
+		_add_note("Fusiona 3 iguales para conseguir una Poco común (1 hueco). Las Raras y Épicas tienen 2; las Legendarias y Míticas, 3.")
+		_cost.visible = false
+		_action.disabled = true
+		return
+	tune_index = clampi(tune_index, 0, item.tunings.size() - 1)
+	var slots := HBoxContainer.new()
+	slots.add_theme_constant_override("separation", 8)
+	_body.add_child(slots)
+	for i in item.tunings.size():
+		var stat := item.tunings[i]
+		var label := "◇ Hueco %d" % (i + 1) if stat == &"" else "◆ %s" % Stat.display_name(stat)
+		var button := UiStyle.make_button(label, Color(1.0, 0.56, 0.26) if i == tune_index else Color(0.42, 0.3, 0.36), Vector2(150, 46), 16)
+		button.name = "TuneSlot%d" % i
+		button.pressed.connect(choose_tune_slot.bind(i))
+		slots.add_child(button)
+	var current := item.tunings[tune_index]
+	_add_note("Hueco %d: %s. Elige qué poner:" % [tune_index + 1, "libre" if current == &"" else "%s %s" % [Stat.display_name(current), _tune_amount(current)]])
+	var options := GridContainer.new()
+	options.columns = 2
+	options.add_theme_constant_override("h_separation", 8)
+	options.add_theme_constant_override("v_separation", 8)
+	_body.add_child(options)
+	for stat: StringName in GearTuning.allowed(item.slot()):
+		var taken: bool = item.tunings.has(stat) and item.tunings[tune_index] != stat
+		var chosen: bool = stat == tune_stat
+		var label := "%s  %s" % [Stat.display_name(stat), _tune_amount(stat)]
+		if taken:
+			label = "%s · en otro hueco" % Stat.display_name(stat)
+		elif stat == current:
+			label = "%s · ya puesto" % Stat.display_name(stat)
+		var button := UiStyle.make_button(label, UiStyle.GOLD if chosen else Color(0.36, 0.28, 0.42), Vector2(250, 44), 16)
+		button.name = "Stat_%s" % stat
+		button.disabled = taken or stat == current
+		button.pressed.connect(choose_tune_stat.bind(stat))
+		options.add_child(button)
+	_cost.show_cost(GearForge.tune_cost(item, tune_stat), _progression.wallet)
+	_cost.visible = tune_stat != &""
+	_action.disabled = tune_stat == &""
+	if tune_stat == &"":
+		_hint("Puedes cambiarla cuando quieras, pagando de nuevo.")
+
+
+# --- Ayudas ----------------------------------------------------------------------
+
+func _tune_amount(stat: StringName) -> String:
+	return Stat.format_amount(stat, StatModifier.Op.FLAT, GearTuning.value(stat, selected.quality))
+
+
+## Líneas «Defensa 5 → 6» entre la pieza actual y la mejorada.
+func _stat_changes(item: GearItem, next: GearItem) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	if item.weapon:
+		lines.append("Daño por golpe  %d  →  [color=#%s][b]%d[/b][/color]" % [item.weapon_damage(), UP.to_html(false), next.weapon_damage()])
+		return lines
+	var now := item.armor.modifiers_for(item.quality, item.level)
+	var later := next.armor.modifiers_for(next.quality, next.level)
+	for i in now.size():
+		var stat := now[i].stat
+		lines.append("%s  %s  →  [color=#%s][b]%s[/b][/color]" % [Stat.display_name(stat), Stat.format_amount(stat, now[i].op, now[i].value), UP.to_html(false), Stat.format_amount(stat, later[i].op, later[i].value)])
+	return lines
+
+
+func _add_line(bbcode: String, font_size: int) -> void:
+	var label := RichTextLabel.new()
+	label.bbcode_enabled = true
+	label.fit_content = true
+	label.scroll_active = false
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_override("normal_font", UiStyle.font())
+	label.add_theme_font_override("bold_font", UiStyle.font())
+	label.add_theme_font_size_override("normal_font_size", font_size)
+	label.add_theme_font_size_override("bold_font_size", font_size)
+	label.add_theme_color_override("font_outline_color", UiStyle.INK)
+	label.add_theme_constant_override("outline_size", 5)
+	label.text = bbcode
+	_body.add_child(label)
+
+
+func _add_note(text: String) -> void:
+	var label := UiStyle.make_label(text, 14, MUTED, 4)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(label)
+
+
+func _small_tile(item: GearItem, caption: String) -> ItemTile:
+	var tile := ItemTile.new()
+	tile.item = item
+	tile.caption = caption if item else "Falta"
+	tile.custom_minimum_size = Vector2(80, 80)
+	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if item == null:
+		tile.slot = selected.slot()
+		tile.modulate.a = 0.6
+	return tile
+
+
+## Ayuda del modo: no tapa el resultado de la última acción.
+func _hint(text: String) -> void:
+	if _message.text.is_empty():
+		_say(text, MUTED, false)
+
+
+func _say(text: String, color: Color = Color(1.0, 0.5, 0.45), sound: bool = true) -> String:
+	_message.text = text
+	_message.add_theme_color_override("font_color", color)
+	if sound and color != UP:
+		Sfx.play(Sfx.SKILL_FAIL)
+	return "" if color == UP else text
+
+
+func _flash() -> void:
+	_tile.pivot_offset = _tile.size * 0.5
+	var tween := create_tween()
+	tween.tween_property(_tile, "scale", Vector2(1.15, 1.15), 0.1)
+	tween.tween_property(_tile, "scale", Vector2.ONE, 0.18)
+
+
+func _draw_modes() -> void:
+	var rect := Rect2(Vector2.ZERO, _modes.size)
+	var radius := int(rect.size.y * 0.5)
+	_modes.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), radius), Rect2(rect.position + Vector2(0, 3), rect.size))
+	_modes.draw_style_box(UiStyle.box(Color(0.1, 0.05, 0.07), radius, UiStyle.INK, 3), rect)
+	var width := rect.size.x / MODE_TITLES.size()
+	for m: Mode in MODE_TITLES:
+		var segment := Rect2(Vector2(width * m, 0), Vector2(width, rect.size.y)).grow(-5.0)
+		var active := m == mode
+		if active:
+			UiStyle.card(_modes, segment, Color(1.0, 0.56, 0.26), int(segment.size.y * 0.5), Color.TRANSPARENT, true)
+		UiStyle.text(_modes, Vector2(segment.position.x, segment.get_center().y + 8), MODE_TITLES[m], 20, Color.WHITE if active else Color(0.75, 0.66, 0.7), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+
+
+func _on_modes_input(event: InputEvent) -> void:
+	if UiStyle.is_press(event):
+		set_mode(clampi(int(event.position.x / (_modes.size.x / MODE_TITLES.size())), 0, MODE_TITLES.size() - 1) as Mode)

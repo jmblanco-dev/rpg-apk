@@ -33,6 +33,8 @@ func _ready() -> void:
 	camera.snap_to_target()
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
+	if arena.forge:
+		arena.forge.interacted.connect(func(_who: Player) -> void: hud.open_forge())
 	hud.bind(player, camera, arena)
 	# Arena de pruebas: el objetivo es seguir derrotando enemigos.
 	hud.set_objective("Limpia la arena", "0")

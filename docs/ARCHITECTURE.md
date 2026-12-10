@@ -52,6 +52,7 @@ scripts/
                      # Equipo: GearSlot, GearItem, GearTuning, HeroInventory, StarterKit, ArmorData, ArmorCatalog.
                      #        Diseño: docs/EQUIPMENT.md.
   economy/           # Wallet, MaterialData, MaterialCatalog, LootTable, LootRoll.
+                     # (las reglas de la forja, en items/gear_forge.gd; su pantalla, en ui/forge/)
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, HeroClips, Equipment.
   enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,

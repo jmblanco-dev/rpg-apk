@@ -107,6 +107,16 @@ func open_character_sheet(tab: CharacterSheet.Tab = CharacterSheet.Tab.HERO) -> 
 	return sheet
 
 
+## Abre la forja de Bram (pausa). null si no se puede abrir ahora.
+func open_forge() -> ForgeScreen:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return null
+	var forge := ForgeScreen.new()
+	add_child(forge)
+	forge.open(_player.progression)
+	return forge
+
+
 ## Abre el menú del juego (pausa). Devuelve null si no se puede abrir ahora.
 func open_menu() -> GameMenu:
 	if _player == null or _player.health.is_dead or get_tree().paused:
