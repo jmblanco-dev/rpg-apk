@@ -1,0 +1,17 @@
+name = "brilloria-feedback"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+GITHUB_REPO = "jmblanco-dev/rpg-apk"
+# Orígenes que pueden enviar comentarios (separados por comas).
+ALLOWED_ORIGINS = "https://jmblanco-dev.github.io,http://localhost:8765"
+
+# Máximo 5 envíos por minuto y por IP.
+[[ratelimits]]
+name = "FEEDBACK_LIMITER"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60

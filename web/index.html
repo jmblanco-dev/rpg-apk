@@ -126,10 +126,57 @@
       <div class="wrap feedback__box">
         <h2>¿Lo has probado?</h2>
         <p>Cuéntanos qué te ha gustado, qué falla o qué echas de menos. Cada comentario ayuda a darle forma al juego.</p>
-        <a class="btn btn--ghost" href="https://github.com/jmblanco-dev/rpg-apk/issues/new">Enviar comentarios</a>
+        <a class="btn btn--ghost" href="https://github.com/jmblanco-dev/rpg-apk/issues/new" data-open-feedback>Enviar comentarios</a>
       </div>
     </section>
   </main>
+
+  <dialog class="modal" id="feedback" aria-labelledby="feedback-title">
+    <button class="modal__close" type="button" data-close-feedback aria-label="Cerrar">×</button>
+
+    <form class="modal__view" id="feedback-form" novalidate>
+      <h2 id="feedback-title">Cuéntanos qué tal</h2>
+      <p class="modal__intro">Tu mensaje llega directamente al equipo. Se publica en GitHub, así que no incluyas datos personales.</p>
+
+      <fieldset class="kinds">
+        <legend>¿De qué se trata?</legend>
+        <label><input type="radio" name="kind" value="bug" checked><span>Algo falla</span></label>
+        <label><input type="radio" name="kind" value="idea"><span>Una idea</span></label>
+        <label><input type="radio" name="kind" value="other"><span>Otra cosa</span></label>
+      </fieldset>
+
+      <label class="field">
+        <span>Título</span>
+        <input name="title" type="text" required minlength="3" maxlength="120" autocomplete="off" placeholder="Ej.: El héroe se queda atascado al rodar">
+      </label>
+
+      <label class="field">
+        <span>Descripción</span>
+        <textarea name="description" required minlength="10" maxlength="4000" rows="6" placeholder="¿Qué pasó? ¿Qué esperabas que pasara? Si es un error, ¿cómo podemos repetirlo?"></textarea>
+        <small class="field__count" id="desc-count">0 / 4000</small>
+      </label>
+
+      <!-- Campo trampa para bots: las personas no lo ven. -->
+      <label class="hp" aria-hidden="true">Web<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+
+      <p class="modal__error" id="feedback-error" role="alert" hidden></p>
+
+      <div class="modal__actions">
+        <button class="btn btn--ghost btn--small" type="button" data-close-feedback>Cancelar</button>
+        <button class="btn btn--primary btn--small" type="submit" id="feedback-submit">Enviar</button>
+      </div>
+    </form>
+
+    <div class="modal__view modal__done" id="feedback-done" hidden>
+      <div class="modal__check" aria-hidden="true">✓</div>
+      <h2>¡Gracias!</h2>
+      <p id="feedback-done-text">Hemos recibido tu comentario.</p>
+      <div class="modal__actions modal__actions--center">
+        <a class="link" id="feedback-link" href="#" target="_blank" rel="noopener" hidden>Ver en GitHub</a>
+        <button class="btn btn--primary btn--small" type="button" data-close-feedback>Cerrar</button>
+      </div>
+    </div>
+  </dialog>
 
   <footer class="footer">
     <div class="wrap">

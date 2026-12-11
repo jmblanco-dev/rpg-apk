@@ -2,6 +2,11 @@
 const REPO = "jmblanco-dev/rpg-apk";
 const API = `https://api.github.com/repos/${REPO}/releases?per_page=6`;
 const MAX_RELEASES = 5;
+// URL del Worker que crea los issues (carpeta feedback-worker/). Vacía = se
+// abre el formulario de GitHub ya relleno en lugar de enviarlo desde aquí.
+const FEEDBACK_ENDPOINT = "";
+
+let latestVersion = "";
 
 const dateFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "long", year: "numeric" });
 
@@ -62,6 +67,7 @@ async function loadReleases() {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const releases = (await res.json()).filter((r) => !r.draft && !r.prerelease);
     if (!releases.length) throw new Error("sin versiones");
+    latestVersion = versionOf(releases[0]);
     setupDownload(releases[0]);
     renderReleases(releases);
   } catch (err) {
@@ -88,6 +94,130 @@ function lightRegions() {
   observer.observe(items[0].parentElement);
 }
 
+// ---------- Comentarios ----------
+
+const KIND_NAMES = { bug: "Error", idea: "Sugerencia", other: "Otro" };
+const KIND_LABELS = { bug: "bug", idea: "enhancement" };
+
+function githubIssueUrl({ kind, title, description }) {
+  const params = new URLSearchParams({
+    title: `[${KIND_NAMES[kind]}] ${title}`,
+    body: `${description}\n\n_Versión del juego: ${latestVersion || "?"}_`,
+  });
+  if (KIND_LABELS[kind]) params.set("labels", KIND_LABELS[kind]);
+  return `https://github.com/${REPO}/issues/new?${params}`;
+}
+
+function setupFeedback() {
+  const dialog = document.getElementById("feedback");
+  const form = document.getElementById("feedback-form");
+  const done = document.getElementById("feedback-done");
+  const errorBox = document.getElementById("feedback-error");
+  const submit = document.getElementById("feedback-submit");
+  const counter = document.getElementById("desc-count");
+  const link = document.getElementById("feedback-link");
+  if (!dialog || typeof dialog.showModal !== "function") return; // Sin <dialog>: el enlace va a GitHub.
+
+  const inputs = form.elements;
+  let openedAt = 0;
+
+  const open = () => {
+    form.hidden = false;
+    done.hidden = true;
+    errorBox.hidden = true;
+    openedAt = Date.now();
+    dialog.showModal();
+    inputs.title.focus();
+  };
+
+  const close = () => dialog.close();
+
+  document.querySelectorAll("[data-open-feedback]").forEach((el) =>
+    el.addEventListener("click", (e) => { e.preventDefault(); open(); }));
+  document.querySelectorAll("[data-close-feedback]").forEach((el) => el.addEventListener("click", close));
+  // Clic fuera de la tarjeta = cerrar.
+  dialog.addEventListener("click", (e) => { if (e.target === dialog) close(); });
+
+  inputs.description.addEventListener("input", () => {
+    counter.textContent = `${inputs.description.value.length} / 4000`;
+  });
+
+  const showError = (message, fallbackUrl) => {
+    errorBox.textContent = message;
+    if (fallbackUrl) {
+      const a = document.createElement("a");
+      a.href = fallbackUrl;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "Envíalo desde GitHub";
+      errorBox.append(" ", a, ".");
+    }
+    errorBox.hidden = false;
+  };
+
+  const showDone = (text, url) => {
+    document.getElementById("feedback-done-text").textContent = text;
+    link.hidden = !url;
+    if (url) link.href = url;
+    form.hidden = true;
+    done.hidden = false;
+    form.reset();
+    counter.textContent = "0 / 4000";
+  };
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    errorBox.hidden = true;
+
+    const fields = [inputs.title, inputs.description];
+    fields.forEach((f) => f.setAttribute("aria-invalid", String(!f.checkValidity())));
+    const invalid = fields.find((f) => !f.checkValidity());
+    if (invalid) {
+      showError(invalid === inputs.title
+        ? "Escribe un título de al menos 3 caracteres."
+        : "Cuéntanos un poco más en la descripción (mínimo 10 caracteres).");
+      invalid.focus();
+      return;
+    }
+
+    const entry = {
+      kind: inputs.kind.value,
+      title: inputs.title.value.trim(),
+      description: inputs.description.value.trim(),
+    };
+
+    if (!FEEDBACK_ENDPOINT) {
+      window.open(githubIssueUrl(entry), "_blank", "noopener");
+      showDone("Se ha abierto GitHub con tu comentario ya escrito. Solo falta pulsar «Create».", null);
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = "Enviando…";
+    try {
+      const res = await fetch(FEEDBACK_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...entry,
+          website: inputs.website.value,
+          elapsed: Date.now() - openedAt,
+          meta: { version: latestVersion, userAgent: navigator.userAgent, page: location.href },
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "No se ha podido enviar.");
+      showDone("Hemos recibido tu comentario. ¡Nos ayuda mucho!", data.url);
+    } catch (err) {
+      showError(`${err.message} Inténtalo de nuevo en un momento o`, githubIssueUrl(entry));
+    } finally {
+      submit.disabled = false;
+      submit.textContent = "Enviar";
+    }
+  });
+}
+
 showDesktopHint();
 lightRegions();
+setupFeedback();
 loadReleases();
