@@ -22,6 +22,8 @@ var _dragging: bool = false
 var _idle_after_drag: float = 0.0
 var _pending: HeroAppearance
 var _camera: Camera3D
+## Segundos que quedan mostrando la cara (de frente y sin nada en la cabeza).
+var _peek: float = 0.0
 
 
 func _init() -> void:
@@ -75,8 +77,29 @@ func set_appearance(appearance: HeroAppearance) -> void:
 	tween.tween_property(_model, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+## Enseña la cara un momento: gira al héroe de frente y le quita lo de la cabeza
+## (al elegir sexo o cara, que con capucha y máscara apenas se verían).
+func peek_face(seconds: float = 2.4) -> void:
+	if not is_node_ready() or _model == null or _model.rig == null:
+		return
+	_peek = seconds
+	var bare := outfit.duplicate() if not outfit.is_empty() else Wardrobe.outfit(null)
+	bare.erase(GearSlot.Slot.HEAD)
+	_model.apply_outfit(bare)
+	# Al frente por el camino corto.
+	_yaw = wrapf(_yaw, -PI, PI)
+
+
 func _process(delta: float) -> void:
 	_time += delta
+	if _peek > 0.0:
+		_peek -= delta
+		if not _dragging:
+			_yaw = lerpf(_yaw, 0.0, minf(1.0, delta * 6.0))
+		if _peek <= 0.0:
+			_model.apply_outfit(outfit if not outfit.is_empty() else Wardrobe.outfit(null))
+		_turntable.rotation.y = _yaw
+		return
 	if not _dragging:
 		_idle_after_drag = maxf(0.0, _idle_after_drag - delta)
 		if _idle_after_drag <= 0.0:

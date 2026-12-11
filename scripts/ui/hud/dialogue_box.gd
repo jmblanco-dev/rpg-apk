@@ -132,10 +132,10 @@ func _next() -> void:
 		get_tree().paused = false
 	_shown = 0.0
 	_timer = 0.0
-	_layout()
 	_name_label.text = StorySpeakers.display_name(_line.speaker)
 	_name_label.add_theme_color_override("font_color", StorySpeakers.color(_line.speaker))
 	_text.text = _line.text
+	_layout()
 	_text.visible_characters = 0
 	_dim.visible = _talk
 	visible = true
@@ -147,13 +147,19 @@ func _layout() -> void:
 	var area := size
 	var box := TALK_SIZE if _talk else SAY_SIZE
 	box.x = minf(box.x, area.x - 40.0)
+	var left := PORTRAIT * 2.0 + 36.0
+	var font_size := 21 if _talk else 18
+	_text.add_theme_font_size_override("font_size", font_size)
+	# El recuadro crece si el texto no cabe (nunca se sale por abajo).
+	var width := box.x - left - 24.0
+	var font := _text.get_theme_font(&"font")
+	var needed := font.get_multiline_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
+	box.y = maxf(box.y, needed + 42.0 + 18.0)
 	_panel.size = box
 	_panel.position = Vector2((area.x - box.x) * 0.5, area.y - box.y - 24.0 if _talk else 236.0)
-	var left := PORTRAIT * 2.0 + 36.0
 	_name_label.position = Vector2(left, 12)
 	_text.position = Vector2(left, 42)
-	_text.size = Vector2(box.x - left - 24.0, box.y - 52.0)
-	_text.add_theme_font_size_override("font_size", 21 if _talk else 18)
+	_text.size = Vector2(width, box.y - 52.0)
 
 
 func _process(delta: float) -> void:

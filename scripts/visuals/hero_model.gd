@@ -225,7 +225,7 @@ func _dress() -> void:
 	var head_look: StringName = worn_look(GearSlot.Slot.HEAD)
 	if _face:
 		_face.visible = not Wardrobe.replaces_head(head_look)
-		var face_mesh: Mesh = Wardrobe.hooded_face(_face_mesh) if Wardrobe.is_hood(head_look) else _face_mesh
+		var face_mesh: Mesh = Wardrobe.visible_face(_face_mesh, head_look)
 		if _face.mesh != face_mesh:
 			_face.mesh = face_mesh
 			_restyle(_face)
@@ -246,6 +246,41 @@ func _dress() -> void:
 			_meshes.append(mesh)
 			_outfit_nodes.append(mesh)
 	_add_trinkets()
+	_add_face_features(head_look)
+
+
+## Rasgos de heroína sobre cualquier cara: pestañas y colorete (las cabezas KayKit
+## son iguales para los dos sexos). Bajo una máscara sólo quedan las pestañas.
+## Posiciones en el hueso de la cabeza (esqueleto compartido: ojos en ±0,19 / 0,35 / 0,43).
+const LASH_COLOR := Color(0.12, 0.08, 0.1)
+const BLUSH_COLOR := Color(1.0, 0.55, 0.58)
+
+
+func _add_face_features(head_look: StringName) -> void:
+	if appearance == null or appearance.sex != CharacterProfile.Sex.FEMALE or _face == null or not _face.visible:
+		return
+	var holder := _bone_holder("FaceFeatures", "head")
+	for side: float in [-1.0, 1.0]:
+		# Dos pestañas que salen del rabillo del ojo hacia arriba y afuera.
+		for k in 2:
+			var lash := _feature(holder, PropFactory.box(), LASH_COLOR, Vector3(side * (0.255 + k * 0.03), 0.39 + k * 0.025, 0.448 - k * 0.015), Vector3(0.075, 0.022, 0.02))
+			lash.rotation = Vector3(0, side * -0.35, side * (0.55 + k * 0.35))
+		if Wardrobe.head_cover(head_look) != Wardrobe.Cover.FACE:
+			var blush := _feature(holder, _sphere(1.0, 10), BLUSH_COLOR, Vector3(side * 0.29, 0.255, 0.425), Vector3(0.075, 0.04, 0.02))
+			blush.rotation = Vector3(0, side * 0.45, 0)
+			blush.transparency = 0.45
+
+
+func _feature(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = ToonMaterials.toon(color, 0.0, false)
+	instance.position = at
+	instance.scale = scale_
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	_meshes.append(instance)
+	return instance
 
 
 ## Collar (colgante en el pecho) y anillo (en la mano izquierda), con sus colores.

@@ -107,10 +107,51 @@ static func outfit_of(ids: Array) -> Dictionary:
 	return result
 
 
+## Qué tapa lo que se lleva en la cabeza:
+## - NONE: nada (se ve la cara entera, con pelo y barba).
+## - HAIR: el pelo (capuchas, yelmos): sólo se ve la parte delantera de la cara, barba incluida.
+## - FACE: además la boca y la barbilla (máscaras): sólo se ven los ojos; la barba se quita
+##   mientras se lleve y vuelve al quitársela.
+enum Cover { NONE, HAIR, FACE }
+
+## Aspecto de cabeza → qué tapa (lo que no está aquí no tapa nada).
+const HEAD_COVER := {
+	&"hood": Cover.HAIR,
+	&"hood_mask": Cover.FACE,
+	&"knight_helm": Cover.HAIR,
+	&"knight_helm_open": Cover.HAIR,
+}
+## Altura (en el esqueleto compartido) bajo la que la máscara tapa la cara: justo bajo los ojos.
+const MASK_LINE := 1.5
+
+
+static func head_cover(look: StringName) -> Cover:
+	return HEAD_COVER.get(look, Cover.HAIR if is_hood(look) else Cover.NONE)
+
+
+## La cara que se ve con ese aspecto en la cabeza (la original si no tapa nada).
+static func visible_face(source: Mesh, look: StringName) -> Mesh:
+	match head_cover(look):
+		Cover.HAIR:
+			return hooded_face(source)
+		Cover.FACE:
+			return masked_face(source)
+	return source
+
+
+## Cara bajo una máscara: sólo la franja de los ojos (sin boca, barbilla ni barba).
+static func masked_face(source: Mesh) -> ArrayMesh:
+	return _front_face(source, MASK_LINE, "masked")
+
+
 ## Cara bajo una capucha: sólo la parte delantera y baja de la cabeza (ojos, nariz,
 ## boca, barba); el pelo de arriba, de detrás y de los lados quedaría fuera de la tela.
 static func hooded_face(source: Mesh) -> ArrayMesh:
-	var key := "hooded|%d" % source.get_rid().get_id()
+	return _front_face(source, -INF, "hooded")
+
+
+static func _front_face(source: Mesh, bottom: float, tag: String) -> ArrayMesh:
+	var key := "%s|%d" % [tag, source.get_rid().get_id()]
 	if _parts.has(key):
 		return _parts[key]
 	var result := ArrayMesh.new()
@@ -128,7 +169,7 @@ static func hooded_face(source: Mesh) -> ArrayMesh:
 			var c := indices[i + 2]
 			var center := (vertices[a] + vertices[b] + vertices[c]) / 3.0
 			var facing := (normals[a] + normals[b] + normals[c]).normalized()
-			if center.y < top and facing.z > 0.15 and absf(center.x) < box.size.x * 0.3:
+			if center.y < top and center.y > bottom and facing.z > 0.15 and absf(center.x) < box.size.x * 0.3:
 				kept.append_array([a, b, c])
 		if kept.is_empty():
 			continue

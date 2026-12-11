@@ -105,6 +105,7 @@ func _select_sex(value: CharacterProfile.Sex) -> void:
 	_build_face_row()
 	_refresh_cards()
 	_show_preview()
+	_preview.peek_face()
 
 
 func _select_face(face: String) -> void:
@@ -116,6 +117,7 @@ func _select_face(face: String) -> void:
 	_face = face
 	_refresh_cards()
 	_show_preview()
+	_preview.peek_face()
 
 
 func _refresh_cards() -> void:

@@ -217,3 +217,36 @@ func test_class_name_and_face_follow_sex() -> void:
 	assert_eq(wrong.get_face(), "blond", "una cara de otro sexo no se usa")
 	var old := CharacterProfile.create("Viejo", M, "barbarian")
 	assert_eq(old.get_face(), "bearded", "las partidas sin cara conservan la de su clase")
+
+
+func test_new_heroes_start_without_the_test_wardrobe() -> void:
+	assert_false(StarterKit.test_wardrobe, "las piezas de prueba están apagadas")
+	var hero := _hero("rogue")
+	assert_true(hero.inventory.bag.is_empty(), "la mochila empieza vacía")
+
+
+## Lo que se lleva en la cabeza dice qué tapa: con máscara, ni boca ni barba.
+func test_head_cover_hides_the_beard_under_a_mask() -> void:
+	assert_eq(Wardrobe.head_cover(&"hood_mask"), Wardrobe.Cover.FACE)
+	assert_eq(Wardrobe.head_cover(&"hood"), Wardrobe.Cover.HAIR)
+	assert_eq(Wardrobe.head_cover(&"knight_helm_open"), Wardrobe.Cover.HAIR)
+	assert_eq(Wardrobe.head_cover(&"wizard_hat"), Wardrobe.Cover.NONE)
+	assert_eq(Wardrobe.head_cover(&""), Wardrobe.Cover.NONE)
+	var root := (load("res://assets/characters/kaykit/Barbarian.glb") as PackedScene).instantiate()
+	var head: Mesh = null
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		if String(node.name).ends_with("_Head"):
+			head = (node as MeshInstance3D).mesh
+	root.free()
+	assert_true(head != null, "la cara barbuda existe")
+	assert_eq(Wardrobe.visible_face(head, &"wizard_hat"), head, "con sombrero, la cara entera")
+	var masked := Wardrobe.visible_face(head, &"hood_mask")
+	var lowest := INF
+	for v in masked.get_faces():
+		lowest = minf(lowest, v.y)
+	assert_true(masked.get_faces().size() > 0 and lowest >= Wardrobe.MASK_LINE - 0.08, "bajo la máscara sólo quedan los ojos (%.2f)" % lowest)
+	var hooded := Wardrobe.visible_face(head, &"hood")
+	var hooded_low := INF
+	for v in hooded.get_faces():
+		hooded_low = minf(hooded_low, v.y)
+	assert_true(hooded_low < Wardrobe.MASK_LINE - 0.15, "con capucha sin máscara, la barba se ve")

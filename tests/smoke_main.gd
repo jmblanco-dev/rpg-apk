@@ -181,6 +181,16 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	_check(hud.hero_panel.get_global_rect().encloses(hud.vitals.get_global_rect()), "vida y energía van junto al retrato, arriba")
 	_check(hud.quest_tracker.visible and hud.quest_tracker.objective != "", "se muestra el objetivo de la arena")
 	_check(hud.quest_tracker.progress == str(hud.get_kills()), "el objetivo cuenta las bajas")
+	# Un comentario largo de Lumo cabe en su recuadro (el recuadro crece).
+	hud.dialogue.skip_all()
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Al subir de nivel ganas puntos: repártelos en tu ficha de héroe. Y con los puntos de talento puedes cambiar cómo luchas, sin prisa, cuando quieras."))
+	hud.dialogue.advance()
+	await process_frame
+	await process_frame
+	var say_text := hud.dialogue._text
+	var needed := say_text.get_line_count() * say_text.get_line_height()
+	_check(say_text.position.y + needed <= hud.dialogue._panel.size.y - 4.0, "el texto de Lumo no se sale de su recuadro (%d líneas)" % say_text.get_line_count())
+	hud.dialogue.skip_all()
 	# Vida real del jugador en el panel.
 	player.health.heal(99999)
 	var before := player.health.current

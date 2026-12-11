@@ -11,9 +11,9 @@ extends RefCounted
 const G := WeaponQuality.Grade
 const VERSION := 3
 
-## Pruebas: la mochila trae TODO el equipo. Poner a false antes de abrir el juego
-## al público. (Los tests lo apagan para comprobar el kit real.)
-static var test_wardrobe: bool = true
+## Pruebas: la mochila trae TODO el equipo. Apagado: los héroes nuevos empiezan
+## sólo con su kit (sus pruebas lo encienden un momento).
+static var test_wardrobe: bool = false
 
 ## Clase → su ropa inicial (cabeza, torso, manos, piernas y pies).
 const OUTFITS := {
