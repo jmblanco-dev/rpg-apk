@@ -11,6 +11,12 @@ extends Resource
 @export_range(0.3, 3.0) var pitch: float = 1.0
 ## El tono se elige entre pitch × (1 ± pitch_jitter).
 @export_range(0.0, 0.5) var pitch_jitter: float = 0.06
+## Variación de volumen (dB, ±): con la de tono evita que los golpes cansen.
+@export_range(0.0, 6.0) var volume_jitter: float = 0.0
+## Al sonar, baja de golpe los eventos que empiezan por este prefijo y siguen
+## sonando (los impactos atenúan la cola del tajo: "swing" → swing, swing_dagger…).
+@export var duck_prefix: StringName = &""
+@export_range(-40.0, 0.0) var duck_db: float = -12.0
 ## Separación mínima entre dos reproducciones (s): evita el ruido de 10 golpes a la vez.
 @export var min_interval: float = 0.04
 ## Cuántas copias pueden sonar a la vez como máximo.

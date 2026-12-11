@@ -39,6 +39,8 @@ static var _music: AudioStreamPlayer
 static var _music_id: StringName
 ## Para tests: veces que se ha reproducido cada evento.
 static var played: Dictionary = {}
+## Para tests: veces que se ha atenuado cada evento.
+static var ducked: Dictionary = {}
 
 
 ## Para tests: usa otro banco (o ninguno) y vacía el estado.
@@ -46,6 +48,7 @@ static func use_bank(value: SoundBank) -> void:
 	bank = value
 	_last_play.clear()
 	played.clear()
+	ducked.clear()
 
 
 static func _bank() -> SoundBank:
@@ -75,7 +78,9 @@ static func play(id: StringName, volume_offset_db: float = 0.0) -> bool:
 	_last_play[id] = now
 	played[id] = int(played.get(id, 0)) + 1
 	player.stream = event.streams.pick_random()
-	player.volume_db = event.volume_db + volume_offset_db
+	if event.duck_prefix != &"":
+		_duck(event.duck_prefix, event.duck_db, now)
+	player.volume_db = event.volume_db + volume_offset_db + randf_range(-event.volume_jitter, event.volume_jitter)
 	player.pitch_scale = event.pitch * (1.0 + randf_range(-event.pitch_jitter, event.pitch_jitter))
 	player.set_meta(&"event", id)
 	var length := player.stream.get_length() if player.stream else 0.0
@@ -85,6 +90,21 @@ static func play(id: StringName, volume_offset_db: float = 0.0) -> bool:
 	else:
 		player.play.call_deferred()
 	return true
+
+
+## Baja rápido las voces que suenan de eventos que empiezan por `prefix`: el
+## impacto manda y la cola del tajo no se emborrona con él.
+static func _duck(prefix: StringName, amount_db: float, now: float) -> void:
+	for player in _pool:
+		if not is_instance_valid(player) or not _busy(player, now):
+			continue
+		if not String(player.get_meta(&"event", &"")).begins_with(prefix):
+			continue
+		ducked[player.get_meta(&"event")] = int(ducked.get(player.get_meta(&"event"), 0)) + 1
+		if player.is_inside_tree():
+			player.create_tween().tween_property(player, "volume_db", player.volume_db + amount_db, 0.05)
+		else:
+			player.volume_db += amount_db
 
 
 ## Variante de un evento para una familia de arma: "hit" + "dagger" → "hit_dagger"

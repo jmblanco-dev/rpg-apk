@@ -89,3 +89,25 @@ func test_project_bank_has_weapon_sounds() -> void:
 			assert_true(event != null and not event.streams.is_empty(), "el banco define %s_%s" % [base, family])
 	assert_true(bank.find(&"swing_greatsword").streams[0] is AudioStreamWAV, "el tajo del mandoble es sintetizado")
 	Sfx.use_bank(null)
+
+
+func test_impact_ducks_the_swing_tail() -> void:
+	var swing := SoundEvent.new()
+	swing.id = &"swing_greatsword"
+	swing.streams = [_tone()]
+	var hit := SoundEvent.new()
+	hit.id = &"hit_greatsword"
+	hit.streams = [_tone()]
+	hit.duck_prefix = &"swing"
+	hit.duck_db = -12.0
+	Sfx.bank.events.append_array([swing, hit])
+	assert_true(Sfx.play(&"swing_greatsword"))
+	assert_true(Sfx.play(&"hit_greatsword"))
+	assert_eq(Sfx.ducked.get(&"swing_greatsword", 0), 1, "el impacto atenúa el tajo que sigue sonando")
+	# (Otro evento propio: los tonos de 1 s de otros tests pueden ocupar las voces de "hit".)
+	var plain := SoundEvent.new()
+	plain.id = &"thud"
+	plain.streams = [_tone()]
+	Sfx.bank.events.append(plain)
+	assert_true(Sfx.play(&"thud"))
+	assert_eq(Sfx.ducked.get(&"swing_greatsword", 0), 1, "un evento sin prefijo no atenúa nada")

@@ -98,21 +98,54 @@ def staff_hit(seed):
 
 
 def greatsword_swing(seed):
-    """Tajo del mandoble: soplido grave y largo (ruido en banda que sube y baja) con retumbo."""
+    """Tajo del mandoble: soplido grave y grueso (ruido en banda baja que sube y baja),
+    un retumbo sub por debajo y un final limpio (no deja cola que tape el impacto).
+    Lento como el arma: arranca suave y llega a su máximo hacia los 0,3 s, justo antes
+    del impacto (el mandoble golpea a ~0,36 s de empezar el ataque)."""
     rng = random.Random(seed)
-    dur = 0.5
-    filt = SVF()
-    rumble = SVF()
+    dur = 0.55
+    air = SVF()
+    body = SVF()
+    sub_phase = 0.0
     out = []
-    peak = 0.42 + rng.uniform(-0.04, 0.04)
+    peak = 0.56 + rng.uniform(-0.03, 0.03)
     for i in range(int(dur * RATE)):
         t = i / RATE
         k = t / dur
-        center = 260 + 700 * math.sin(math.pi * min(1.0, k / 0.85)) ** 2
-        _, band = filt.step(rng.uniform(-1, 1), center, 0.25)
-        low, _ = rumble.step(rng.uniform(-1, 1), 90)
-        swell = math.exp(-((k - peak) ** 2) / 0.035)
-        out.append((band * 1.0 + low * 2.5) * swell)
+        # Centro del soplido más bajo que antes (160–520 Hz): "más grueso".
+        center = 160 + 360 * math.sin(math.pi * min(1.0, k / 0.9)) ** 2
+        _, band = air.step(rng.uniform(-1, 1), center, 0.3)
+        low, _ = body.step(rng.uniform(-1, 1), 70)
+        sub_freq = 48 + 22 * math.sin(math.pi * k)
+        sub_phase += 2 * math.pi * sub_freq / RATE
+        # Subida lenta (carga del golpe) y caída más rápida tras el máximo.
+        width = 0.06 if k < peak else 0.025
+        swell = math.exp(-((k - peak) ** 2) / width)
+        # Corte limpio al final: nada de cola.
+        tail = 1.0 if k < 0.85 else max(0.0, (1.0 - k) / 0.15)
+        out.append((band * 0.9 + low * 3.0 + math.sin(sub_phase) * 0.35) * swell * tail)
+    return out
+
+
+def greatsword_hit(seed):
+    """Golpe del mandoble en capas alineadas: clic seco (transitorio), cuerpo medio
+    crujiente y peso grave (sub que cae de 80 a 40 Hz)."""
+    rng = random.Random(seed)
+    dur = 0.38
+    crunch = SVF()
+    click = SVF()
+    phase = 0.0
+    out = []
+    for i in range(int(dur * RATE)):
+        t = i / RATE
+        freq = 40 + 45 * math.exp(-t / 0.05)
+        phase += 2 * math.pi * freq / RATE
+        sub = math.sin(phase) * env(t, 0.002, 0.12)
+        _, mid = crunch.step(rng.uniform(-1, 1), 520 + rng.uniform(-60, 60), 0.5)
+        body = mid * env(t, 0.001, 0.045) * 2.2
+        high = rng.uniform(-1, 1) - click.step(rng.uniform(-1, 1), 3000)[0]
+        transient = high * env(t, 0.0005, 0.006) * 0.9
+        out.append(sub * 1.0 + body + transient)
     return out
 
 
@@ -120,8 +153,9 @@ def main():
     for n in range(3):
         write("gen_staff_cast_%d.wav" % (n + 1), staff_cast(10 + n))
         write("gen_staff_hit_%d.wav" % (n + 1), staff_hit(20 + n))
-    for n in range(2):
+    for n in range(3):
         write("gen_greatsword_swing_%d.wav" % (n + 1), greatsword_swing(30 + n))
+        write("gen_greatsword_hit_%d.wav" % (n + 1), greatsword_hit(40 + n))
 
 
 if __name__ == "__main__":

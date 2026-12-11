@@ -142,6 +142,17 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.37.0 — Mandoble más grueso y mezcla de golpes limpia ✅
+
+- **Mandoble**: soplido más grave (banda de 160–520 Hz) con un retumbo sub debajo y final
+  limpio, y **golpe propio en capas** alineadas: clic seco, cuerpo medio y peso grave (sub de
+  80 a 40 Hz). 3 variantes de cada uno.
+- **Mezcla tajo + impacto**: al sonar un impacto, la cola del tajo que siga sonando baja 12 dB
+  en 50 ms (`SoundEvent.duck_prefix` / `duck_db`), así no se emborronan. Tajos e impactos
+  varían también de volumen (`volume_jitter`, ±1,5 dB) además de tono, para que no cansen.
+  Referencias: capas de impacto (transitorio + cuerpo + grave) alineadas al contacto, tajo
+  corto que no domine, y variación de tono y volumen entre repeticiones.
+
 ## v0.36.0 — Sonidos por arma y extras de habilidad ✅
 
 - **Cada arma suena distinta** al atacar y al golpear: el **mandoble** con un soplido grave y
