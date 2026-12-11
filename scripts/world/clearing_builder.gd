@@ -46,6 +46,8 @@ var restored := false
 ## Materiales que apaga la Penumbra (suelo y decorado del claro).
 var _tinted: Array[ShaderMaterial] = []
 var _tint_cache: Dictionary = {}
+## Focos de color del sombreador (xyz centro, w radio; 0 = sin usar).
+var _spots := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
 ## Lo que sólo existe con el claro restaurado (flores) y su lote.
 var _blooms: Node3D
 var _bloom_batch := MeshBatcher.new()
@@ -139,8 +141,7 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 	if restored:
 		return
 	restored = true
-	for material in _tinted:
-		material.set_shader_parameter(&"restore_center", origin)
+	_spots[0] = Vector4(origin.x, origin.y, origin.z, 0.0)
 	_ash.emitting = false
 	_fireflies.emitting = true
 	_blooms.visible = true
@@ -157,8 +158,14 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 
 
 func _set_restore_radius(radius: float) -> void:
+	_set_spot_radius(0, radius)
+
+
+## Radio de un foco de color (y se pasa a todos los materiales apagables).
+func _set_spot_radius(index: int, radius: float) -> void:
+	_spots[index].w = radius
 	for material in _tinted:
-		material.set_shader_parameter(&"restore_radius", radius)
+		material.set_shader_parameter(&"restore_spots", _spots)
 
 
 func _finish_restore() -> void:
@@ -185,7 +192,7 @@ func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: fl
 
 func _dim(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"penumbra", 1.0)
-	material.set_shader_parameter(&"restore_radius", -10.0)
+	material.set_shader_parameter(&"restore_spots", _spots)
 	_tinted.append(material)
 
 

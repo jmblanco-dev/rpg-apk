@@ -2,7 +2,9 @@ class_name StoryProgress
 extends RefCounted
 ## Progreso de la historia del héroe, guardado en `profile.story`:
 ##   {"legacy": bool, "milestones": {id: true}, "active": {quest: {"step", "count"}},
-##    "done": {quest: true}, "seen": {dialogo: true}}
+##    "done": {quest: true}, "seen": {dialogo: true}, "flags": {clave: valor}}
+## - `flags`: estado del mundo que deja la historia (dónde está el héroe, qué
+##   hogueras ha encendido…).
 ## - `legacy`: partidas anteriores a la historia (todo abierto).
 ## - Los pasos de una misión se cumplen en orden; `notify()` recibe los sucesos
 ##   del juego (bajas, jefes, habilidades, conversaciones…).
@@ -20,6 +22,10 @@ const PROLOGUE_END := &"prologue_portal"
 const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_root", &"prologue_portal"]
 ## Cadena de prueba de la arena (v0.39.0), sustituida por el prólogo.
 const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
+## Lugares (la escena de juego se construye según `location()`).
+const CLEARING := "clearing"
+const PLAZA := "plaza"
+const FOREST := "forest"
 
 var profile: CharacterProfile
 var catalog: QuestCatalog
@@ -28,7 +34,7 @@ var catalog: QuestCatalog
 func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
 	profile = character
 	catalog = quests if quests else QuestCatalog.get_default()
-	for key: String in ["milestones", "active", "done", "seen"]:
+	for key: String in ["milestones", "active", "done", "seen", "flags"]:
 		if not profile.story.get(key) is Dictionary:
 			profile.story[key] = {}
 	_replace_arena_chain()
@@ -47,6 +53,27 @@ func _replace_arena_chain() -> void:
 ## Héroe nuevo que aún no ha salido del claro del portal.
 func in_prologue() -> bool:
 	return not is_legacy() and not is_done(PROLOGUE_END)
+
+
+## Dónde está el héroe: el claro del portal en el prólogo; luego la Plaza o una región.
+func location() -> String:
+	if in_prologue():
+		return CLEARING
+	var place := String(flag("location", PLAZA))
+	return place if place in [PLAZA, FOREST] else PLAZA
+
+
+func set_location(place: String) -> void:
+	set_flag("location", place)
+
+
+func flag(key: String, default: Variant = null) -> Variant:
+	return profile.story["flags"].get(key, default)
+
+
+func set_flag(key: String, value: Variant) -> void:
+	profile.story["flags"][key] = value
+	changed.emit()
 
 
 # --- Funciones e hitos ----------------------------------------------------------------

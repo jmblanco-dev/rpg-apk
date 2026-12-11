@@ -1,0 +1,315 @@
+class_name ForestBuilder
+extends ClearingBuilder
+## El Bosque Esmeralda (capítulo 1, docs/STORY.md §6.1 y §8.2), apagado por la
+## Penumbra. Más grande que el claro: se llega por un portal desde la Plaza (y
+## por él se vuelve), la Abuela Rama espera cerca de la entrada y tres hogueras
+## grises, cada una con su guardia de apagados, ahogan el bosque.
+##
+## Encender una hoguera (`light_bonfire`) devuelve el color a su zona en una onda
+## (un foco de `shaders/penumbra.gdshaderinc` por hoguera): la llama se vuelve
+## dorada, florece alrededor y salen luciérnagas. El resto del bosque sigue gris
+## hasta el santuario (fase C3).
+
+const FOREST_HALF_SIZE := 24.0
+const ENTRY_POSITION := Vector3(-17.0, 0.0, -17.0)
+const RAMA_POSITION := Vector3(-9.5, 0.0, -14.0)
+const HUB := Vector3(0.0, 0.0, 0.0)
+const BONFIRES: Array[Vector3] = [Vector3(-14.0, 0.0, 9.0), Vector3(14.0, 0.0, -11.0), Vector3(11.0, 0.0, 13.0)]
+## Radio que recupera el color cada hoguera.
+const BONFIRE_REACH := 11.0
+const BONFIRE_TIME := 2.8
+const GLADE_RADIUS := 3.4
+const FOREST_PATHS: Array = [
+	[Vector2(-17, -17), Vector2(-9.5, -11.5)],
+	[Vector2(-9.5, -11.5), Vector2(0, 0)],
+	[Vector2(0, 0), Vector2(-14, 9)],
+	[Vector2(0, 0), Vector2(14, -11)],
+	[Vector2(0, 0), Vector2(11, 13)],
+]
+const COLD_FLAME := Color(0.6, 0.52, 0.78, 0.8)
+const WARM_FLAME := Color(1.6, 1.05, 0.45, 0.9)
+## Color del velo del portal hacia la Plaza (la luz del Corazón).
+const HEART_VEIL := Color(1.0, 0.86, 0.45)
+
+## Portal de vuelta a la Plaza (siempre encendido).
+var exit_portal: PortalArch
+## La Abuela Rama: se habla con ella.
+var rama: Interactable
+var rama_model: RamaModel
+## Una por hoguera: se encienden cuando cae su guardia (lo decide main.gd).
+var bonfires: Array[Interactable] = []
+var _lit: Array[bool] = [false, false, false]
+var _flames: Array[MeshInstance3D] = []
+var _flame_lights: Array[OmniLight3D] = []
+var _embers: Array[CPUParticles3D] = []
+var _bonfire_pools: Array[MeshInstance3D] = []
+var _bonfire_blooms: Array[Node3D] = []
+var _bloom_batches: Array[MeshBatcher] = []
+var _glades: Array[Vector3] = []
+
+
+func build() -> void:
+	half_size = FOREST_HALF_SIZE
+	ground_extent = 66.0
+	layout_seed = 21
+	_rng.seed = layout_seed
+	_noise.seed = layout_seed
+	_noise.frequency = 0.06
+	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5)]
+	_glades.append_array(BONFIRES)
+	_body = StaticBody3D.new()
+	_body.name = "Collision"
+	_body.collision_layer = 1
+	_body.collision_mask = 0
+	add_child(_body)
+	_build_ground()
+	_build_bounds()
+	_build_exit()
+	_build_rama()
+	for i in BONFIRES.size():
+		_build_bonfire(i)
+	_build_groves()
+	_build_border_decor()
+	_build_scatter()
+	_batch.commit(self)
+	# (El claro las usa al restaurarse; en el bosque florece cada hoguera por su cuenta.)
+	_blooms = Node3D.new()
+	_blooms.visible = false
+	add_child(_blooms)
+	_gloom = Node3D.new()
+	add_child(_gloom)
+	for i in BONFIRES.size():
+		var blooms := Node3D.new()
+		blooms.name = "Blooms%d" % i
+		blooms.visible = false
+		blooms.scale = Vector3(1, 0.02, 1)
+		add_child(blooms)
+		_bloom_batches[i].commit(blooms)
+		_bonfire_blooms.append(blooms)
+	_build_ash()
+
+
+func player_start() -> Vector3:
+	return ENTRY_POSITION + Vector3(2.4, 0.0, 2.4)
+
+
+func boss_point(_boss_id: StringName) -> Vector3:
+	return Vector3.INF
+
+
+func is_lit(index: int) -> bool:
+	return _lit[index]
+
+
+func lit_count() -> int:
+	return _lit.count(true)
+
+
+## La hoguera se puede encender (ha caído su guardia y la misión lo pide).
+func set_bonfire_ready(index: int, can_light: bool) -> void:
+	bonfires[index].enabled = can_light and not _lit[index]
+
+
+## El farol prende la hoguera: llama dorada y el color vuelve en una onda a su zona.
+## Sin animar (partida que se retoma): encendida al instante.
+func light_bonfire(index: int, animated: bool = true) -> void:
+	if _lit[index]:
+		return
+	_lit[index] = true
+	bonfires[index].enabled = false
+	for child in bonfires[index].get_children():
+		if child is MinimapMarker:
+			child.queue_free()
+	var flame_material := _flames[index].material_override as StandardMaterial3D
+	_embers[index].emitting = true
+	_bonfire_blooms[index].visible = true
+	var center := BONFIRES[index]
+	_spots[index] = Vector4(center.x, 0.0, center.z, 0.0)
+	if lit_count() == BONFIRES.size():
+		_ash.emitting = false
+	if not animated:
+		flame_material.albedo_color = WARM_FLAME
+		_flame_lights[index].light_energy = 1.6
+		_bonfire_blooms[index].scale = Vector3.ONE
+		_bonfire_pools[index].visible = false
+		_set_spot_radius(index, BONFIRE_REACH)
+		return
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(flame_material, "albedo_color", WARM_FLAME, 0.6)
+	tween.tween_property(_flames[index], "scale", Vector3(0.5, 1.3, 0.5), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_flame_lights[index], "light_energy", 1.6, 0.8)
+	tween.tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, BONFIRE_REACH, BONFIRE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_bonfire_blooms[index], "scale", Vector3.ONE, 1.2).set_delay(0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_bonfire_pools[index].material_override, "albedo_color:a", 0.0, 1.2)
+	CombatFX.burst(center + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 26, 4.5, 0.12, 0.8, 0.0, 180.0)
+	CombatFX.shockwave(center, Color(1.0, 0.86, 0.45, 0.9), 4.0, 0.5)
+
+
+# --- Trazado ------------------------------------------------------------------
+
+func _path_amount(x: float, z: float) -> float:
+	var point := Vector2(x, z)
+	var wobble := _noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35
+	var amount := 0.0
+	for glade in _glades:
+		amount = maxf(amount, 1.0 - smoothstep(GLADE_RADIUS - 0.4, GLADE_RADIUS + 0.6, point.distance_to(Vector2(glade.x, glade.z)) + wobble))
+	for path: Array in FOREST_PATHS:
+		var closest := Geometry2D.get_closest_point_to_segment(point, path[0], path[1])
+		amount = maxf(amount, 1.0 - smoothstep(0.75, 1.4, point.distance_to(closest) + wobble))
+	return amount
+
+
+# --- Elementos ------------------------------------------------------------------
+
+func _build_exit() -> void:
+	exit_portal = PortalArch.new()
+	exit_portal.name = "ExitPortal"
+	exit_portal.position = ENTRY_POSITION
+	exit_portal.rotation.y = PI * 0.25
+	add_child(exit_portal)
+	exit_portal.setup("Volver a la Plaza", HEART_VEIL)
+	exit_portal.light(false)
+	_add_obstacle(ENTRY_POSITION, 1.2)
+
+
+func _build_rama() -> void:
+	rama_model = RamaModel.new()
+	rama_model.name = "Rama"
+	rama_model.position = RAMA_POSITION
+	rama_model.rotation.y = PI * 0.25
+	add_child(rama_model)
+	_add_obstacle(RAMA_POSITION, 1.3)
+	rama = Interactable.new()
+	rama.name = "RamaTalk"
+	rama.prompt = "Hablar con la Abuela Rama"
+	rama.kind = Interactable.Kind.TALK
+	rama.radius = 3.2
+	rama.position = RAMA_POSITION + Vector3(0.6, 0, 1.6)
+	add_child(rama)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.NPC
+	marker.pin_to_edge = false
+	rama.add_child(marker)
+
+
+## Hoguera gris: anillo de piedras, leños, llama fría y un charco de Penumbra.
+func _build_bonfire(index: int) -> void:
+	var base := BONFIRES[index]
+	for i in 8:
+		var angle := TAU * i / 8.0
+		_put(PropFactory.blob(i % 4, 0.2), base + Vector3(cos(angle), 0.12, sin(angle)) * Vector3(0.95, 1, 0.95), Vector3(0.28, 0.2, 0.26), _vary(STONE_DARK, 0.05), angle)
+	for i in 3:
+		var angle := TAU * i / 3.0 + 0.4
+		_put(PropFactory.trunk(), base + Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), _vary(DEAD_WOOD_DARK, 0.04), angle, true, Vector3(sin(angle) * 0.9, 0, -cos(angle) * 0.9))
+	var pool := MeshInstance3D.new()
+	pool.name = "BonfirePool%d" % index
+	var disc := CylinderMesh.new()
+	disc.top_radius = 2.4
+	disc.bottom_radius = 2.4
+	disc.height = 0.01
+	disc.radial_segments = 24
+	pool.mesh = disc
+	pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.4), true).duplicate()
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pool.position = base + Vector3(0, 0.03, 0)
+	add_child(pool)
+	_bonfire_pools.append(pool)
+	var flame := MeshInstance3D.new()
+	flame.name = "Flame%d" % index
+	flame.mesh = PropFactory.cone(8)
+	flame.material_override = ToonMaterials.unshaded(COLD_FLAME, true, true).duplicate()
+	flame.scale = Vector3(0.4, 0.8, 0.4)
+	flame.position = base + Vector3(0, 0.55, 0)
+	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flame)
+	_flames.append(flame)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.72, 0.38)
+	light.light_energy = 0.0
+	light.omni_range = 5.0
+	light.position = base + Vector3(0, 1.4, 0)
+	add_child(light)
+	_flame_lights.append(light)
+	var embers := _make_particles(14, 1.6, Color(1.6, 1.1, 0.5), 0.05)
+	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	embers.emission_sphere_radius = 0.35
+	embers.position = base + Vector3(0, 0.9, 0)
+	embers.gravity = Vector3(0, 0.9, 0)
+	embers.emitting = false
+	add_child(embers)
+	_embers.append(embers)
+	_add_obstacle(base, 1.1)
+	var bonfire := Interactable.new()
+	bonfire.name = "Bonfire%d" % index
+	bonfire.prompt = "Encender la hoguera"
+	bonfire.kind = Interactable.Kind.GENERIC
+	bonfire.radius = 2.6
+	bonfire.enabled = false
+	bonfire.position = base
+	add_child(bonfire)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
+	bonfire.add_child(marker)
+	bonfires.append(bonfire)
+
+
+## Arboledas dentro del bosque, fuera de caminos y claros. Más densas en los lados
+## lejanos (-X/-Z); en los cercanos, árboles bajos y arbustos para no tapar al héroe.
+func _build_groves() -> void:
+	var limit := half_size - 1.5
+	var placed := 0
+	for attempt in 600:
+		if placed >= int(70 * decor_density):
+			break
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.05 or not is_free(point, 1.6):
+			continue
+		var near_side := point.x + point.z > 6.0
+		var size := _rng.randf_range(0.8, 1.15)
+		if near_side:
+			_add_bush(point, _rng.randf_range(0.9, 1.4))
+			_add_obstacle(point, 0.45)
+		elif _rng.randf() < 0.55:
+			_add_pine(point, size)
+			_add_obstacle(point, 0.45 * size)
+		else:
+			_add_round_tree(point, size)
+			_add_obstacle(point, 0.4 * size)
+		placed += 1
+
+
+func _build_scatter() -> void:
+	var limit := half_size - 0.6
+	for i in int(520 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
+			continue
+		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)
+	for i in int(40 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if not is_free(point, 0.5):
+			continue
+		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+	# Flores y hierba alta alrededor de cada hoguera (aparecen al encenderla).
+	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
+	for index in BONFIRES.size():
+		var batch := MeshBatcher.new()
+		_bloom_batches.append(batch)
+		_target_batch = batch
+		var base := BONFIRES[index]
+		for cluster in int(14 * decor_density):
+			var angle := _rng.randf() * TAU
+			var center := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(1.8, BONFIRE_REACH - 2.5)
+			var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
+			for i in _rng.randi_range(3, 6):
+				var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+				if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
+					continue
+				_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)
+		for i in int(26 * decor_density):
+			var angle := _rng.randf() * TAU
+			var point := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(1.5, BONFIRE_REACH - 1.5)
+			if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
+				continue
+			_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(1.0, 1.5), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
+		_target_batch = null

@@ -120,8 +120,9 @@ Alrededor del Corazón de Brilloria, una plaza a la que se vuelve entre regiones
 - **Portales** a cada región: se encienden al abrirla y brillan más al restaurarla. Es el viaje
   entre regiones (fase D).
 - **Campo de entrenamiento:** la antigua arena de pruebas, con muñecos para probar armas,
-  habilidades y equipo sin riesgo. El Rey Limo queda ahí como reto opcional (y como subjefe del
-  prólogo o del Bosque).
+  habilidades y equipo sin riesgo. Es sólo para probar combos y daño: aquí no salen
+  enemigos ni jefe, y golpear los muñecos no da experiencia ni maestría. El Rey Limo
+  pasa a ser subjefe del Bosque (santuario).
 - Se abre al terminar el prólogo; antes, el jugador sólo conoce el claro del portal.
 
 ### 6.4 Progresión de exploración: el farol
@@ -250,7 +251,7 @@ farol más reciente.
 |---|---|---|
 | **A — Base de historia** ✅ v0.39.0 | `QuestData`, `QuestObjective`, `StoryEffect`, `StoryProgress` (esquema 4 con migración), conexión con `QuestTracker` y marcadores; diálogos simples (caja de texto con retrato, habla Lumo o el NPC); **funciones por hitos** (§13) | Tests de misiones, hitos y guardado; una misión de prueba en la arena actual |
 | **B — Prólogo** ✅ (B1 claro, recorrido y jefes; B2 primera luz y color; B3 Plaza y campo de entrenamiento) | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
-| **C — Bosque Esmeralda** | Región gris, tres hogueras, NPC (Rama, Sefi, Pip), misiones de §8.2, santuario, Ciervo de Ceniza, restauración visible | Capítulo 1 completo, publicable como versión |
+| **C — Bosque Esmeralda** (C1 ✅ bosque, Rama y tres hogueras; falta C2 misiones de región y C3 santuario y Ciervo) | Región gris, tres hogueras, NPC (Rama, Sefi, Pip), misiones de §8.2, santuario, Ciervo de Ceniza, restauración visible | Capítulo 1 completo, publicable como versión |
 | **D — Sistema de regiones** | Plaza del Corazón con portales, cambio de región/escena con la pantalla de carga, mapa del mundo con regiones, estado guardado por región, nivel de mundo | Viaje entre regiones |
 | **E — Capítulos 2–5** | Una región por versión, reutilizando el ritmo de §6.1 | Una versión por región |
 | **F — Final y día-noche** | Reino del Ocaso, Noctra, ciclo día-noche | Fin de la campaña |

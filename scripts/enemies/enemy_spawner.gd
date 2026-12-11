@@ -68,14 +68,16 @@ func _spawn() -> void:
 
 ## Hace aparecer un enemigo especial (un jefe) lejos del jugador, o en `at` si se
 ## da. No cuenta para la población normal; al morir también avisa con enemy_killed.
-func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = Vector3.INF) -> Enemy:
+## `fanfare` falso: sin onda de aviso (guardias que ya estaban ahí al llegar).
+func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = Vector3.INF, fanfare: bool = true) -> Enemy:
 	var enemy := scene.instantiate() as Enemy
 	var point := at if at != Vector3.INF else _arena.random_spawn_point(_rng, _player.global_position, min_distance)
 	add_child(enemy)
 	enemy.global_position = point
 	enemy.died.connect(func(dead: Enemy) -> void: enemy_killed.emit(dead))
-	CombatFX.spawn_puff(point)
-	CombatFX.shockwave(point, Color(1.0, 0.85, 0.3), 4.0, 0.6)
+	if fanfare:
+		CombatFX.spawn_puff(point)
+		CombatFX.shockwave(point, Color(1.0, 0.85, 0.3), 4.0, 0.6)
 	return enemy
 
 

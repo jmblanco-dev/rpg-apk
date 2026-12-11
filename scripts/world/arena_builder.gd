@@ -34,7 +34,11 @@ const PATHS: Array = [
 	[Vector2(0, 0), Vector2(-10, -10)],
 	[Vector2(0, 0), Vector2(17, 5.3)],
 	[Vector2(0, 0), Vector2(4.2, 17)],
+	[Vector2(0, 0), Vector2(-3.0, -10.6)],
 ]
+## Portal al Bosque Esmeralda (se enciende con el capítulo 1).
+const FOREST_PORTAL_POSITION := Vector3(-3.4, 0.0, -12.6)
+const FOREST_VEIL := Color(0.45, 1.0, 0.5)
 const PLAZA_RADIUS := 4.8
 ## Forja de Bram (lado lejano: el horno es alto).
 const FORGE_POSITION := Vector3(2.0, 0.0, -8.0)
@@ -44,14 +48,14 @@ const EMBER := Color(1.0, 0.5, 0.18)
 const HEART := Color(1.0, 0.82, 0.5)
 ## Campo de entrenamiento (lado izquierdo, lejos de los caminos).
 const TRAINING_DUMMIES: Array[Vector3] = [Vector3(-9.6, 0, -4.4), Vector3(-8.2, 0, -1.6), Vector3(-10.6, 0, 0.6)]
-const CHALLENGE_POSITION := Vector3(-6.2, 0.0, -2.4)
 
 ## Obstáculos interiores {"position": Vector3, "radius": float}.
 var obstacles: Array[Dictionary] = []
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
 ## Piedra del desafío: empieza y termina el entrenamiento (lo conecta main.gd).
-var challenge: Interactable
+## Portal al Bosque (sólo en la Plaza; lo enciende y lo conecta main.gd).
+var forest_portal: PortalArch
 ## Secretos con gemas (sólo los que aún no se han encontrado; los pone main.gd).
 const SECRET_SPOTS := {
 	&"arena_rocks": Vector3(-12.6, 0.0, 2.2),
@@ -88,6 +92,7 @@ func build() -> void:
 	_build_shrine()
 	_build_forge()
 	_build_training()
+	_build_forest_portal()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
@@ -452,8 +457,20 @@ func _build_forge() -> void:
 	forge.add_child(marker)
 
 
-## Campo de entrenamiento: suelo de tierra batida, balas de paja, un armero y la
-## piedra del desafío (con una runa que brilla). Los muñecos los pone main.gd.
+## Portal al Bosque Esmeralda, en el lado lejano (es alto), mirando a la plaza.
+func _build_forest_portal() -> void:
+	forest_portal = PortalArch.new()
+	forest_portal.name = "ForestPortal"
+	forest_portal.position = FOREST_PORTAL_POSITION
+	# De cara a la cámara (que mira desde +X+Z), como el del claro.
+	forest_portal.rotation.y = PI * 0.25
+	add_child(forest_portal)
+	forest_portal.setup("Ir al Bosque Esmeralda", FOREST_VEIL)
+	_add_obstacle(FOREST_PORTAL_POSITION, 1.2)
+
+
+## Campo de entrenamiento: suelo de tierra batida, balas de paja y un armero. Sólo
+## muñecos para probar combos y daño (los pone main.gd); aquí no salen enemigos.
 func _build_training() -> void:
 	for point in TRAINING_DUMMIES:
 		_put(PropFactory.flagstone(), point + Vector3(0, 0.03, 0), Vector3(0.75, 0.05, 0.75), _vary(Color(0.74, 0.62, 0.46), 0.04), _rng.randf() * TAU, false)
@@ -472,30 +489,6 @@ func _build_training() -> void:
 	for i in 3:
 		_put(PropFactory.box(), rack + Vector3(-0.35 + i * 0.35, 0.55, 0.08), Vector3(0.05, 0.9, 0.05), IRON.lightened(0.2), 0.0, true, Vector3(0, 0, 0.12))
 	_add_obstacle(rack, 0.7, 1.2)
-	# Piedra del desafío.
-	var stone := CHALLENGE_POSITION
-	_put(PropFactory.prism_column(1), stone + Vector3(0, 0.08, 0), Vector3(0.9, 0.16, 0.9), STONE_DARK)
-	_put(PropFactory.prism_column(2), stone + Vector3(0, 0.55, 0), Vector3(0.45, 0.8, 0.38), _vary(STONE), 0.4)
-	var rune := MeshInstance3D.new()
-	rune.name = "ChallengeRune"
-	rune.mesh = PropFactory.crystal()
-	rune.material_override = ToonMaterials.toon(Color(1.0, 0.6, 0.4), 0.4, false, Color(1.0, 0.45, 0.25), 1.6)
-	rune.scale = Vector3(0.22, 0.32, 0.22)
-	rune.position = stone + Vector3(0, 1.3, 0)
-	rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rune)
-	_add_obstacle(stone, 0.45, 1.2)
-	challenge = Interactable.new()
-	challenge.name = "Challenge"
-	challenge.prompt = "Empezar entrenamiento"
-	challenge.kind = Interactable.Kind.GENERIC
-	challenge.radius = 2.2
-	challenge.position = stone
-	add_child(challenge)
-	var marker := MinimapMarker.new()
-	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
-	marker.pin_to_edge = false
-	challenge.add_child(marker)
 
 
 func _add_pine(position_: Vector3, size: float) -> void:

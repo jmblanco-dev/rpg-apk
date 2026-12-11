@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_l5iuv"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_8x6qc"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_aiqg3"]
+
+[sub_resource type="Resource" id="Resource_p36yt"]
+script = ExtResource("1_l5iuv")
+text = "¿Lo notas? El Corazón tiembla. El Bosque Esmeralda se está quedando sin color."
+
+[sub_resource type="Resource" id="Resource_7a87x"]
+script = ExtResource("1_l5iuv")
+text = "Su portal acaba de encenderse en la Plaza: el arco verde. ¡Crucémoslo!"
+
+[sub_resource type="Resource" id="Resource_nywck"]
+script = ExtResource("2_8x6qc")
+type = 2
+target = &"forest"
+text = "Cruza el portal del bosque"
+
+[sub_resource type="Resource" id="Resource_fv6uh"]
+script = ExtResource("1_l5iuv")
+text = "Qué silencio… Ni un pájaro. La Penumbra ha llegado hasta el corazón del bosque."
+
+[sub_resource type="Resource" id="Resource_1m8c1"]
+script = ExtResource("1_l5iuv")
+text = "¿Ves ese árbol enorme junto al camino? Es la Abuela Rama, la más vieja del bosque. ¡Vamos a saludarla!"
+
+[sub_resource type="Resource" id="Resource_roimm"]
+script = ExtResource("2_8x6qc")
+type = 3
+target = &"rama"
+text = "Habla con la Abuela Rama"
+intro = Array[ExtResource("1_l5iuv")]([SubResource("Resource_fv6uh"), SubResource("Resource_1m8c1")])
+
+[sub_resource type="Resource" id="Resource_6x7os"]
+script = ExtResource("1_l5iuv")
+speaker = &"rama"
+text = "Ay… un farol encendido. Hacía tantas lunas que no veía una luz así…"
+
+[sub_resource type="Resource" id="Resource_bm1yt"]
+script = ExtResource("1_l5iuv")
+speaker = &"rama"
+text = "La Penumbra ha ahogado tres hogueras del bosque. Sin ellas la savia no corre y mis hojas se apagan."
+
+[sub_resource type="Resource" id="Resource_f3dpb"]
+script = ExtResource("1_l5iuv")
+speaker = &"rama"
+text = "Los apagados las guardan. Échalos, pequeño farol, y prende las hogueras con tu luz."
+
+[resource]
+script = ExtResource("3_aiqg3")
+id = &"forest_call"
+chapter = 1
+title = "El bosque que no respira"
+summary = "El Bosque Esmeralda se apaga. La Abuela Rama necesita ayuda."
+giver = &"rama"
+objectives = Array[ExtResource("2_8x6qc")]([SubResource("Resource_nywck"), SubResource("Resource_roimm")])
+prerequisites = Array[StringName]([&"arena_bram"])
+intro = Array[ExtResource("1_l5iuv")]([SubResource("Resource_p36yt"), SubResource("Resource_7a87x")])
+outro = Array[ExtResource("1_l5iuv")]([SubResource("Resource_6x7os"), SubResource("Resource_bm1yt"), SubResource("Resource_f3dpb")])
+reward_xp = 60
+reward_gold = 30

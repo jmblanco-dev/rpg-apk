@@ -3,10 +3,12 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/story/make_quests.gd
 ## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, subjefe, Raíz Apagada y
 ## vuelta por el portal; después, Bram en la Plaza.
+## Capítulo 1 (fase C, §8.2): el Bosque Esmeralda, la Abuela Rama y las tres hogueras.
 
 const O := QuestObjective.Type
 const L := StorySpeakers.LUMO
 const B := StorySpeakers.BRAM
+const R := StorySpeakers.RAMA
 
 
 func _initialize() -> void:
@@ -95,6 +97,47 @@ func _initialize() -> void:
 	])
 	forge.reward_gold = 150
 	quests.append(forge)
+
+	# --- Capítulo 1: El bosque que no respira (Bosque Esmeralda) ---------------------
+	var call := _quest(&"forest_call", "El bosque que no respira", "El Bosque Esmeralda se apaga. La Abuela Rama necesita ayuda.", [
+		_step(O.REACH, &"forest", 1, "Cruza el portal del bosque"),
+		_step(O.TALK, &"rama", 1, "Habla con la Abuela Rama", [
+			[L, "Qué silencio… Ni un pájaro. La Penumbra ha llegado hasta el corazón del bosque."],
+			[L, "¿Ves ese árbol enorme junto al camino? Es la Abuela Rama, la más vieja del bosque. ¡Vamos a saludarla!"],
+		]),
+	])
+	call.chapter = 1
+	call.giver = R
+	call.prerequisites = [&"arena_bram"] as Array[StringName]
+	call.intro = _lines([
+		[L, "¿Lo notas? El Corazón tiembla. El Bosque Esmeralda se está quedando sin color."],
+		[L, "Su portal acaba de encenderse en la Plaza: el arco verde. ¡Crucémoslo!"],
+	])
+	call.outro = _lines([
+		[R, "Ay… un farol encendido. Hacía tantas lunas que no veía una luz así…"],
+		[R, "La Penumbra ha ahogado tres hogueras del bosque. Sin ellas la savia no corre y mis hojas se apagan."],
+		[R, "Los apagados las guardan. Échalos, pequeño farol, y prende las hogueras con tu luz."],
+	])
+	call.reward_xp = 60
+	call.reward_gold = 30
+	quests.append(call)
+
+	var bonfires := _quest(&"forest_bonfires", "Raíces sin savia", "Tres hogueras grises ahogan el bosque. Vence a su guardia y enciéndelas.", [
+		_step(O.REACH, &"bonfire", 3, "Enciende las hogueras grises"),
+	])
+	bonfires.chapter = 1
+	bonfires.giver = R
+	bonfires.prerequisites = [&"forest_call"] as Array[StringName]
+	bonfires.intro = _lines([
+		[L, "Las hogueras están marcadas en tu mapa. Cuando caiga su guardia, acércate y enciéndela."],
+	])
+	bonfires.outro = _lines([
+		[R, "¡Lo siento! La savia sube por mis raíces… mira, ¡mis hojas!"],
+		[R, "Pero el corazón del bosque sigue frío: el santuario del Cristal de Vida está más allá. Descansa, que pronto te necesitaré."],
+	])
+	bonfires.reward_xp = 220
+	bonfires.reward_gold = 120
+	quests.append(bonfires)
 
 	var catalog := QuestCatalog.new()
 	for quest in quests:

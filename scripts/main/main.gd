@@ -21,9 +21,18 @@ const PROLOGUE_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_spore.tscn"),
 ]
 const PROLOGUE_OBJECTIVE := "Explora el claro"
-const ARENA_OBJECTIVE := "Entrenamiento"
+## Capítulo 1: el Bosque Esmeralda (docs/STORY.md §6.1).
+const FOREST_SCRIPT := preload("res://scripts/world/forest_builder.gd")
+const FOREST_ENEMIES: Array[PackedScene] = [
+	preload("res://scenes/enemies/dim_slime.tscn"),
+	preload("res://scenes/enemies/dim_spore.tscn"),
+]
+const FOREST_OBJECTIVE := "Explora el bosque"
+## Guardia de cada hoguera gris: dos limos y un hongo.
+const BONFIRE_GUARD := [0, 0, 1]
+const BONFIRE_QUEST := &"forest_bonfires"
 ## Plaza en calma: el combate empieza en la piedra del desafío.
-const PLAZA_OBJECTIVE := "Entrena en la piedra del desafío"
+const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
 const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
 const QUEST_DELAY := 1.2
@@ -45,9 +54,13 @@ var in_prologue := false
 var _leaving := false
 ## La primera luz está volando al farol y el color volviendo (el portal espera).
 var _restoring := false
-## Plaza: el entrenamiento (oleadas y Rey Limo) está en marcha.
-var training := false
+## Plaza: todo es práctica. Los enemigos no dan experiencia, botín, oro ni maestría.
+var practice := false
 var _last_kill_position := Vector3.ZERO
+## Dónde se juega (StoryProgress.CLEARING / PLAZA / FOREST).
+var location: String = StoryProgress.PLAZA
+## Bosque: guardias vivos de cada hoguera.
+var _guards: Array = [[], [], []]
 
 
 func _enter_tree() -> void:
@@ -57,9 +70,13 @@ func _enter_tree() -> void:
 		return
 	# El lugar se decide antes de que se construya: el claro o la arena (Plaza).
 	in_prologue = GameSession.progression.story.in_prologue()
+	location = GameSession.progression.story.location()
 	if in_prologue:
 		$Arena.set_script(CLEARING_SCRIPT)
 		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
+	elif location == StoryProgress.FOREST:
+		$Arena.set_script(FOREST_SCRIPT)
+		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
 
 
 func _ready() -> void:
@@ -76,18 +93,27 @@ func _ready() -> void:
 	camera.snap_to_target()
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
-	if not in_prologue:
-		# La Plaza está en calma hasta que se pide entrenar.
+	if location == StoryProgress.PLAZA:
+		# La Plaza está siempre en calma: sólo muñecos, y golpearlos no da nada.
 		spawner.paused = true
+		set_practice(true)
 		_place_dummies()
 	story = player.progression.story
 	if arena.forge:
 		arena.forge.interacted.connect(_on_forge_interacted)
-	if arena is ClearingBuilder:
+	if arena is ClearingBuilder and (arena as ClearingBuilder).portal:
 		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
-	if arena.challenge:
-		arena.challenge.interacted.connect(func(_who: Player) -> void: set_training(not training))
+	if arena.forest_portal:
+		arena.forest_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.FOREST))
+	if arena is ForestBuilder:
+		var forest := arena as ForestBuilder
+		forest.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.PLAZA))
+		forest.rama.interacted.connect(_on_rama_talk)
+		for i in forest.bonfires.size():
+			forest.bonfires[i].interacted.connect(_on_bonfire_lit.bind(i))
 	_place_secrets()
+	if arena is ForestBuilder:
+		_setup_forest()
 	hud.bind(player, camera, arena)
 	_connect_story()
 	_refresh_objective()
@@ -123,6 +149,12 @@ func _notification(what: int) -> void:
 
 func _on_enemy_killed(enemy: Enemy) -> void:
 	_last_kill_position = enemy.global_position
+	if practice:
+		# Entrenamiento: sólo cuenta la baja (ni experiencia, ni botín, ni misiones).
+		Sfx.play(Sfx.ENEMY_DIE)
+		hud.register_kill()
+		_refresh_objective()
+		return
 	if enemy.data.is_important():
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
@@ -134,12 +166,9 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	if enemy.data.is_important():
 		story.notify(QuestObjective.Type.DEFEAT_BOSS, enemy.data.id)
 	_give_loot(enemy)
+	_on_guard_down(enemy)
 	if enemy == boss:
 		_on_boss_defeated(enemy)
-	elif boss == null and training:
-		kills_to_boss -= 1
-		if kills_to_boss <= 0:
-			spawn_boss()
 	_refresh_objective()
 
 
@@ -150,8 +179,7 @@ func spawn_boss(boss_id: StringName = BOSS_SCENE_ID) -> Enemy:
 		return boss
 	boss = spawner.spawn_special(BOSS_SCENES.get(boss_id, BOSS_SCENE), 9.0, arena.boss_point(boss_id))
 	boss.tree_exiting.connect(_on_boss_left.bind(boss))
-	spawner.paused = in_prologue or not training
-	_refresh_challenge()
+	spawner.paused = true
 	Sfx.play(Sfx.BOSS_DIE)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("¡Cuidado: %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
@@ -168,7 +196,6 @@ func _on_boss_left(left: Enemy) -> void:
 	boss = null
 	# La cuenta ya había llegado a 0: la siguiente baja lo vuelve a traer.
 	kills_to_boss = maxi(kills_to_boss, 1)
-	_refresh_challenge()
 	_refresh_objective()
 
 
@@ -176,8 +203,7 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	boss = null
 	kills_to_boss = KILLS_PER_BOSS
 	# Tras la Raíz el claro queda en calma.
-	spawner.paused = (in_prologue and enemy.data.id == &"withered_root") or (not in_prologue and not training)
-	_refresh_challenge()
+	spawner.paused = not in_prologue or enemy.data.id == &"withered_root"
 	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
@@ -212,29 +238,10 @@ func _place_dummies() -> void:
 		dummy.model.rotation.y = atan2(-point.x, -point.z)
 
 
-## Empieza o termina el entrenamiento: oleadas de enemigos y, tras 15 bajas, el Rey Limo.
-func set_training(on: bool) -> void:
-	if in_prologue or on == training or (boss and is_instance_valid(boss)):
-		return
-	training = on
-	spawner.paused = not on
-	if on:
-		kills_to_boss = KILLS_PER_BOSS
-		hud.show_toast("¡Empieza el entrenamiento!", Color(1.0, 0.6, 0.35), 2.0)
-	else:
-		spawner.despawn_regular()
-		hud.show_toast("Entrenamiento terminado", UiStyle.GOLD, 1.8)
-	Sfx.play(Sfx.UI_OPEN if on else Sfx.UI_CLOSE)
-	_refresh_challenge()
-	_refresh_objective()
-
-
-## Texto de la piedra; con un jefe en pie no se puede parar.
-func _refresh_challenge() -> void:
-	if arena.challenge == null:
-		return
-	arena.challenge.prompt = "Terminar entrenamiento" if training else "Empezar entrenamiento"
-	arena.challenge.enabled = not (boss and is_instance_valid(boss))
+## Práctica: sin recompensas de ningún tipo (tampoco maestría al golpear muñecos).
+func set_practice(on: bool) -> void:
+	practice = on
+	player.practice = on
 
 
 ## Secretos de la arena que este personaje aún no ha encontrado.
@@ -264,10 +271,10 @@ func _refresh_objective() -> void:
 		hud.show_objective("Derrota: %s" % boss.data.display_name, "")
 	elif in_prologue:
 		hud.show_objective(PROLOGUE_OBJECTIVE, "")
-	elif not training:
-		hud.show_objective(PLAZA_OBJECTIVE, "")
+	elif location == StoryProgress.FOREST:
+		hud.show_objective(FOREST_OBJECTIVE, "")
 	else:
-		hud.show_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
+		hud.show_objective(PLAZA_OBJECTIVE, "")
 
 
 # --- Historia -----------------------------------------------------------------------------
@@ -290,22 +297,43 @@ func _connect_story() -> void:
 	_refresh_world()
 	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
 		if is_inside_tree():
-			story.start_available())
+			_play_pending_intros()
+			story.start_available()
+			# Llegar a una región cumple los pasos «Ve a…».
+			if location == StoryProgress.FOREST:
+				story.notify(QuestObjective.Type.REACH, &"forest"))
 
 
 func _on_quest_started(quest: QuestData) -> void:
+	# Saliendo hacia otro lugar: la presentación se cuenta al llegar (_play_pending_intros).
+	if _leaving:
+		return
 	hud.show_toast("Nueva misión: %s" % quest.title, UiStyle.GOLD, 2.4)
-	hud.play_dialogue(quest.intro)
+	_play_intro(quest)
 	_refresh_objective()
+
+
+func _play_intro(quest: QuestData) -> void:
+	story.mark_seen("intro:%s" % quest.id)
+	hud.play_dialogue(quest.intro)
+	var first := quest.objective(0)
+	if story.step_of(quest) == 0 and first and not first.intro.is_empty():
+		hud.dialogue.play(first.intro)
+
+
+## Misiones empezadas mientras se cambiaba de lugar: su presentación, ya en el sitio nuevo.
+func _play_pending_intros() -> void:
+	for quest in story.active_quests():
+		if not story.has_seen("intro:%s" % quest.id) and not quest.intro.is_empty():
+			hud.show_toast("Nueva misión: %s" % quest.title, UiStyle.GOLD, 2.4)
+			_play_intro(quest)
 
 
 func _on_quest_step_started(quest: QuestData, step: int) -> void:
 	var objective := quest.objective(step)
-	if objective and step > 0:
+	# (El primer paso se cuenta con la presentación de la misión, en _play_intro.)
+	if objective and step > 0 and not _leaving:
 		hud.play_dialogue(objective.intro)
-	elif objective and not objective.intro.is_empty():
-		# Primer paso: después de la presentación de la misión.
-		hud.dialogue.play(objective.intro)
 	_apply_step(quest, step)
 	_refresh_objective()
 
@@ -351,6 +379,10 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 
 ## Forja abierta o no, y el marcador del minimapa como objetivo cuando toca hablar con Bram.
 func _refresh_world() -> void:
+	if arena.forest_portal:
+		_refresh_forest_portal()
+	if arena is ForestBuilder:
+		_refresh_bonfires()
 	if arena.forge == null:
 		return
 	arena.forge.enabled = story.is_unlocked(StoryFeatures.FORGE)
@@ -426,24 +458,128 @@ func _on_portal_interacted(_who: Player) -> void:
 
 ## Fin del prólogo: fundido y la Plaza del Corazón (la misma escena, ya fuera del claro).
 func _leave_prologue() -> void:
+	_fade_and_reload(Color(1.0, 0.95, 0.82, 0.0))
+
+
+# --- Capítulo 1: el Bosque Esmeralda --------------------------------------------------
+
+## Viaja a otro lugar: fundido, se guarda dónde está y se vuelve a construir la escena.
+func travel(place: String) -> void:
+	if _leaving or in_prologue:
+		return
+	story.set_location(place)
+	_fade_and_reload(Color(0.9, 1.0, 0.85, 0.0) if place == StoryProgress.FOREST else Color(1.0, 0.95, 0.82, 0.0))
+
+
+## Portal de la Plaza al bosque: se enciende con el capítulo 1; objetivo si toca ir.
+func _refresh_forest_portal() -> void:
+	var portal: PortalArch = arena.forest_portal
+	var open := story.is_active(&"forest_call") or story.is_done(&"forest_call")
+	if open and not portal.lit:
+		portal.light(true)
+	var going := false
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective and objective.type == QuestObjective.Type.REACH and objective.target == &"forest":
+			going = true
+	for child in portal.interactable.get_children():
+		if child is MinimapMarker:
+			child.kind = MinimapMarker.Kind.OBJECTIVE if going else MinimapMarker.Kind.POINT_OF_INTEREST
+			child.pin_to_edge = going
+
+
+## Al llegar: hogueras ya encendidas (sin animar) y guardias en las que siguen grises.
+func _setup_forest() -> void:
+	var forest := arena as ForestBuilder
+	for i in ForestBuilder.BONFIRES.size():
+		if story.flag("forest_bonfire_%d" % i, false):
+			forest.light_bonfire(i, false)
+			continue
+		for k in BONFIRE_GUARD.size():
+			var angle := TAU * k / BONFIRE_GUARD.size() + i
+			var at := ForestBuilder.BONFIRES[i] + Vector3(cos(angle), 0, sin(angle)) * 2.6
+			var guard := spawner.spawn_special(FOREST_ENEMIES[BONFIRE_GUARD[k]], 0.0, at, false)
+			_guards[i].append(guard)
+	forest.rama_model.set_vigor(forest.lit_count() / 3.0, false)
+
+
+## Cae un guardia: si era el último de su hoguera, ya se puede encender.
+func _on_guard_down(enemy: Enemy) -> void:
+	if not arena is ForestBuilder:
+		return
+	for i in _guards.size():
+		if enemy in _guards[i]:
+			_guards[i].erase(enemy)
+			if _guards[i].is_empty():
+				_refresh_bonfires()
+				if story.is_active(BONFIRE_QUEST):
+					hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡La hoguera ya no tiene guardia! Acércate y enciéndela con tu farol."))
+			return
+
+
+## Hogueras que se pueden encender: sin guardia y con la misión de Rama en curso.
+func _refresh_bonfires() -> void:
+	var forest := arena as ForestBuilder
+	var quest_on := story.is_active(BONFIRE_QUEST)
+	for i in forest.bonfires.size():
+		forest.set_bonfire_ready(i, quest_on and _guards[i].is_empty())
+		for child in forest.bonfires[i].get_children():
+			if child is MinimapMarker:
+				child.kind = MinimapMarker.Kind.OBJECTIVE if quest_on else MinimapMarker.Kind.POINT_OF_INTEREST
+				child.pin_to_edge = quest_on
+
+
+func _on_bonfire_lit(_who: Player, index: int) -> void:
+	var forest := arena as ForestBuilder
+	if forest.is_lit(index):
+		return
+	forest.light_bonfire(index)
+	Sfx.play(Sfx.MASTERY_UP)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.show_toast("Hoguera encendida (%d/3)" % (forest.lit_count()), Color(1.0, 0.86, 0.45), 2.2)
+	forest.rama_model.set_vigor(forest.lit_count() / 3.0)
+	story.set_flag("forest_bonfire_%d" % index, true)
+	story.notify(QuestObjective.Type.REACH, &"bonfire")
+	GameSession.save_now()
+
+
+## La Abuela Rama: la misión que la espera o, si no, una frase según cómo va el bosque.
+func _on_rama_talk(_who: Player) -> void:
+	if story.notify(QuestObjective.Type.TALK, &"rama"):
+		return
+	var forest := arena as ForestBuilder
+	var line := "Las hogueras… cuando ardan, la savia volverá a correr."
+	if forest.lit_count() == ForestBuilder.BONFIRES.size():
+		line = "Ya corre la savia, pequeño farol. Siento cosquillas en las hojas."
+	elif forest.lit_count() > 0:
+		line = "Una luz más… y otra. Sigue, que ya noto las raíces."
+	hud.play_dialogue([DialogueLine.make(StorySpeakers.RAMA, line)] as Array[DialogueLine])
+
+
+## Fundido a un color y se vuelve a construir la escena (cambio de lugar).
+func _fade_and_reload(color: Color) -> void:
 	if _leaving:
 		return
 	_leaving = true
 	if hud.dialogue.is_talking():
 		await hud.dialogue.finished
+	# El fundido sigue aunque algo pause el juego, y la cortina no se queda con los
+	# toques (antes un diálogo que pausaba a la vez dejaba la pantalla congelada).
 	var layer := CanvasLayer.new()
 	layer.layer = 50
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	var curtain := ColorRect.new()
-	curtain.color = Color(1.0, 0.95, 0.82, 0.0)
+	curtain.color = Color(color.r, color.g, color.b, 0.0)
 	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(curtain)
 	add_child(layer)
-	var tween := create_tween()
-	tween.tween_interval(0.8)
-	tween.tween_property(curtain, "color:a", 1.0, 0.9)
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_interval(0.4)
+	tween.tween_property(curtain, "color:a", 1.0, 0.8)
 	await tween.finished
 	GameSession.save_now()
+	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 

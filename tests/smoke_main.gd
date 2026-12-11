@@ -180,7 +180,7 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	_check(overlap == "", "las zonas del HUD no se solapan%s" % overlap)
 	_check(hud.hero_panel.get_global_rect().encloses(hud.vitals.get_global_rect()), "vida y energía van junto al retrato, arriba")
 	_check(hud.quest_tracker.visible and hud.quest_tracker.objective != "", "se muestra el objetivo de la arena")
-	_check(hud.quest_tracker.progress == str(hud.get_kills()), "el objetivo cuenta las bajas")
+	_check(hud.quest_tracker.objective == main.PLAZA_OBJECTIVE and hud.quest_tracker.progress == "", "en calma, el objetivo invita a probar los muñecos (%s)" % hud.quest_tracker.objective)
 	# Un comentario largo de Lumo cabe en su recuadro (el recuadro crece).
 	hud.dialogue.skip_all()
 	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Al subir de nivel ganas puntos: repártelos en tu ficha de héroe. Y con los puntos de talento puedes cambiar cómo luchas, sin prisa, cuando quieras."))
@@ -399,12 +399,59 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
 
 
+## Capítulo 1: de la Plaza al Bosque Esmeralda, una hoguera encendida y vuelta.
+func _check_forest() -> void:
+	var main := current_scene
+	var old_id := main.get_instance_id()
+	main.travel(StoryProgress.FOREST)
+	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
+	_check(forest_main != null and forest_main.get("arena") is ForestBuilder, "el portal lleva al Bosque Esmeralda")
+	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
+		return
+	await _frames(5)
+	var forest := forest_main.arena as ForestBuilder
+	var player := forest_main.get_node("Player") as Player
+	var story := player.progression.story
+	var guards := 0
+	for list: Array in forest_main._guards:
+		guards += list.size()
+	_check(guards == 9 and forest.bonfires.size() == 3 and forest.exit_portal.lit, "el bosque tiene tres hogueras con su guardia y el portal de vuelta (%d guardias)" % guards)
+	_check(forest.rama != null and forest.rama.enabled, "se puede hablar con la Abuela Rama")
+	# La misión de las hogueras en curso (la prueba ya cerró todas las misiones).
+	story.profile.story["done"].erase("forest_bonfires")
+	story.profile.story["active"]["forest_bonfires"] = {"step": 0, "count": 0}
+	forest_main._refresh_bonfires()
+	_check(not forest.bonfires[1].enabled, "con guardia, la hoguera no se enciende")
+	for guard: Enemy in forest_main._guards[1].duplicate():
+		guard.take_hit(99999, guard.global_position + Vector3(1, 0, 0), 0.0, false)
+	await _frames(5)
+	forest_main.hud.dialogue.skip_all()
+	_check(forest.bonfires[1].enabled, "sin guardia, la hoguera se puede encender")
+	player.global_position = ForestBuilder.BONFIRES[1] + Vector3(1.8, 0, 1.8)
+	await _frames(2)
+	forest.bonfires[1].interact(player)
+	await _frames(2)
+	_check(forest.is_lit(1) and story.flag("forest_bonfire_1", false) and story.count_of(story.catalog.find(&"forest_bonfires")) == 1, "la hoguera se enciende, cuenta para la misión y se guarda")
+	forest_main.hud.dialogue.skip_all()
+	var forest_id := forest_main.get_instance_id()
+	forest_main.travel(StoryProgress.PLAZA)
+	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != forest_id, 400)
+	_check(back != null and not (back.get("arena") is ClearingBuilder) and back.get("arena").forest_portal != null, "el portal del bosque devuelve a la Plaza")
+	await _frames(5)
+
+
+## Un enemigo vivo que no sea un muñeco (o null).
+func _real_enemy() -> Enemy:
+	for node in get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and enemy.is_alive() and enemy.data.id != &"training_dummy" and not enemy.is_queued_for_deletion():
+			return enemy
+	return null
+
+
 func _check_boss(main: Node, player: Player) -> void:
 	var hud := main.get_node("HUD") as Hud
 	# (Si en la prueba ya cayeron 15 enemigos, el jefe puede estar en la arena.)
-	var counting: bool = main.boss == null and main.kills_to_boss > 0 and hud.quest_tracker.objective.contains("jefe en")
-	var fighting: bool = main.boss != null and hud.quest_tracker.objective.begins_with("Derrota")
-	_check(counting or fighting, "el objetivo cuenta las bajas que faltan para el jefe (%s)" % hud.quest_tracker.objective)
 	var boss: Enemy = main.spawn_boss()
 	await _frames(5)
 	_check(boss != null and boss.data.rank == EnemyData.Rank.BOSS, "aparece el Rey Limo")
@@ -698,21 +745,23 @@ func _run() -> void:
 	story.changed.emit()
 	await process_frame
 	_check(hud0.skill_button.visible and hud0.main_skill_button.visible, "con la historia abierta se ven las habilidades")
-	# Plaza en calma: muñecos y piedra del desafío; el combate empieza al entrenar.
+	# Plaza en calma: sólo muñecos; nunca salen enemigos y golpear no da nada.
 	var dummies := get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return e is Enemy and (e as Enemy).data.id == &"training_dummy")
-	_check(dummies.size() == 3 and not main.training and main.spawner.paused, "la Plaza está en calma con 3 muñecos de entrenamiento")
+	_check(dummies.size() == 3 and main.spawner.paused and main.practice and player.practice, "la Plaza está en calma con 3 muñecos de entrenamiento")
 	var dummy := dummies[0] as Enemy
+	var style := player.equipment.get_weapon_data().style
+	var mastery_before := player.progression.mastery.xp(style)
+	var xp_before := player.progression.profile.xp
 	dummy.take_hit(99999, dummy.global_position + Vector3(1, 0, 0), 0.0, false)
+	player.call("_on_enemy_hit", dummy, false)
 	await _frames(2)
 	_check(dummy.is_alive() and dummy.health.current >= 1, "un muñeco no cae ni con un golpe enorme")
-	_check(main.arena.challenge != null and main.arena.challenge.prompt == "Empezar entrenamiento", "la piedra del desafío ofrece entrenar")
-	var spot := player.global_position
-	player.global_position = main.arena.challenge.global_position + Vector3(1.2, 0, 0.8)
-	await _frames(2)
-	main.arena.challenge.interact(player)
-	await process_frame
-	player.global_position = spot
-	_check(main.training and not main.spawner.paused and main.arena.challenge.prompt == "Terminar entrenamiento", "la piedra empieza el entrenamiento")
+	_check(player.progression.mastery.xp(style) == mastery_before and player.progression.profile.xp == xp_before, "golpear muñecos no da maestría ni experiencia")
+	await _frames(180)
+	_check(get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return (e as Enemy).data.id != &"training_dummy").is_empty(), "en la Plaza no salen enemigos")
+	# El resto de la prueba necesita combate con recompensas: se abren a mano (sólo aquí).
+	main.set_practice(false)
+	main.spawner.paused = false
 	_check(player.health.current == player.health.max_health and player.health.max_health == 120 + _gear_bonus(player, Stat.MAX_HEALTH), "vida completa calculada por CharacterStats (120 + equipo)")
 	await _frames(180)
 	_check(get_nodes_in_group(&"enemies").size() > 0, "aparecen enemigos")
@@ -734,8 +783,13 @@ func _run() -> void:
 	var ghosts: Array = player.model.get_meta(&"ghost_pool", [])
 	_check(ghosts.size() == CombatFX.GHOST_POOL, "las imágenes residuales reutilizan %d copias" % ghosts.size())
 
+	for i in 300:
+		if _real_enemy():
+			break
+		await physics_frame
+
 	# 3. Experiencia derrotando enemigos (no los muñecos).
-	var enemy := get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return (e as Enemy).data.id != &"training_dummy")[0] as Enemy
+	var enemy := _real_enemy()
 	var xp_reward := enemy.data.xp_reward
 	enemy.take_hit(99999, enemy.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(5)
@@ -897,6 +951,8 @@ func _run() -> void:
 	_check(new_player.equipment.get_weapon_data().variant_id == &"arcane_staff", "el reinicio conserva el arma")
 
 	# 7. Ajustes y borrar partida.
+	await _frames(30)
+	await _check_forest()
 	await _frames(30)
 	var game_hud := current_scene.get_node("HUD") as Hud
 	var menu := game_hud.open_menu()

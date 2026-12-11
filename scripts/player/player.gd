@@ -49,6 +49,8 @@ var _skill_requested: int = -1
 var _touch_attack_held: bool = false
 ## Hasta cuándo no da experiencia de maestría otro golpe (ver _on_enemy_hit).
 var _next_mastery_hit_msec: int = 0
+## Campo de entrenamiento: los golpes no dan maestría (sólo se prueban combos y daño).
+var practice: bool = false
 
 
 func _ready() -> void:
@@ -139,7 +141,7 @@ func _equip_profile_weapon() -> void:
 ## así un golpe en área o un orbe que daña varias veces no da más que atacar.
 func _on_enemy_hit(_enemy: Enemy, killed: bool) -> void:
 	var data := equipment.get_weapon_data()
-	if data == null or progression == null:
+	if data == null or progression == null or practice:
 		return
 	var mastery := progression.mastery
 	var amount := 0.0

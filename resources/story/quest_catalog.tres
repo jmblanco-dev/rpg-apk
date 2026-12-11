@@ -1,13 +1,15 @@
 [gd_resource type="Resource" script_class="QuestCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="1_jm282"]
-[ext_resource type="Resource" path="res://resources/story/quests/prologue_arrival.tres" id="2_ygyl0"]
-[ext_resource type="Resource" path="res://resources/story/quests/prologue_gel_guard.tres" id="3_x4utu"]
-[ext_resource type="Resource" path="res://resources/story/quests/prologue_root.tres" id="4_lf30k"]
-[ext_resource type="Resource" path="res://resources/story/quests/prologue_portal.tres" id="5_8a2lr"]
-[ext_resource type="Resource" path="res://resources/story/quests/arena_bram.tres" id="6_xeypa"]
-[ext_resource type="Script" path="res://scripts/story/quest_catalog.gd" id="7_tytv3"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="1_x4utu"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_arrival.tres" id="2_lf30k"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_gel_guard.tres" id="3_8a2lr"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_root.tres" id="4_xeypa"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_portal.tres" id="5_tytv3"]
+[ext_resource type="Resource" path="res://resources/story/quests/arena_bram.tres" id="6_x4t2l"]
+[ext_resource type="Resource" path="res://resources/story/quests/forest_call.tres" id="7_clkpg"]
+[ext_resource type="Resource" path="res://resources/story/quests/forest_bonfires.tres" id="8_qwxbl"]
+[ext_resource type="Script" path="res://scripts/story/quest_catalog.gd" id="9_7hcyw"]
 
 [resource]
-script = ExtResource("7_tytv3")
-quests = Array[ExtResource("1_jm282")]([ExtResource("2_ygyl0"), ExtResource("3_x4utu"), ExtResource("4_lf30k"), ExtResource("5_8a2lr"), ExtResource("6_xeypa")])
+script = ExtResource("9_7hcyw")
+quests = Array[ExtResource("1_x4utu")]([ExtResource("2_lf30k"), ExtResource("3_8a2lr"), ExtResource("4_xeypa"), ExtResource("5_tytv3"), ExtResource("6_x4t2l"), ExtResource("7_clkpg"), ExtResource("8_qwxbl")])

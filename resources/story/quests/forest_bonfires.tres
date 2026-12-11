@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_qbcbl"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_sxbbq"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_skis8"]
+
+[sub_resource type="Resource" id="Resource_q7h31"]
+script = ExtResource("1_qbcbl")
+text = "Las hogueras están marcadas en tu mapa. Cuando caiga su guardia, acércate y enciéndela."
+
+[sub_resource type="Resource" id="Resource_nghkc"]
+script = ExtResource("2_sxbbq")
+type = 2
+target = &"bonfire"
+count = 3
+text = "Enciende las hogueras grises"
+
+[sub_resource type="Resource" id="Resource_4g2km"]
+script = ExtResource("1_qbcbl")
+speaker = &"rama"
+text = "¡Lo siento! La savia sube por mis raíces… mira, ¡mis hojas!"
+
+[sub_resource type="Resource" id="Resource_fe2rt"]
+script = ExtResource("1_qbcbl")
+speaker = &"rama"
+text = "Pero el corazón del bosque sigue frío: el santuario del Cristal de Vida está más allá. Descansa, que pronto te necesitaré."
+
+[resource]
+script = ExtResource("3_skis8")
+id = &"forest_bonfires"
+chapter = 1
+title = "Raíces sin savia"
+summary = "Tres hogueras grises ahogan el bosque. Vence a su guardia y enciéndelas."
+giver = &"rama"
+objectives = Array[ExtResource("2_sxbbq")]([SubResource("Resource_nghkc")])
+prerequisites = Array[StringName]([&"forest_call"])
+intro = Array[ExtResource("1_qbcbl")]([SubResource("Resource_q7h31")])
+outro = Array[ExtResource("1_qbcbl")]([SubResource("Resource_4g2km"), SubResource("Resource_fe2rt")])
+reward_xp = 220
+reward_gold = 120

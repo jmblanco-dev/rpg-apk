@@ -105,4 +105,9 @@ func _draw() -> void:
 	draw_style_box(UiStyle.box(Color(1.0, 0.78, 0.32), radius - 4), Rect2(rect.position + Vector2(4, 4), Vector2(rect.size.x - 8, rect.size.y * 0.55)))
 	var icon: StringName = KIND_ICONS.get(target.kind, &"burst")
 	UiIcons.medallion(self, icon, Vector2(rect.position.x + radius, rect.get_center().y), radius - 10.0, Color(0.36, 0.3, 0.52))
-	UiStyle.text(self, Vector2(rect.position.x + radius * 1.8, rect.get_center().y + 8), target.prompt, 21, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - radius * 2.0, 7)
+	# Los textos largos («Hablar con la Abuela Rama») se encogen para caber.
+	var room := rect.size.x - radius * 2.0
+	var font_size := 21
+	while font_size > 13 and UiStyle.font().get_string_size(target.prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > room:
+		font_size -= 1
+	UiStyle.text(self, Vector2(rect.position.x + radius * 1.8, rect.get_center().y + 7), target.prompt, font_size, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, room, 7)

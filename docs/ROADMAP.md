@@ -143,6 +143,27 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.43.0 — Capítulo 1 (C1): el Bosque Esmeralda y las tres hogueras
+
+- **Viaje Plaza ↔ Bosque**: el lugar se guarda en la historia (`StoryProgress.location()`, banderas
+  en `profile.story.flags`) y la escena se construye según él. Portales de piedra (`PortalArch`):
+  el verde de la Plaza se enciende con el capítulo; el del bosque devuelve a la Plaza.
+- **Bosque Esmeralda** (`ForestBuilder`, sobre la base del claro): más grande, gris por la
+  Penumbra, con arboledas, claros y caminos; enemigos apagados.
+- **Abuela Rama** (`RamaModel`): árbol anciano con cara; sus hojas reverdecen con cada hoguera.
+- **Tres hogueras grises**, cada una con su guardia: al caer, el farol la enciende; llama dorada,
+  flores y el color vuelve a su zona en una onda. La Penumbra admite ahora hasta cuatro focos.
+- Misiones: _El bosque que no respira_ (ir al bosque y hablar con Rama) y _Raíces sin savia_
+  (encender las tres hogueras). Las hogueras encendidas se guardan.
+- Textos largos del botón de interacción se encogen para caber.
+- **Arreglo — bloqueo al cruzar el portal del prólogo**: la misión de Bram empezaba en el mismo
+  instante del fundido; su diálogo pausaba el juego, el fundido se detenía y la cortina (invisible)
+  no dejaba tocar la pantalla. Ahora el fundido no se para con pausas, no bloquea toques y la
+  presentación de una misión que empieza al cambiar de lugar se cuenta al llegar.
+- **Campo de entrenamiento sólo con muñecos**: fuera la piedra del desafío y las oleadas; en la
+  Plaza nunca salen enemigos ni jefe. Golpear los muñecos muestra el daño y el daño por segundo,
+  pero no da experiencia, maestría ni nada más.
+
 ## v0.42.0 — La Plaza del Corazón y el campo de entrenamiento ✅
 
 - La antigua arena es ya la **Plaza del Corazón**: tranquila al llegar (sin oleadas), con el

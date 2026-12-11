@@ -162,3 +162,45 @@ func test_old_arena_chain_counts_as_prologue() -> void:
 	var restarted := StoryProgress.new(halfway)
 	assert_true(restarted.in_prologue() and restarted.active_quests().is_empty(), "quien la dejó a medias empieza el prólogo")
 	assert_true(restarted.has_milestone(&"first_kill"), "sin perder lo que ya había abierto")
+
+
+## Dónde juega el héroe: el claro en el prólogo; después la Plaza o el bosque (guardado).
+func test_location_follows_the_story_and_is_saved() -> void:
+	var profile := CharacterProfile.new()
+	var story := StoryProgress.new(profile)
+	assert_eq(story.location(), StoryProgress.CLEARING, "en el prólogo, el claro")
+	story.set_location(StoryProgress.FOREST)
+	assert_eq(story.location(), StoryProgress.CLEARING, "el prólogo manda aunque haya otro lugar guardado")
+	profile.story["done"][String(StoryProgress.PROLOGUE_END)] = true
+	assert_eq(story.location(), StoryProgress.FOREST)
+	story.set_flag("forest_bonfire_1", true)
+	var reloaded := CharacterProfile.from_dict(profile.to_dict())
+	var again := StoryProgress.new(reloaded)
+	assert_eq(again.location(), StoryProgress.FOREST, "el lugar se guarda")
+	assert_true(again.flag("forest_bonfire_1", false), "las hogueras encendidas se guardan")
+	again.set_location("nowhere")
+	assert_eq(again.location(), StoryProgress.PLAZA, "un lugar desconocido vuelve a la Plaza")
+
+
+## Capítulo 1: tras Bram, la llamada del bosque; Rama; y las tres hogueras.
+func test_chapter_one_chain() -> void:
+	var catalog := QuestCatalog.get_default()
+	var call := catalog.find(&"forest_call")
+	var bonfires := catalog.find(&"forest_bonfires")
+	assert_true(call != null and bonfires != null, "existen las misiones del bosque")
+	assert_true(call.prerequisites.has(&"arena_bram"), "el bosque se abre tras ver a Bram")
+	assert_eq(call.objectives[0].target, &"forest", "primero se llega al bosque")
+	assert_eq(call.objectives[1].target, &"rama", "y se habla con la Abuela Rama")
+	assert_true(bonfires.prerequisites.has(&"forest_call"))
+	assert_eq(bonfires.objectives[0].count, 3, "tres hogueras")
+	var story := StoryProgress.new(CharacterProfile.new())
+	for quest_id in StoryProgress.PROLOGUE_QUESTS + [&"arena_bram"]:
+		story.profile.story["done"][String(quest_id)] = true
+	story.start_available()
+	assert_true(story.is_active(&"forest_call"))
+	story.notify(QuestObjective.Type.REACH, &"forest")
+	story.notify(QuestObjective.Type.TALK, &"rama")
+	assert_true(story.is_active(&"forest_bonfires"), "hablar con Rama abre las hogueras")
+	for i in 3:
+		story.notify(QuestObjective.Type.REACH, &"bonfire")
+	assert_true(story.is_done(&"forest_bonfires"))
