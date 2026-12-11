@@ -31,6 +31,9 @@ const FOREST_OBJECTIVE := "Explora el bosque"
 ## Guardia de cada hoguera gris: dos limos y un hongo.
 const BONFIRE_GUARD := [0, 0, 1]
 const BONFIRE_QUEST := &"forest_bonfires"
+const PIP_QUEST := &"forest_pip"
+const SEFI_QUEST := &"forest_sefi"
+const DANCE_QUEST := &"forest_dance"
 ## Plaza en calma: el combate empieza en la piedra del desafío.
 const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
 const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
@@ -109,11 +112,18 @@ func _ready() -> void:
 		var forest := arena as ForestBuilder
 		forest.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.PLAZA))
 		forest.rama.interacted.connect(_on_rama_talk)
+		forest.pip.interacted.connect(func(_who: Player) -> void: _on_neighbour_talk(StorySpeakers.PIP))
+		forest.sefi.interacted.connect(func(_who: Player) -> void: _on_neighbour_talk(StorySpeakers.SEFI))
+		forest.lookout.interacted.connect(_on_lookout)
+		forest.shortcut.interacted.connect(_on_shortcut)
+		player.health.damaged.connect(_on_player_hurt)
 		for i in forest.bonfires.size():
 			forest.bonfires[i].interacted.connect(_on_bonfire_lit.bind(i))
 	_place_secrets()
 	if arena is ForestBuilder:
 		_setup_forest()
+	if story.is_done(PIP_QUEST):
+		_firefly_companions()
 	hud.bind(player, camera, arena)
 	_connect_story()
 	_refresh_objective()
@@ -134,6 +144,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	GameSession.flush_if_due()
+	if arena is ForestBuilder:
+		_check_fireflies()
 	if UpdateService.pending != null and not get_tree().paused and not player.health.is_dead:
 		hud.show_update(UpdateService.take_pending())
 
@@ -162,6 +174,8 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	hud.register_kill()
 	story.reach(&"first_kill")
 	story.notify(QuestObjective.Type.KILL, enemy.data.id)
+	# Reto de Lumo: bajas seguidas sin recibir daño (se reinicia en _on_player_hurt).
+	story.notify(QuestObjective.Type.KILL, &"flawless")
 	# Jefes y subjefes.
 	if enemy.data.is_important():
 		story.notify(QuestObjective.Type.DEFEAT_BOSS, enemy.data.id)
@@ -299,6 +313,9 @@ func _connect_story() -> void:
 		if is_inside_tree():
 			_play_pending_intros()
 			story.start_available()
+			# Partidas que ya encendieron hogueras: el reto de Lumo.
+			if arena is ForestBuilder and (arena as ForestBuilder).lit_count() > 0:
+				story.start(DANCE_QUEST)
 			# Llegar a una región cumple los pasos «Ve a…».
 			if location == StoryProgress.FOREST:
 				story.notify(QuestObjective.Type.REACH, &"forest"))
@@ -345,6 +362,16 @@ func _on_quest_completed(quest: QuestData) -> void:
 	if quest.reward_gold > 0:
 		rewards.append("+%d oro" % quest.reward_gold)
 		hud.notify_loot("Oro", quest.reward_gold, &"coin", LootFeed.GOLD)
+	if quest.reward_mastery > 0:
+		var weapon := player.equipment.get_weapon_data()
+		if weapon:
+			player.progression.grant_mastery_xp(weapon.style, quest.reward_mastery)
+			rewards.append("+%d maestría" % quest.reward_mastery)
+	if quest.id == PIP_QUEST:
+		_firefly_companions()
+		if arena is ForestBuilder:
+			(arena as ForestBuilder).bring_fireflies_back()
+			(arena as ForestBuilder).pip_model.light_lantern()
 	hud.banner.show_ribbon("¡MISIÓN COMPLETADA!", quest.title + ("  ·  " + "  ".join(rewards) if not rewards.is_empty() else ""), UiStyle.GOLD, 2.6)
 	Sfx.play(Sfx.LEVEL_UP)
 	if quest.id == &"prologue_root" and arena is ClearingBuilder:
@@ -383,6 +410,7 @@ func _refresh_world() -> void:
 		_refresh_forest_portal()
 	if arena is ForestBuilder:
 		_refresh_bonfires()
+		_refresh_neighbours()
 	if arena.forge == null:
 		return
 	arena.forge.enabled = story.is_unlocked(StoryFeatures.FORGE)
@@ -501,6 +529,14 @@ func _setup_forest() -> void:
 			var guard := spawner.spawn_special(FOREST_ENEMIES[BONFIRE_GUARD[k]], 0.0, at, false)
 			_guards[i].append(guard)
 	forest.rama_model.set_vigor(forest.lit_count() / 3.0, false)
+	for firefly in forest.fireflies:
+		if story.flag("forest_firefly_%d" % firefly.index, false):
+			firefly.queue_free()
+	forest.fireflies = forest.fireflies.filter(func(f: ForestFirefly) -> bool: return not f.is_queued_for_deletion())
+	if story.is_done(PIP_QUEST):
+		forest.bring_fireflies_back()
+	if story.flag("forest_shortcut", false):
+		forest.open_shortcut(false)
 
 
 ## Cae un guardia: si era el último de su hoguera, ya se puede encender.
@@ -540,7 +576,154 @@ func _on_bonfire_lit(_who: Player, index: int) -> void:
 	forest.rama_model.set_vigor(forest.lit_count() / 3.0)
 	story.set_flag("forest_bonfire_%d" % index, true)
 	story.notify(QuestObjective.Type.REACH, &"bonfire")
+	# Tras la primera hoguera, Lumo propone su reto.
+	story.start(DANCE_QUEST)
 	GameSession.save_now()
+
+
+# --- Bosque · Pip, Sefi y el reto de Lumo (C2) ------------------------------------
+
+## El objetivo actual de alguna misión activa es (tipo, destino).
+func _objective_is(type: QuestObjective.Type, target: StringName) -> bool:
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective and objective.type == type and objective.target == target:
+			return true
+	return false
+
+
+## «!» sobre quien tiene algo que contar; catalejo, zarzas y luciérnagas según la misión.
+func _refresh_neighbours() -> void:
+	var forest := arena as ForestBuilder
+	forest.pip_model.set_mark(story.can_start(story.catalog.find(PIP_QUEST)) or _objective_is(QuestObjective.Type.TALK, &"pip"))
+	forest.sefi_model.set_mark(story.can_start(story.catalog.find(SEFI_QUEST)))
+	forest.lookout.enabled = _objective_is(QuestObjective.Type.REACH, &"lookout")
+	forest.shortcut.enabled = not forest.shortcut_open and _objective_is(QuestObjective.Type.REACH, &"shortcut")
+	_mark_objective(forest.lookout, forest.lookout.enabled)
+	_mark_objective(forest.shortcut, forest.shortcut.enabled)
+	var hunting := _objective_is(QuestObjective.Type.COLLECT, &"firefly")
+	for firefly in forest.fireflies:
+		if is_instance_valid(firefly):
+			firefly.active = hunting
+
+
+## Marcador del minimapa como objetivo (fijado al borde) o como punto de interés.
+func _mark_objective(node: Node, on: bool) -> void:
+	var marker: MinimapMarker = null
+	for child in node.get_children():
+		if child is MinimapMarker:
+			marker = child
+	if marker == null:
+		marker = MinimapMarker.new()
+		node.add_child(marker)
+	marker.kind = MinimapMarker.Kind.OBJECTIVE if on else MinimapMarker.Kind.POINT_OF_INTEREST
+	marker.pin_to_edge = on
+	marker.visible = on or node == (arena as ForestBuilder).lookout
+
+
+## Pip y Sefi: el paso que les toca, su misión si aún no la has aceptado o una frase.
+func _on_neighbour_talk(who: StringName) -> void:
+	if story.notify(QuestObjective.Type.TALK, who):
+		return
+	var quest_id := PIP_QUEST if who == StorySpeakers.PIP else SEFI_QUEST
+	if story.start(quest_id):
+		return
+	var line := ""
+	if who == StorySpeakers.PIP:
+		if story.is_done(PIP_QUEST):
+			line = "¿Ves cómo brillan? ¡Gracias, gracias, gracias!"
+		elif story.is_active(PIP_QUEST):
+			line = "Son lucecitas grises que flotan. ¡Pasa cerca y te seguirán!"
+		else:
+			line = "Hola… La Abuela Rama está triste. ¿La has saludado?"
+	else:
+		if story.is_done(SEFI_QUEST):
+			line = "Cuando el bosque recupere su color tendré que dibujarlo otra vez. ¡Con gusto!"
+		elif story.is_active(SEFI_QUEST):
+			line = "El mirador está al oeste, pasada la hoguera del oeste. El catalejo sigue allí."
+		else:
+			line = "Shh, estoy midiendo… Habla con la Abuela Rama, luego hablamos tú y yo."
+	hud.play_dialogue([DialogueLine.make(who, line)] as Array[DialogueLine])
+
+
+## Al pasar cerca de una luciérnaga apagada (con la misión de Pip en curso), te sigue.
+func _check_fireflies() -> void:
+	var forest := arena as ForestBuilder
+	if forest.fireflies.is_empty() or player.health.is_dead:
+		return
+	for firefly in forest.fireflies.duplicate():
+		if not is_instance_valid(firefly) or not firefly.active:
+			continue
+		var offset: Vector3 = firefly.global_position - player.global_position
+		offset.y = 0.0
+		if offset.length() > ForestFirefly.REACH or not firefly.collect(player):
+			continue
+		forest.fireflies.erase(firefly)
+		story.set_flag("forest_firefly_%d" % firefly.index, true)
+		Sfx.play(Sfx.UI_TAP)
+		story.notify(QuestObjective.Type.COLLECT, &"firefly")
+		var quest := story.catalog.find(PIP_QUEST)
+		var got := 6 if not story.is_active(PIP_QUEST) or story.step_of(quest) > 0 else story.count_of(quest)
+		hud.show_toast("Luciérnaga (%d/6)" % got, Color(1.0, 1.0, 0.55), 1.6)
+
+
+func _on_lookout(_who: Player) -> void:
+	Sfx.play(Sfx.UI_OPEN)
+	story.notify(QuestObjective.Type.REACH, &"lookout")
+	GameSession.save_now()
+
+
+func _on_shortcut(_who: Player) -> void:
+	var forest := arena as ForestBuilder
+	forest.open_shortcut()
+	Sfx.play(Sfx.MASTERY_UP)
+	story.set_flag("forest_shortcut", true)
+	story.notify(QuestObjective.Type.REACH, &"shortcut")
+	GameSession.save_now()
+
+
+## Reto de Lumo: si te tocan, la cuenta de bajas sin daño vuelve a empezar.
+func _on_player_hurt(amount: int, _from: Vector3) -> void:
+	if amount <= 0 or not _objective_is(QuestObjective.Type.KILL, &"flawless"):
+		return
+	var quest := story.catalog.find(DANCE_QUEST)
+	if story.count_of(quest) > 0:
+		story.reset_count(DANCE_QUEST)
+		hud.show_toast("¡Te han tocado! Vuelta a empezar", Color(1.0, 0.6, 0.5), 1.6)
+
+
+## Recompensa de Pip: unas luciérnagas vivas que acompañan al héroe.
+func _firefly_companions() -> void:
+	if player.get_node_or_null("FireflyCompanions"):
+		return
+	var swarm := CPUParticles3D.new()
+	swarm.name = "FireflyCompanions"
+	swarm.amount = 6
+	swarm.lifetime = 2.6
+	swarm.preprocess = 2.6
+	var mesh := SphereMesh.new()
+	mesh.radius = 0.045
+	mesh.height = 0.09
+	mesh.radial_segments = 4
+	mesh.rings = 2
+	swarm.mesh = mesh
+	swarm.material_override = ToonMaterials.unshaded(Color(1.3, 1.45, 0.55), true, true)
+	swarm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	swarm.emission_sphere_radius = 0.8
+	swarm.direction = Vector3.UP
+	swarm.spread = 180.0
+	swarm.gravity = Vector3(0, 0.08, 0)
+	swarm.initial_velocity_min = 0.1
+	swarm.initial_velocity_max = 0.3
+	swarm.position = Vector3(0, 1.3, 0)
+	swarm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fade := Curve.new()
+	fade.add_point(Vector2(0.0, 0.0))
+	fade.add_point(Vector2(0.3, 1.0))
+	fade.add_point(Vector2(0.7, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	swarm.scale_amount_curve = fade
+	player.add_child(swarm)
 
 
 ## La Abuela Rama: la misión que la espera o, si no, una frase según cómo va el bosque.

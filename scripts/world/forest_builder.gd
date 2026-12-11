@@ -9,6 +9,9 @@ extends ClearingBuilder
 ## (un foco de `shaders/penumbra.gdshaderinc` por hoguera): la llama se vuelve
 ## dorada, florece alrededor y salen luciérnagas. El resto del bosque sigue gris
 ## hasta el santuario (fase C3).
+##
+## Fase C2: Pip (luciérnagas apagadas que devolverle) y Sefi (el mirador del
+## oeste y un atajo cerrado por zarzas de Penumbra hasta el portal).
 
 const FOREST_HALF_SIZE := 24.0
 const ENTRY_POSITION := Vector3(-17.0, 0.0, -17.0)
@@ -19,8 +22,16 @@ const BONFIRES: Array[Vector3] = [Vector3(-14.0, 0.0, 9.0), Vector3(14.0, 0.0, -
 const BONFIRE_REACH := 11.0
 const BONFIRE_TIME := 2.8
 const GLADE_RADIUS := 3.4
+const PIP_POSITION := Vector3(-2.3, 0.0, -1.6)
+const SEFI_POSITION := Vector3(1.4, 0.0, -2.6)
+const LOOKOUT_POSITION := Vector3(-19.5, 0.0, -2.0)
+## Zarzas que cierran el atajo del mirador al portal (las abre la misión de Sefi).
+const SHORTCUT_GATE := Vector3(-18.0, 0.0, -8.3)
+const FIREFLIES: Array[Vector3] = [Vector3(-6.5, 0, -17.5), Vector3(7.5, 0, -5.5), Vector3(-9.0, 0, 3.5), Vector3(4.5, 0, 8.5), Vector3(19.0, 0, 1.5), Vector3(-4.0, 0, 17.0)]
 const FOREST_PATHS: Array = [
 	[Vector2(-17, -17), Vector2(-9.5, -11.5)],
+	[Vector2(-14, 9), Vector2(-19.5, -2)],
+	[Vector2(-19.5, -2), Vector2(-16.5, -14.5)],
 	[Vector2(-9.5, -11.5), Vector2(0, 0)],
 	[Vector2(0, 0), Vector2(-14, 9)],
 	[Vector2(0, 0), Vector2(14, -11)],
@@ -46,6 +57,19 @@ var _bonfire_pools: Array[MeshInstance3D] = []
 var _bonfire_blooms: Array[Node3D] = []
 var _bloom_batches: Array[MeshBatcher] = []
 var _glades: Array[Vector3] = []
+## Vecinos: se habla con ellos (main.gd decide qué dicen).
+var pip: Interactable
+var pip_model: ForestNpcModel
+var sefi: Interactable
+var sefi_model: ForestNpcModel
+## Catalejo del mirador y zarzas del atajo (activos sólo cuando la misión los pide).
+var lookout: Interactable
+var shortcut: Interactable
+var shortcut_open := false
+var fireflies: Array[ForestFirefly] = []
+var _brambles: Node3D
+var _bramble_shapes: Array[CollisionShape3D] = []
+var _ambient_fireflies: CPUParticles3D
 
 
 func build() -> void:
@@ -55,7 +79,7 @@ func build() -> void:
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
 	_noise.frequency = 0.06
-	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5)]
+	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5), LOOKOUT_POSITION + Vector3(1.0, 0, 0.6)]
 	_glades.append_array(BONFIRES)
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
@@ -68,6 +92,10 @@ func build() -> void:
 	_build_rama()
 	for i in BONFIRES.size():
 		_build_bonfire(i)
+	_build_neighbours()
+	_build_lookout()
+	_build_shortcut()
+	_build_fireflies()
 	_build_groves()
 	_build_border_decor()
 	_build_scatter()
@@ -143,6 +171,29 @@ func light_bonfire(index: int, animated: bool = true) -> void:
 	tween.tween_property(_bonfire_pools[index].material_override, "albedo_color:a", 0.0, 1.2)
 	CombatFX.burst(center + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 26, 4.5, 0.12, 0.8, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(1.0, 0.86, 0.45, 0.9), 4.0, 0.5)
+
+
+## Se apartan las zarzas del atajo (se quema la Penumbra) y queda libre el paso.
+func open_shortcut(animated: bool = true) -> void:
+	if shortcut_open:
+		return
+	shortcut_open = true
+	shortcut.enabled = false
+	for shape in _bramble_shapes:
+		shape.disabled = true
+	if not animated:
+		_brambles.visible = false
+		return
+	CombatFX.burst(SHORTCUT_GATE + Vector3(0, 0.8, 0), Color(1.4, 1.2, 0.6), 22, 4.0, 0.1, 0.7, 0.0, 180.0)
+	var tween := create_tween()
+	tween.tween_property(_brambles, "scale", Vector3(1.2, 0.02, 1.2), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void: _brambles.visible = false)
+
+
+## Vuelven las luciérnagas al bosque (misión de Pip completada).
+func bring_fireflies_back() -> void:
+	_ambient_fireflies.emitting = true
+	pip_model.light_lantern(false)
 
 
 # --- Trazado ------------------------------------------------------------------
@@ -313,3 +364,152 @@ func _build_scatter() -> void:
 				continue
 			_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(1.0, 1.5), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
 		_target_batch = null
+
+
+# --- Fase C2: vecinos, mirador, atajo y luciérnagas -------------------------------
+
+func _build_neighbours() -> void:
+	pip_model = ForestNpcModel.new(ForestNpcModel.Who.PIP)
+	pip_model.name = "Pip"
+	pip_model.position = PIP_POSITION
+	pip_model.rotation.y = PI * 0.25
+	pip_model.scale = Vector3.ONE * 1.35
+	add_child(pip_model)
+	_add_obstacle(PIP_POSITION, 0.4, 1.0)
+	pip = _talk_spot("PipTalk", "Hablar con Pip", PIP_POSITION, 2.4)
+	sefi_model = ForestNpcModel.new(ForestNpcModel.Who.SEFI)
+	sefi_model.name = "Sefi"
+	sefi_model.position = SEFI_POSITION
+	sefi_model.rotation.y = PI * 0.25
+	add_child(sefi_model)
+	_add_obstacle(SEFI_POSITION, 0.5, 1.6)
+	sefi = _talk_spot("SefiTalk", "Hablar con Sefi", SEFI_POSITION, 2.4)
+
+
+func _talk_spot(node_name: String, prompt: String, at: Vector3, radius: float) -> Interactable:
+	var spot := Interactable.new()
+	spot.name = node_name
+	spot.prompt = prompt
+	spot.kind = Interactable.Kind.TALK
+	spot.radius = radius
+	spot.position = at
+	add_child(spot)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.NPC
+	marker.pin_to_edge = false
+	spot.add_child(marker)
+	return spot
+
+
+## Mirador del oeste: losas, barandilla de madera y el catalejo de Sefi.
+func _build_lookout() -> void:
+	var base := LOOKOUT_POSITION
+	for i in 7:
+		var angle := TAU * i / 7.0
+		_put(PropFactory.flagstone(), base + Vector3(cos(angle) * 1.3, 0.03, sin(angle) * 1.3), Vector3(0.7, 0.05, 0.7), _vary(STONE, 0.05), angle, false)
+	_put(PropFactory.flagstone(), base + Vector3(0, 0.04, 0), Vector3(0.9, 0.06, 0.9), _vary(STONE_DARK, 0.04), 0.3, false)
+	# Barandilla hacia el borde (lado -X).
+	for i in 5:
+		var angle := PI * 0.6 + PI * 0.8 * i / 4.0
+		_put(PropFactory.box(), base + Vector3(cos(angle) * 2.3, 0.45, sin(angle) * 2.3), Vector3(0.12, 0.9, 0.12), _vary(DEAD_WOOD))
+	for i in 4:
+		var a0 := PI * 0.6 + PI * 0.8 * i / 4.0
+		var a1 := PI * 0.6 + PI * 0.8 * (i + 1) / 4.0
+		var mid := (a0 + a1) * 0.5
+		_put(PropFactory.box(), base + Vector3(cos(mid) * 2.25, 0.8, sin(mid) * 2.25), Vector3(0.07, 0.07, 1.45), _vary(DEAD_WOOD_DARK), -mid)
+	_add_obstacle(base + Vector3(-2.3, 0, 0), 0.6, 1.2)
+	# Catalejo de latón sobre un trípode, mirando al bosque.
+	var scope := base + Vector3(-0.9, 0, -0.5)
+	for i in 3:
+		var angle := TAU * i / 3.0
+		_put(PropFactory.box(), scope + Vector3(cos(angle) * 0.22, 0.45, sin(angle) * 0.22), Vector3(0.05, 0.95, 0.05), DEAD_WOOD_DARK, angle, true, Vector3(sin(angle) * 0.22, 0, -cos(angle) * 0.22))
+	_put(PropFactory.trunk(), scope + Vector3(0, 1.02, 0), Vector3(0.13, 0.75, 0.13), Color(0.86, 0.66, 0.3), 0.0, true, Vector3(0, 0, 1.25))
+	_add_obstacle(scope, 0.35, 1.2)
+	lookout = Interactable.new()
+	lookout.name = "Lookout"
+	lookout.prompt = "Mirar por el catalejo"
+	lookout.kind = Interactable.Kind.GENERIC
+	lookout.radius = 2.4
+	lookout.enabled = false
+	lookout.position = scope
+	add_child(lookout)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
+	marker.pin_to_edge = false
+	lookout.add_child(marker)
+
+
+## Zarzas de Penumbra (moradas, con espinas) y un tronco caído cruzando el atajo.
+func _build_shortcut() -> void:
+	_brambles = Node3D.new()
+	_brambles.name = "Brambles"
+	_brambles.position = SHORTCUT_GATE
+	add_child(_brambles)
+	# Perpendicular al atajo (que baja del mirador hacia el portal).
+	var along := Vector3(3.0, 0, -12.5).normalized()
+	var across := Vector3(-along.z, 0, along.x)
+	var thorn := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
+	var spike := ToonMaterials.toon(Color(0.58, 0.42, 0.72), 0.4)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 7:
+		var offset := across * (-1.8 + i * 0.6) + along * rng.randf_range(-0.3, 0.3)
+		var clump := _bramble_part(PropFactory.blob(i % 4, 0.25), offset + Vector3(0, 0.45, 0), Vector3(0.75, 0.9, 0.7) * rng.randf_range(0.85, 1.15), thorn)
+		clump.rotation.y = rng.randf() * TAU
+		for k in 3:
+			var tip := _bramble_part(PropFactory.cone(5), offset + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.0), rng.randf_range(-0.3, 0.3)), Vector3(0.06, 0.32, 0.06), spike)
+			tip.rotation = Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0))
+	var log_ := _bramble_part(PropFactory.trunk(), Vector3(0, 0.3, 0) - along * 0.4, Vector3(0.32, 3.8, 0.32), ToonMaterials.toon(DEAD_WOOD_DARK, 0.25, true))
+	# Tumbado a lo largo de `across`.
+	log_.rotation = Vector3(0, atan2(-across.z, across.x), PI * 0.5)
+	for i in 3:
+		var shape := CollisionShape3D.new()
+		var cylinder := CylinderShape3D.new()
+		cylinder.radius = 1.0
+		cylinder.height = 3.0
+		shape.shape = cylinder
+		shape.position = SHORTCUT_GATE + across * (i - 1) * 1.35 + Vector3(0, 1.5, 0)
+		_body.add_child(shape)
+		_bramble_shapes.append(shape)
+	obstacles.append({"position": SHORTCUT_GATE, "radius": 2.2})
+	shortcut = Interactable.new()
+	shortcut.name = "Shortcut"
+	shortcut.prompt = "Apartar las zarzas"
+	shortcut.kind = Interactable.Kind.GENERIC
+	shortcut.radius = 3.0
+	shortcut.enabled = false
+	shortcut.position = SHORTCUT_GATE
+	add_child(shortcut)
+
+
+func _bramble_part(mesh: Mesh, at: Vector3, scale_: Vector3, material: Material) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = at
+	instance.scale = scale_
+	_brambles.add_child(instance)
+	return instance
+
+
+## Seis luciérnagas apagadas repartidas por el bosque (se reservan su sitio) y un
+## enjambre de luciérnagas vivas que vuelve al terminar la misión de Pip.
+func _build_fireflies() -> void:
+	for i in FIREFLIES.size():
+		var firefly := ForestFirefly.new()
+		firefly.name = "Firefly%d" % i
+		firefly.index = i
+		firefly.position = FIREFLIES[i]
+		add_child(firefly)
+		fireflies.append(firefly)
+		obstacles.append({"position": FIREFLIES[i], "radius": 1.1})
+	_ambient_fireflies = _make_particles(28, 5.0, Color(1.3, 1.45, 0.55), 0.06)
+	_ambient_fireflies.name = "LiveFireflies"
+	_ambient_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_ambient_fireflies.emission_box_extents = Vector3(half_size - 3.0, 0.8, half_size - 3.0)
+	_ambient_fireflies.position = Vector3(0, 1.4, 0)
+	_ambient_fireflies.gravity = Vector3(0, 0.05, 0)
+	_ambient_fireflies.initial_velocity_min = 0.1
+	_ambient_fireflies.initial_velocity_max = 0.35
+	_ambient_fireflies.emitting = false
+	add_child(_ambient_fireflies)

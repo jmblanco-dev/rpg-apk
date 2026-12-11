@@ -143,6 +143,19 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.44.0 — Capítulo 1 (C2): Pip, Sefi y el reto de Lumo
+
+- **Pip** (`ForestNpcModel`): duendecillo con farol en el claro central. _Las luciérnagas de Pip_:
+  recoger 6 luciérnagas apagadas repartidas por el bosque (se recogen al pasar) y llevárselas.
+  Recompensa: su farol se enciende, vuelven las luciérnagas al bosque y unas acompañan al héroe.
+- **Sefi**, la lechuza cartógrafa. _El atajo de Sefi_: mirar por el catalejo del mirador del oeste
+  y apartar las zarzas de Penumbra que cierran el atajo hasta el portal. Abre el **mapa grande**.
+- **Reto de Lumo** _Danza sin rasguños_ (tras la primera hoguera): usar la habilidad principal y
+  derrotar a 3 apagados seguidos sin recibir daño (si te tocan, vuelta a empezar). Da maestría
+  del arma que lleves (`QuestData.reward_mastery`).
+- Las misiones de región empiezan al hablar con su vecino; una «!» dorada marca quién tiene algo.
+  Luciérnagas recogidas, atajo abierto y misiones se guardan.
+
 ## v0.43.0 — Capítulo 1 (C1): el Bosque Esmeralda y las tres hogueras
 
 - **Viaje Plaza ↔ Bosque**: el lugar se guarda en la historia (`StoryProgress.location()`, banderas

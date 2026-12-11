@@ -120,6 +120,8 @@ func _quest_card(quest: QuestData) -> Control:
 		rewards.append("%d XP" % quest.reward_xp)
 	if quest.reward_gold > 0:
 		rewards.append("%d oro" % quest.reward_gold)
+	if quest.reward_mastery > 0:
+		rewards.append("%d maestría" % quest.reward_mastery)
 	if not rewards.is_empty():
 		box.add_child(UiStyle.make_label("Recompensa: " + " · ".join(rewards), 14, UiStyle.GOLD.darkened(0.1), 4))
 	return card

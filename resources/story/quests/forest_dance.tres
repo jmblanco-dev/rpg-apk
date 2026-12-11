@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_m0j81"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_63cb0"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_rpipc"]
+
+[sub_resource type="Resource" id="Resource_548v8"]
+script = ExtResource("1_m0j81")
+text = "¡Qué bien luchas! ¿Te atreves con un reto? Con las dagas lo llaman la Danza sin rasguños."
+
+[sub_resource type="Resource" id="Resource_qbvd6"]
+script = ExtResource("1_m0j81")
+text = "Usa el golpe fuerte de tu arma, el botón grande con su icono."
+
+[sub_resource type="Resource" id="Resource_maw2w"]
+script = ExtResource("2_63cb0")
+type = 4
+target = &"main"
+text = "Usa la habilidad principal de tu arma"
+
+[sub_resource type="Resource" id="Resource_k6h6i"]
+script = ExtResource("1_m0j81")
+text = "¡Bien! Ahora lo difícil: tres apagados seguidos sin que te rocen. Si te tocan, vuelta a empezar."
+
+[sub_resource type="Resource" id="Resource_y2bm5"]
+script = ExtResource("2_63cb0")
+target = &"flawless"
+count = 3
+text = "Derrota a 3 apagados sin recibir daño"
+intro = Array[ExtResource("1_m0j81")]([SubResource("Resource_k6h6i")])
+
+[sub_resource type="Resource" id="Resource_6shwv"]
+script = ExtResource("1_m0j81")
+text = "¡Ni un rasguño! Tu arma ha aprendido algo de ti."
+
+[resource]
+script = ExtResource("3_rpipc")
+id = &"forest_dance"
+chapter = 1
+kind = 2
+title = "Danza sin rasguños"
+summary = "Un reto de Lumo: usa el golpe fuerte de tu arma y vence sin que te toquen."
+objectives = Array[ExtResource("2_63cb0")]([SubResource("Resource_maw2w"), SubResource("Resource_y2bm5")])
+prerequisites = Array[StringName]([&"forest_call"])
+auto_start = false
+intro = Array[ExtResource("1_m0j81")]([SubResource("Resource_548v8"), SubResource("Resource_qbvd6")])
+outro = Array[ExtResource("1_m0j81")]([SubResource("Resource_6shwv")])
+reward_xp = 70
+reward_mastery = 120

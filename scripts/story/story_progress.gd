@@ -223,6 +223,18 @@ func notify(type: QuestObjective.Type, target: StringName = &"", amount: int = 1
 	return any
 
 
+## Vuelve a 0 la cuenta del paso actual (un reto que se rompe, como recibir daño).
+func reset_count(quest_id: StringName) -> void:
+	var state: Dictionary = profile.story["active"].get(String(quest_id), {})
+	if state.is_empty() or int(state.get("count", 0)) == 0:
+		return
+	state["count"] = 0
+	var quest := catalog.find(quest_id)
+	if quest:
+		quest_progressed.emit(quest)
+	changed.emit()
+
+
 func _advance(quest: QuestData) -> void:
 	var state: Dictionary = profile.story["active"][String(quest.id)]
 	var next := int(state["step"]) + 1

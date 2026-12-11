@@ -24,6 +24,8 @@ const KIND_NAMES := {Kind.MAIN: "Principal", Kind.REGION: "Región", Kind.LUMO: 
 @export var outro: Array[DialogueLine] = []
 @export var reward_xp: int = 0
 @export var reward_gold: int = 0
+## Experiencia de maestría para el arma que lleves al completarla (retos de Lumo).
+@export var reward_mastery: int = 0
 ## Hitos de la historia que se alcanzan al completarla (StoryFeatures.MILESTONES).
 @export var milestones: Array[StringName] = []
 

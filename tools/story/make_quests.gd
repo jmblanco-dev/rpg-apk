@@ -3,12 +3,15 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/story/make_quests.gd
 ## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, subjefe, Raíz Apagada y
 ## vuelta por el portal; después, Bram en la Plaza.
-## Capítulo 1 (fase C, §8.2): el Bosque Esmeralda, la Abuela Rama y las tres hogueras.
+## Capítulo 1 (fase C, §8.2): el Bosque Esmeralda, la Abuela Rama y las tres hogueras;
+## y las de región (Pip, Sefi) y el reto de Lumo (C2).
 
 const O := QuestObjective.Type
 const L := StorySpeakers.LUMO
 const B := StorySpeakers.BRAM
 const R := StorySpeakers.RAMA
+const P := StorySpeakers.PIP
+const S := StorySpeakers.SEFI
 
 
 func _initialize() -> void:
@@ -138,6 +141,78 @@ func _initialize() -> void:
 	bonfires.reward_xp = 220
 	bonfires.reward_gold = 120
 	quests.append(bonfires)
+
+	# --- Capítulo 1 · región y Lumo (C2) ------------------------------------------
+	var pip := _quest(&"forest_pip", "Las luciérnagas de Pip", "Las luciérnagas del bosque se han apagado. Pip quiere encender su farol con ellas.", [
+		_step(O.COLLECT, &"firefly", 6, "Recoge luciérnagas apagadas"),
+		_step(O.TALK, &"pip", 1, "Lleva las luciérnagas a Pip", [
+			[L, "¡Seis! Brillan un poquito al estar juntas. Vamos a llevárselas a Pip."],
+		]),
+	])
+	pip.chapter = 1
+	pip.kind = QuestData.Kind.REGION
+	pip.giver = P
+	pip.auto_start = false
+	pip.prerequisites = [&"forest_call"] as Array[StringName]
+	pip.intro = _lines([
+		[P, "¡Hola, hola! Soy Pip. ¿Tú también eres una luz? ¡Qué suerte!"],
+		[P, "Mis luciérnagas se han apagado y se han perdido por el bosque. Sin ellas mi farol no brilla…"],
+		[P, "Son seis lucecitas grises que flotan. ¡Pasa cerca de ellas y te seguirán!"],
+	])
+	pip.outro = _lines([
+		[P, "¡Mis luciérnagas! Mira cómo vuelven a brillar… ¡y mi farol!"],
+		[P, "Toma, unas cuantas quieren quedarse contigo. Te harán compañía."],
+	])
+	pip.reward_xp = 90
+	pip.reward_gold = 40
+	quests.append(pip)
+
+	var sefi := _quest(&"forest_sefi", "El atajo de Sefi", "Sefi dibuja el mapa del bosque, pero la Penumbra le tapa el camino del oeste.", [
+		_step(O.REACH, &"lookout", 1, "Mira por el catalejo del mirador"),
+		_step(O.REACH, &"shortcut", 1, "Aparta las zarzas del atajo", [
+			[S, "(Desde el mirador se ve todo el bosque. Sefi lo apunta en su mapa sin parar.)"],
+			[L, "¡Mira! Al sur del mirador hay un atajo hasta el portal, pero lo cierran unas zarzas de Penumbra."],
+			[L, "Mi luz las quema. ¡Acércate y apartémoslas!"],
+		]),
+	])
+	sefi.chapter = 1
+	sefi.kind = QuestData.Kind.REGION
+	sefi.giver = S
+	sefi.auto_start = false
+	sefi.prerequisites = [&"forest_call"] as Array[StringName]
+	sefi.intro = _lines([
+		[S, "Hum… ¿Un viajero con farol? Perfecto. Soy Sefi, cartógrafa."],
+		[S, "Estoy dibujando el bosque, pero la Penumbra lo cambia todo. Desde el mirador del oeste podría verlo entero."],
+		[S, "Allí dejé mi catalejo. ¿Echarías un vistazo por mí? Mis alas ya no están para tanto camino."],
+	])
+	sefi.outro = _lines([
+		[S, "¡Un atajo del mirador al portal! Ya lo tengo en el mapa."],
+		[S, "Toma una copia: toca el minimapa para ver el mapa grande. Cada región que dibuje, la tendrás tú también."],
+	])
+	sefi.reward_xp = 90
+	sefi.reward_gold = 80
+	sefi.milestones = [&"map_charted"] as Array[StringName]
+	quests.append(sefi)
+
+	var dance := _quest(&"forest_dance", "Danza sin rasguños", "Un reto de Lumo: usa el golpe fuerte de tu arma y vence sin que te toquen.", [
+		_step(O.USE_SKILL, &"main", 1, "Usa la habilidad principal de tu arma"),
+		_step(O.KILL, &"flawless", 3, "Derrota a 3 apagados sin recibir daño", [
+			[L, "¡Bien! Ahora lo difícil: tres apagados seguidos sin que te rocen. Si te tocan, vuelta a empezar."],
+		]),
+	])
+	dance.chapter = 1
+	dance.kind = QuestData.Kind.LUMO
+	dance.giver = L
+	dance.auto_start = false
+	dance.prerequisites = [&"forest_call"] as Array[StringName]
+	dance.intro = _lines([
+		[L, "¡Qué bien luchas! ¿Te atreves con un reto? Con las dagas lo llaman la Danza sin rasguños."],
+		[L, "Usa el golpe fuerte de tu arma, el botón grande con su icono."],
+	])
+	dance.outro = _lines([[L, "¡Ni un rasguño! Tu arma ha aprendido algo de ti."]])
+	dance.reward_xp = 70
+	dance.reward_mastery = 120
+	quests.append(dance)
 
 	var catalog := QuestCatalog.new()
 	for quest in quests:

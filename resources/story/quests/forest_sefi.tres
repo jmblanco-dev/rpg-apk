@@ -1,0 +1,73 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_tb37b"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_d4mft"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_r1qou"]
+
+[sub_resource type="Resource" id="Resource_itdq3"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "Hum… ¿Un viajero con farol? Perfecto. Soy Sefi, cartógrafa."
+
+[sub_resource type="Resource" id="Resource_ja6i6"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "Estoy dibujando el bosque, pero la Penumbra lo cambia todo. Desde el mirador del oeste podría verlo entero."
+
+[sub_resource type="Resource" id="Resource_uw4q6"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "Allí dejé mi catalejo. ¿Echarías un vistazo por mí? Mis alas ya no están para tanto camino."
+
+[sub_resource type="Resource" id="Resource_ialqc"]
+script = ExtResource("2_d4mft")
+type = 2
+target = &"lookout"
+text = "Mira por el catalejo del mirador"
+
+[sub_resource type="Resource" id="Resource_0wbf4"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "(Desde el mirador se ve todo el bosque. Sefi lo apunta en su mapa sin parar.)"
+
+[sub_resource type="Resource" id="Resource_yoa7a"]
+script = ExtResource("1_tb37b")
+text = "¡Mira! Al sur del mirador hay un atajo hasta el portal, pero lo cierran unas zarzas de Penumbra."
+
+[sub_resource type="Resource" id="Resource_523gp"]
+script = ExtResource("1_tb37b")
+text = "Mi luz las quema. ¡Acércate y apartémoslas!"
+
+[sub_resource type="Resource" id="Resource_kn2w0"]
+script = ExtResource("2_d4mft")
+type = 2
+target = &"shortcut"
+text = "Aparta las zarzas del atajo"
+intro = Array[ExtResource("1_tb37b")]([SubResource("Resource_0wbf4"), SubResource("Resource_yoa7a"), SubResource("Resource_523gp")])
+
+[sub_resource type="Resource" id="Resource_iuo80"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "¡Un atajo del mirador al portal! Ya lo tengo en el mapa."
+
+[sub_resource type="Resource" id="Resource_voj76"]
+script = ExtResource("1_tb37b")
+speaker = &"sefi"
+text = "Toma una copia: toca el minimapa para ver el mapa grande. Cada región que dibuje, la tendrás tú también."
+
+[resource]
+script = ExtResource("3_r1qou")
+id = &"forest_sefi"
+chapter = 1
+kind = 1
+title = "El atajo de Sefi"
+summary = "Sefi dibuja el mapa del bosque, pero la Penumbra le tapa el camino del oeste."
+giver = &"sefi"
+objectives = Array[ExtResource("2_d4mft")]([SubResource("Resource_ialqc"), SubResource("Resource_kn2w0")])
+prerequisites = Array[StringName]([&"forest_call"])
+auto_start = false
+intro = Array[ExtResource("1_tb37b")]([SubResource("Resource_itdq3"), SubResource("Resource_ja6i6"), SubResource("Resource_uw4q6")])
+outro = Array[ExtResource("1_tb37b")]([SubResource("Resource_iuo80"), SubResource("Resource_voj76")])
+reward_xp = 90
+reward_gold = 80
+milestones = Array[StringName]([&"map_charted"])

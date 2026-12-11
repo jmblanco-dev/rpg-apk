@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_nm0ob"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_juqxy"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_dvge4"]
+
+[sub_resource type="Resource" id="Resource_xc3bc"]
+script = ExtResource("1_nm0ob")
+speaker = &"pip"
+text = "¡Hola, hola! Soy Pip. ¿Tú también eres una luz? ¡Qué suerte!"
+
+[sub_resource type="Resource" id="Resource_tbbjf"]
+script = ExtResource("1_nm0ob")
+speaker = &"pip"
+text = "Mis luciérnagas se han apagado y se han perdido por el bosque. Sin ellas mi farol no brilla…"
+
+[sub_resource type="Resource" id="Resource_voh1e"]
+script = ExtResource("1_nm0ob")
+speaker = &"pip"
+text = "Son seis lucecitas grises que flotan. ¡Pasa cerca de ellas y te seguirán!"
+
+[sub_resource type="Resource" id="Resource_y03kn"]
+script = ExtResource("2_juqxy")
+type = 1
+target = &"firefly"
+count = 6
+text = "Recoge luciérnagas apagadas"
+
+[sub_resource type="Resource" id="Resource_3w5y2"]
+script = ExtResource("1_nm0ob")
+text = "¡Seis! Brillan un poquito al estar juntas. Vamos a llevárselas a Pip."
+
+[sub_resource type="Resource" id="Resource_d516v"]
+script = ExtResource("2_juqxy")
+type = 3
+target = &"pip"
+text = "Lleva las luciérnagas a Pip"
+intro = Array[ExtResource("1_nm0ob")]([SubResource("Resource_3w5y2")])
+
+[sub_resource type="Resource" id="Resource_lli0m"]
+script = ExtResource("1_nm0ob")
+speaker = &"pip"
+text = "¡Mis luciérnagas! Mira cómo vuelven a brillar… ¡y mi farol!"
+
+[sub_resource type="Resource" id="Resource_tvl45"]
+script = ExtResource("1_nm0ob")
+speaker = &"pip"
+text = "Toma, unas cuantas quieren quedarse contigo. Te harán compañía."
+
+[resource]
+script = ExtResource("3_dvge4")
+id = &"forest_pip"
+chapter = 1
+kind = 1
+title = "Las luciérnagas de Pip"
+summary = "Las luciérnagas del bosque se han apagado. Pip quiere encender su farol con ellas."
+giver = &"pip"
+objectives = Array[ExtResource("2_juqxy")]([SubResource("Resource_y03kn"), SubResource("Resource_d516v")])
+prerequisites = Array[StringName]([&"forest_call"])
+auto_start = false
+intro = Array[ExtResource("1_nm0ob")]([SubResource("Resource_xc3bc"), SubResource("Resource_tbbjf"), SubResource("Resource_voh1e")])
+outro = Array[ExtResource("1_nm0ob")]([SubResource("Resource_lli0m"), SubResource("Resource_tvl45")])
+reward_xp = 90
+reward_gold = 40

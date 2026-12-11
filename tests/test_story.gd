@@ -204,3 +204,32 @@ func test_chapter_one_chain() -> void:
 	for i in 3:
 		story.notify(QuestObjective.Type.REACH, &"bonfire")
 	assert_true(story.is_done(&"forest_bonfires"))
+
+
+## C2: misiones de región (empiezan hablando) y el reto de Lumo.
+func test_chapter_one_side_quests() -> void:
+	var catalog := QuestCatalog.get_default()
+	for quest_id: StringName in [&"forest_pip", &"forest_sefi", &"forest_dance"]:
+		var quest := catalog.find(quest_id)
+		assert_true(quest != null, "%s existe" % quest_id)
+		if quest:
+			assert_false(quest.auto_start, "%s no empieza sola" % quest_id)
+			assert_true(quest.prerequisites.has(&"forest_call"), "%s llega tras hablar con Rama" % quest_id)
+	assert_eq(catalog.find(&"forest_pip").objectives[0].count, 6, "seis luciérnagas")
+	assert_true(catalog.find(&"forest_sefi").milestones.has(&"map_charted"), "Sefi abre el mapa")
+	assert_true(catalog.find(&"forest_dance").reward_mastery > 0, "el reto da maestría")
+
+
+func test_reset_count_restarts_a_step() -> void:
+	var story := StoryProgress.new(CharacterProfile.new())
+	for quest_id in StoryProgress.PROLOGUE_QUESTS + [&"arena_bram", &"forest_call"]:
+		story.profile.story["done"][String(quest_id)] = true
+	assert_true(story.start(&"forest_dance"))
+	story.notify(QuestObjective.Type.USE_SKILL, &"main")
+	story.notify(QuestObjective.Type.KILL, &"flawless")
+	story.notify(QuestObjective.Type.KILL, &"flawless")
+	var dance := story.catalog.find(&"forest_dance")
+	assert_eq(story.count_of(dance), 2)
+	story.reset_count(&"forest_dance")
+	assert_eq(story.count_of(dance), 0, "la cuenta vuelve a 0")
+	assert_eq(story.step_of(dance), 1, "sin cambiar de paso")
