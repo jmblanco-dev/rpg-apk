@@ -52,7 +52,7 @@ func _physics_process(delta: float) -> void:
 		_tick_left += _interval
 		var center := global_position
 		for enemy in _combat.enemies_in_radius(center, _radius):
-			_combat.deal_damage(enemy, _multiplier, 1.5, center)
+			_combat.deal_damage(enemy, _multiplier, 1.5, center, -1, true)
 		if _visual and is_instance_valid(_visual) and _visual.has_method(&"pulse"):
 			_visual.call(&"pulse")
 		else:

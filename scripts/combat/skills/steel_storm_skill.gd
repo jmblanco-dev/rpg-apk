@@ -41,7 +41,7 @@ class Action extends SkillAction:
 			var origin := player.global_position
 			var hits := 0
 			for enemy in player.combat.enemies_in_radius(origin, storm.radius):
-				player.combat.deal_damage(enemy, storm.damage_multiplier, storm.knockback, origin)
+				player.combat.deal_damage(enemy, storm.damage_multiplier, storm.knockback, origin, -1, true)
 				hits += 1
 			if hits > 0:
 				CombatFX.shake(0.18)

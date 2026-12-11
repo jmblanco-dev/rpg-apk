@@ -47,6 +47,7 @@ var _meshes: Array[MeshInstance3D] = []
 var _weapon_meshes: Array[MeshInstance3D] = []
 var _blade_parts: Array[MeshInstance3D] = []
 var _flash_serial: int = 0
+var _weapon_glow_serial: int = 0
 ## Calidad del equipo por grupo de partes (ver GearLook).
 var _gear_grades: Dictionary = {}
 
@@ -111,6 +112,41 @@ func glow_offhand(color: Color) -> void:
 	var overlay: Material = ToonMaterials.flash(color) if color.a > 0.0 else null
 	for mesh in offhand.find_children("*", "MeshInstance3D", true, false):
 		(mesh as MeshInstance3D).material_overlay = overlay
+
+
+## Brillo del arma al preparar una habilidad: la mano del arma (y la segunda daga)
+## se tiñen del color de la habilidad `duration` segundos y sueltan chispas.
+## El escudo no: lo usa la Embestida con su propio brillo.
+func glow_weapon(color: Color, duration: float) -> void:
+	_weapon_glow_serial += 1
+	var serial := _weapon_glow_serial
+	var meshes := _hand_meshes()
+	var overlay := ToonMaterials.flash(Color(color, 0.8))
+	for mesh in meshes:
+		mesh.material_overlay = overlay
+	for pivot in _glow_pivots():
+		CombatFX.burst(pivot.global_position, Color(color.r * 1.5, color.g * 1.5, color.b * 1.5), 6, 2.5, 0.07, 0.3, 0.0, 180.0)
+	await get_tree().create_timer(duration, false).timeout
+	if not is_inside_tree() or serial != _weapon_glow_serial:
+		return
+	for mesh in meshes:
+		if is_instance_valid(mesh) and mesh.material_overlay == overlay:
+			mesh.material_overlay = null
+
+
+func _glow_pivots() -> Array[Node3D]:
+	var pivots: Array[Node3D] = [sword]
+	if style == WeaponData.Style.DAGGERS:
+		pivots.append(offhand)
+	return pivots
+
+
+func _hand_meshes() -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	for pivot in _glow_pivots():
+		for mesh in pivot.find_children("*", "MeshInstance3D", true, false):
+			result.append(mesh as MeshInstance3D)
+	return result
 
 
 func flash(color: Color, duration: float) -> void:

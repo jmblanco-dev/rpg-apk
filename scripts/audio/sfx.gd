@@ -76,7 +76,7 @@ static func play(id: StringName, volume_offset_db: float = 0.0) -> bool:
 	played[id] = int(played.get(id, 0)) + 1
 	player.stream = event.streams.pick_random()
 	player.volume_db = event.volume_db + volume_offset_db
-	player.pitch_scale = 1.0 + randf_range(-event.pitch_jitter, event.pitch_jitter)
+	player.pitch_scale = event.pitch * (1.0 + randf_range(-event.pitch_jitter, event.pitch_jitter))
 	player.set_meta(&"event", id)
 	var length := player.stream.get_length() if player.stream else 0.0
 	player.set_meta(&"until", now + length / maxf(0.01, player.pitch_scale))
@@ -85,6 +85,21 @@ static func play(id: StringName, volume_offset_db: float = 0.0) -> bool:
 	else:
 		player.play.call_deferred()
 	return true
+
+
+## Variante de un evento para una familia de arma: "hit" + "dagger" → "hit_dagger"
+## si existe en el banco; si no, el evento genérico (la espada usa los genéricos).
+static func weapon_event(id: StringName, family: StringName) -> StringName:
+	if family != &"":
+		var specific := StringName("%s_%s" % [id, family])
+		if _event(specific) != null:
+			return specific
+	return id
+
+
+## Reproduce el sonido de `id` propio del arma `family` (o el genérico).
+static func play_weapon(id: StringName, family: StringName, volume_offset_db: float = 0.0) -> bool:
+	return play(weapon_event(id, family), volume_offset_db)
 
 
 ## Cambia la música con un fundido. Mismo id → no la reinicia. "" → silencio.

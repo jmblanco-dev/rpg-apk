@@ -86,9 +86,17 @@ func _ready() -> void:
 	dodge.dodge_started.connect(func(_direction: Vector3) -> void: passives.notify(GearPassive.Trigger.DODGE))
 	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: passives.notify(GearPassive.Trigger.SKILL))
 	combat.attack_started.connect(func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
-		Sfx.play(Sfx.SWING, 2.0 if finisher else 0.0))
-	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL))
+		Sfx.play_weapon(Sfx.SWING, weapon_family(), 2.0 if finisher else 0.0))
+	skills.skill_started.connect(func(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
+		Sfx.play(Sfx.SKILL)
+		model.glow_weapon(skill.color, 0.4))
 	skills.skill_failed.connect(func(_reason: String, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL_FAIL))
+
+
+## Familia del arma equipada (&"sword", &"staff"…): elige sus sonidos.
+func weapon_family() -> StringName:
+	var weapon := equipment.weapon
+	return weapon.data.family_id if weapon and weapon.data else &""
 
 
 # --- Estadísticas (todas calculadas por CharacterStats) ------------------------

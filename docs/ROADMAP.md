@@ -142,6 +142,21 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.36.0 — Sonidos por arma y extras de habilidad ✅
+
+- **Cada arma suena distinta** al atacar y al golpear: el **mandoble** con un soplido grave y
+  golpes pesados (crítico metálico), las **dagas** con tajos rápidos y agudos y golpes ligeros,
+  y el **bastón** con un lanzamiento mágico (barrido de tono y chispas) y un impacto sordo con
+  campanillas. La espada conserva los de siempre.
+  - `Sfx.play_weapon(id, familia)` busca `id_familia` (p. ej. `hit_staff`) y si no existe usa el
+    genérico. `SoundEvent.pitch` da el tono base de cada evento.
+  - Los sonidos del bastón y el soplido del mandoble se **sintetizan** con
+    `tools/audio/gen_weapon_sfx.py` (sin descargas); el resto reutiliza los de Kenney con otro tono.
+- **Brillo del arma** al preparar una habilidad: la mano del arma (y la segunda daga) se tiñe del
+  color de la habilidad y suelta chispas (`HeroModel.glow_weapon`).
+- **Golpes de habilidad** más visibles: destello blanco más largo y un rebote del enemigo
+  (`deal_damage(..., from_skill)` → `Enemy.take_hit(..., skill_hit)`).
+
 ## v0.35.0 — Tormenta arcana: runas y cometas ✅
 
 - Al lanzarla, un **círculo de runas** violeta gira bajo el héroe hasta que cae el último

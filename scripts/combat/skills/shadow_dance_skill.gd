@@ -58,7 +58,7 @@ class Action extends SkillAction:
 				if enemy in _hit:
 					continue
 				_hit.append(enemy)
-				player.combat.deal_damage(enemy, dance.damage_multiplier, dance.knockback, player.global_position)
+				player.combat.deal_damage(enemy, dance.damage_multiplier, dance.knockback, player.global_position, -1, true)
 				ShadowDanceFX.cut(enemy.global_position + Vector3(0, 0.9, 0), dance.fx_color)
 			if fx and is_instance_valid(fx):
 				fx.add_point(player.global_position)

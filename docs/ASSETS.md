@@ -76,13 +76,21 @@ junto a los recursos al incorporar un pack.
   separación mínima y voces simultáneas. Un evento sin archivos no suena y no da error.
 - Para añadir un sonido: copiar el `.ogg` a `assets/audio/sfx/` (o `music/`) y añadirlo a la lista
   `streams` de su evento en el banco. No hace falta tocar código.
-- Formato: OGG Vorbis. La música en bucle (`is_music`), unos 96–128 kbps.
+- **Sonidos por arma**: `Sfx.play_weapon(id, familia)` usa `id_familia` si existe (`swing_staff`,
+  `hit_dagger`, `crit_greatsword`…) y si no el genérico; la espada usa los genéricos.
+  `SoundEvent.pitch` es el tono base (dagas más agudas, mandoble más grave).
+- **Sintetizados**: `gen_staff_cast_*`, `gen_staff_hit_*` y `gen_greatsword_swing_*` (WAV) los
+  genera `tools/audio/gen_weapon_sfx.py` (`python3 tools/audio/gen_weapon_sfx.py`), sin descargas.
+- Formato: OGG Vorbis (los sintetizados, WAV cortos). La música en bucle (`is_music`), unos 96–128 kbps.
 - Fuentes: Kenney *RPG Audio*, *Impact Sounds*, *Interface Sounds* (CC0); licencias en
   `assets/audio/sfx/LICENSE_kenney_*.txt`. Música: ver `assets/audio/music/CREDITS.md` (CC0).
 
 | Evento | Sonido (Kenney) |
 |---|---|
 | `swing` | knifeSlice ×2 |
+| `swing_greatsword` / `hit_greatsword` / `crit_greatsword` | soplido grave sintetizado ×2 / impactPunch heavy (tono 0,78) / impactPlate heavy (0,72) |
+| `swing_dagger` / `hit_dagger` / `crit_dagger` | knifeSlice (tono 1,45) / impactPunch medium (1,45) / impactPunch heavy (1,3) |
+| `swing_staff` / `hit_staff` / `crit_staff` | lanzamiento mágico sintetizado ×3 / impacto con campanillas sintetizado ×3 (crítico a tono 0,8) |
 | `hit` / `crit` | impactPunch medium / heavy ×5 |
 | `block` | impactPlate medium ×5 |
 | `dodge` | cloth ×4 |

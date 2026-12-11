@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 			return
 	elif _age >= _next_swish:
 		_next_swish = _age + WIND_PERIOD
-		Sfx.play(Sfx.SWING, -7.0)
+		Sfx.play_weapon(Sfx.SWING, &"greatsword", -7.0)
 	_apply(envelope)
 
 

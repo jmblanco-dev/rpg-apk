@@ -83,7 +83,7 @@ class Action extends SkillAction:
 					multiplier *= execution.low_health_bonus
 				var last := _done == execution.stabs
 				var at := target.global_position + Vector3(0, 0.9, 0)
-				player.combat.deal_damage(target, multiplier, execution.knockback if last else 0.0, player.global_position)
+				player.combat.deal_damage(target, multiplier, execution.knockback if last else 0.0, player.global_position, -1, true)
 				var color := execution.execute_color if low else execution.fx_color
 				if last:
 					# Remate: cruz grande; si estaba malherido, roja y con más peso.

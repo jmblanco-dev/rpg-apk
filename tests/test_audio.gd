@@ -64,3 +64,28 @@ func test_project_bank_covers_every_event() -> void:
 		assert_true(bank.find(id) != null, "el banco define %s" % id)
 	assert_true(bank.find(Sfx.MUSIC_FIELD).is_music and not bank.find(Sfx.HIT).is_music)
 	Sfx.use_bank(null)
+
+
+func test_weapon_events_fall_back_to_generic() -> void:
+	var specific := SoundEvent.new()
+	specific.id = &"hit_staff"
+	specific.streams = [_tone()]
+	specific.pitch = 1.5
+	specific.pitch_jitter = 0.0
+	Sfx.bank.events.append(specific)
+	assert_eq(Sfx.weapon_event(&"hit", &"staff"), &"hit_staff", "el bastón usa su propio golpe")
+	assert_eq(Sfx.weapon_event(&"hit", &"sword"), &"hit", "sin variante propia: el genérico")
+	assert_eq(Sfx.weapon_event(&"hit", &""), &"hit", "sin arma: el genérico")
+	assert_true(Sfx.play_weapon(&"hit", &"staff"))
+	var player: AudioStreamPlayer = Sfx._pool.filter(func(p: AudioStreamPlayer) -> bool: return p.get_meta(&"event", &"") == &"hit_staff")[0]
+	assert_eq(player.pitch_scale, 1.5, "se aplica el tono base del evento")
+
+
+func test_project_bank_has_weapon_sounds() -> void:
+	var bank := load(Sfx.BANK_PATH) as SoundBank
+	for family: String in ["greatsword", "dagger", "staff"]:
+		for base: String in ["swing", "hit", "crit"]:
+			var event := bank.find(StringName("%s_%s" % [base, family]))
+			assert_true(event != null and not event.streams.is_empty(), "el banco define %s_%s" % [base, family])
+	assert_true(bank.find(&"swing_greatsword").streams[0] is AudioStreamWAV, "el tajo del mandoble es sintetizado")
+	Sfx.use_bank(null)

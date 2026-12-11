@@ -89,7 +89,7 @@ class Action extends SkillAction:
 	func _impact(leap: JudgmentLeapSkill) -> void:
 		var origin := player.global_position
 		for enemy in player.combat.enemies_in_radius(origin, leap.impact_radius):
-			player.combat.deal_damage(enemy, leap.damage_multiplier, leap.knockback, origin)
+			player.combat.deal_damage(enemy, leap.damage_multiplier, leap.knockback, origin, -1, true)
 			enemy.stun(leap.stun_time)
 		_clear_marker()
 		CombatFX.ground_slam(origin, leap.impact_radius)

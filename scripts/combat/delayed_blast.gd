@@ -109,7 +109,7 @@ func _explode() -> void:
 	set_physics_process(false)
 	if is_instance_valid(_combat):
 		for enemy in _combat.enemies_in_radius(global_position, radius):
-			_combat.deal_damage(enemy, damage_multiplier, knockback, global_position, CharacterStats.DamageKind.ELEMENTAL)
+			_combat.deal_damage(enemy, damage_multiplier, knockback, global_position, CharacterStats.DamageKind.ELEMENTAL, true)
 	CombatFX.shockwave(global_position, Color(color, 0.95), radius * 1.15, 0.3)
 	CombatFX.burst(global_position + Vector3(0, 0.3, 0), color * 1.6, 16, 6.0, 0.15, 0.45, -8.0, 70.0)
 	CombatFX.shake(0.25)

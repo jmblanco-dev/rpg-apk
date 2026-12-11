@@ -298,7 +298,8 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 ## Aplica un golpe del héroe a `enemy`. `multiplier` escala el daño del arma
 ## (remates, habilidades); la pasiva y CharacterStats hacen el resto.
 ## Devuelve el daño infligido.
-func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_position: Vector3, kind: int = -1) -> int:
+## `from_skill`: el golpe es de una habilidad (destello más largo y rebote en el enemigo).
+func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_position: Vector3, kind: int = -1, from_skill: bool = false) -> int:
 	if not _is_valid(enemy):
 		return 0
 	var weapon := _player.equipment.weapon
@@ -311,7 +312,7 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	var critical := _player.stats.roll_critical(randf(), bonus_crit)
 	var scale := multiplier * (passive.damage_multiplier(self) if passive else 1.0)
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
-	enemy.take_hit(damage, source_position, knockback, critical)
+	enemy.take_hit(damage, source_position, knockback, critical, weapon.data.family_id, from_skill)
 	enemy_hit.emit(enemy, enemy.health.is_dead)
 	hit_dealt.emit(enemy, critical, enemy.health.is_dead)
 	return damage

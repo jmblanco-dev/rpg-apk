@@ -123,6 +123,7 @@ func _build() -> void:
 	_orb.add_child(body)
 	_orb.dim_glow(1.0)
 	_orb.trail_sparks = false
+	_orb.from_skill = true
 	for i in 2:
 		var pivot := Node3D.new()
 		_orb.add_child(pivot)

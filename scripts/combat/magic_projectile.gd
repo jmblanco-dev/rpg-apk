@@ -17,6 +17,8 @@ var direction: Vector3 = Vector3.FORWARD
 var damage_multiplier: float = 1.0
 var knockback: float = 3.0
 var kind: CharacterStats.DamageKind = CharacterStats.DamageKind.MAGIC
+## Lo lanzó una habilidad (Esfera de Éter): sus golpes cuentan como de habilidad.
+var from_skill := false
 ## Chispas de estela mientras vuela (EtherOrbFX las quita: lleva su propia estela).
 var trail_sparks := true
 
@@ -126,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		if _tick_left <= 0.0:
 			_tick_left = spec.tick_interval
 			for enemy in _combat.enemies_in_radius(_ground(), spec.hit_radius):
-				_combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind)
+				_combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind, from_skill)
 		if _traveled >= spec.max_distance:
 			_fade()
 		return
@@ -154,7 +156,7 @@ func _explode() -> void:
 	for enemy in _combat.enemies_in_radius(center, radius):
 		# La explosión no atraviesa el obstáculo contra el que choca.
 		if WorldQuery.has_line_of_sight(self, center - direction * 0.3, enemy.global_position):
-			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind)
+			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind, from_skill)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
 	ended.emit(center, direction)

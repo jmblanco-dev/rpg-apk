@@ -7,7 +7,9 @@ extends Resource
 @export var id: StringName
 @export var streams: Array[AudioStream] = []
 @export_range(-30.0, 12.0) var volume_db: float = 0.0
-## El tono se elige entre 1 − pitch_jitter y 1 + pitch_jitter.
+## Tono base: < 1 más grave y lento (mandoble), > 1 más agudo y rápido (dagas).
+@export_range(0.3, 3.0) var pitch: float = 1.0
+## El tono se elige entre pitch × (1 ± pitch_jitter).
 @export_range(0.0, 0.5) var pitch_jitter: float = 0.06
 ## Separación mínima entre dos reproducciones (s): evita el ruido de 10 golpes a la vez.
 @export var min_interval: float = 0.04

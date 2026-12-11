@@ -16,6 +16,7 @@ signal hit_reacted(push: Vector3, critical: bool)
 
 var _knockback: Vector3 = Vector3.ZERO
 var _dead: bool = false
+var _pop_tween: Tween
 
 
 func _ready() -> void:
@@ -51,7 +52,9 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 	model.rotation.y = lerp_angle(model.rotation.y, angle, 1.0 - exp(-sharpness * delta))
 
 
-func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool) -> void:
+## `family`: arma que golpea (elige el sonido). `skill_hit`: golpe de habilidad, con
+## un destello blanco más largo y un rebote del cuerpo para que se distinga.
+func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false) -> void:
 	if _dead or not health.take_damage(amount, source_position):
 		return
 	PerfMonitor.mark(&"golpe")
@@ -62,11 +65,26 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	var hit_point := global_position + Vector3(0, data.bar_height * 0.55, 0) - away.normalized() * data.body_radius * 0.6
 	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical)
 	CombatFX.hit_sparks(hit_point, data.body_color.lightened(0.3), critical)
-	Sfx.play(Sfx.CRIT if critical else Sfx.HIT)
+	Sfx.play_weapon(Sfx.CRIT if critical else Sfx.HIT, family)
 	if model.has_method("flash"):
-		model.call("flash", Color(1, 1, 1, 1.0), 0.11)
+		model.call("flash", Color(1, 1, 1, 1.0), 0.2 if skill_hit else 0.11)
+	if skill_hit:
+		_skill_pop()
 	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)
 	brain.on_hit()
+
+
+## Rebote al recibir un golpe de habilidad: se ensancha y aplasta un instante.
+func _skill_pop() -> void:
+	# Al morir manda la animación de muerte (también escala el modelo).
+	if health.is_dead:
+		return
+	var base := Vector3.ONE * data.model_scale
+	if _pop_tween and _pop_tween.is_valid():
+		_pop_tween.kill()
+	model.scale = base * Vector3(1.22, 0.8, 1.22)
+	_pop_tween = create_tween()
+	_pop_tween.tween_property(model, "scale", base, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 ## Aturde al enemigo `duration` segundos (si su IA lo admite en ese momento).

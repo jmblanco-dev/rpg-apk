@@ -49,6 +49,15 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/open_001.ogg" id="44_r4qfx"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/close_001.ogg" id="45_e4o7x"]
 
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_1.wav" id="gen_staff_cast_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_2.wav" id="gen_staff_cast_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_3.wav" id="gen_staff_cast_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_1.wav" id="gen_staff_hit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_2.wav" id="gen_staff_hit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_3.wav" id="gen_staff_hit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_swing_1.wav" id="gen_greatsword_swing_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_swing_2.wav" id="gen_greatsword_swing_2"]
+
 [sub_resource type="Resource" id="Resource_sva5x"]
 script = ExtResource("1_0tgrs")
 id = &"swing"
@@ -205,6 +214,96 @@ min_interval = 0.0
 max_voices = 1
 is_music = true
 
+[sub_resource type="Resource" id="Resource_w_swing_greatsword"]
+script = ExtResource("1_0tgrs")
+id = &"swing_greatsword"
+streams = Array[AudioStream]([ExtResource("gen_greatsword_swing_1"), ExtResource("gen_greatsword_swing_2")])
+volume_db = -2.0
+pitch = 1.0
+pitch_jitter = 0.06
+min_interval = 0.08
+max_voices = 2
+
+[sub_resource type="Resource" id="Resource_w_hit_greatsword"]
+script = ExtResource("1_0tgrs")
+id = &"hit_greatsword"
+streams = Array[AudioStream]([ExtResource("9_veh0g"), ExtResource("10_oymrv"), ExtResource("11_8dyc5"), ExtResource("12_1p0ue"), ExtResource("13_d57bb")])
+volume_db = -1.0
+pitch = 0.78
+pitch_jitter = 0.06
+min_interval = 0.04
+max_voices = 4
+
+[sub_resource type="Resource" id="Resource_w_crit_greatsword"]
+script = ExtResource("1_0tgrs")
+id = &"crit_greatsword"
+streams = Array[AudioStream]([ExtResource("40_um0bv")])
+volume_db = 0.0
+pitch = 0.72
+pitch_jitter = 0.05
+min_interval = 0.05
+max_voices = 2
+
+[sub_resource type="Resource" id="Resource_w_swing_dagger"]
+script = ExtResource("1_0tgrs")
+id = &"swing_dagger"
+streams = Array[AudioStream]([ExtResource("2_5gmmo"), ExtResource("3_i1wky")])
+volume_db = -7.0
+pitch = 1.45
+pitch_jitter = 0.1
+min_interval = 0.03
+max_voices = 3
+
+[sub_resource type="Resource" id="Resource_w_hit_dagger"]
+script = ExtResource("1_0tgrs")
+id = &"hit_dagger"
+streams = Array[AudioStream]([ExtResource("4_7ch2v"), ExtResource("5_5uwmr"), ExtResource("6_5mg4k"), ExtResource("7_gxffr"), ExtResource("8_nm15u")])
+volume_db = -5.0
+pitch = 1.45
+pitch_jitter = 0.1
+min_interval = 0.03
+max_voices = 4
+
+[sub_resource type="Resource" id="Resource_w_crit_dagger"]
+script = ExtResource("1_0tgrs")
+id = &"crit_dagger"
+streams = Array[AudioStream]([ExtResource("9_veh0g"), ExtResource("10_oymrv"), ExtResource("11_8dyc5"), ExtResource("12_1p0ue"), ExtResource("13_d57bb")])
+volume_db = -2.0
+pitch = 1.3
+pitch_jitter = 0.06
+min_interval = 0.05
+max_voices = 2
+
+[sub_resource type="Resource" id="Resource_w_swing_staff"]
+script = ExtResource("1_0tgrs")
+id = &"swing_staff"
+streams = Array[AudioStream]([ExtResource("gen_staff_cast_1"), ExtResource("gen_staff_cast_2"), ExtResource("gen_staff_cast_3")])
+volume_db = -8.0
+pitch = 1.0
+pitch_jitter = 0.06
+min_interval = 0.05
+max_voices = 3
+
+[sub_resource type="Resource" id="Resource_w_hit_staff"]
+script = ExtResource("1_0tgrs")
+id = &"hit_staff"
+streams = Array[AudioStream]([ExtResource("gen_staff_hit_1"), ExtResource("gen_staff_hit_2"), ExtResource("gen_staff_hit_3")])
+volume_db = -4.0
+pitch = 1.0
+pitch_jitter = 0.08
+min_interval = 0.04
+max_voices = 4
+
+[sub_resource type="Resource" id="Resource_w_crit_staff"]
+script = ExtResource("1_0tgrs")
+id = &"crit_staff"
+streams = Array[AudioStream]([ExtResource("gen_staff_hit_1"), ExtResource("gen_staff_hit_2"), ExtResource("gen_staff_hit_3")])
+volume_db = -1.0
+pitch = 0.8
+pitch_jitter = 0.05
+min_interval = 0.05
+max_voices = 2
+
 [resource]
 script = ExtResource("2_mabue")
-events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa")])
+events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff")])
