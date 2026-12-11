@@ -126,3 +126,11 @@ static func weapon_glyph(canvas: CanvasItem, style: WeaponData.Style, c: Vector2
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-6, 4) * k, c + Vector2(6, 14) * k]), color, 5.0 * k)
 			canvas.draw_circle(c + Vector2(-10, 0) * k, 12.0 * k, UiStyle.INK)
 			canvas.draw_circle(c + Vector2(-10, 0) * k, 8.5 * k, color)
+
+
+## Candado pequeño (función que la historia aún no ha abierto).
+static func padlock(canvas: CanvasItem, center: Vector2, s: float, color: Color) -> void:
+	canvas.draw_arc(center + Vector2(0, -s * 0.35), s * 0.55, PI, TAU, 12, color, maxf(2.0, s * 0.25))
+	var body := Rect2(center + Vector2(-s * 0.85, -s * 0.3), Vector2(s * 1.7, s * 1.3))
+	canvas.draw_rect(body, color)
+	canvas.draw_circle(center + Vector2(0, s * 0.3), s * 0.2, UiStyle.INK)

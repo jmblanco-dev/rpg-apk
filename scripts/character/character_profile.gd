@@ -45,6 +45,9 @@ var gem_awards: Dictionary = {}
 ## Venta al recoger: las piezas de esta calidad o menor se venden al caer (-1 = nunca).
 ## No vende piezas de conjunto. Ver CharacterProgression.collect_loot.
 var auto_sell_quality: int = -1
+## Historia: hitos, misiones y diálogos vistos (lo gestiona StoryProgress).
+## Las partidas anteriores a la historia llegan con {"legacy": true} (todo abierto).
+var story: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "", hero_face: String = "") -> CharacterProfile:
@@ -102,6 +105,7 @@ func to_dict() -> Dictionary:
 		"chests": chests.duplicate(true),
 		"gem_awards": gem_awards.duplicate(),
 		"auto_sell_quality": auto_sell_quality,
+		"story": story.duplicate(true),
 	}
 
 
@@ -140,6 +144,9 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 		if profile.chests.has("seed"):
 			profile.chests["seed"] = int(profile.chests["seed"])
 	profile.auto_sell_quality = clampi(int(data.get("auto_sell_quality", -1)), -1, WeaponQuality.Grade.RARE)
+	var raw_story: Variant = data.get("story", {})
+	if raw_story is Dictionary:
+		profile.story = (raw_story as Dictionary).duplicate(true)
 	var raw_awards: Variant = data.get("gem_awards", {})
 	if raw_awards is Dictionary:
 		profile.gem_awards = (raw_awards as Dictionary).duplicate()

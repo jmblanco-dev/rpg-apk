@@ -37,6 +37,9 @@ func _initialize() -> void:
 		material.description = entry[2]
 		material.color = entry[3]
 		material.icon = entry[4]
+		# Esencias de jefe y fragmentos: ascenso. Lo demás: mejora.
+		if entry[0] in ["wild_fragment", "royal_essence"]:
+			material.group = MaterialData.Group.ASCENSION
 		var path := "res://resources/economy/materials/%s.tres" % entry[0]
 		ResourceSaver.save(material, path)
 		catalog.materials.append(load(path) as MaterialData)

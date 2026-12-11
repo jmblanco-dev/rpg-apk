@@ -7,6 +7,8 @@ const ITEM_GAP := 14.0
 const ICON_RADIUS := 13.0
 
 var _wallet: Wallet
+## false: sólo oro y gemas (los materiales tienen su sección en la mochila).
+var show_materials: bool = true
 
 
 func setup(wallet: Wallet) -> void:
@@ -22,6 +24,8 @@ func entries() -> Array:
 	var list: Array = [[&"coin", LootFeed.GOLD, _wallet.gold(), "Oro"]]
 	if _wallet.gems() > 0:
 		list.append([&"gem", ChestScreen.GEM_COLOR, _wallet.gems(), "Gemas"])
+	if not show_materials:
+		return list
 	var catalog := MaterialCatalog.get_default()
 	for material in catalog.materials:
 		var amount := _wallet.material(material.id)

@@ -1,0 +1,29 @@
+class_name StorySpeakers
+extends RefCounted
+## Quién habla en los diálogos: nombre y color del retrato.
+## El Viajero no habla (docs/STORY.md §12): Lumo habla por él.
+
+const LUMO := &"lumo"
+const BRAM := &"bram"
+const RAMA := &"rama"
+const SEFI := &"sefi"
+const PIP := &"pip"
+const NOCTRA := &"noctra"
+
+## id → [nombre, color]
+const INFO := {
+	LUMO: ["Lumo", Color(1.0, 0.86, 0.4)],
+	BRAM: ["Bram", Color(1.0, 0.5, 0.25)],
+	RAMA: ["Abuela Rama", Color(0.45, 0.85, 0.45)],
+	SEFI: ["Sefi", Color(0.45, 0.75, 1.0)],
+	PIP: ["Pip", Color(0.95, 0.7, 1.0)],
+	NOCTRA: ["Noctra", Color(0.55, 0.45, 0.9)],
+}
+
+
+static func display_name(id: StringName) -> String:
+	return INFO[id][0] if INFO.has(id) else String(id).capitalize()
+
+
+static func color(id: StringName) -> Color:
+	return INFO[id][1] if INFO.has(id) else Color(0.8, 0.8, 0.9)

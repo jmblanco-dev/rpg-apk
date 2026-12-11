@@ -81,21 +81,24 @@ junto a los recursos al incorporar un pack.
 - **Sonidos por arma**: `Sfx.play_weapon(id, familia)` usa `id_familia` si existe (`swing_staff`,
   `hit_dagger`, `crit_greatsword`…) y si no el genérico; la espada usa los genéricos.
   `SoundEvent.pitch` es el tono base (dagas más agudas, mandoble más grave).
-- **Mezcla**: los impactos (`hit*`, `crit*`) atenúan la cola de los tajos (`duck_prefix = "swing"`,
-  −12 dB en 50 ms) y tajos e impactos varían ±1,5 dB de volumen (`volume_jitter`).
-- **Sintetizados**: `gen_staff_cast_*`, `gen_staff_hit_*`, `gen_greatsword_swing_*` y `gen_greatsword_hit_*` (WAV) los
-  genera `tools/audio/gen_weapon_sfx.py` (`python3 tools/audio/gen_weapon_sfx.py`), sin descargas.
+- **Mezcla**: los impactos (`hit*`, `crit*`) apagan la cola de los tajos (`duck_prefix = "swing"`,
+  −30 dB en 50 ms) y suenan unos 4 dB por encima. Cada tajo llega a su máximo justo antes del
+  golpe de su arma (espada a 0,16 s, dagas a 0,085 s) y cae enseguida, así no se pisan.
+- **Sintetizados** (todos los sonidos de armas): `gen_<arma>_<swing|hit|crit>_*` (WAV) para espada,
+  dagas, mandoble y bastón, los genera `tools/audio/gen_weapon_sfx.py`
+  (`python3 tools/audio/gen_weapon_sfx.py`), sin descargas. Golpe de hoja en capas alineadas: clic
+  del filo, corte corto, golpe sordo que cae de tono, un rebote húmedo (criaturas blandas) y un
+  brillo de acero muy bajo, con cola corta para que el combo no se emborrone.
 - Formato: OGG Vorbis (los sintetizados, WAV cortos). La música en bucle (`is_music`), unos 96–128 kbps.
 - Fuentes: Kenney *RPG Audio*, *Impact Sounds*, *Interface Sounds* (CC0); licencias en
   `assets/audio/sfx/LICENSE_kenney_*.txt`. Música: ver `assets/audio/music/CREDITS.md` (CC0).
 
 | Evento | Sonido (Kenney) |
 |---|---|
-| `swing` | knifeSlice ×2 |
-| `swing_greatsword` / `hit_greatsword` / `crit_greatsword` | soplido grave sintetizado ×3 / golpe en capas sintetizado ×3 / impactPlate heavy (0,72) |
-| `swing_dagger` / `hit_dagger` / `crit_dagger` | knifeSlice (tono 1,45) / impactPunch medium (1,45) / impactPunch heavy (1,3) |
+| `swing` / `hit` / `crit` (espada y genéricos) | tajo de hoja sintetizado ×3 / golpe de hoja ×3 / golpe de hoja con más peso ×3 |
+| `swing_greatsword` / `hit_greatsword` / `crit_greatsword` | soplido grave sintetizado ×3 / golpe en capas sintetizado ×3 / golpe con retumbo y choque metálico ×3 |
+| `swing_dagger` / `hit_dagger` / `crit_dagger` | silbido corto y agudo sintetizado ×3 / estocada ligera ×3 / estocada con más peso ×3 |
 | `swing_staff` / `hit_staff` / `crit_staff` | lanzamiento mágico sintetizado ×3 / impacto con campanillas sintetizado ×3 (crítico a tono 0,8) |
-| `hit` / `crit` | impactPunch medium / heavy ×5 |
 | `block` | impactPlate medium ×5 |
 | `dodge` | cloth ×4 |
 | `hurt` | impactSoft heavy ×5 |

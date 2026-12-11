@@ -91,7 +91,22 @@ func select(item: GearItem) -> void:
 	_refresh()
 
 
+## Afinar y fusionar se abren por la historia (StoryFeatures).
+func is_mode_open(m: Mode) -> bool:
+	if _progression == null:
+		return true
+	match m:
+		Mode.FUSION:
+			return _progression.story.is_unlocked(StoryFeatures.FUSION)
+		Mode.TUNING:
+			return _progression.story.is_unlocked(StoryFeatures.TUNING)
+	return true
+
+
 func set_mode(new_mode: Mode) -> void:
+	if not is_mode_open(new_mode):
+		Sfx.play(Sfx.SKILL_FAIL)
+		return
 	mode = new_mode
 	_message.text = ""
 	_reset_fusion_choice()
@@ -681,7 +696,10 @@ func _draw_modes() -> void:
 		var title: String = MODE_TITLES[m]
 		if m == Mode.FUSION and GearForge.is_advanced(selected):
 			title = "Ascender"
-		UiStyle.text(_modes, Vector2(segment.position.x, segment.get_center().y + 8), title, 20, Color.WHITE if active else Color(0.75, 0.66, 0.7), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+		var open := is_mode_open(m)
+		UiStyle.text(_modes, Vector2(segment.position.x, segment.get_center().y + 8), title, 20, Color.WHITE if active else (Color(0.75, 0.66, 0.7) if open else Color(0.45, 0.38, 0.42)), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+		if not open:
+			UiIcons.padlock(_modes, Vector2(segment.position.x + 22, segment.get_center().y), 8.0, Color(0.55, 0.45, 0.5))
 
 
 func _on_modes_input(event: InputEvent) -> void:

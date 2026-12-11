@@ -7,7 +7,10 @@ const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
 ## Jefe de la arena: aparece tras KILLS_PER_BOSS bajas y vuelve a aparecer otras tantas después.
 const BOSS_SCENE := preload("res://scenes/enemies/slime_king.tscn")
 const KILLS_PER_BOSS := 15
+const BOSS_SCENE_ID := &"slime_king"
 const ARENA_OBJECTIVE := "Limpia la arena"
+## Segundos antes de empezar las misiones (que se vea la escena primero).
+const QUEST_DELAY := 1.2
 
 @onready var arena: ArenaBuilder = $Arena
 @onready var player: Player = $Player
@@ -20,6 +23,7 @@ var _loot_rng := RandomNumberGenerator.new()
 ## Bajas que faltan para que aparezca el jefe; el jefe vivo (o null).
 var kills_to_boss: int = KILLS_PER_BOSS
 var boss: Enemy
+var story: StoryProgress
 
 
 func _enter_tree() -> void:
@@ -40,12 +44,13 @@ func _ready() -> void:
 	camera.snap_to_target()
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
+	story = player.progression.story
 	if arena.forge:
-		arena.forge.interacted.connect(func(_who: Player) -> void: hud.open_forge())
+		arena.forge.interacted.connect(_on_forge_interacted)
 	_place_secrets()
 	hud.bind(player, camera, arena)
-	# Arena de pruebas: el objetivo es seguir derrotando enemigos.
-	_show_arena_objective()
+	_connect_story()
+	_refresh_objective()
 	hud.restart_requested.connect(_restart)
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)
@@ -79,6 +84,10 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
+	story.reach(&"first_kill")
+	story.notify(QuestObjective.Type.KILL, enemy.data.id)
+	if enemy.data.rank == EnemyData.Rank.BOSS:
+		story.notify(QuestObjective.Type.DEFEAT_BOSS, enemy.data.id)
 	_give_loot(enemy)
 	if enemy == boss:
 		_on_boss_defeated(enemy)
@@ -86,8 +95,7 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 		kills_to_boss -= 1
 		if kills_to_boss <= 0:
 			spawn_boss()
-		else:
-			_show_arena_objective()
+	_refresh_objective()
 
 
 ## Hace aparecer al jefe (también lo usan las pruebas).
@@ -100,7 +108,7 @@ func spawn_boss() -> Enemy:
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("¡Ha llegado el %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
 	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array([0.5]))
-	hud.set_objective("Derrota al %s" % boss.data.display_name, "")
+	_refresh_objective()
 	return boss
 
 
@@ -112,13 +120,13 @@ func _on_boss_left(left: Enemy) -> void:
 	boss = null
 	# La cuenta ya había llegado a 0: la siguiente baja lo vuelve a traer.
 	kills_to_boss = maxi(kills_to_boss, 1)
-	_show_arena_objective()
+	_refresh_objective()
 
 
 func _on_boss_defeated(enemy: Enemy) -> void:
 	boss = null
 	kills_to_boss = KILLS_PER_BOSS
-	_show_arena_objective()
+	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
 		hud.show_boss_reward(reward)
@@ -157,8 +165,101 @@ func _place_secrets() -> void:
 			GameSession.save_now())
 
 
-func _show_arena_objective() -> void:
-	hud.set_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
+## Seguimiento: el paso de la misión seguida; sin misión, el jefe o limpiar la arena.
+func _refresh_objective() -> void:
+	var quest := story.tracked() if story else null
+	var objective := story.current_objective(quest) if quest else null
+	if objective:
+		hud.show_objective(objective.text, story.progress_text(quest))
+	elif boss and is_instance_valid(boss):
+		hud.show_objective("Derrota al %s" % boss.data.display_name, "")
+	else:
+		hud.show_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
+
+
+# --- Historia -----------------------------------------------------------------------------
+
+func _connect_story() -> void:
+	story.quest_started.connect(_on_quest_started)
+	story.quest_step_started.connect(_on_quest_step_started)
+	story.quest_progressed.connect(func(_quest: QuestData) -> void: _refresh_objective())
+	story.quest_completed.connect(_on_quest_completed)
+	story.changed.connect(_refresh_world)
+	player.skills.skill_started.connect(func(_skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
+		story.notify(QuestObjective.Type.USE_SKILL, &"main" if slot == PlayerSkill.Slot.MAIN else &"secondary"))
+	# Misiones que ya estaban en curso: se rehace lo del mundo sin repetir diálogos.
+	for quest in story.active_quests():
+		_apply_step(quest, story.step_of(quest))
+	_refresh_world()
+	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
+		if is_inside_tree():
+			story.start_available())
+
+
+func _on_quest_started(quest: QuestData) -> void:
+	hud.show_toast("Nueva misión: %s" % quest.title, UiStyle.GOLD, 2.4)
+	hud.play_dialogue(quest.intro)
+	_refresh_objective()
+
+
+func _on_quest_step_started(quest: QuestData, step: int) -> void:
+	var objective := quest.objective(step)
+	if objective and step > 0:
+		hud.play_dialogue(objective.intro)
+	elif objective and not objective.intro.is_empty():
+		# Primer paso: después de la presentación de la misión.
+		hud.dialogue.play(objective.intro)
+	_apply_step(quest, step)
+	_refresh_objective()
+
+
+func _on_quest_completed(quest: QuestData) -> void:
+	var rewards: PackedStringArray = []
+	if quest.reward_xp > 0:
+		rewards.append("+%d XP" % quest.reward_xp)
+	if quest.reward_gold > 0:
+		rewards.append("+%d oro" % quest.reward_gold)
+		hud.notify_loot("Oro", quest.reward_gold, &"coin", LootFeed.GOLD)
+	hud.banner.show_ribbon("¡MISIÓN COMPLETADA!", quest.title + ("  ·  " + "  ".join(rewards) if not rewards.is_empty() else ""), UiStyle.GOLD, 2.6)
+	Sfx.play(Sfx.LEVEL_UP)
+	hud.play_dialogue(quest.outro)
+	_refresh_objective()
+	GameSession.save_now()
+
+
+## Lo que un paso cambia en el mundo (que aparezca el jefe, marcar a quién hablar).
+func _apply_step(quest: QuestData, step: int) -> void:
+	var objective := quest.objective(step)
+	if objective == null:
+		return
+	if objective.type == QuestObjective.Type.DEFEAT_BOSS and objective.target == BOSS_SCENE_ID:
+		# Cuando acabe la conversación, para no pelear con el juego en pausa.
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if is_inside_tree() and story.current_objective(quest) == objective:
+				spawn_boss())
+
+
+## Forja abierta o no, y el marcador del minimapa como objetivo cuando toca hablar con Bram.
+func _refresh_world() -> void:
+	if arena.forge == null:
+		return
+	arena.forge.enabled = story.is_unlocked(StoryFeatures.FORGE)
+	var talk := false
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective and objective.type == QuestObjective.Type.TALK and objective.target == &"forge":
+			talk = true
+	for child in arena.forge.get_children():
+		if child is MinimapMarker:
+			child.kind = MinimapMarker.Kind.OBJECTIVE if talk else MinimapMarker.Kind.NPC
+			child.pin_to_edge = talk
+
+
+func _on_forge_interacted(_who: Player) -> void:
+	story.notify(QuestObjective.Type.TALK, &"forge")
+	if hud.dialogue.is_talking():
+		await hud.dialogue.finished
+	hud.open_forge()
 
 
 ## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.

@@ -52,12 +52,18 @@ func test_quest_tracker_hidden_without_objective_and_collapses() -> void:
 	tracker.free()
 
 
-func test_menu_marks_unbuilt_sections_as_unavailable() -> void:
+func test_menu_hides_what_the_story_has_not_opened() -> void:
 	var menu := GameMenu.new()
-	for section: StringName in [GameMenu.CHARACTER, GameMenu.TALENTS, GameMenu.CODEX, GameMenu.INVENTORY, GameMenu.MAP, GameMenu.SETTINGS]:
-		assert_true(menu.is_available(section), "%s disponible" % section)
-	assert_false(menu.is_available(GameMenu.QUESTS), "misiones: próximamente")
-	assert_false(menu.choose(GameMenu.QUESTS), "una sección no disponible no hace nada")
+	menu.story = StoryProgress.new(CharacterProfile.create("Nueva", CharacterProfile.Sex.MALE))
+	for section: StringName in [GameMenu.CHARACTER, GameMenu.QUESTS, GameMenu.SETTINGS]:
+		assert_true(menu.is_available(section), "%s siempre disponible" % section)
+	for section: StringName in [GameMenu.TALENTS, GameMenu.CODEX, GameMenu.INVENTORY, GameMenu.MAP, GameMenu.SHOP]:
+		assert_false(menu.is_available(section), "%s aún cerrada" % section)
+	assert_false(menu.choose(GameMenu.SHOP), "una sección cerrada no hace nada")
+	menu.story.reach(&"first_gems")
+	assert_true(menu.is_available(GameMenu.SHOP), "las primeras gemas abren la tienda")
+	menu.story.unlock_all()
+	assert_true(menu.is_available(GameMenu.CODEX))
 	menu.free()
 
 

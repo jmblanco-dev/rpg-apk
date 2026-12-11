@@ -21,6 +21,18 @@ enum Sort { QUALITY, LEVEL, NEWEST }
 const SORT_NAMES := {Sort.QUALITY: "Calidad", Sort.LEVEL: "Nivel", Sort.NEWEST: "Nuevas"}
 const FILTER_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.HANDS, GearSlot.Slot.LEGS, GearSlot.Slot.FEET, GearSlot.Slot.NECK, GearSlot.Slot.RING]
 var sort_mode: Sort = Sort.QUALITY
+## Sección de la mochila: piezas o materiales.
+enum BagView { GEAR, MATERIALS }
+const VIEW_TITLES := {BagView.GEAR: "Equipo y armas", BagView.MATERIALS: "Materiales"}
+const MATERIAL_TILE := Vector2(116, 96)
+var bag_view: BagView = BagView.GEAR
+var _views: Control
+var _tools: Control
+var _bag_scroll: ScrollContainer
+var _materials_scroll: ScrollContainer
+var _materials_box: VBoxContainer
+var _selected_material: MaterialData
+var _material_icon: Control
 var _filters: Dictionary = {}
 var _all_filter: Button
 var _sort_button: Button
@@ -112,6 +124,33 @@ func unequip_selected() -> String:
 	return problem
 
 
+## Cambia entre «Equipo y armas» y «Materiales».
+func set_bag_view(view: BagView) -> void:
+	if view == bag_view:
+		return
+	bag_view = view
+	_selected_material = null
+	Sfx.play(Sfx.UI_TAP)
+	if view == BagView.GEAR:
+		_select_slot_item(GearSlot.Slot.WEAPON)
+	_queue_refresh()
+
+
+## Elige un material (muestra su descripción en el detalle).
+func select_material(material: MaterialData) -> void:
+	_selected_material = material
+	_refresh_detail()
+	_refresh_materials_selection()
+
+
+func get_material_tiles() -> Array[Control]:
+	var tiles: Array[Control] = []
+	if _materials_box:
+		for node in _materials_box.find_children("Material_*", "", true, false):
+			tiles.append(node as Control)
+	return tiles
+
+
 func set_filter(slot: int) -> void:
 	filter_slot = slot
 	_queue_refresh()
@@ -198,8 +237,17 @@ func _build() -> void:
 	wallet_bar.name = "Wallet"
 	wallet_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bag_header.add_child(wallet_bar)
+	wallet_bar.show_materials = false
 	wallet_bar.setup(_progression.wallet)
+	_views = Control.new()
+	_views.name = "BagViews"
+	_views.custom_minimum_size = Vector2(0, 46)
+	_views.mouse_filter = Control.MOUSE_FILTER_STOP
+	_views.draw.connect(_draw_views)
+	_views.gui_input.connect(_on_views_input)
+	right.add_child(_views)
 	var tools := HBoxContainer.new()
+	_tools = tools
 	tools.add_theme_constant_override("separation", 5)
 	right.add_child(tools)
 	_all_filter = UiStyle.make_button("Todo", Color(0.4, 0.75, 1.0), Vector2(62, 44), 15)
@@ -229,11 +277,23 @@ func _build() -> void:
 	UiStyle.tighten_button(quick)
 	quick.name = "QuickSell"
 	quick.pressed.connect(open_quick_sell)
+	quick.visible = _progression.story.is_unlocked(StoryFeatures.QUICK_SELL)
 	tools.add_child(quick)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	right.add_child(scroll)
+	_bag_scroll = scroll
+	_materials_scroll = ScrollContainer.new()
+	_materials_scroll.name = "Materials"
+	_materials_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_materials_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_materials_scroll.visible = false
+	right.add_child(_materials_scroll)
+	_materials_box = VBoxContainer.new()
+	_materials_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_materials_box.add_theme_constant_override("separation", 8)
+	_materials_scroll.add_child(_materials_box)
 	_bag_grid = GridContainer.new()
 	_bag_grid.name = "Bag"
 	_bag_grid.columns = BAG_COLUMNS
@@ -255,6 +315,14 @@ func _build() -> void:
 	_detail_tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_detail_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_row.add_child(_detail_tile)
+	_material_icon = Control.new()
+	_material_icon.name = "MaterialIcon"
+	_material_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_material_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_material_icon.draw.connect(func() -> void:
+		if _selected_material:
+			UiIcons.medallion(_material_icon, _selected_material.icon, _material_icon.size * 0.5, 34.0, _selected_material.color))
+	_detail_tile.add_child(_material_icon)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.add_theme_constant_override("separation", 2)
@@ -356,6 +424,14 @@ func _refresh() -> void:
 		empty.modulate.a = 0.55
 		_bag_grid.add_child(empty)
 	_bag_title.text = "Mochila  %d" % inventory.bag.size() if filter_slot < 0 else "%s  %d de %d" % [GearSlot.display_name(filter_slot), items.size(), inventory.bag.size()]
+	var gear_view := bag_view == BagView.GEAR
+	_tools.visible = gear_view
+	_bag_scroll.visible = gear_view
+	_materials_scroll.visible = not gear_view
+	_views.queue_redraw()
+	if not gear_view:
+		_bag_title.text = "Materiales  %d" % _material_count()
+		_build_materials()
 	_all_filter.modulate = Color.WHITE if filter_slot < 0 else Color(1, 1, 1, 0.55)
 	for slot: int in _filters:
 		(_filters[slot] as ItemTile).selected = filter_slot == slot
@@ -369,11 +445,115 @@ func _refresh() -> void:
 	_refresh_selection()
 
 
+func _material_count() -> int:
+	var total := 0
+	for material in MaterialCatalog.get_default().materials:
+		total += _progression.wallet.material(material.id)
+	return total
+
+
+## Materiales por grupo (Mejora, Ascenso). Los que aún no tienes salen apagados.
+func _build_materials() -> void:
+	for child in _materials_box.get_children():
+		_materials_box.remove_child(child)
+		child.queue_free()
+	var catalog := MaterialCatalog.get_default()
+	for group: int in MaterialData.GROUP_NAMES:
+		var grid := GridContainer.new()
+		grid.columns = 5
+		grid.add_theme_constant_override("h_separation", 10)
+		grid.add_theme_constant_override("v_separation", 10)
+		for material in catalog.materials:
+			if material.group == group:
+				grid.add_child(_material_tile(material))
+		if grid.get_child_count() == 0:
+			grid.free()
+			continue
+		var hint := "Subir de nivel y afinar piezas" if group == MaterialData.Group.UPGRADE else "Subir de calidad y fabricar armas avanzadas"
+		var header := HBoxContainer.new()
+		header.add_theme_constant_override("separation", 10)
+		header.add_child(UiStyle.make_label(MaterialData.GROUP_NAMES[group].to_upper(), 17, UiStyle.GOLD, 6))
+		header.add_child(UiStyle.make_label(hint, 13, SAME, 4))
+		_materials_box.add_child(header)
+		_materials_box.add_child(grid)
+	_refresh_materials_selection()
+
+
+func _material_tile(material: MaterialData) -> Control:
+	var tile := Control.new()
+	tile.name = "Material_%s" % material.id
+	tile.custom_minimum_size = MATERIAL_TILE
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.set_meta(&"material", material)
+	tile.gui_input.connect(func(event: InputEvent) -> void:
+		if UiStyle.is_press(event):
+			select_material(material))
+	tile.draw.connect(func() -> void:
+		var amount := _progression.wallet.material(material.id)
+		var owned := amount > 0
+		var selected := _selected_material == material
+		var rect := Rect2(Vector2.ZERO, tile.size)
+		tile.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 14), Rect2(rect.position + Vector2(0, 3), rect.size))
+		tile.draw_style_box(UiStyle.box(Color(0.24, 0.2, 0.36) if owned else Color(0.17, 0.15, 0.25), 14, UiStyle.GOLD if selected else UiStyle.INK, 4 if selected else 3), rect)
+		UiIcons.medallion(tile, material.icon, Vector2(rect.size.x * 0.5, 40), 22.0, material.color if owned else Color(0.45, 0.43, 0.55), owned)
+		UiStyle.text(tile, Vector2(0, 22), "×%d" % amount, 15, Color.WHITE if owned else SAME.darkened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 8, 5)
+		var name_width := rect.size.x - 8
+		var name_size := 13 if UiStyle.font().get_string_size(material.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= name_width else 11
+		UiStyle.text(tile, Vector2(4, rect.size.y - 10), material.display_name, name_size, Color(material.color).lightened(0.35) if owned else SAME.darkened(0.2), HORIZONTAL_ALIGNMENT_CENTER, name_width, 4))
+	return tile
+
+
+func _refresh_materials_selection() -> void:
+	for tile in get_material_tiles():
+		tile.queue_redraw()
+
+
+## Control segmentado de las secciones de la mochila.
+func _draw_views() -> void:
+	var rect := Rect2(Vector2.ZERO, _views.size)
+	var radius := int(rect.size.y * 0.5)
+	_views.draw_style_box(UiStyle.box(Color(0.07, 0.05, 0.13), radius, UiStyle.INK, 3), rect)
+	var width := rect.size.x / VIEW_TITLES.size()
+	for view: BagView in VIEW_TITLES:
+		var segment := Rect2(Vector2(width * view, 0), Vector2(width, rect.size.y)).grow(-4.0)
+		var active := view == bag_view
+		if active:
+			UiStyle.card(_views, segment, Color(0.4, 0.75, 1.0), int(segment.size.y * 0.5), Color.TRANSPARENT, true)
+		UiStyle.text(_views, Vector2(segment.position.x, segment.get_center().y + 7), VIEW_TITLES[view], 18, Color.WHITE if active else Color(0.7, 0.68, 0.82), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 6 if active else 4)
+
+
+func _on_views_input(event: InputEvent) -> void:
+	if UiStyle.is_press(event):
+		set_bag_view(clampi(int(event.position.x / (_views.size.x / VIEW_TITLES.size())), 0, VIEW_TITLES.size() - 1) as BagView)
+
+
 func _refresh_selection() -> void:
 	for slot: int in _slot_tiles:
 		(_slot_tiles[slot] as ItemTile).selected = _selected_slot == slot
 	for tile in get_bag_tiles():
 		tile.selected = _selected_slot < 0 and tile.item != null and tile.item == _selected
+
+
+## Detalle de un material: grupo, cantidad y para qué sirve. No se equipa ni se vende.
+func _refresh_material_detail() -> void:
+	_detail_tile.item = null
+	_detail_tile.slot = -1
+	_action.visible = false
+	_sell.visible = false
+	var material := _selected_material
+	if material == null:
+		_detail_name.text = "Materiales"
+		_detail_name.add_theme_color_override("font_color", Color(0.8, 0.8, 0.9))
+		_detail_kind.text = "Se guardan sin ocupar sitio en la mochila"
+		_detail_stats.text = ""
+		_detail_note.text = "Toca un material para ver para qué sirve. Bram los usa en la forja."
+		return
+	var amount := _progression.wallet.material(material.id)
+	_detail_name.text = material.display_name
+	_detail_name.add_theme_color_override("font_color", material.color.lightened(0.3))
+	_detail_kind.text = "Material de %s" % material.group_name().to_lower()
+	_detail_stats.text = "Tienes [color=#%s]%d[/color]" % [(UiStyle.GOLD if amount > 0 else SAME).to_html(false), amount]
+	_detail_note.text = material.description
 
 
 func _select_slot_item(slot: int) -> void:
@@ -383,6 +563,11 @@ func _select_slot_item(slot: int) -> void:
 
 func _refresh_detail() -> void:
 	_detail_note.remove_theme_color_override("font_color")
+	_material_icon.visible = bag_view == BagView.MATERIALS
+	_material_icon.queue_redraw()
+	if bag_view == BagView.MATERIALS:
+		_refresh_material_detail()
+		return
 	var item := _selected
 	_detail_tile.item = item
 	_detail_tile.slot = _selected_slot
@@ -458,7 +643,7 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 ## Conjunto de la pieza: piezas que cuentan y sus tres bonificaciones (activas, en su color).
 func _append_set(lines: PackedStringArray, item: GearItem) -> void:
 	var gear_set := GearSetCatalog.get_default().for_item(item.id)
-	if gear_set == null:
+	if gear_set == null or not _progression.story.is_unlocked(StoryFeatures.SETS):
 		return
 	var count := int(_progression.inventory.set_counts().get(gear_set.id, 0))
 	var header := "[color=#%s]◈ %s  %d/6[/color]" % [gear_set.color.to_html(false), gear_set.display_name, count]

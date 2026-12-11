@@ -38,6 +38,7 @@ var stats: CharacterStats
 var mastery: WeaponMastery
 var inventory: HeroInventory
 var wallet: Wallet
+var story: StoryProgress
 
 
 static func create(character: CharacterProfile, progression_config: ProgressionConfig = null, talent_catalog: TalentCatalog = null, base_stats: StatBlock = null, rules: AttributeRules = null, mastery_config: MasteryConfig = null) -> CharacterProgression:
@@ -65,6 +66,10 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
 	progression.inventory.changed.connect(progression._on_inventory_changed)
 	progression.inventory.slot_changed.connect(progression._on_slot_changed)
+	progression.story = StoryProgress.new(character)
+	progression.story.quest_completed.connect(progression._on_quest_completed)
+	progression.story.milestone_reached.connect(progression._on_milestone_reached)
+	progression.story.changed.connect(progression._on_story_changed)
 	progression.experience.leveled_up.connect(progression._on_leveled_up)
 	progression.mastery.xp_changed.connect(progression._on_mastery_xp_changed)
 	progression.mastery.leveled_up.connect(progression._on_mastery_leveled_up)
@@ -131,6 +136,10 @@ func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
 	wallet.add_gold(gold)
 	for id: StringName in drop.materials:
 		wallet.add_material(id, int(drop.materials[id]))
+	for item in kept:
+		story.reach(&"first_loot")
+		if GearSetCatalog.get_default().for_item(item.id) != null:
+			story.reach(&"first_set_piece")
 	return kept
 
 
@@ -204,11 +213,12 @@ func select_skill_variant(style: WeaponData.Style, slot: int, variant_id: String
 
 ## Puntos sin gastar (atributos + talentos ya desbloqueados): para avisos en el HUD.
 func has_unspent_points() -> bool:
-	return attributes.points_available() > 0 or (is_feature_unlocked(&"talents") and talents.points_available() > 0)
+	return (is_feature_unlocked(StoryFeatures.ATTRIBUTES) and attributes.points_available() > 0) or (is_feature_unlocked(StoryFeatures.TALENTS) and talents.points_available() > 0)
 
 
+## Abierta por nivel (ProgressionConfig) y por la historia (StoryFeatures).
 func is_feature_unlocked(feature: StringName) -> bool:
-	return config.is_unlocked(feature, profile.level)
+	return config.is_unlocked(feature, profile.level) and story.is_unlocked(feature)
 
 
 func _on_xp_changed(_xp: int, _next: int) -> void:
@@ -243,6 +253,8 @@ func _on_mastery_xp_changed(_style: WeaponData.Style) -> void:
 
 
 func _on_mastery_leveled_up(style: WeaponData.Style, new_level: int) -> void:
+	if new_level >= 3:
+		story.reach(&"mastery_3")
 	mastery_leveled_up.emit(style, new_level)
 
 
@@ -253,8 +265,49 @@ func _on_skill_variant_changed(style: WeaponData.Style, slot: int) -> void:
 
 func _on_inventory_changed() -> void:
 	stats.set_source(SOURCE_EQUIPMENT, inventory.build_modifiers())
+	check_inventory_milestones()
 	changed.emit()
 	equipment_changed.emit()
+
+
+## Hitos que dependen de lo que lleva el héroe. Afinar y fusionar se hacen en la
+## forja, así que sólo se anuncian cuando la forja ya está abierta.
+func check_inventory_milestones() -> void:
+	if inventory.bag.size() >= 20:
+		story.reach(&"bag_many")
+	if not story.is_unlocked(StoryFeatures.FORGE):
+		return
+	var groups := {}
+	for item in inventory.bag:
+		if item.quality >= WeaponQuality.Grade.RARE:
+			story.reach(&"first_rare")
+		if not WeaponQuality.is_max(item.quality):
+			var key := "%d:%d" % [item.slot(), item.quality]
+			groups[key] = int(groups.get(key, 0)) + 1
+			if int(groups[key]) >= WeaponQuality.FUSION_COST:
+				story.reach(&"fusion_ready")
+	for slot: Variant in inventory.equipped:
+		var worn := inventory.equipped[slot] as GearItem
+		if worn and worn.quality >= WeaponQuality.Grade.RARE:
+			story.reach(&"first_rare")
+
+
+func _on_quest_completed(quest: QuestData) -> void:
+	if quest.reward_xp > 0:
+		grant_xp(quest.reward_xp, ExperienceSystem.SOURCE_QUEST)
+	if quest.reward_gold > 0:
+		wallet.add_gold(quest.reward_gold)
+	changed.emit()
+
+
+func _on_story_changed() -> void:
+	changed.emit()
+
+
+func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) -> void:
+	if StoryFeatures.FORGE in features:
+		check_inventory_milestones()
+	changed.emit()
 
 
 func _on_slot_changed(slot: int) -> void:
@@ -263,4 +316,6 @@ func _on_slot_changed(slot: int) -> void:
 
 
 func _on_wallet_changed() -> void:
+	if wallet.gems() > 0:
+		story.reach(&"first_gems")
 	changed.emit()

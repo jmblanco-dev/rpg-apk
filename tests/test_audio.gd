@@ -111,3 +111,18 @@ func test_impact_ducks_the_swing_tail() -> void:
 	Sfx.bank.events.append(plain)
 	assert_true(Sfx.play(&"thud"))
 	assert_eq(Sfx.ducked.get(&"swing_greatsword", 0), 1, "un evento sin prefijo no atenúa nada")
+
+
+func test_blade_sounds_are_tuned_to_the_hit() -> void:
+	Sfx.use_bank(null)
+	var bank := Sfx._bank()
+	for id: StringName in [&"swing", &"hit", &"crit", &"swing_dagger", &"hit_dagger", &"crit_dagger", &"crit_greatsword"]:
+		var event := bank.find(id)
+		assert_true(event != null and not event.streams.is_empty(), "%s existe" % id)
+		for stream in event.streams:
+			assert_true(stream.resource_path.get_file().begins_with("gen_"), "%s usa sonido propio (%s)" % [id, stream.resource_path.get_file()])
+	for id: StringName in [&"hit", &"crit", &"hit_dagger", &"crit_dagger", &"hit_greatsword", &"crit_greatsword", &"hit_staff"]:
+		assert_true(bank.find(id).duck_db <= -24.0, "%s apaga el tajo al golpear" % id)
+	# El tajo llega a su máximo antes del golpe (espada: golpea a los 0,2 s).
+	assert_true(bank.find(&"swing").streams[0].get_length() < 0.3, "el tajo de espada es corto")
+	assert_true(bank.find(&"hit").volume_db > bank.find(&"swing").volume_db, "el golpe suena por encima del tajo")

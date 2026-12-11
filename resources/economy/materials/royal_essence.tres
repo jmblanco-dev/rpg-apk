@@ -9,3 +9,4 @@ display_name = "Esencia real"
 description = "Gelatina dorada del Rey Limo. Bram la usa para ascender y fabricar armas avanzadas de la arena."
 color = Color(1, 0.82, 0.3, 1)
 icon = &"gem"
+group = 1

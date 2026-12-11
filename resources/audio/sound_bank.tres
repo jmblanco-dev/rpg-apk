@@ -61,37 +61,59 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_hit_1.wav" id="gen_greatsword_hit_1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_hit_2.wav" id="gen_greatsword_hit_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_hit_3.wav" id="gen_greatsword_hit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_swing_1.wav" id="gen_sword_swing_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_swing_2.wav" id="gen_sword_swing_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_swing_3.wav" id="gen_sword_swing_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_hit_1.wav" id="gen_sword_hit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_hit_2.wav" id="gen_sword_hit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_hit_3.wav" id="gen_sword_hit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_crit_1.wav" id="gen_sword_crit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_crit_2.wav" id="gen_sword_crit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_sword_crit_3.wav" id="gen_sword_crit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_swing_1.wav" id="gen_dagger_swing_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_swing_2.wav" id="gen_dagger_swing_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_swing_3.wav" id="gen_dagger_swing_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_hit_1.wav" id="gen_dagger_hit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_hit_2.wav" id="gen_dagger_hit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_hit_3.wav" id="gen_dagger_hit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_crit_1.wav" id="gen_dagger_crit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_crit_2.wav" id="gen_dagger_crit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_dagger_crit_3.wav" id="gen_dagger_crit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_crit_1.wav" id="gen_greatsword_crit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_crit_2.wav" id="gen_greatsword_crit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_greatsword_crit_3.wav" id="gen_greatsword_crit_3"]
 
 [sub_resource type="Resource" id="Resource_sva5x"]
 script = ExtResource("1_0tgrs")
 id = &"swing"
-streams = Array[AudioStream]([ExtResource("2_5gmmo"), ExtResource("3_i1wky")])
-volume_db = -4.0
-pitch_jitter = 0.08
+streams = Array[AudioStream]([ExtResource("gen_sword_swing_1"), ExtResource("gen_sword_swing_2"), ExtResource("gen_sword_swing_3")])
+volume_db = -7.0
+pitch_jitter = 0.05
 min_interval = 0.05
-volume_jitter = 1.5
+volume_jitter = 1.0
 
 [sub_resource type="Resource" id="Resource_wci5v"]
 script = ExtResource("1_0tgrs")
 id = &"hit"
-streams = Array[AudioStream]([ExtResource("4_7ch2v"), ExtResource("5_5uwmr"), ExtResource("6_5mg4k"), ExtResource("7_gxffr"), ExtResource("8_nm15u")])
-volume_db = -2.0
-pitch_jitter = 0.08
-max_voices = 4
-volume_jitter = 1.5
+streams = Array[AudioStream]([ExtResource("gen_sword_hit_1"), ExtResource("gen_sword_hit_2"), ExtResource("gen_sword_hit_3")])
+volume_db = -3.0
+pitch_jitter = 0.06
+max_voices = 2
+volume_jitter = 1.0
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_m65i5"]
 script = ExtResource("1_0tgrs")
 id = &"crit"
-streams = Array[AudioStream]([ExtResource("9_veh0g"), ExtResource("10_oymrv"), ExtResource("11_8dyc5"), ExtResource("12_1p0ue"), ExtResource("13_d57bb")])
-pitch_jitter = 0.05
+streams = Array[AudioStream]([ExtResource("gen_sword_crit_1"), ExtResource("gen_sword_crit_2"), ExtResource("gen_sword_crit_3")])
+pitch_jitter = 0.04
 min_interval = 0.05
 max_voices = 2
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
+volume_db = -1.0
 
 [sub_resource type="Resource" id="Resource_lnk2v"]
 script = ExtResource("1_0tgrs")
@@ -247,28 +269,28 @@ min_interval = 0.04
 max_voices = 4
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_w_crit_greatsword"]
 script = ExtResource("1_0tgrs")
 id = &"crit_greatsword"
-streams = Array[AudioStream]([ExtResource("40_um0bv")])
+streams = Array[AudioStream]([ExtResource("gen_greatsword_crit_1"), ExtResource("gen_greatsword_crit_2"), ExtResource("gen_greatsword_crit_3")])
 volume_db = 0.0
-pitch = 0.72
-pitch_jitter = 0.05
+pitch = 1.0
+pitch_jitter = 0.04
 min_interval = 0.05
 max_voices = 2
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_w_swing_dagger"]
 script = ExtResource("1_0tgrs")
 id = &"swing_dagger"
-streams = Array[AudioStream]([ExtResource("2_5gmmo"), ExtResource("3_i1wky")])
-volume_db = -7.0
-pitch = 1.45
-pitch_jitter = 0.1
+streams = Array[AudioStream]([ExtResource("gen_dagger_swing_1"), ExtResource("gen_dagger_swing_2"), ExtResource("gen_dagger_swing_3")])
+volume_db = -9.0
+pitch = 1.0
+pitch_jitter = 0.08
 min_interval = 0.03
 max_voices = 3
 volume_jitter = 1.5
@@ -276,28 +298,28 @@ volume_jitter = 1.5
 [sub_resource type="Resource" id="Resource_w_hit_dagger"]
 script = ExtResource("1_0tgrs")
 id = &"hit_dagger"
-streams = Array[AudioStream]([ExtResource("4_7ch2v"), ExtResource("5_5uwmr"), ExtResource("6_5mg4k"), ExtResource("7_gxffr"), ExtResource("8_nm15u")])
+streams = Array[AudioStream]([ExtResource("gen_dagger_hit_1"), ExtResource("gen_dagger_hit_2"), ExtResource("gen_dagger_hit_3")])
 volume_db = -5.0
-pitch = 1.45
-pitch_jitter = 0.1
+pitch = 1.0
+pitch_jitter = 0.08
 min_interval = 0.03
-max_voices = 4
+max_voices = 2
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_w_crit_dagger"]
 script = ExtResource("1_0tgrs")
 id = &"crit_dagger"
-streams = Array[AudioStream]([ExtResource("9_veh0g"), ExtResource("10_oymrv"), ExtResource("11_8dyc5"), ExtResource("12_1p0ue"), ExtResource("13_d57bb")])
+streams = Array[AudioStream]([ExtResource("gen_dagger_crit_1"), ExtResource("gen_dagger_crit_2"), ExtResource("gen_dagger_crit_3")])
 volume_db = -2.0
-pitch = 1.3
-pitch_jitter = 0.06
+pitch = 1.0
+pitch_jitter = 0.05
 min_interval = 0.05
 max_voices = 2
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_w_swing_staff"]
 script = ExtResource("1_0tgrs")
@@ -321,7 +343,7 @@ min_interval = 0.04
 max_voices = 4
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [sub_resource type="Resource" id="Resource_w_crit_staff"]
 script = ExtResource("1_0tgrs")
@@ -334,7 +356,7 @@ min_interval = 0.05
 max_voices = 2
 volume_jitter = 1.5
 duck_prefix = &"swing"
-duck_db = -12.0
+duck_db = -30.0
 
 [resource]
 script = ExtResource("2_mabue")

@@ -274,7 +274,16 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	var menu := hud.open_menu()
 	await process_frame
 	_check(menu != null and paused, "el menú se abre y pausa el juego")
-	_check(not menu.get_button(GameMenu.INVENTORY).disabled and menu.get_button(GameMenu.QUESTS).disabled and not menu.get_button(GameMenu.CHARACTER).disabled, "Inventario disponible; Misiones, próximamente")
+	_check(menu.get_button(GameMenu.INVENTORY) != null and menu.get_button(GameMenu.QUESTS) != null and menu.get_button(GameMenu.CHARACTER) != null, "Inventario, Misiones y Personaje en el menú")
+	menu.choose(GameMenu.QUESTS)
+	await process_frame
+	var logs := hud.get_children().filter(func(node: Node) -> bool: return node is QuestLog)
+	_check(logs.size() == 1 and paused and logs[0].find_child("List", true, false).get_child_count() > 0, "desde el menú se abren las misiones")
+	for node in logs:
+		(node as QuestLog).close()
+	await process_frame
+	menu = hud.open_menu()
+	await process_frame
 	menu.choose(GameMenu.TALENTS)
 	await process_frame
 	var opened_sheet := hud.get_children().filter(func(node: Node) -> bool: return node is CharacterSheet)
@@ -557,6 +566,35 @@ func _run() -> void:
 	_check(player.model.character.find_child("Ranger_Body", true, false) != null, "lleva la ropa de su clase")
 	_check(player.progression.profile.level == 1, "empieza en el nivel 1")
 	_check(GameSession.get_storage().has_save(), "el perfil se guarda al crearlo")
+	# Historia: un héroe nuevo empieza con lo básico; Lumo abre lo demás poco a poco.
+	var story := player.progression.story
+	var hud0 := main.get_node("HUD") as Hud
+	_check(not hud0.skill_button.visible and not hud0.main_skill_button.visible, "sin habilidades al empezar (las abre la historia)")
+	var fresh_menu := GameMenu.new()
+	fresh_menu.story = story
+	_check(not fresh_menu.is_available(GameMenu.SHOP) and not fresh_menu.is_available(GameMenu.TALENTS) and fresh_menu.is_available(GameMenu.QUESTS), "el menú sólo enseña lo abierto")
+	fresh_menu.free()
+	for i in 400:
+		if story.is_active(&"arena_awakening"):
+			break
+		await process_frame
+	await _frames(3)
+	_check(story.is_active(&"arena_awakening") and hud0.dialogue.is_talking() and paused, "Lumo presenta la primera misión (pausa)")
+	_check(hud0.quest_tracker.objective == "Derrota enemigos", "el seguimiento muestra el paso de la misión")
+	hud0.dialogue.skip_all()
+	await process_frame
+	_check(not paused, "al acabar el diálogo sigue el juego")
+	story.notify(QuestObjective.Type.KILL, &"", 3)
+	_check(story.step_of(story.tracked()) == 1 and hud0.quest_tracker.objective == "Usa la habilidad de tu arma", "la misión pasa al siguiente paso")
+	hud0.dialogue.skip_all()
+	# El resto de la prueba usa todas las funciones: se abren y se cierran las misiones de la arena.
+	story.unlock_all()
+	for quest in story.catalog.quests:
+		story.profile.story["active"].erase(String(quest.id))
+		story.profile.story["done"][String(quest.id)] = true
+	story.changed.emit()
+	await process_frame
+	_check(hud0.skill_button.visible and hud0.main_skill_button.visible, "con la historia abierta se ven las habilidades")
 	_check(player.health.current == player.health.max_health and player.health.max_health == 120 + _gear_bonus(player, Stat.MAX_HEALTH), "vida completa calculada por CharacterStats (120 + equipo)")
 	await _frames(180)
 	_check(get_nodes_in_group(&"enemies").size() > 0, "aparecen enemigos")
@@ -636,6 +674,17 @@ func _run() -> void:
 	var gear := sheet.equipment_tab
 	_check(player.progression.wallet.gold() == gold_before + 30 and gear.wallet_bar.entries()[0][2] == player.progression.wallet.gold(), "el oro se ve en Equipo")
 	_check(gear.visible and gear.get_slot_tile(GearSlot.Slot.WEAPON).item != null and gear.get_bag_tiles().size() > 0, "Equipo muestra las ranuras y la mochila")
+	player.progression.wallet.add_material(&"iron_ore", 3)
+	gear.set_bag_view(EquipmentTab.BagView.MATERIALS)
+	await process_frame
+	await process_frame
+	var material_tiles := gear.get_material_tiles()
+	_check(material_tiles.size() == MaterialCatalog.get_default().materials.size() and gear.wallet_bar.entries().size() <= 2, "los materiales tienen su sección (y no llenan la fila del oro)")
+	gear.select_material(MaterialCatalog.get_default().find(&"iron_ore"))
+	_check(gear.find_child("ItemName", true, false).text == "Mineral de hierro", "tocar un material enseña para qué sirve")
+	gear.set_bag_view(EquipmentTab.BagView.GEAR)
+	await process_frame
+	await process_frame
 	var mail_tile := _bag_tile(gear, &"chain_mail")
 	var health_before := player.health.max_health
 	var defense_before := player.stats.get_value(Stat.DEFENSE)

@@ -49,6 +49,14 @@ class SVF:
         self.band += f * high
         return self.low, self.band
 
+    def high(self, x, freq, q=0.7):
+        """Paso alto: lo que queda al quitar el bajo y la banda."""
+        f = 2.0 * math.sin(math.pi * min(freq, RATE * 0.24) / RATE)
+        self.low += f * self.band
+        high = x - self.low - q * self.band
+        self.band += f * high
+        return high
+
 
 def staff_cast(seed):
     """Lanzamiento del bastón: barrido de tono ascendente con brillo de ruido y chispas."""
@@ -149,6 +157,112 @@ def greatsword_hit(seed):
     return out
 
 
+def whoosh(seed, dur, f_start, f_end, peak_at, gain_air=1.0, q=0.32):
+    """Tajo de hoja: ruido en banda estrecha que barre de grave a agudo (el filo
+    cortando el aire), con el máximo en `peak_at` segundos (justo antes del golpe)
+    y caída rápida después, para que no tape el impacto."""
+    rng = random.Random(seed)
+    air = SVF()
+    edge = SVF()
+    out = []
+    n = int(dur * RATE)
+    for i in range(n):
+        t = i / RATE
+        k = t / dur
+        center = f_start * (f_end / f_start) ** min(1.0, t / peak_at)
+        _, band = air.step(rng.uniform(-1, 1), center, q)
+        _, thin = edge.step(rng.uniform(-1, 1), center * 1.9, 0.2)
+        if t < peak_at:
+            amp = (t / peak_at) ** 2.2
+        else:
+            amp = math.exp(-(t - peak_at) / (0.18 * (dur - peak_at)))
+        out.append((band * gain_air + thin * 0.35) * amp)
+    return out
+
+
+def blade_hit(seed, dur, thud_from, thud_to, chop_freq, ring, wet=1.0, ring_gain=0.12, heavy=False):
+    """Golpe de hoja contra una criatura, en capas alineadas en el mismo instante:
+    - clic: transitorio agudo de 3-5 ms (el filo entra);
+    - corte: ruido en banda media muy corto (la carne/el gel cediendo);
+    - golpe sordo: seno que cae de tono (peso del golpe);
+    - húmedo: ruido grave con dos rebotes (criaturas blandas: limos, setas);
+    - brillo: parciales inarmónicos muy bajos que se apagan (acero), sin pitido largo.
+    `heavy` (crítico): golpe sordo más largo y grave y brillo más presente."""
+    rng = random.Random(seed)
+    click = SVF()
+    chop = SVF()
+    wetf = SVF()
+    phase = 0.0
+    out = []
+    thud_decay = 0.09 if heavy else 0.055
+    ring_decay = 0.16 if heavy else 0.08
+    bounces = [(0.0, 1.0), (rng.uniform(0.028, 0.04), 0.45)]
+    for i in range(int(dur * RATE)):
+        t = i / RATE
+        noise = rng.uniform(-1, 1)
+        tr = click.high(noise, 3800) * env(t, 0.0004, 0.004) * 0.8
+        _, mid = chop.step(rng.uniform(-1, 1), chop_freq * (1.0 + 0.6 * math.exp(-t / 0.01)), 0.45)
+        cut = mid * env(t, 0.0008, 0.028) * 1.8
+        freq = thud_to + (thud_from - thud_to) * math.exp(-t / 0.035)
+        phase += 2 * math.pi * freq / RATE
+        thud = math.sin(phase) * env(t, 0.0015, thud_decay) * (1.25 if heavy else 1.0)
+        low, _ = wetf.step(rng.uniform(-1, 1), 420)
+        squish = 0.0
+        for start, level in bounces:
+            if t >= start:
+                squish += level * env(t - start, 0.004, 0.03)
+        squish *= low * 2.2 * wet
+        shine = sum(math.sin(2 * math.pi * f * t + j) for j, f in enumerate(ring)) / len(ring)
+        shine *= env(t, 0.001, ring_decay) * ring_gain * (1.8 if heavy else 1.0)
+        # Cola corta: el siguiente golpe del combo no se mezcla con éste.
+        fade = 1.0 if t < dur - 0.04 else max(0.0, (dur - t) / 0.04)
+        out.append((tr + cut + thud + squish + shine) * fade)
+    return out
+
+
+def sword_swing(seed):
+    """Espada: cada ataque dura ~0,62 s y golpea a los 0,2 s."""
+    return whoosh(seed, 0.26, 650, 2300, 0.16 + random.Random(seed).uniform(-0.01, 0.01))
+
+
+def sword_hit(seed, heavy=False):
+    rng = random.Random(seed)
+    ring = [rng.uniform(2700, 3000), rng.uniform(3900, 4300), rng.uniform(5200, 5600)]
+    return blade_hit(seed, 0.3 if not heavy else 0.42, 170, 70, 1100, ring, heavy=heavy)
+
+
+def dagger_swing(seed):
+    """Dagas: ataques de ~0,31 s que golpean a los 0,1 s: un silbido corto y agudo."""
+    return whoosh(seed, 0.13, 1300, 3600, 0.085, gain_air=0.8, q=0.4)
+
+
+def dagger_hit(seed, heavy=False):
+    rng = random.Random(seed)
+    ring = [rng.uniform(3800, 4200), rng.uniform(5600, 6100)]
+    return blade_hit(seed, 0.2 if not heavy else 0.32, 260, 120, 1900, ring, wet=0.7, ring_gain=0.1, heavy=heavy)
+
+
+def greatsword_crit(seed):
+    """Crítico del mandoble: su golpe con más peso y un retumbo metálico grave."""
+    rng = random.Random(seed)
+    base = greatsword_hit(seed)
+    dur = 0.6
+    rumble = SVF()
+    out = []
+    partials = [rng.uniform(620, 680), rng.uniform(1010, 1090), rng.uniform(1580, 1680)]
+    for i in range(int(dur * RATE)):
+        t = i / RATE
+        # Retumbo de ruido grave (no un seno: sumado al del golpe batiría).
+        low, _ = rumble.step(rng.uniform(-1, 1), 110)
+        boom = low * env(t, 0.004, 0.14) * 3.2
+        clang = sum(math.sin(2 * math.pi * f * t + j) for j, f in enumerate(partials)) / 3.0
+        clang *= env(t, 0.001, 0.12) * 0.22
+        b = base[i] if i < len(base) else 0.0
+        fade = 1.0 if t < dur - 0.08 else max(0.0, (dur - t) / 0.08)
+        out.append((b + boom + clang) * fade)
+    return out
+
+
 def main():
     for n in range(3):
         write("gen_staff_cast_%d.wav" % (n + 1), staff_cast(10 + n))
@@ -156,6 +270,14 @@ def main():
     for n in range(3):
         write("gen_greatsword_swing_%d.wav" % (n + 1), greatsword_swing(30 + n))
         write("gen_greatsword_hit_%d.wav" % (n + 1), greatsword_hit(40 + n))
+        write("gen_greatsword_crit_%d.wav" % (n + 1), greatsword_crit(50 + n))
+    for n in range(3):
+        write("gen_sword_swing_%d.wav" % (n + 1), sword_swing(60 + n))
+        write("gen_sword_hit_%d.wav" % (n + 1), sword_hit(70 + n))
+        write("gen_sword_crit_%d.wav" % (n + 1), sword_hit(80 + n, heavy=True))
+        write("gen_dagger_swing_%d.wav" % (n + 1), dagger_swing(90 + n))
+        write("gen_dagger_hit_%d.wav" % (n + 1), dagger_hit(100 + n))
+        write("gen_dagger_crit_%d.wav" % (n + 1), dagger_hit(110 + n, heavy=True))
 
 
 if __name__ == "__main__":

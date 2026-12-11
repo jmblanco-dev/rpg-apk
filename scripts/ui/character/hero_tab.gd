@@ -133,7 +133,8 @@ func _build_attributes(current: CharacterStats, preview: CharacterStats) -> Cont
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	card.add_child(column)
-	var available := _progression.attributes.points_available() - _pending_total()
+	var open := _progression.is_feature_unlocked(StoryFeatures.ATTRIBUTES)
+	var available := _progression.attributes.points_available() - _pending_total() if open else 0
 	var title_row := HBoxContainer.new()
 	column.add_child(title_row)
 	var title := UiStyle.section_title("ATRIBUTOS")
@@ -141,6 +142,8 @@ func _build_attributes(current: CharacterStats, preview: CharacterStats) -> Cont
 	title_row.add_child(title)
 	var per_level := _progression.config.attribute_points_per_level
 	var hint := "%d por repartir" % available if available > 0 else "+%d puntos cada nivel" % per_level
+	if not open:
+		hint = "Se abrirán más adelante"
 	title_row.add_child(UiStyle.make_label(hint, 15, UiStyle.GOLD if available > 0 else Color(0.7, 0.7, 0.85), 5))
 
 	for attribute in Stat.ATTRIBUTES:

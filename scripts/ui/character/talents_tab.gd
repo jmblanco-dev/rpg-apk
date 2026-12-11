@@ -65,7 +65,10 @@ func _build_locked() -> void:
 	card.color = Color(0.17, 0.14, 0.29)
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(card)
-	var label := UiStyle.make_label("Los talentos se desbloquean en el nivel %d.\n¡Derrota enemigos para ganar experiencia!" % _progression.config.unlock_level(&"talents"), 24, Color(0.85, 0.85, 0.95), 8)
+	var message := "Los talentos se desbloquean en el nivel %d.\n¡Derrota enemigos para ganar experiencia!" % _progression.config.unlock_level(&"talents")
+	if not _progression.story.is_unlocked(StoryFeatures.TALENTS):
+		message = "Los talentos se abrirán más adelante en tu aventura.\nSigue las misiones de Lumo."
+	var label := UiStyle.make_label(message, 24, Color(0.85, 0.85, 0.95), 8)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	card.add_child(label)

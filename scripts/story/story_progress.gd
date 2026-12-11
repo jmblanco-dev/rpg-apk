@@ -1,0 +1,191 @@
+class_name StoryProgress
+extends RefCounted
+## Progreso de la historia del héroe, guardado en `profile.story`:
+##   {"legacy": bool, "milestones": {id: true}, "active": {quest: {"step", "count"}},
+##    "done": {quest: true}, "seen": {dialogo: true}}
+## - `legacy`: partidas anteriores a la historia (todo abierto).
+## - Los pasos de una misión se cumplen en orden; `notify()` recibe los sucesos
+##   del juego (bajas, jefes, habilidades, conversaciones…).
+## No da recompensas: avisa con `quest_completed` y CharacterProgression las entrega.
+
+signal milestone_reached(milestone: StringName, features: Array[StringName])
+signal quest_started(quest: QuestData)
+signal quest_step_started(quest: QuestData, step: int)
+signal quest_progressed(quest: QuestData)
+signal quest_completed(quest: QuestData)
+signal changed
+
+var profile: CharacterProfile
+var catalog: QuestCatalog
+
+
+func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
+	profile = character
+	catalog = quests if quests else QuestCatalog.get_default()
+	for key: String in ["milestones", "active", "done", "seen"]:
+		if not profile.story.get(key) is Dictionary:
+			profile.story[key] = {}
+
+
+# --- Funciones e hitos ----------------------------------------------------------------
+
+func is_legacy() -> bool:
+	return bool(profile.story.get("legacy", false))
+
+
+func has_milestone(milestone: StringName) -> bool:
+	return is_legacy() or profile.story["milestones"].has(String(milestone))
+
+
+func is_unlocked(feature: StringName) -> bool:
+	if is_legacy():
+		return true
+	var milestone := StoryFeatures.milestone_for(feature)
+	return milestone == &"" or profile.story["milestones"].has(String(milestone))
+
+
+## Alcanza un hito. Devuelve las funciones que se acaban de abrir (vacío si ya estaba).
+func reach(milestone: StringName) -> Array[StringName]:
+	var opened: Array[StringName] = []
+	if has_milestone(milestone):
+		return opened
+	profile.story["milestones"][String(milestone)] = true
+	for feature: StringName in StoryFeatures.MILESTONES.get(milestone, []):
+		opened.append(feature)
+	milestone_reached.emit(milestone, opened)
+	changed.emit()
+	return opened
+
+
+## Abre todo (partidas anteriores a la historia, pruebas).
+func unlock_all() -> void:
+	profile.story["legacy"] = true
+	changed.emit()
+
+
+# --- Diálogos vistos --------------------------------------------------------------------
+
+func has_seen(dialogue_id: String) -> bool:
+	return profile.story["seen"].has(dialogue_id)
+
+
+func mark_seen(dialogue_id: String) -> void:
+	profile.story["seen"][dialogue_id] = true
+
+
+# --- Misiones -----------------------------------------------------------------------------
+
+func is_done(quest_id: StringName) -> bool:
+	return profile.story["done"].has(String(quest_id))
+
+
+func is_active(quest_id: StringName) -> bool:
+	return profile.story["active"].has(String(quest_id))
+
+
+func can_start(quest: QuestData) -> bool:
+	if quest == null or is_done(quest.id) or is_active(quest.id):
+		return false
+	for required: StringName in quest.prerequisites:
+		if not is_done(required):
+			return false
+	return true
+
+
+func start(quest_id: StringName) -> bool:
+	var quest := catalog.find(quest_id)
+	if not can_start(quest):
+		return false
+	profile.story["active"][String(quest.id)] = {"step": 0, "count": 0}
+	quest_started.emit(quest)
+	quest_step_started.emit(quest, 0)
+	changed.emit()
+	return true
+
+
+## Empieza las misiones automáticas cuyos requisitos ya se cumplen.
+func start_available() -> void:
+	for quest in catalog.quests:
+		if quest.auto_start and can_start(quest):
+			start(quest.id)
+
+
+func active_quests() -> Array[QuestData]:
+	var result: Array[QuestData] = []
+	for quest in catalog.quests:
+		if is_active(quest.id):
+			result.append(quest)
+	return result
+
+
+func done_quests() -> Array[QuestData]:
+	var result: Array[QuestData] = []
+	for quest in catalog.quests:
+		if is_done(quest.id):
+			result.append(quest)
+	return result
+
+
+## La que se sigue en el HUD: la primera principal activa; si no, la primera activa.
+func tracked() -> QuestData:
+	var active := active_quests()
+	for quest in active:
+		if quest.kind == QuestData.Kind.MAIN:
+			return quest
+	return active[0] if not active.is_empty() else null
+
+
+func step_of(quest: QuestData) -> int:
+	return int(profile.story["active"].get(String(quest.id), {}).get("step", 0))
+
+
+func count_of(quest: QuestData) -> int:
+	return int(profile.story["active"].get(String(quest.id), {}).get("count", 0))
+
+
+func current_objective(quest: QuestData) -> QuestObjective:
+	return quest.objective(step_of(quest)) if quest and is_active(quest.id) else null
+
+
+## Texto de progreso del paso actual («2 / 5»; vacío si sólo hay que hacerlo una vez).
+func progress_text(quest: QuestData) -> String:
+	var objective := current_objective(quest)
+	if objective == null or objective.count <= 1:
+		return ""
+	return "%d / %d" % [count_of(quest), objective.count]
+
+
+## Un suceso del juego. Avanza los pasos que coincidan; devuelve si cambió algo.
+func notify(type: QuestObjective.Type, target: StringName = &"", amount: int = 1) -> bool:
+	var any := false
+	for quest in active_quests():
+		var objective := current_objective(quest)
+		if objective == null or not objective.matches(type, target):
+			continue
+		any = true
+		var state: Dictionary = profile.story["active"][String(quest.id)]
+		state["count"] = int(state["count"]) + amount
+		if int(state["count"]) < objective.count:
+			quest_progressed.emit(quest)
+			continue
+		_advance(quest)
+	if any:
+		changed.emit()
+	return any
+
+
+func _advance(quest: QuestData) -> void:
+	var state: Dictionary = profile.story["active"][String(quest.id)]
+	var next := int(state["step"]) + 1
+	if next < quest.objectives.size():
+		state["step"] = next
+		state["count"] = 0
+		quest_progressed.emit(quest)
+		quest_step_started.emit(quest, next)
+		return
+	profile.story["active"].erase(String(quest.id))
+	profile.story["done"][String(quest.id)] = true
+	quest_completed.emit(quest)
+	for milestone in quest.milestones:
+		reach(milestone)
+	start_available()

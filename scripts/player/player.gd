@@ -215,6 +215,9 @@ func set_attack_pressed(pressed: bool) -> void:
 
 
 func request_skill(slot: PlayerSkill.Slot = PlayerSkill.Slot.SECONDARY) -> void:
+	# La historia abre las habilidades poco a poco (StoryFeatures).
+	if progression and not progression.story.is_unlocked(StoryFeatures.MAIN_SKILL if slot == PlayerSkill.Slot.MAIN else StoryFeatures.SECONDARY_SKILL):
+		return
 	_skill_requested = slot
 
 

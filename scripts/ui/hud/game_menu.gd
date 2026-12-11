@@ -1,7 +1,7 @@
 class_name GameMenu
 extends Control
-## Menú del juego: pausa la partida y da acceso a las secciones. Las que todavía
-## no existen se ven apagadas con «Próximamente» y no hacen nada.
+## Menú del juego: pausa la partida y da acceso a las secciones. Las que la
+## historia aún no ha abierto (StoryFeatures) no aparecen.
 ## No abre las pantallas por sí mismo: avisa con `section_chosen` y el HUD decide.
 
 signal section_chosen(section: StringName)
@@ -16,18 +16,20 @@ const QUESTS := &"quests"
 const SHOP := &"shop"
 const SETTINGS := &"settings"
 
-## Secciones en orden: [id, título, ¿disponible?, color].
+## Secciones en orden: [id, título, función que la abre (&"" = siempre), color].
 const SECTIONS := [
-	[CHARACTER, "Personaje", true, Color(1.0, 0.72, 0.26)],
-	[CODEX, "Códice", true, Color(0.45, 0.7, 1.0)],
-	[TALENTS, "Talentos", true, Color(0.62, 0.5, 1.0)],
-	[INVENTORY, "Inventario", true, Color(0.4, 0.8, 0.5)],
-	[MAP, "Mapa", true, Color(0.4, 0.75, 1.0)],
-	[QUESTS, "Misiones", false, Color(1.0, 0.82, 0.4)],
-	[SHOP, "Tienda", true, Color(1.0, 0.45, 0.75)],
-	[SETTINGS, "Ajustes", true, Color(0.7, 0.72, 0.8)],
+	[CHARACTER, "Personaje", &"", Color(1.0, 0.72, 0.26)],
+	[QUESTS, "Misiones", &"", Color(1.0, 0.82, 0.4)],
+	[INVENTORY, "Inventario", StoryFeatures.EQUIPMENT, Color(0.4, 0.8, 0.5)],
+	[TALENTS, "Talentos", StoryFeatures.TALENTS, Color(0.62, 0.5, 1.0)],
+	[CODEX, "Códice", StoryFeatures.CODEX, Color(0.45, 0.7, 1.0)],
+	[MAP, "Mapa", StoryFeatures.MAP, Color(0.4, 0.75, 1.0)],
+	[SHOP, "Tienda", StoryFeatures.SHOP, Color(1.0, 0.45, 0.75)],
+	[SETTINGS, "Ajustes", &"", Color(0.7, 0.72, 0.8)],
 ]
 
+## Qué funciones están abiertas (null = todas).
+var story: StoryProgress
 var _buttons: Dictionary = {}
 var _opened_msec: int = 0
 
@@ -57,7 +59,7 @@ func close() -> void:
 func is_available(section: StringName) -> bool:
 	for entry: Array in SECTIONS:
 		if entry[0] == section:
-			return entry[2]
+			return entry[2] == &"" or story == null or story.is_unlocked(entry[2])
 	return false
 
 
@@ -118,13 +120,11 @@ func _build() -> void:
 	column.add_child(grid)
 	for entry: Array in SECTIONS:
 		var section: StringName = entry[0]
-		var available: bool = entry[2]
-		var text: String = entry[1] if available else "%s\nPróximamente" % entry[1]
-		var button := UiStyle.make_button(text, entry[3], Vector2(190, 96), 22 if available else 19)
+		if not is_available(section):
+			continue
+		var button := UiStyle.make_button(entry[1], entry[3], Vector2(190, 96), 22)
 		button.name = "Section_%s" % section
-		button.disabled = not available
-		if available:
-			button.pressed.connect(choose.bind(section))
+		button.pressed.connect(choose.bind(section))
 		grid.add_child(button)
 		_buttons[section] = button
 

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_4csap"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_g3j6q"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_gxp7j"]
+
+[sub_resource type="Resource" id="Resource_lpswv"]
+script = ExtResource("2_g3j6q")
+type = 3
+target = &"forge"
+text = "Habla con Bram en la forja"
+
+[sub_resource type="Resource" id="Resource_xlmn5"]
+script = ExtResource("1_4csap")
+speaker = &"bram"
+text = "¡Un Viajero! Trae lo que encuentres y lo dejo como nuevo."
+
+[sub_resource type="Resource" id="Resource_65psr"]
+script = ExtResource("1_4csap")
+speaker = &"bram"
+text = "Con oro subo el nivel de tus piezas. Lo demás, ya lo irás viendo."
+
+[resource]
+script = ExtResource("3_gxp7j")
+id = &"arena_bram"
+chapter = -1
+title = "La forja de Bram"
+summary = "Bram puede mejorar tu equipo."
+giver = &"bram"
+objectives = Array[ExtResource("2_g3j6q")]([SubResource("Resource_lpswv")])
+prerequisites = Array[StringName]([&"arena_slime_king"])
+outro = Array[ExtResource("1_4csap")]([SubResource("Resource_xlmn5"), SubResource("Resource_65psr")])
+reward_gold = 150

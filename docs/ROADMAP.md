@@ -143,6 +143,33 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.39.0 — Fase A de la historia, sonido de armas y mochila en dos secciones ✅
+
+- **Misiones en datos** (`scripts/story/`): `QuestData` (pasos en orden, requisitos, diálogos de
+  entrada y salida, recompensa de XP y oro, hitos), `QuestObjective` (derrotar, jefe, usar
+  habilidad, hablar…), `DialogueLine`, `QuestCatalog`. Se generan con
+  `tools/story/make_quests.gd`.
+- **`StoryProgress`** (en `CharacterProgression.story`, guardado en `profile.story`, formato 8):
+  misiones activas y completadas, contadores, hitos alcanzados y diálogos vistos. Las misiones
+  automáticas empiezan solas al cumplir sus requisitos.
+- **Funciones por hitos** (`StoryFeatures`, `docs/STORY.md` §13): un héroe nuevo empieza con
+  moverse, atacar y esquivar; Lumo abre el resto (habilidades, equipo, atributos y talentos,
+  forja, afinación, fusión, Códice, conjuntos, tienda, venta rápida, mapa). El menú sólo enseña
+  lo abierto; las pestañas y modos cerrados salen con candado. **Las partidas anteriores tienen
+  todo abierto.**
+- **Diálogos** (`DialogueBox`): conversaciones con retrato que pausan, y comentarios de Lumo que
+  no detienen el juego. **Misiones** en el menú (`QuestLog`).
+- **Sonido de armas**: espada, dagas y crítico del mandoble con sonidos propios sintetizados (antes,
+  un cuchillo cortando y un puñetazo del pack de Kenney). El tajo llega a su máximo justo antes del
+  golpe y el impacto lo apaga (−30 dB, antes −12): ya no se mezclan.
+- **Mochila en dos secciones**: «Equipo y armas» (lo de siempre) y «Materiales», agrupados en
+  Mejora (mineral, gel, esporas) y Ascenso (esencias de jefe, fragmentos), con cantidad y para qué
+  sirve cada uno. La fila de arriba sólo muestra oro y gemas (`MaterialData.group`).
+- **Cadena de prueba en la arena** (hasta que llegue el prólogo): *Despierta, Viajero* (derrota
+  3 enemigos y usa la habilidad → golpe fuerte), *La corona de gel* (el Rey Limo aparece al
+  empezarla → atributos, talentos, forja y mapa) y *La forja de Bram* (hablar con Bram, marcado
+  en el minimapa).
+
 ## v0.38.0 — Sexo y cara en la creación ✅
 
 - **Creación**: además de la clase se elige **sexo** (Hombre / Mujer) y **cara**. Caras de KayKit:
@@ -391,8 +418,8 @@ Sonido:
 
 ## Después del MVP (orden propuesto)
 
-> **Siguiente (diciembre de 2026):** historia aprobada (`docs/STORY.md` §12–13): fase A (misiones,
-> diálogos y funciones por hitos) → fase B (prólogo, con la arena convertida en campo de
+> **Siguiente (diciembre de 2026):** historia aprobada (`docs/STORY.md` §12–13): fase A hecha
+> (v0.39.0) → fase B (prólogo, con la arena convertida en campo de
 > entrenamiento de la Plaza del Corazón). Antes de abrir el juego al público: apagar
 > `StarterKit.test_wardrobe`.
 

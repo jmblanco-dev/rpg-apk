@@ -46,7 +46,15 @@ func close() -> void:
 	queue_free()
 
 
+## ¿La historia ya abrió esta pestaña? (Equipo: con el primer botín.)
+static func is_tab_open(progression: CharacterProgression, tab: Tab) -> bool:
+	return tab != Tab.EQUIPMENT or progression.story.is_unlocked(StoryFeatures.EQUIPMENT)
+
+
 func show_tab(tab: Tab) -> void:
+	if not is_tab_open(_progression, tab):
+		Sfx.play(Sfx.SKILL_FAIL)
+		return
 	_tab = tab
 	hero_tab.visible = tab == Tab.HERO
 	talents_tab.visible = tab == Tab.TALENTS
@@ -73,7 +81,7 @@ func _refresh_header() -> void:
 
 func _tab_has_points(tab: Tab) -> bool:
 	if tab == Tab.HERO:
-		return _progression.attributes.points_available() > 0
+		return _progression.is_feature_unlocked(StoryFeatures.ATTRIBUTES) and _progression.attributes.points_available() > 0
 	if tab == Tab.EQUIPMENT:
 		return false
 	return _progression.is_feature_unlocked(&"talents") and _progression.talents.points_available() > 0
@@ -161,7 +169,10 @@ func _draw_tabs() -> void:
 		var active := tab == _tab
 		if active:
 			UiStyle.card(_tabs, segment, UiStyle.GOLD, int(segment.size.y * 0.5), Color.TRANSPARENT, true)
-		UiStyle.text(_tabs, Vector2(segment.position.x, segment.get_center().y + 8), TAB_TITLES[tab], 21, Color.WHITE if active else Color(0.7, 0.68, 0.82), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+		var open := is_tab_open(_progression, tab)
+		UiStyle.text(_tabs, Vector2(segment.position.x, segment.get_center().y + 8), TAB_TITLES[tab], 21, Color.WHITE if active else (Color(0.7, 0.68, 0.82) if open else Color(0.42, 0.4, 0.52)), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
+		if not open:
+			UiIcons.padlock(_tabs, Vector2(segment.position.x + 26, segment.get_center().y), 9.0, Color(0.55, 0.52, 0.66))
 		if _tab_has_points(tab):
 			var dot := Vector2(segment.end.x - 14, segment.position.y + 12)
 			_tabs.draw_circle(dot, 8, UiStyle.INK)

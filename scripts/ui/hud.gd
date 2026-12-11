@@ -36,6 +36,8 @@ var fps_counter: FpsCounter
 @onready var main_skill_button: SkillButton = $Frame/MainSkillButton
 @onready var interaction_prompt: InteractionPrompt = $Frame/InteractionPrompt
 
+## Conversaciones y comentarios de Lumo (encima del resto del HUD).
+var dialogue: DialogueBox
 var _camera: Camera3D
 var _arena: ArenaBuilder
 var _player: Player
@@ -89,6 +91,13 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	player.progression.mastery_leveled_up.connect(_on_mastery_leveled_up)
 	player.died.connect(_on_player_died)
+	if dialogue == null:
+		dialogue = DialogueBox.new()
+		dialogue.name = "Dialogue"
+		frame.add_child(dialogue)
+	player.progression.story.milestone_reached.connect(_on_milestone_reached)
+	player.progression.story.changed.connect(refresh_features)
+	refresh_features()
 	_layout()
 	var hint := "Joystick para moverte · botón grande para atacar" if OS.has_feature("mobile") \
 		else "WASD mover · J atacar · ESPACIO rodar · E / Q habilidades · C ficha · ESC menú"
@@ -101,6 +110,8 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 func open_character_sheet(tab: CharacterSheet.Tab = CharacterSheet.Tab.HERO) -> CharacterSheet:
 	if _player == null or _player.health.is_dead or get_tree().paused:
 		return null
+	if not CharacterSheet.is_tab_open(_player.progression, tab):
+		tab = CharacterSheet.Tab.HERO
 	var sheet := CharacterSheet.new()
 	add_child(sheet)
 	sheet.open(_player.progression, tab)
@@ -109,7 +120,7 @@ func open_character_sheet(tab: CharacterSheet.Tab = CharacterSheet.Tab.HERO) -> 
 
 ## Abre la forja de Bram (pausa). null si no se puede abrir ahora.
 func open_forge() -> ForgeScreen:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if not _can_open(StoryFeatures.FORGE):
 		return null
 	var forge := ForgeScreen.new()
 	add_child(forge)
@@ -119,7 +130,7 @@ func open_forge() -> ForgeScreen:
 
 ## Abre el Códice (pausa). null si no se puede abrir ahora.
 func open_codex(section: CodexScreen.Section = CodexScreen.Section.WEAPONS) -> CodexScreen:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if not _can_open(StoryFeatures.CODEX):
 		return null
 	var codex := CodexScreen.new()
 	add_child(codex)
@@ -129,7 +140,7 @@ func open_codex(section: CodexScreen.Section = CodexScreen.Section.WEAPONS) -> C
 
 ## Abre la tienda de cofres de gemas (pausa). null si no se puede abrir ahora.
 func open_chests() -> ChestScreen:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if not _can_open(StoryFeatures.SHOP):
 		return null
 	var screen := ChestScreen.new()
 	add_child(screen)
@@ -158,6 +169,7 @@ func open_menu() -> GameMenu:
 	if _player == null or _player.health.is_dead or get_tree().paused:
 		return null
 	var menu := GameMenu.new()
+	menu.story = _player.progression.story
 	add_child(menu)
 	menu.section_chosen.connect(_on_menu_section)
 	menu.open()
@@ -166,12 +178,52 @@ func open_menu() -> GameMenu:
 
 ## Mapa grande de la zona (pausa el juego). No hace nada si ya hay algo en pausa.
 func open_map() -> WorldMap:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if not _can_open(StoryFeatures.MAP):
 		return null
 	var map := WorldMap.new()
 	add_child(map)
 	map.open(_player, _camera, _arena)
 	return map
+
+
+## Misiones activas y completadas (pausa). null si no se puede abrir ahora.
+func open_quests() -> QuestLog:
+	if not _can_open():
+		return null
+	var log := QuestLog.new()
+	add_child(log)
+	log.open(_player.progression.story)
+	return log
+
+
+## Conversación con retrato (pausa hasta leerla). Devuelve la señal de fin para `await`.
+func play_dialogue(lines: Array[DialogueLine]) -> Signal:
+	if not lines.is_empty():
+		dialogue.play(lines)
+	return dialogue.finished
+
+
+## Objetivo del seguimiento: si sólo cambia el progreso, salta el número.
+func show_objective(text: String, progress: String = "") -> void:
+	if text == quest_tracker.objective and text != "":
+		quest_tracker.set_progress(progress)
+	else:
+		quest_tracker.set_objective(text, progress)
+
+
+## Muestra u oculta lo que la historia todavía no ha abierto (habilidades).
+func refresh_features() -> void:
+	if _player == null:
+		return
+	var story := _player.progression.story
+	skill_button.visible = story.is_unlocked(StoryFeatures.SECONDARY_SKILL)
+	main_skill_button.visible = story.is_unlocked(StoryFeatures.MAIN_SKILL)
+
+
+func _can_open(feature: StringName = &"") -> bool:
+	if _player == null or _player.health.is_dead or get_tree().paused:
+		return false
+	return feature == &"" or _player.progression.story.is_unlocked(feature)
 
 
 ## Ajustes del juego (pausa). No hace nada si ya hay algo en pausa.
@@ -246,7 +298,6 @@ func show_boss_reward(reward: BossRewards.Reward) -> void:
 
 func register_kill() -> void:
 	_kills += 1
-	quest_tracker.set_progress(str(_kills))
 
 
 func get_kills() -> int:
@@ -363,6 +414,8 @@ func _on_menu_section(section: StringName) -> void:
 			open_map()
 		GameMenu.SHOP:
 			open_chests()
+		GameMenu.QUESTS:
+			open_quests()
 		GameMenu.SETTINGS:
 			open_settings()
 
@@ -375,13 +428,32 @@ func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:
 
 func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	var gains: PackedStringArray = []
-	if rewards.attribute_points > 0:
+	var progression := _player.progression
+	if rewards.attribute_points > 0 and progression.is_feature_unlocked(StoryFeatures.ATTRIBUTES):
 		gains.append("+%d atributos" % rewards.attribute_points)
-	if &"talents" in rewards.unlocked:
+	var talents_open := progression.is_feature_unlocked(StoryFeatures.TALENTS)
+	if talents_open and &"talents" in rewards.unlocked:
 		gains.append("¡talentos desbloqueados!")
-	elif rewards.talent_points > 0:
+	elif talents_open and rewards.talent_points > 0:
 		gains.append("+%d talento%s" % [rewards.talent_points, "" if rewards.talent_points == 1 else "s"])
 	banner.show_ribbon("¡NIVEL %d!" % level, "  ·  ".join(gains), UiStyle.GOLD, 2.2)
+
+
+## La historia abre funciones: cinta «¡Nuevo!» y Lumo lo explica sin pausar.
+func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) -> void:
+	if features.is_empty():
+		return
+	refresh_features()
+	var names: PackedStringArray = []
+	var lines: PackedStringArray = []
+	for feature in features:
+		names.append(StoryFeatures.display_name(feature))
+		if StoryFeatures.lumo_line(feature) != "":
+			lines.append(StoryFeatures.lumo_line(feature))
+	if not lines.is_empty():
+		dialogue.say(DialogueLine.make(StorySpeakers.LUMO, " ".join(lines)))
+	banner.show_ribbon("¡NUEVO!", " · ".join(names), Color(1.0, 0.86, 0.4), 2.6)
+	Sfx.play(Sfx.LEVEL_UP)
 
 
 ## Un jefe (EnemyData.Rank.BOSS) seleccionado ocupa la barra grande de arriba.
