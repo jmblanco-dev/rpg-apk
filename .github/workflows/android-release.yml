@@ -166,7 +166,7 @@ jobs:
           git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
           NOTES="$(git for-each-ref "refs/tags/$TAG" --format='%(contents)')"
           if [[ -n "$NOTES" ]]; then
-            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Project Aether $NAME" --notes "$NOTES" --latest
+            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Brilloria $NAME" --notes "$NOTES" --latest
           else
-            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Project Aether $NAME" --generate-notes --latest
+            gh release create "$TAG" "build/$APK_NAME" "build/$PCK_NAME" build/update.json --title "Brilloria $NAME" --generate-notes --latest
           fi

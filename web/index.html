@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brilloria · RPG de acción para Android</title>
+  <meta name="description" content="Brilloria es un RPG de acción de fantasía para Android. Descarga la versión de prueba y ayuda a devolver el color al mundo.">
+  <meta name="theme-color" content="#1d5470">
+  <meta property="og:title" content="Brilloria">
+  <meta property="og:description" content="Un mundo de color que se está apagando. Descarga la versión de prueba para Android.">
+  <meta property="og:image" content="img/og.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/icon-192.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="hero__art" aria-hidden="true"></div>
+    <div class="hero__shade" aria-hidden="true"></div>
+    <nav class="nav">
+      <a class="nav__brand" href="#"><img src="img/icon-192.png" alt="" width="36" height="36">Brilloria</a>
+      <div class="nav__links">
+        <a href="#juego">El juego</a>
+        <a href="#instalar">Instalar</a>
+        <a href="#novedades">Novedades</a>
+      </div>
+    </nav>
+
+    <div class="hero__content">
+      <p class="eyebrow">RPG de acción · Android · Versión de prueba</p>
+      <h1>Devuelve el color<br>a Brilloria</h1>
+      <p class="lead">Un mundo de luz se está apagando. Llegas por un portal, empuñas tu arma y te abres paso entre los apagados que deja la Penumbra.</p>
+
+      <div class="download" id="descargar">
+        <a class="btn btn--primary" id="apk-link" href="https://github.com/jmblanco-dev/rpg-apk/releases/latest">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4l3.3 3.3V4a1 1 0 0 1 1-1zM5 19h14a1 1 0 1 1 0 2H5a1 1 0 1 1 0-2z"/></svg>
+          Descargar APK
+        </a>
+        <p class="download__meta" id="apk-meta">Para móviles Android</p>
+        <p class="download__hint" id="desktop-hint" hidden>Estás en un ordenador: abre esta página desde tu móvil Android para instalarlo directamente.</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="section" id="juego">
+      <div class="wrap">
+        <h2>Qué te espera</h2>
+        <p class="section__intro">Combates cortos pensados para jugar con una mano en el móvil, con mando o con teclado.</p>
+        <div class="cards">
+          <article class="card" style="--c: var(--emerald)">
+            <h3>Combate directo</h3>
+            <p>Ataca, rueda para esquivar y encadena habilidades. Tus golpes se orientan solos hacia el enemigo más cercano.</p>
+          </article>
+          <article class="card" style="--c: var(--gold)">
+            <h3>Armas que evolucionan</h3>
+            <p>Mejora y fusiona armas, descubre sus pasivas y elige el tipo de daño que mejor encaja con tu estilo.</p>
+          </article>
+          <article class="card" style="--c: var(--sky)">
+            <h3>Tu propio héroe</h3>
+            <p>Elige origen, reparte atributos, desbloquea talentos y equípate pieza a pieza.</p>
+          </article>
+          <article class="card" style="--c: var(--ember)">
+            <h3>Se actualiza solo</h3>
+            <p>Instálalo una vez. Cuando haya una versión nueva, el propio juego te avisa y la descarga.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section--world">
+      <div class="wrap world">
+        <img class="world__crystal" src="img/icon-256.png" alt="El Corazón de Brilloria, un cristal rodeado de luz" width="256" height="256" loading="lazy">
+        <div>
+          <h2>Un mundo que pierde el color</h2>
+          <p>En el centro de Brilloria flota un cristal que reparte la luz a seis regiones. Donde avanza la Penumbra, las plantas se vuelven ceniza y los animales se apagan. Cada cristal que despiertas devuelve el color a su tierra.</p>
+          <ul class="regions" aria-label="Las seis regiones">
+            <li style="--c: var(--emerald)">Bosque Esmeralda</li>
+            <li style="--c: var(--gold)">Dunas Doradas</li>
+            <li style="--c: var(--sky)">Picos de Cristal</li>
+            <li style="--c: var(--ember)">Tierras Ardientes</li>
+            <li style="--c: var(--wind)">Islas del Viento</li>
+            <li style="--c: var(--dusk)">Reino del Ocaso</li>
+          </ul>
+          <p class="note">El juego está en desarrollo: hoy puedes probar el combate y la progresión del héroe. Las regiones llegarán por capítulos.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="instalar">
+      <div class="wrap">
+        <h2>Cómo instalarlo</h2>
+        <p class="section__intro">El juego no está en Google Play todavía, así que Android te pedirá permiso para instalarlo.</p>
+        <ol class="steps">
+          <li>
+            <h3>Descarga el APK</h3>
+            <p>Pulsa <a href="#descargar">Descargar APK</a> desde el móvil. Si el navegador avisa de que el archivo puede ser dañino, elige «Descargar de todas formas».</p>
+          </li>
+          <li>
+            <h3>Permite la instalación</h3>
+            <p>Abre el archivo. Si Android lo bloquea, toca <em>Ajustes</em> y activa «Permitir de esta fuente» para tu navegador.</p>
+          </li>
+          <li>
+            <h3>Juega</h3>
+            <p>Pulsa <em>Instalar</em> y abre Brilloria. Las siguientes versiones te llegarán desde el propio juego.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section section--alt" id="novedades">
+      <div class="wrap">
+        <h2>Novedades</h2>
+        <ul class="releases" id="releases">
+          <li class="releases__empty">Cargando versiones…</li>
+        </ul>
+        <p><a class="link" href="https://github.com/jmblanco-dev/rpg-apk/releases">Ver todas las versiones</a></p>
+      </div>
+    </section>
+
+    <section class="section feedback">
+      <div class="wrap feedback__box">
+        <h2>¿Lo has probado?</h2>
+        <p>Cuéntanos qué te ha gustado, qué falla o qué echas de menos. Cada comentario ayuda a darle forma al juego.</p>
+        <a class="btn btn--ghost" href="https://github.com/jmblanco-dev/rpg-apk/issues/new">Enviar comentarios</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p>Brilloria · Hecho con Godot</p>
+    </div>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
