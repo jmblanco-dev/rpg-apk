@@ -142,6 +142,13 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.34.0 — Esfera de Éter: brillitos ✅
+
+- La estela en cono (sólo se veía a ratos) se cambia por **brillitos**: estrellas de cuatro
+  puntas que salen por detrás del orbe, titilan y se apagan, y viajan **con** él (no se
+  quedan por donde pasa). Un emisor de 14 partículas por orbe.
+- `CombatFX.shrink_curve()` comparte la curva que encoge las partículas.
+
 ## v0.33.0 — Esfera de Éter: orbe con anillos ✅
 
 - El orbe tiene **cuerpo toon** (como slimes y setas) con brillo, **contorno de tinta**,

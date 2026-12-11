@@ -1,14 +1,10 @@
 class_name EtherOrbFX
 extends Node3D
-## Esfera de Éter: viste un MagicProjectile con un contorno de tinta, dos
-## anillos que giran inclinados y una estela suave que se afina hacia atrás.
-## Los anillos van colgados del proyectil (mueren con él); la estela vive en la
-## escena y se recoge sola cuando el orbe desaparece.
+## Esfera de Éter: viste un MagicProjectile con cuerpo toon, contorno de tinta,
+## dos anillos que giran inclinados y brillitos que salen por detrás y viajan
+## con el orbe (coordenadas locales: no se quedan por donde pasa). Todo va
+## colgado del proyectil y muere con él; este nodo sólo gira los anillos.
 
-const TRAIL_LENGTH := 3.0
-## Puntos de la estela (cada uno, al moverse el orbe STEP metros).
-const STEP := 0.15
-const RECOLLECT := 0.3
 const INK := Color(0.16, 0.08, 0.26)
 
 var color := Color(0.75, 0.5, 1.0)
@@ -16,13 +12,12 @@ var color := Color(0.75, 0.5, 1.0)
 var _orb: MagicProjectile
 var _size := 0.55
 var _rings: Array[Node3D] = []
-var _points := PackedVector3Array()
-var _mesh := ImmediateMesh.new()
-var _gone := -1.0
-var _age := 0.0
 
 static var _ring_materials: Dictionary = {}
 static var _ink_material: StandardMaterial3D
+static var _sparkle_mesh: ArrayMesh
+static var _sparkle_material: StandardMaterial3D
+static var _sparkle_fade: Gradient
 
 
 ## Viste `orb` (ya en escena) con anillos y estela del color `color_`.
@@ -41,7 +36,42 @@ static func attach(orb: MagicProjectile, color_: Color) -> EtherOrbFX:
 
 ## Materiales a precalentar.
 static func materials() -> Array[Material]:
-	return [ring_material(Color(0.75, 0.5, 1.0)), body_material(Color(0.75, 0.5, 1.0)), ink_material()]
+	return [ring_material(Color(0.75, 0.5, 1.0)), body_material(Color(0.75, 0.5, 1.0)), ink_material(), sparkle_material()]
+
+
+## Brillito: estrella de cuatro puntas siempre de frente a la cámara; toma el
+## color de la partícula (vertex color).
+static func sparkle_material() -> StandardMaterial3D:
+	if _sparkle_material == null:
+		_sparkle_material = StandardMaterial3D.new()
+		_sparkle_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_sparkle_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_sparkle_material.vertex_color_use_as_albedo = true
+		_sparkle_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		# Sin esto el billboard descarta la escala de cada partícula (y la curva que las encoge).
+		_sparkle_material.billboard_keep_scale = true
+		_sparkle_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _sparkle_material
+
+
+static func sparkle_mesh() -> ArrayMesh:
+	if _sparkle_mesh == null:
+		var thin := 0.28
+		var vertices := PackedVector3Array([
+			Vector3(0, 1, 0), Vector3(thin, 0, 0), Vector3(0, -1, 0), Vector3(-thin, 0, 0),
+			Vector3(1, 0, 0), Vector3(0, thin, 0), Vector3(-1, 0, 0), Vector3(0, -thin, 0)])
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7])
+		_sparkle_mesh = ArrayMesh.new()
+		_sparkle_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		_sparkle_fade = Gradient.new()
+		_sparkle_fade.set_color(0, Color(1, 1, 1, 1))
+		_sparkle_fade.set_color(1, Color(1, 1, 1, 0))
+		# Brillan enteros casi toda su vida y se apagan al final (ya encogen solos).
+		_sparkle_fade.add_point(0.65, Color(1, 1, 1, 1))
+	return _sparkle_mesh
 
 
 static func ring_material(color_: Color) -> StandardMaterial3D:
@@ -109,69 +139,48 @@ func _build() -> void:
 		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pivot.add_child(ring)
 		_rings.append(ring)
-	var trail := MeshInstance3D.new()
-	trail.mesh = _mesh
-	trail.material_override = GroundFissureFX.material()
-	trail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(trail)
+	_orb.add_child(_sparkles())
+
+
+## Emisor de brillitos en coordenadas del orbe: salen por detrás, frenan y se
+## apagan enseguida, así siempre van pegados a su cola.
+func _sparkles() -> CPUParticles3D:
+	var particles := CPUParticles3D.new()
+	particles.name = "Sparkles"
+	particles.mesh = sparkle_mesh()
+	particles.material_override = sparkle_material()
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.local_coords = true
+	particles.amount = 14
+	particles.lifetime = 0.6
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	# Nacen en la parte trasera del orbe, no a su alrededor.
+	particles.position = -_orb.direction * _size * 1.0
+	particles.emission_sphere_radius = _size * 0.5
+	particles.direction = -_orb.direction
+	particles.spread = 35.0
+	particles.gravity = Vector3.ZERO
+	particles.initial_velocity_min = 2.0
+	particles.initial_velocity_max = 3.4
+	particles.damping_min = 2.5
+	particles.damping_max = 3.5
+	particles.angle_min = -30.0
+	particles.angle_max = 30.0
+	particles.scale_amount_min = _size * 0.45
+	particles.scale_amount_max = _size * 0.75
+	# Giran un poco: titilan.
+	particles.angular_velocity_min = -180.0
+	particles.angular_velocity_max = 180.0
+	particles.scale_amount_curve = CombatFX.shrink_curve()
+	particles.color = color.darkened(0.05)
+	particles.color_ramp = _sparkle_fade
+	particles.emitting = true
+	return particles
 
 
 func _process(delta: float) -> void:
-	_age += delta
-	if is_instance_valid(_orb) and not _orb.is_queued_for_deletion() and _gone < 0.0:
-		var at := _orb.global_position
-		if _points.is_empty() or _points[_points.size() - 1].distance_to(at) >= STEP:
-			_points.append(at)
-		else:
-			_points[_points.size() - 1] = at
-		var keep := int(TRAIL_LENGTH / STEP) + 1
-		if _points.size() > keep:
-			_points = _points.slice(_points.size() - keep)
-		for i in _rings.size():
-			_rings[i].rotation.y += delta * (5.0 if i == 0 else -3.5)
-	elif _gone < 0.0:
-		_gone = 0.0
-	if _gone >= 0.0:
-		# El orbe ya no está: la estela se recoge hacia la punta y se libera.
-		_gone += delta
-		var drop := int(ceil(_points.size() * delta / RECOLLECT)) + 1
-		_points = _points.slice(mini(drop, _points.size()))
-		if _points.size() < 2 or _gone >= RECOLLECT:
-			queue_free()
-			return
-	_draw()
-
-
-func _draw() -> void:
-	_mesh.clear_surfaces()
-	var count := _points.size()
-	if count < 2:
+	if not is_instance_valid(_orb) or _orb.is_queued_for_deletion():
+		queue_free()
 		return
-	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ribbon(_size * 1.1, Color(INK, 0.7), 0.0)
-	_ribbon(_size * 0.85, Color(color, 0.95), 0.01)
-	_ribbon(_size * 0.32, Color(color.lerp(Color.WHITE, 0.65), 1.0), 0.02)
-	_mesh.surface_end()
-
-
-## Cinta plana a la altura del orbe; ancha en la punta, nada en la cola.
-func _ribbon(width: float, tint: Color, lift: float) -> void:
-	var count := _points.size()
-	for i in count - 1:
-		var a := _points[i]
-		var b := _points[i + 1]
-		var along := b - a
-		along.y = 0.0
-		if along.length_squared() < 0.0001:
-			continue
-		var side := Vector3(along.z, 0, -along.x).normalized()
-		var ta := float(i) / (count - 1)
-		var tb := float(i + 1) / (count - 1)
-		var up := Vector3(0, lift - 0.05, 0)
-		var ca := Color(tint, tint.a * ta)
-		var cb := Color(tint, tint.a * tb)
-		var quad := [a + side * width * ta + up, a - side * width * ta + up, b + side * width * tb + up, b - side * width * tb + up]
-		var colors := [ca, ca, cb, cb]
-		for index: int in [0, 1, 2, 2, 1, 3]:
-			_mesh.surface_set_color(colors[index])
-			_mesh.surface_add_vertex(quad[index])
+	for i in _rings.size():
+		_rings[i].rotation.y += delta * (5.0 if i == 0 else -3.5)

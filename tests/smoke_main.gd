@@ -326,14 +326,14 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 			seen["boost"] = maxf(seen["boost"], trail.boost)
 		await physics_frame
 	if skill is EtherOrbSkill:
-		_check(seen["ether"] >= 1, "Esfera de Éter: orbe con anillos y estela")
+		_check(seen["ether"] >= 1, "Esfera de Éter: orbe con anillos y brillitos")
 		# Con «Éter fragmentado» los fragmentos salen al acabar el orbe y vuelan un rato más.
 		var waited := 0
 		while waited < 300 and current_scene.get_children().any(func(node: Node) -> bool: return node is EtherOrbFX or node is MagicProjectile):
 			await physics_frame
 			waited += 1
 		var left := current_scene.get_children().filter(func(node: Node) -> bool: return node is EtherOrbFX).size()
-		_check(left == 0, "Esfera de Éter: la estela se recoge (%d, %d frames)" % [left, waited])
+		_check(left == 0, "Esfera de Éter: el efecto se quita (%d, %d frames)" % [left, waited])
 	if skill is ExecutionSkill:
 		_check(seen["cuts"] >= 1, "Ejecución: tajos sobre el objetivo")
 		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node is ShadowDanceFX or node.name.begins_with("ShadowCut")).is_empty(), "Ejecución: los tajos y el rastro se quitan")

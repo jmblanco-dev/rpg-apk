@@ -100,6 +100,13 @@ static func burst_assets() -> void:
 
 ## Emisor continuo de polvo en un anillo de `radius` que gira alrededor de su
 ## nodo (remolinos). Comparte malla y material con burst(). Lo libera su dueño.
+## Curva de tamaño que encoge hasta cero (compartida por las partículas).
+static func shrink_curve() -> Curve:
+	if _shrink_curve == null:
+		burst_assets()
+	return _shrink_curve
+
+
 static func dust_emitter(radius: float, color: Color) -> CPUParticles3D:
 	if _particle_mesh == null:
 		burst_assets()
