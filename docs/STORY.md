@@ -1,7 +1,8 @@
 # BRILLORIA — Diseño narrativo
 
-> Estado: **propuesta para aprobar**. Nada de la campaña se implementa hasta que se apruebe este
-> documento (ver §11, plan por fases). La pantalla de carga y el icono ya usan esta identidad.
+> Estado: **aprobado** (diciembre de 2026), con las decisiones de §12. Los nombres de personajes
+> se mantienen; los de los jefes, también, y cada jefe tendrá aspecto propio (§9). Plan por fases
+> en §11. La pantalla de carga y el icono ya usan esta identidad.
 
 ## 0. En una frase
 
@@ -58,7 +59,7 @@ juego, la Penumbra es la razón de los enemigos y de las zonas bloqueadas.
 | **Lumo** | Compañero | Una chispa del Corazón con forma de pequeño espíritu brillante. Flota junto al jugador, da pistas, comenta. Sustituye a un tutorial de texto. Se vuelve más grande y colorido con cada cristal. |
 | **Abuela Rama** | Guardiana del Bosque | Árbol-anciana que acoge al Viajero. Da la misión del prólogo y del capítulo 1. |
 | **Sefi** | Cartógrafa | Va dibujando el mapa del mundo; cada región que cartografía amplía el mapa del juego. Da misiones secundarias de exploración. |
-| **Bram** | Herrero | Maneja la forja. Hogar de las mecánicas de mejora y fusión de armas (ya implementadas en código). Se muda a las Tierras Ardientes en el cap. 4. |
+| **Bram** | Herrero | Su forja está en la Plaza del Corazón (§6.3): mejora, afinación, fusión y armas avanzadas. En el cap. 4 necesita fuego vivo de las Tierras Ardientes para mejorarla. |
 | **Los Lumenari** | Antiguos guardianes de los cristales | Ausentes al principio. Se van descubriendo por murales y ecos. Clave de la revelación. |
 | **Noctra** | La voz de la Penumbra | Aparece como sombra que habla en cada jefe regional. No es malvada: es la Noche, a la que los Lumenari encerraron. |
 
@@ -100,7 +101,30 @@ Cada capítulo sigue el mismo ritmo (fácil de producir como datos):
 4. **Jefe** (rango BOSS) y **restauración** completa de la región.
 5. **Epílogo corto:** algo nuevo se abre (tienda, atajo, habilidad de exploración).
 
-### 6.2 Progresión de exploración: el farol
+### 6.2 Orden de las regiones y nivel de mundo
+
+- **Obligatorio:** Prólogo y Bosque Esmeralda (cap. 1), en ese orden: son el tutorial.
+- **Después, semilibre:** al terminar el Bosque se abren **Dunas y Picos a la vez**, en el orden
+  que el jugador quiera; luego **Tierras Ardientes e Islas**; el **Reino del Ocaso** es el final.
+- **Nivel de mundo:** sube con cada cristal restaurado (0 al empezar, 5 antes del Ocaso). Los
+  enemigos de cualquier región tienen como mínimo el nivel que marca el nivel de mundo, y la
+  probabilidad de piezas Épicas y Legendarias crece con él. Así el orden libre no rompe la
+  dificultad y volver a una región antigua sigue mereciendo la pena.
+- El equipo de cada región no es un escalón de poder sino un estilo (ver `docs/EQUIPMENT.md` §7b).
+
+### 6.3 La Plaza del Corazón (lugar central)
+
+Alrededor del Corazón de Brilloria, una plaza a la que se vuelve entre regiones:
+
+- **Forja de Bram** y **tienda de cofres**.
+- **Portales** a cada región: se encienden al abrirla y brillan más al restaurarla. Es el viaje
+  entre regiones (fase D).
+- **Campo de entrenamiento:** la antigua arena de pruebas, con muñecos para probar armas,
+  habilidades y equipo sin riesgo. El Rey Limo queda ahí como reto opcional (y como subjefe del
+  prólogo o del Bosque).
+- Se abre al terminar el prólogo; antes, el jugador sólo conoce el claro del portal.
+
+### 6.4 Progresión de exploración: el farol
 
 Cada cristal da al farol una propiedad que abre caminos en regiones anteriores (estilo
 metroidvania suave, sin obligar a volver):
@@ -178,8 +202,11 @@ los objetivos en el minimapa y en el mapa grande.
 
 ## 9. Jefes y mazmorras
 
-Cada jefe enseña una idea de combate y reutiliza los sistemas existentes (rango BOSS en `EnemyData`,
-barra superior del HUD):
+Cada jefe tiene **nombre, silueta y aspecto propios** (no un enemigo común más grande) y enseña
+una idea de combate. Reutiliza los sistemas existentes (rango BOSS en `EnemyData`, barra superior
+del HUD). Su modelo sale de piezas por código (como las armas) o de un pack CC0 de criaturas,
+según lo que se apruebe al llegar a cada uno. El Rey Limo pasa a subjefe / reto del campo de
+entrenamiento.
 
 | Jefe | Idea que enseña |
 |---|---|
@@ -213,19 +240,48 @@ farol más reciente.
 
 | Fase | Contenido | Entregable |
 |---|---|---|
-| **A — Base de historia** | `QuestData`, `QuestObjective`, `StoryEffect`, `StoryProgress` (esquema 4 con migración), conexión con `QuestTracker` y marcadores; diálogos simples (caja de texto con retrato) | Tests de misiones y guardado; una misión de prueba en la arena actual |
-| **B — Prólogo** | Claro del portal, llegada, Lumo, Raíz Apagada, primera luz del farol | Prólogo jugable de inicio a fin |
+| **A — Base de historia** | `QuestData`, `QuestObjective`, `StoryEffect`, `StoryProgress` (esquema 4 con migración), conexión con `QuestTracker` y marcadores; diálogos simples (caja de texto con retrato, habla Lumo o el NPC); **funciones por hitos** (§13) | Tests de misiones, hitos y guardado; una misión de prueba en la arena actual |
+| **B — Prólogo** | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
 | **C — Bosque Esmeralda** | Región gris, tres hogueras, NPC (Rama, Sefi, Pip), misiones de §8.2, santuario, Ciervo de Ceniza, restauración visible | Capítulo 1 completo, publicable como versión |
-| **D — Sistema de regiones** | Cambio de región/escena con la pantalla de carga, mapa del mundo con regiones, estado guardado por región | Viaje entre regiones |
+| **D — Sistema de regiones** | Plaza del Corazón con portales, cambio de región/escena con la pantalla de carga, mapa del mundo con regiones, estado guardado por región, nivel de mundo | Viaje entre regiones |
 | **E — Capítulos 2–5** | Una región por versión, reutilizando el ritmo de §6.1 | Una versión por región |
 | **F — Final y día-noche** | Reino del Ocaso, Noctra, ciclo día-noche | Fin de la campaña |
 
 Prioridad: **A → B → C**. Requiere también arte de entorno por región (`docs/ASSETS.md`), que hoy
 es el mayor coste.
 
-## 12. Decisiones abiertas
+## 12. Decisiones tomadas (diciembre de 2026)
 
-- ¿El Viajero habla (diálogo con opciones) o es silencioso y solo Lumo habla por él?
-- ¿Orden de regiones fijo (1→6) o libre tras el Bosque?
-- ¿La arena actual se convierte en el claro del portal (prólogo) o queda como zona de pruebas?
-- Nombres definitivos de NPC y jefes (los de este documento son provisionales).
+1. **Diálogo:** el Viajero es **silencioso**; Lumo habla por él. No hay respuestas de relleno.
+   Como mucho **una decisión real por capítulo**, con consecuencia local de la región (a quién
+   ayudas, qué tienda o atajo se abre, qué recompensa recibes). La trama principal no se ramifica.
+2. **Tutorial e introducción:** el prólogo es el tutorial (5–8 min), guiado por Lumo, sin
+   ventanas de texto. Las funciones se abren **por hitos de la historia**, no por nivel (§13).
+3. **Regiones:** orden semilibre con nivel de mundo (§6.2). El equipo de región es horizontal
+   (estilos, no escalones de poder): `docs/EQUIPMENT.md` §7b.
+4. **Arena de pruebas:** pasa a ser el campo de entrenamiento de la Plaza del Corazón (§6.3).
+5. **Nombres:** los de los personajes se mantienen. Los jefes tienen aspecto propio (§9).
+
+## 13. Funciones por hitos
+
+Lo que aún no está abierto no aparece en el menú (no «Próximamente»). Cada apertura trae una
+frase de Lumo y un aviso.
+
+| Hito | Se abre |
+|---|---|
+| Inicio del prólogo | Moverse, atacar, esquivar, minimapa |
+| Primer enemigo vencido | Habilidad secundaria |
+| Primera pieza de botín | Equipo y mochila |
+| Subjefe del prólogo | Habilidad principal |
+| Jefe del prólogo (Raíz Apagada) | Subida de nivel: atributos y talentos |
+| Llegada a la Plaza del Corazón | Forja de Bram (sólo subir de nivel) |
+| Primera pieza Rara | Afinación |
+| Tres piezas de la misma ranura y calidad | Fusión |
+| Primer nivel 3 de maestría | Códice y variantes de habilidad |
+| Primera pieza de conjunto | Panel de conjuntos |
+| Primeras gemas | Tienda de cofres |
+| Mochila con muchas piezas | Venta rápida y venta al recoger |
+| Sefi cartografía la región | Mapa grande |
+| Fin del capítulo 1 | Portales: viaje entre regiones |
+
+Las partidas existentes (anteriores a la historia) tienen todo abierto.

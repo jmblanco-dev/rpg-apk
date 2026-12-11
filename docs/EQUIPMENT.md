@@ -154,6 +154,28 @@ reducción de enfriamientos, resistencia a estados…) entran cuando exista lo q
 | Filo del duelista | Casco, pechera, guantes, pantalones, botas, anillo (collar) | +4 % crítico | +20 % daño crítico | +10 % vel. de ataque, +6 % crítico |
 | Manto del eterista | Casco, pechera, pantalones, botas, collar, anillo (guantes) | +20 Energía | +10 % daño mágico | +15 % potencia mágica, +10 % daño mágico |
 
+## 7b. Equipo por región: estilos, no escalones (decidido en diciembre de 2026)
+
+Referencia: Genshin Impact. Cada región nueva trae sus conjuntos, armas y materiales, pero un
+conjunto nuevo no es más fuerte que uno viejo: es otro estilo, y los viejos siguen siendo buenos
+si encajan con la build. La calidad máxima es la misma en todas partes; el poder lo marca el
+nivel.
+
+- **El poder lo dan el nivel y la calidad, nunca la región.** Las piezas ya salen al nivel del
+  héroe y se suben con oro hasta él: un conjunto del Bosque a nivel 40 vale lo mismo que uno de
+  fuego a nivel 40. Cualquier conjunto llega a Mítica.
+- **Cada región aporta estilos** (sus conjuntos y su arma avanzada), con efectos que cambian la
+  forma de jugar. Propuesta inicial: Bosque → vida y regeneración; Dunas → crítico; Picos →
+  control (ralentizar, congelar); Tierras Ardientes → quemaduras y daño en área; Islas del Viento
+  → velocidad y esquiva; Ocaso → equilibrio día/noche.
+- **Volver a una región antigua** para completar su conjunto mítico es una elección de estilo, no
+  un error: sus enemigos y su botín suben con el **nivel de mundo** (`docs/STORY.md` §6.2).
+- **La sensación de progreso** viene de: nuevos estilos, el arma avanzada de cada jefe, la
+  restauración visible de cada región, el nivel de mundo (enemigos más fuertes, más Épicas y
+  Legendarias) y el núcleo mítico de la versión difícil de cada jefe.
+- Los conjuntos actuales (Guardián de piedra, Filo del duelista, Manto del eterista) se repartirán
+  entre las primeras regiones cuando existan; hasta entonces caen en la arena.
+
 ## 8. Economía
 
 - **Oro:** moneda habitual (subir nivel, afinar, fabricar).

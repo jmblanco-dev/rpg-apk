@@ -391,6 +391,11 @@ Sonido:
 
 ## Después del MVP (orden propuesto)
 
+> **Siguiente (diciembre de 2026):** historia aprobada (`docs/STORY.md` §12–13): fase A (misiones,
+> diálogos y funciones por hitos) → fase B (prólogo, con la arena convertida en campo de
+> entrenamiento de la Plaza del Corazón). Antes de abrir el juego al público: apagar
+> `StarterKit.test_wardrobe`.
+
 Diseño propuesto de progresión (orígenes, maestría de arma, atributos, talentos, temporadas y
 monetización): ver `docs/PROGRESSION.md`.
 
