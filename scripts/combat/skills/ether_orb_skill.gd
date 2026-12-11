@@ -1,7 +1,8 @@
 class_name EtherOrbSkill
 extends WeaponSkill
 ## Esfera de Éter (bastón): gasta energía y lanza un orbe lento que atraviesa
-## a los enemigos dañando periódicamente a todo lo que toca.
+## a los enemigos dañando periódicamente a todo lo que toca. El orbe (y sus
+## fragmentos) llevan contorno, anillos que giran y estela (EtherOrbFX).
 
 @export var cast_time: float = 0.25
 @export var orb: ProjectileData
@@ -36,7 +37,7 @@ func split(at: Vector3, heading: Vector3, combat: PlayerCombat) -> void:
 		var t := 0.5 if split_count == 1 else float(i) / float(split_count - 1)
 		var angle := deg_to_rad(lerpf(-split_spread_degrees * 0.5, split_spread_degrees * 0.5, t))
 		var aim := heading.rotated(Vector3.UP, angle)
-		MagicProjectile.launch(combat, data, at, aim, split_multiplier, knockback * 0.5, CharacterStats.DamageKind.ELEMENTAL, false)
+		EtherOrbFX.attach(MagicProjectile.launch(combat, data, at, aim, split_multiplier, knockback * 0.5, CharacterStats.DamageKind.ELEMENTAL, false), data.color)
 	CombatFX.burst(at + Vector3(0, 1.0, 0), color * 1.5, 16, 4.0, 0.14, 0.4, 0.0, 180.0)
 
 
@@ -59,6 +60,7 @@ class Action extends SkillAction:
 			_cast = true
 			var origin := player.global_position + direction * 0.6
 			var projectile := MagicProjectile.launch(player.combat, ether.orb, origin, direction, ether.damage_multiplier, ether.knockback, CharacterStats.DamageKind.ELEMENTAL)
+			EtherOrbFX.attach(projectile, ether.orb.color)
 			if projectile and ether.split_count > 0:
 				projectile.ended.connect(ether.split.bind(player.combat))
 			CombatFX.burst(origin + Vector3(0, 1.0, 0), ether.color * 1.4, 14, 4.0, 0.14, 0.4, 0.0, 180.0)

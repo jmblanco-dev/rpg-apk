@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.33.0 — Esfera de Éter: orbe con anillos ✅
+
+- El orbe tiene **cuerpo toon** (como slimes y setas) con brillo, **contorno de tinta**,
+  **dos anillos** inclinados que giran en sentidos contrarios y una **estela** en cono que se
+  afina hacia atrás y se recoge cuando el orbe desaparece (`EtherOrbFX`). También los
+  fragmentos del «Éter fragmentado».
+- `MagicProjectile.dim_glow` / `trail_sparks`: el orbe vestido apaga el halo aditivo y las
+  chispas (lo dejaban en una mancha blanca sobre la arena). Los disparos normales no cambian.
+
 ## v0.32.0 — Ejecución: humo, tajos y remate rojo ✅
 
 - **Humo violeta** donde desaparece y donde aparece, con un **rastro** recto entre ambos.

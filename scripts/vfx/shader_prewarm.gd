@@ -66,6 +66,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	variants.append(JudgmentSealFX.material())
 	variants.append(ShadowDanceFX.cut_material(Color(0.7, 0.42, 1.0)))
 	variants.append(ShadowDanceFX.cut_material(ShadowDanceFX.INK))
+	variants.append_array(EtherOrbFX.materials())
 	variants.append(ToonMaterials.toon(GroundFissureFX.ROCK, 0.3, true))
 	for i in variants.size():
 		var quad := MeshInstance3D.new()

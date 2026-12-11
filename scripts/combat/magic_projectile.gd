@@ -17,6 +17,8 @@ var direction: Vector3 = Vector3.FORWARD
 var damage_multiplier: float = 1.0
 var knockback: float = 3.0
 var kind: CharacterStats.DamageKind = CharacterStats.DamageKind.MAGIC
+## Chispas de estela mientras vuela (EtherOrbFX las quita: lleva su propia estela).
+var trail_sparks := true
 
 var _combat: PlayerCombat
 var _traveled: float = 0.0
@@ -64,6 +66,13 @@ func _ready() -> void:
 	_core = _make_sphere(Color(1, 1, 1), spec.size * 0.4)
 	_shell = _make_sphere(spec.color, spec.size)
 	_shell.transparency = 0.15
+
+
+## Atenúa el halo aditivo (0 = como siempre, 1 = invisible): para vestir el
+## proyectil con otro cuerpo (EtherOrbFX) sin que el halo lo blanquee.
+func dim_glow(amount: float) -> void:
+	if _shell:
+		_shell.transparency = lerpf(0.15, 1.0, amount)
 
 
 func _make_sphere(color: Color, radius: float) -> MeshInstance3D:
@@ -133,7 +142,7 @@ func _animate(delta: float) -> void:
 	var pulse := 1.0 + 0.12 * sin(_traveled * 6.0)
 	_shell.scale = Vector3.ONE * spec.size * pulse
 	_trail -= delta
-	if _trail <= 0.0:
+	if trail_sparks and _trail <= 0.0:
 		_trail = 0.05 if spec.pierce else 0.035
 		CombatFX.burst(global_position, spec.color * 1.3, 2, 0.6, spec.size * 0.45, 0.3, 0.0, 180.0)
 
