@@ -249,7 +249,7 @@ farol más reciente.
 | Fase | Contenido | Entregable |
 |---|---|---|
 | **A — Base de historia** ✅ v0.39.0 | `QuestData`, `QuestObjective`, `StoryEffect`, `StoryProgress` (esquema 4 con migración), conexión con `QuestTracker` y marcadores; diálogos simples (caja de texto con retrato, habla Lumo o el NPC); **funciones por hitos** (§13) | Tests de misiones, hitos y guardado; una misión de prueba en la arena actual |
-| **B — Prólogo** (B1 ✅ claro, recorrido y jefes; B2 ✅ primera luz y color; falta B3 Plaza) | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
+| **B — Prólogo** ✅ (B1 claro, recorrido y jefes; B2 primera luz y color; B3 Plaza y campo de entrenamiento) | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
 | **C — Bosque Esmeralda** | Región gris, tres hogueras, NPC (Rama, Sefi, Pip), misiones de §8.2, santuario, Ciervo de Ceniza, restauración visible | Capítulo 1 completo, publicable como versión |
 | **D — Sistema de regiones** | Plaza del Corazón con portales, cambio de región/escena con la pantalla de carga, mapa del mundo con regiones, estado guardado por región, nivel de mundo | Viaje entre regiones |
 | **E — Capítulos 2–5** | Una región por versión, reutilizando el ritmo de §6.1 | Una versión por región |

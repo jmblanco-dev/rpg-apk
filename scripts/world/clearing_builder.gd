@@ -99,6 +99,10 @@ func secret_spots() -> Dictionary:
 	return {}
 
 
+func training_dummy_points() -> Array[Vector3]:
+	return []
+
+
 func boss_point(boss_id: StringName) -> Vector3:
 	match boss_id:
 		&"withered_root":

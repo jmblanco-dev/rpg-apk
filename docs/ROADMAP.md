@@ -143,6 +143,17 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.42.0 — La Plaza del Corazón y el campo de entrenamiento ✅
+
+- La antigua arena es ya la **Plaza del Corazón**: tranquila al llegar (sin oleadas), con el
+  Corazón de Brilloria dorado sobre su santuario.
+- **Campo de entrenamiento**: tres muñecos de paja que no atacan ni caen (vida mínima 1), se
+  tambalean con los golpes y, tras una tanda, muestran el daño total y por segundo; balas de
+  paja, armero y la **piedra del desafío**.
+- La piedra empieza y termina el **entrenamiento**: oleadas de enemigos y, tras 15 bajas, el Rey
+  Limo (como la arena de antes). Con el jefe en pie no se puede parar; al terminar se retiran
+  los enemigos sin contar como bajas.
+
 ## v0.41.0 — Primera luz: el color vuelve al claro ✅
 
 - **Penumbra en el sombreador** (`shaders/penumbra.gdshaderinc`, incluido en `toon` y `ground`):

@@ -663,7 +663,8 @@ func _run() -> void:
 	clearing.portal.interact(player)
 	await _frames(2)
 	hud0.dialogue.skip_all()
-	var plaza := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node != main, 400)
+	var old_main_id := main.get_instance_id()
+	var plaza := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_main_id, 400)
 	_check(plaza != null and not plaza.get("in_prologue") and not (plaza.get("arena") is ClearingBuilder) and story.is_unlocked(StoryFeatures.FORGE), "al cruzar el portal se llega a la Plaza (forja abierta)")
 	if plaza == null:
 		_abort("se llega a la Plaza")
@@ -687,6 +688,21 @@ func _run() -> void:
 	story.changed.emit()
 	await process_frame
 	_check(hud0.skill_button.visible and hud0.main_skill_button.visible, "con la historia abierta se ven las habilidades")
+	# Plaza en calma: muñecos y piedra del desafío; el combate empieza al entrenar.
+	var dummies := get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return e is Enemy and (e as Enemy).data.id == &"training_dummy")
+	_check(dummies.size() == 3 and not main.training and main.spawner.paused, "la Plaza está en calma con 3 muñecos de entrenamiento")
+	var dummy := dummies[0] as Enemy
+	dummy.take_hit(99999, dummy.global_position + Vector3(1, 0, 0), 0.0, false)
+	await _frames(2)
+	_check(dummy.is_alive() and dummy.health.current >= 1, "un muñeco no cae ni con un golpe enorme")
+	_check(main.arena.challenge != null and main.arena.challenge.prompt == "Empezar entrenamiento", "la piedra del desafío ofrece entrenar")
+	var spot := player.global_position
+	player.global_position = main.arena.challenge.global_position + Vector3(1.2, 0, 0.8)
+	await _frames(2)
+	main.arena.challenge.interact(player)
+	await process_frame
+	player.global_position = spot
+	_check(main.training and not main.spawner.paused and main.arena.challenge.prompt == "Terminar entrenamiento", "la piedra empieza el entrenamiento")
 	_check(player.health.current == player.health.max_health and player.health.max_health == 120 + _gear_bonus(player, Stat.MAX_HEALTH), "vida completa calculada por CharacterStats (120 + equipo)")
 	await _frames(180)
 	_check(get_nodes_in_group(&"enemies").size() > 0, "aparecen enemigos")
@@ -708,8 +724,8 @@ func _run() -> void:
 	var ghosts: Array = player.model.get_meta(&"ghost_pool", [])
 	_check(ghosts.size() == CombatFX.GHOST_POOL, "las imágenes residuales reutilizan %d copias" % ghosts.size())
 
-	# 3. Experiencia derrotando enemigos.
-	var enemy := get_nodes_in_group(&"enemies")[0] as Enemy
+	# 3. Experiencia derrotando enemigos (no los muñecos).
+	var enemy := get_nodes_in_group(&"enemies").filter(func(e: Node) -> bool: return (e as Enemy).data.id != &"training_dummy")[0] as Enemy
 	var xp_reward := enemy.data.xp_reward
 	enemy.take_hit(99999, enemy.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(5)

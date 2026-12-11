@@ -23,6 +23,8 @@ var _timer: float = 0.0
 var _running: bool = false
 ## Sin apariciones nuevas (p. ej. durante un jefe del prólogo).
 var paused: bool = false
+## Población normal viva (sin los especiales).
+var _regular: Array[Enemy] = []
 
 
 func setup(player: Player, arena: ArenaBuilder) -> void:
@@ -60,6 +62,7 @@ func _spawn() -> void:
 	enemy.global_position = point
 	enemy.died.connect(_on_enemy_died)
 	_alive += 1
+	_regular.append(enemy)
 	CombatFX.spawn_puff(point)
 
 
@@ -90,6 +93,18 @@ func _pick_index() -> int:
 	return enemy_scenes.size() - 1
 
 
+## Retira la población normal sin que cuente como bajas (fin del entrenamiento).
+func despawn_regular() -> void:
+	for enemy in _regular:
+		if is_instance_valid(enemy) and enemy.is_alive():
+			CombatFX.spawn_puff(enemy.global_position)
+			enemy.queue_free()
+	_regular.clear()
+	_alive = 0
+	_timer = first_spawn_delay
+
+
 func _on_enemy_died(enemy: Enemy) -> void:
+	_regular.erase(enemy)
 	_alive -= 1
 	enemy_killed.emit(enemy)

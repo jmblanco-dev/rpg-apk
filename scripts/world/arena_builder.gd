@@ -1,8 +1,9 @@
 class_name ArenaBuilder
 extends Node3D
-## Construye la arena de combate: suelo con variaciones, caminos, plaza,
-## valla con límites físicos, ruinas (obstáculos), santuario del cristal de
-## Éter y decorado. El resultado es determinista (layout_seed).
+## Construye la Plaza del Corazón (la antigua arena): suelo con variaciones,
+## caminos, plaza, valla con límites físicos, ruinas (obstáculos), el Corazón
+## de Brilloria sobre su santuario, la forja de Bram, el campo de entrenamiento
+## (muñecos y piedra del desafío) y decorado. Es determinista (layout_seed).
 ##
 ## Regla de composición isométrica: la cámara mira desde +X+Z, así que los
 ## elementos ALTOS sólo se colocan en los lados lejanos (-X/-Z) para no tapar
@@ -39,11 +40,18 @@ const PLAZA_RADIUS := 4.8
 const FORGE_POSITION := Vector3(2.0, 0.0, -8.0)
 const IRON := Color(0.36, 0.36, 0.42)
 const EMBER := Color(1.0, 0.5, 0.18)
+## Corazón de Brilloria: reparte la luz a los cristales de las regiones.
+const HEART := Color(1.0, 0.82, 0.5)
+## Campo de entrenamiento (lado izquierdo, lejos de los caminos).
+const TRAINING_DUMMIES: Array[Vector3] = [Vector3(-9.6, 0, -4.4), Vector3(-8.2, 0, -1.6), Vector3(-10.6, 0, 0.6)]
+const CHALLENGE_POSITION := Vector3(-6.2, 0.0, -2.4)
 
 ## Obstáculos interiores {"position": Vector3, "radius": float}.
 var obstacles: Array[Dictionary] = []
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
+## Piedra del desafío: empieza y termina el entrenamiento (lo conecta main.gd).
+var challenge: Interactable
 ## Secretos con gemas (sólo los que aún no se han encontrado; los pone main.gd).
 const SECRET_SPOTS := {
 	&"arena_rocks": Vector3(-12.6, 0.0, 2.2),
@@ -79,6 +87,7 @@ func build() -> void:
 	_build_ruins()
 	_build_shrine()
 	_build_forge()
+	_build_training()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
@@ -110,6 +119,11 @@ func random_spawn_point(rng: RandomNumberGenerator, avoid: Vector3, min_distance
 			best = candidate
 			best_distance = distance
 	return best
+
+
+## Dónde van los muñecos de entrenamiento (vacío: sin campo).
+func training_dummy_points() -> Array[Vector3]:
+	return TRAINING_DUMMIES
 
 
 ## Dónde aparece el héroe al entrar.
@@ -360,12 +374,12 @@ func _build_shrine() -> void:
 		var angle := TAU * i / 3.0 + 0.4
 		var pillar := base + Vector3(cos(angle) * 1.4, 0, sin(angle) * 1.4)
 		_put(PropFactory.prism_column(i), pillar + Vector3(0, 0.95, 0), Vector3(0.22, 1.3, 0.22), _vary(STONE))
-		_put(PropFactory.crystal(), pillar + Vector3(0, 1.75, 0), Vector3(0.12, 0.2, 0.12), AETHER, angle, false)
+		_put(PropFactory.crystal(), pillar + Vector3(0, 1.75, 0), Vector3(0.12, 0.2, 0.12), HEART, angle, false)
 	_crystal = MeshInstance3D.new()
-	_crystal.name = "AetherCrystal"
+	_crystal.name = "HeartCrystal"
 	_crystal.mesh = PropFactory.crystal()
-	_crystal.material_override = ToonMaterials.toon(Color(0.55, 0.95, 1.0), 0.6, false, AETHER, 2.4)
-	_crystal.scale = Vector3(0.45, 0.85, 0.45)
+	_crystal.material_override = ToonMaterials.toon(Color(1.0, 0.9, 0.7), 0.6, false, HEART, 2.2)
+	_crystal.scale = Vector3(0.6, 1.1, 0.6)
 	_crystal.position = base + Vector3(0, 2.3, 0)
 	_crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_crystal)
@@ -376,11 +390,11 @@ func _build_shrine() -> void:
 	disc.bottom_radius = 2.6
 	disc.height = 0.01
 	glow.mesh = disc
-	glow.material_override = ToonMaterials.unshaded(Color(0.4, 0.9, 1.0, 0.18), true, true)
+	glow.material_override = ToonMaterials.unshaded(Color(1.0, 0.8, 0.45, 0.2), true, true)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	glow.position = base + Vector3(0, 0.52, 0)
 	add_child(glow)
-	var sparkles := _make_particles(18, 3.0, Color(0.6, 1.3, 1.5), 0.05)
+	var sparkles := _make_particles(18, 3.0, Color(1.5, 1.25, 0.7), 0.05)
 	sparkles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	sparkles.emission_sphere_radius = 1.2
 	sparkles.position = base + Vector3(0, 1.8, 0)
@@ -436,6 +450,52 @@ func _build_forge() -> void:
 	marker.kind = MinimapMarker.Kind.NPC
 	marker.pin_to_edge = false
 	forge.add_child(marker)
+
+
+## Campo de entrenamiento: suelo de tierra batida, balas de paja, un armero y la
+## piedra del desafío (con una runa que brilla). Los muñecos los pone main.gd.
+func _build_training() -> void:
+	for point in TRAINING_DUMMIES:
+		_put(PropFactory.flagstone(), point + Vector3(0, 0.03, 0), Vector3(0.75, 0.05, 0.75), _vary(Color(0.74, 0.62, 0.46), 0.04), _rng.randf() * TAU, false)
+		# (Sin colisión propia: el muñeco ya la tiene. Sólo para que nada aparezca encima.)
+		obstacles.append({"position": point, "radius": 0.7})
+	for at: Vector3 in [Vector3(-11.8, 0, -2.4), Vector3(-7.0, 0, -5.8)]:
+		var yaw := _rng.randf() * TAU
+		_put(PropFactory.blob(3, 0.06), at + Vector3(0, 0.32, 0), Vector3(0.62, 0.36, 0.44), Color(0.93, 0.78, 0.42), yaw)
+		_put(PropFactory.box(), at + Vector3(0, 0.33, 0), Vector3(0.06, 0.74, 0.92), Color(0.55, 0.4, 0.28), yaw, false)
+		_add_obstacle(at, 0.55, 1.0)
+	# Armero: dos postes y un travesaño con mangos.
+	var rack := Vector3(-11.6, 0, -6.2)
+	for side: float in [-0.6, 0.6]:
+		_put(PropFactory.box(), rack + Vector3(side, 0.55, 0), Vector3(0.12, 1.1, 0.12), WOOD)
+	_put(PropFactory.box(), rack + Vector3(0, 0.95, 0), Vector3(1.4, 0.08, 0.1), WOOD)
+	for i in 3:
+		_put(PropFactory.box(), rack + Vector3(-0.35 + i * 0.35, 0.55, 0.08), Vector3(0.05, 0.9, 0.05), IRON.lightened(0.2), 0.0, true, Vector3(0, 0, 0.12))
+	_add_obstacle(rack, 0.7, 1.2)
+	# Piedra del desafío.
+	var stone := CHALLENGE_POSITION
+	_put(PropFactory.prism_column(1), stone + Vector3(0, 0.08, 0), Vector3(0.9, 0.16, 0.9), STONE_DARK)
+	_put(PropFactory.prism_column(2), stone + Vector3(0, 0.55, 0), Vector3(0.45, 0.8, 0.38), _vary(STONE), 0.4)
+	var rune := MeshInstance3D.new()
+	rune.name = "ChallengeRune"
+	rune.mesh = PropFactory.crystal()
+	rune.material_override = ToonMaterials.toon(Color(1.0, 0.6, 0.4), 0.4, false, Color(1.0, 0.45, 0.25), 1.6)
+	rune.scale = Vector3(0.22, 0.32, 0.22)
+	rune.position = stone + Vector3(0, 1.3, 0)
+	rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rune)
+	_add_obstacle(stone, 0.45, 1.2)
+	challenge = Interactable.new()
+	challenge.name = "Challenge"
+	challenge.prompt = "Empezar entrenamiento"
+	challenge.kind = Interactable.Kind.GENERIC
+	challenge.radius = 2.2
+	challenge.position = stone
+	add_child(challenge)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
+	marker.pin_to_edge = false
+	challenge.add_child(marker)
 
 
 func _add_pine(position_: Vector3, size: float) -> void:

@@ -21,7 +21,10 @@ const PROLOGUE_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_spore.tscn"),
 ]
 const PROLOGUE_OBJECTIVE := "Explora el claro"
-const ARENA_OBJECTIVE := "Limpia la arena"
+const ARENA_OBJECTIVE := "Entrenamiento"
+## Plaza en calma: el combate empieza en la piedra del desafío.
+const PLAZA_OBJECTIVE := "Entrena en la piedra del desafío"
+const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
 const QUEST_DELAY := 1.2
 
@@ -42,6 +45,8 @@ var in_prologue := false
 var _leaving := false
 ## La primera luz está volando al farol y el color volviendo (el portal espera).
 var _restoring := false
+## Plaza: el entrenamiento (oleadas y Rey Limo) está en marcha.
+var training := false
 var _last_kill_position := Vector3.ZERO
 
 
@@ -71,11 +76,17 @@ func _ready() -> void:
 	camera.snap_to_target()
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
+	if not in_prologue:
+		# La Plaza está en calma hasta que se pide entrenar.
+		spawner.paused = true
+		_place_dummies()
 	story = player.progression.story
 	if arena.forge:
 		arena.forge.interacted.connect(_on_forge_interacted)
 	if arena is ClearingBuilder:
 		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
+	if arena.challenge:
+		arena.challenge.interacted.connect(func(_who: Player) -> void: set_training(not training))
 	_place_secrets()
 	hud.bind(player, camera, arena)
 	_connect_story()
@@ -125,7 +136,7 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	_give_loot(enemy)
 	if enemy == boss:
 		_on_boss_defeated(enemy)
-	elif boss == null and not in_prologue:
+	elif boss == null and training:
 		kills_to_boss -= 1
 		if kills_to_boss <= 0:
 			spawn_boss()
@@ -139,7 +150,8 @@ func spawn_boss(boss_id: StringName = BOSS_SCENE_ID) -> Enemy:
 		return boss
 	boss = spawner.spawn_special(BOSS_SCENES.get(boss_id, BOSS_SCENE), 9.0, arena.boss_point(boss_id))
 	boss.tree_exiting.connect(_on_boss_left.bind(boss))
-	spawner.paused = in_prologue
+	spawner.paused = in_prologue or not training
+	_refresh_challenge()
 	Sfx.play(Sfx.BOSS_DIE)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("¡Cuidado: %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
@@ -156,6 +168,7 @@ func _on_boss_left(left: Enemy) -> void:
 	boss = null
 	# La cuenta ya había llegado a 0: la siguiente baja lo vuelve a traer.
 	kills_to_boss = maxi(kills_to_boss, 1)
+	_refresh_challenge()
 	_refresh_objective()
 
 
@@ -163,7 +176,8 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	boss = null
 	kills_to_boss = KILLS_PER_BOSS
 	# Tras la Raíz el claro queda en calma.
-	spawner.paused = in_prologue and enemy.data.id == &"withered_root"
+	spawner.paused = (in_prologue and enemy.data.id == &"withered_root") or (not in_prologue and not training)
+	_refresh_challenge()
 	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
@@ -185,6 +199,42 @@ func _drop_treasure(at: Vector3) -> TreasureChest:
 		hud.show_loot(drop, [] as Array[GearItem])
 		GameSession.save_now())
 	return chest
+
+
+# --- Campo de entrenamiento -------------------------------------------------------
+
+## Muñecos del campo de entrenamiento: no atacan ni caen; dan el daño por segundo.
+func _place_dummies() -> void:
+	for point in arena.training_dummy_points():
+		var dummy := DUMMY_SCENE.instantiate() as Enemy
+		add_child(dummy)
+		dummy.global_position = point
+		dummy.model.rotation.y = atan2(-point.x, -point.z)
+
+
+## Empieza o termina el entrenamiento: oleadas de enemigos y, tras 15 bajas, el Rey Limo.
+func set_training(on: bool) -> void:
+	if in_prologue or on == training or (boss and is_instance_valid(boss)):
+		return
+	training = on
+	spawner.paused = not on
+	if on:
+		kills_to_boss = KILLS_PER_BOSS
+		hud.show_toast("¡Empieza el entrenamiento!", Color(1.0, 0.6, 0.35), 2.0)
+	else:
+		spawner.despawn_regular()
+		hud.show_toast("Entrenamiento terminado", UiStyle.GOLD, 1.8)
+	Sfx.play(Sfx.UI_OPEN if on else Sfx.UI_CLOSE)
+	_refresh_challenge()
+	_refresh_objective()
+
+
+## Texto de la piedra; con un jefe en pie no se puede parar.
+func _refresh_challenge() -> void:
+	if arena.challenge == null:
+		return
+	arena.challenge.prompt = "Terminar entrenamiento" if training else "Empezar entrenamiento"
+	arena.challenge.enabled = not (boss and is_instance_valid(boss))
 
 
 ## Secretos de la arena que este personaje aún no ha encontrado.
@@ -214,6 +264,8 @@ func _refresh_objective() -> void:
 		hud.show_objective("Derrota: %s" % boss.data.display_name, "")
 	elif in_prologue:
 		hud.show_objective(PROLOGUE_OBJECTIVE, "")
+	elif not training:
+		hud.show_objective(PLAZA_OBJECTIVE, "")
 	else:
 		hud.show_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
 

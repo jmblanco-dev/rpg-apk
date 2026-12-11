@@ -15,6 +15,8 @@ var current: int = 0
 var is_dead: bool = false
 ## Invulnerabilidad mantenida por otro sistema mientras esté activa.
 var invulnerable: bool = false
+## La vida no baja de aquí (p. ej. 1 en los muñecos de entrenamiento: nunca caen).
+var min_health: int = 0
 
 var _iframes_until_msec: int = 0
 
@@ -47,7 +49,7 @@ func take_damage(amount: int, source_position: Vector3 = Vector3.ZERO) -> bool:
 	if not can_be_damaged():
 		return false
 	var applied := maxi(1, amount)
-	current = maxi(0, current - applied)
+	current = maxi(min_health, current - applied)
 	damaged.emit(applied, source_position)
 	health_changed.emit(current, max_health)
 	if current == 0:

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"training_dummy"
+display_name = "Muñeco de entrenamiento"
+max_health = 20000
+body_radius = 0.45
+bar_height = 1.85
+knockback_scale = 0.0
+move_speed = 0.0
+aggro_range = 0.0
+attack_damage = 0
+xp_reward = 0
+body_color = Color(0.93, 0.78, 0.42, 1)
+accent_color = Color(0.86, 0.26, 0.24, 1)
