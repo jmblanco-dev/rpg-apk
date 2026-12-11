@@ -649,7 +649,14 @@ func _run() -> void:
 	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"gel_guard")
 	_check(story.is_unlocked(StoryFeatures.MAIN_SKILL), "el subjefe abre el golpe fuerte")
 	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"withered_root")
-	_check(clearing.portal.enabled and story.is_active(&"prologue_portal") and story.is_unlocked(StoryFeatures.TALENTS), "la Raíz enciende el portal y abre los talentos")
+	_check(story.is_active(&"prologue_portal") and story.is_unlocked(StoryFeatures.TALENTS) and not clearing.portal.enabled, "la Raíz abre los talentos (el portal espera a la primera luz)")
+	# Primera luz: vuela al farol, vuelve el color y se enciende el portal.
+	for i in 900:
+		hud0.dialogue.skip_all()
+		if clearing.portal.enabled:
+			break
+		await process_frame
+	_check(clearing.restored and clearing.portal.enabled, "la primera luz devuelve el color al claro y enciende el portal")
 	hud0.dialogue.skip_all()
 	await _frames(2)
 	player.global_position = clearing.portal.global_position + Vector3(1.5, 0, 1.5)

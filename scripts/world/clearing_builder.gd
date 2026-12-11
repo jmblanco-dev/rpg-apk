@@ -6,13 +6,23 @@ extends ArenaBuilder
 ## la Raíz Apagada. Reutiliza el suelo, los límites y el decorado de
 ## ArenaBuilder con otra paleta y otro trazado.
 ##
-## Al vencer a la Raíz, `light_portal()` reaviva el portal: lleva a la Plaza.
+## Al vencer a la Raíz, `restore()` devuelve el color en una onda desde la
+## guarida (docs/STORY.md §7) y `light_portal()` reaviva el portal hacia la Plaza.
+##
+## El decorado se construye con sus colores de verdad; la Penumbra los apaga en
+## el sombreador (`shaders/penumbra.gdshaderinc`) con materiales propios del
+## claro, así que la arena y los personajes no se ven afectados.
 
-const ASH_GRASS := Color(0.52, 0.53, 0.5)
-const DEAD_WOOD := Color(0.46, 0.42, 0.4)
-const DEAD_WOOD_DARK := Color(0.36, 0.33, 0.32)
-const ASH_PINE := Color(0.36, 0.4, 0.38)
-const ASH_LEAF := Color(0.5, 0.52, 0.49)
+signal restoration_finished
+
+const ASH_GRASS := Color(0.42, 0.66, 0.27)
+const DEAD_WOOD := Color(0.6, 0.45, 0.33)
+const DEAD_WOOD_DARK := Color(0.44, 0.33, 0.26)
+const ASH_PINE := Color(0.24, 0.56, 0.36)
+const ASH_LEAF := Color(0.44, 0.72, 0.32)
+## Hasta dónde llega la onda de color (cubre el claro y el bosque de alrededor).
+const RESTORE_REACH := 46.0
+const RESTORE_TIME := 4.2
 const PENUMBRA := Color(0.68, 0.42, 1.0)
 ## Luz del portal reavivado (la del Corazón).
 const HEART_LIGHT := Color(1.0, 0.86, 0.45)
@@ -31,6 +41,21 @@ var portal: Interactable
 var _portal_glow: MeshInstance3D
 var _portal_light: OmniLight3D
 var _portal_sparks: CPUParticles3D
+## Ya ha vuelto el color (o está volviendo).
+var restored := false
+## Materiales que apaga la Penumbra (suelo y decorado del claro).
+var _tinted: Array[ShaderMaterial] = []
+var _tint_cache: Dictionary = {}
+## Lo que sólo existe con el claro restaurado (flores) y su lote.
+var _blooms: Node3D
+var _bloom_batch := MeshBatcher.new()
+## Lo que sólo existe con la Penumbra (brotes de la guarida).
+var _gloom: Node3D
+var _gloom_batch := MeshBatcher.new()
+var _target_batch: MeshBatcher
+var _pool: MeshInstance3D
+var _ash: CPUParticles3D
+var _fireflies: CPUParticles3D
 
 
 func build() -> void:
@@ -53,6 +78,16 @@ func build() -> void:
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
+	_blooms = Node3D.new()
+	_blooms.name = "Blooms"
+	_blooms.visible = false
+	_blooms.scale = Vector3(1, 0.02, 1)
+	add_child(_blooms)
+	_bloom_batch.commit(_blooms)
+	_gloom = Node3D.new()
+	_gloom.name = "Gloom"
+	add_child(_gloom)
+	_gloom_batch.commit(_gloom)
 	_build_ash()
 
 
@@ -94,6 +129,62 @@ func light_portal(animated: bool = true) -> void:
 	CombatFX.burst(PORTAL_POSITION + Vector3(0, 1.6, 0), Color(1.6, 1.4, 0.7), 24, 4.0, 0.12, 0.8, 0.0, 180.0)
 
 
+## El color vuelve en una onda desde `origin`; florece el claro y salen luciérnagas.
+## Sin animar (partida que se retoma): todo restaurado al instante.
+func restore(origin: Vector3, animated: bool = true) -> void:
+	if restored:
+		return
+	restored = true
+	for material in _tinted:
+		material.set_shader_parameter(&"restore_center", origin)
+	_ash.emitting = false
+	_fireflies.emitting = true
+	_blooms.visible = true
+	if not animated:
+		_finish_restore()
+		return
+	var tween := create_tween().set_parallel(true)
+	tween.tween_method(_set_restore_radius, 0.0, RESTORE_REACH, RESTORE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_blooms, "scale", Vector3.ONE, 1.4).set_delay(1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var pool_material := _pool.material_override as StandardMaterial3D
+	tween.tween_property(pool_material, "albedo_color:a", 0.0, 1.5)
+	tween.tween_property(_gloom, "scale", Vector3(1, 0.02, 1), 0.8)
+	tween.chain().tween_callback(_finish_restore)
+
+
+func _set_restore_radius(radius: float) -> void:
+	for material in _tinted:
+		material.set_shader_parameter(&"restore_radius", radius)
+
+
+func _finish_restore() -> void:
+	# Sin Penumbra el sombreador se salta todo el cálculo.
+	for material in _tinted:
+		material.set_shader_parameter(&"penumbra", 0.0)
+	_blooms.scale = Vector3.ONE
+	_pool.visible = false
+	_gloom.visible = false
+	restoration_finished.emit()
+
+
+## Decorado del claro: material propio (apagable) en el lote que toque.
+func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0, shadow: bool = true, tilt: Vector3 = Vector3.ZERO) -> void:
+	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
+	var key := "%s" % shadow
+	if not _tint_cache.has(key):
+		var material := ToonMaterials.vertex_colored(0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
+		_dim(material)
+		_tint_cache[key] = material
+	var batch := _target_batch if _target_batch else _batch
+	batch.add(mesh, _tint_cache[key], Transform3D(basis, position_), color, shadow)
+
+
+func _dim(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"penumbra", 1.0)
+	material.set_shader_parameter(&"restore_radius", -10.0)
+	_tinted.append(material)
+
+
 # --- Trazado ------------------------------------------------------------------
 
 func _path_amount(x: float, z: float) -> float:
@@ -112,13 +203,7 @@ func _gate_positions() -> Array[Vector3]:
 
 func _ground_material() -> ShaderMaterial:
 	var material := super._ground_material()
-	material.set_shader_parameter(&"grass_light", Color(0.6, 0.61, 0.57))
-	material.set_shader_parameter(&"grass_base", Color(0.53, 0.54, 0.5))
-	material.set_shader_parameter(&"grass_patch", Color(0.45, 0.46, 0.43))
-	material.set_shader_parameter(&"grass_outer", Color(0.37, 0.38, 0.36))
-	material.set_shader_parameter(&"sand", Color(0.72, 0.68, 0.62))
-	material.set_shader_parameter(&"sand_center", Color(0.78, 0.74, 0.68))
-	material.set_shader_parameter(&"sand_edge", Color(0.6, 0.56, 0.5))
+	_dim(material)
 	return material
 
 
@@ -192,6 +277,7 @@ func _build_portal() -> void:
 func _build_lair() -> void:
 	var base := LAIR_POSITION
 	var pool := MeshInstance3D.new()
+	_pool = pool
 	pool.name = "PenumbraPool"
 	var disc := CylinderMesh.new()
 	disc.top_radius = 2.6
@@ -199,7 +285,7 @@ func _build_lair() -> void:
 	disc.height = 0.01
 	disc.radial_segments = 28
 	pool.mesh = disc
-	pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.45), true)
+	pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.45), true).duplicate()
 	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pool.position = base + Vector3(0, 0.03, 0)
 	add_child(pool)
@@ -208,9 +294,11 @@ func _build_lair() -> void:
 		var at := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(2.6, 3.4)
 		var tilt := Vector3(sin(angle) * 0.6, 0, -cos(angle) * 0.6)
 		_put(PropFactory.cone(6), at + Vector3(0, 0.35, 0), Vector3(0.16, 0.9, 0.16) * _rng.randf_range(0.8, 1.3), _vary(DEAD_WOOD_DARK, 0.04), angle, true, tilt)
+	_target_batch = _gloom_batch
 	for i in 4:
 		var angle := TAU * i / 4.0 + 0.7
 		_put(PropFactory.blob(i), base + Vector3(cos(angle), 0, sin(angle)) * 3.0 + Vector3(0, 0.12, 0), Vector3.ONE * 0.12, PENUMBRA, 0.0, false)
+	_target_batch = null
 
 
 func _add_stump(base: Vector3, size: float) -> void:
@@ -270,6 +358,25 @@ func _build_scatter() -> void:
 		if not is_free(point, 0.5):
 			continue
 		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+	# Lo que florece al volver el color (también donde estaba la guarida).
+	_target_batch = _bloom_batch
+	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
+	for cluster in int(34 * decor_density):
+		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if cluster < 6:
+			center = LAIR_POSITION + Vector3(_rng.randf_range(-2.2, 2.2), 0, _rng.randf_range(-2.2, 2.2))
+		var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
+		for i in _rng.randi_range(3, 6):
+			var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+			if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
+				continue
+			_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)
+	for i in int(60 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
+			continue
+		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(1.0, 1.5), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
+	_target_batch = null
 
 
 ## Ceniza que cae despacio en lugar de las motas doradas.
@@ -280,3 +387,13 @@ func _build_ash() -> void:
 	ash.position = Vector3(0, 2.5, 0)
 	ash.gravity = Vector3(0, -0.12, 0)
 	add_child(ash)
+	_ash = ash
+	# Luciérnagas: vuelven con el color.
+	_fireflies = _make_particles(int(26 * decor_density), 4.0, Color(1.3, 1.5, 0.5), 0.045)
+	_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_fireflies.emission_box_extents = Vector3(half_size, 0.6, half_size)
+	_fireflies.position = Vector3(0, 0.9, 0)
+	_fireflies.gravity = Vector3(0, 0.05, 0)
+	_fireflies.initial_velocity_max = 0.5
+	_fireflies.emitting = false
+	add_child(_fireflies)

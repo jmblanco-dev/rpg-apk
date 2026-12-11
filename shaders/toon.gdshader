@@ -15,6 +15,7 @@ uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy = 0.0;
 
 #include "res://shaders/toon_light.gdshaderinc"
+#include "res://shaders/penumbra.gdshaderinc"
 
 // El color de vértice/instancia llega en sRGB; la iluminación trabaja en lineal.
 vec3 srgb_to_linear(vec3 c) {
@@ -39,8 +40,12 @@ void fragment() {
 		vec3 dyed = dye.rgb * clamp(lum / dye_lum, 0.0, 1.6);
 		base = mix(base, dyed, dye.a * (1.0 - skin));
 	}
+	vec3 glow = emission.rgb * emission_energy;
+	if (penumbra > 0.0) {
+		base = apply_penumbra(base, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, glow);
+	}
 	ALBEDO = base;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.5;
-	EMISSION = emission.rgb * emission_energy;
+	EMISSION = glow;
 }

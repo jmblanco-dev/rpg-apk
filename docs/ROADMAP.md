@@ -143,6 +143,17 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.41.0 — Primera luz: el color vuelve al claro ✅
+
+- **Penumbra en el sombreador** (`shaders/penumbra.gdshaderinc`, incluido en `toon` y `ground`):
+  `penumbra` apaga el color y `restore_center` / `restore_radius` lo devuelven en una onda con un
+  frente dorado. Con `penumbra = 0` (arena, personajes) no se calcula nada. El claro usa
+  materiales propios, así que sólo se apaga su decorado y su suelo.
+- **Primera luz**: al vencer a la Raíz, una chispa sale de ella y vuela al farol del Viajero; desde
+  ahí el color se extiende por el claro (4 s), florecen flores, vuelven las luciérnagas, se va la
+  ceniza y el charco de Penumbra, y al final se enciende el portal. Lumo habla después.
+- Volver a entrar tras vencer a la Raíz: el claro ya está restaurado.
+
 ## v0.40.0 — Prólogo: claro del portal y Raíz Apagada ✅
 
 - **Raíz Apagada**, jefe del prólogo con aspecto propio hecho por código: golpe de brazos,

@@ -40,6 +40,9 @@ var story: StoryProgress
 ## Héroe nuevo en el claro del portal (hasta cruzarlo de vuelta).
 var in_prologue := false
 var _leaving := false
+## La primera luz está volando al farol y el color volviendo (el portal espera).
+var _restoring := false
+var _last_kill_position := Vector3.ZERO
 
 
 func _enter_tree() -> void:
@@ -108,6 +111,7 @@ func _notification(what: int) -> void:
 
 
 func _on_enemy_killed(enemy: Enemy) -> void:
+	_last_kill_position = enemy.global_position
 	if enemy.data.is_important():
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
@@ -228,6 +232,7 @@ func _connect_story() -> void:
 	for quest in story.active_quests():
 		_apply_step(quest, story.step_of(quest), false)
 	if in_prologue and story.is_done(&"prologue_root") and arena is ClearingBuilder:
+		(arena as ClearingBuilder).restore(ClearingBuilder.LAIR_POSITION, false)
 		(arena as ClearingBuilder).light_portal(false)
 		spawner.paused = true
 	_refresh_world()
@@ -262,6 +267,11 @@ func _on_quest_completed(quest: QuestData) -> void:
 		hud.notify_loot("Oro", quest.reward_gold, &"coin", LootFeed.GOLD)
 	hud.banner.show_ribbon("¡MISIÓN COMPLETADA!", quest.title + ("  ·  " + "  ".join(rewards) if not rewards.is_empty() else ""), UiStyle.GOLD, 2.6)
 	Sfx.play(Sfx.LEVEL_UP)
+	if quest.id == &"prologue_root" and arena is ClearingBuilder:
+		# Lumo habla cuando la luz ya ha llegado al farol y el claro tiene color.
+		await _first_light(_last_kill_position)
+		if not is_inside_tree():
+			return
 	hud.play_dialogue(quest.outro)
 	_refresh_objective()
 	GameSession.save_now()
@@ -281,8 +291,10 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 			if is_inside_tree() and story.current_objective(quest) == objective:
 				spawn_boss(objective.target))
 	if objective.type == QuestObjective.Type.REACH and objective.target == &"portal" and arena is ClearingBuilder:
-		(arena as ClearingBuilder).light_portal(fresh)
 		spawner.paused = true
+		# Si la primera luz aún vuela, el portal se enciende al final de la secuencia.
+		if not _restoring:
+			(arena as ClearingBuilder).light_portal(fresh)
 
 
 ## Forja abierta o no, y el marcador del minimapa como objetivo cuando toca hablar con Bram.
@@ -306,6 +318,54 @@ func _on_forge_interacted(_who: Player) -> void:
 	if hud.dialogue.is_talking():
 		await hud.dialogue.finished
 	hud.open_forge()
+
+
+## Primera luz (docs/STORY.md §6.1): una chispa sale de la Raíz, vuela al farol
+## del Viajero y desde allí vuelve el color al claro; al final se enciende el portal.
+func _first_light(from: Vector3) -> void:
+	_restoring = true
+	var clearing := arena as ClearingBuilder
+	# Que se vea antes la muerte de la Raíz.
+	await get_tree().create_timer(1.3, false).timeout
+	var gold := Color(1.0, 0.86, 0.45)
+	var orb := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22
+	sphere.height = 0.44
+	sphere.radial_segments = 12
+	sphere.rings = 6
+	orb.mesh = sphere
+	orb.material_override = ToonMaterials.unshaded(Color(1.6, 1.4, 0.8), true, true)
+	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var light := OmniLight3D.new()
+	light.light_color = gold
+	light.light_energy = 1.4
+	light.omni_range = 3.5
+	orb.add_child(light)
+	add_child(orb)
+	var start := Vector3(from.x, 1.6, from.z)
+	orb.global_position = start
+	CombatFX.burst(start, Color(1.6, 1.4, 0.7), 18, 3.0, 0.1, 0.6, 0.0, 180.0)
+	var flight := create_tween()
+	flight.tween_method(func(t: float) -> void:
+		var target := player.global_position + Vector3(0, 1.2, 0)
+		var peak := (start + target) * 0.5 + Vector3(0, 2.6, 0)
+		orb.global_position = start.lerp(peak, t).lerp(peak.lerp(target, t), t)
+		orb.scale = Vector3.ONE * (1.0 + sin(t * PI) * 0.4), 0.0, 1.0, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await flight.finished
+	orb.queue_free()
+	if not is_inside_tree():
+		return
+	var at := player.global_position
+	CombatFX.burst(at + Vector3(0, 1.2, 0), Color(1.6, 1.4, 0.7), 26, 4.0, 0.12, 0.7, 0.0, 180.0)
+	CombatFX.shockwave(at, Color(1.0, 0.86, 0.45, 0.9), 3.5, 0.5)
+	Sfx.play(Sfx.MASTERY_UP)
+	hud.show_toast("¡Primera luz en el farol!", gold, 2.6)
+	clearing.restore(at)
+	await get_tree().create_timer(ClearingBuilder.RESTORE_TIME * 0.6, false).timeout
+	_restoring = false
+	if is_inside_tree() and story.is_active(StoryProgress.PROLOGUE_END):
+		clearing.light_portal(true)
 
 
 func _on_portal_interacted(_who: Player) -> void:

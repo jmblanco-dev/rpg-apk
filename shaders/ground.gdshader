@@ -18,6 +18,7 @@ uniform vec4 sand_center : source_color = vec4(1.0, 0.88, 0.66, 1.0);
 uniform vec4 sand_edge : source_color = vec4(0.86, 0.7, 0.45, 1.0);
 
 #include "res://shaders/toon_light.gdshaderinc"
+#include "res://shaders/penumbra.gdshaderinc"
 
 varying vec3 world_position;
 
@@ -37,6 +38,11 @@ void fragment() {
 	vec3 path_color = mix(sand.rgb, sand_center.rgb, smoothstep(0.75, 1.0, m.r));
 	vec3 color = mix(grass, sand_edge.rgb, edge);
 	color = mix(color, path_color, inner);
+	if (penumbra > 0.0) {
+		vec3 glow = vec3(0.0);
+		color = apply_penumbra(color, world_position, glow);
+		EMISSION = glow;
+	}
 	ALBEDO = color;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
