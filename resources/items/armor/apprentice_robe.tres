@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_9ri19"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 10.0
+
+[sub_resource type="Resource" id="Resource_r0wyo"]
+script = ExtResource("1_mod")
+stat = &"magic_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_arm")
+id = &"apprentice_robe"
+display_name = "Túnica de aprendiz"
+slot = 2
+description = "Tela violeta bordada con runas sencillas."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_9ri19"), SubResource("Resource_r0wyo")])
+icon_shape = &"robe"
+icon_material = 5
+look = &"mage_robe"

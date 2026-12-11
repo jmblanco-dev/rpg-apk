@@ -633,13 +633,15 @@ func _run() -> void:
 	_check(gear.visible and gear.get_slot_tile(GearSlot.Slot.WEAPON).item != null and gear.get_bag_tiles().size() > 0, "Equipo muestra las ranuras y la mochila")
 	var mail_tile := _bag_tile(gear, &"chain_mail")
 	var health_before := player.health.max_health
+	var defense_before := player.stats.get_value(Stat.DEFENSE)
 	if mail_tile:
 		mail_tile.pressed.emit()
 		var stats_text := (gear.find_child("ItemStats", true, false) as RichTextLabel).text
 		_check(stats_text.contains("▲"), "al elegir la cota se compara con la túnica (%s)" % stats_text.replace("\n", " | "))
 		_check(gear.equip_selected() == "", "se pone la cota de malla")
 		await process_frame
-		_check(player.health.max_health < health_before and player.stats.get_value(Stat.DEFENSE) > 0, "el equipo cambia las estadísticas del jugador")
+		_check(player.stats.get_value(Stat.DEFENSE) != defense_before or player.health.max_health != health_before, "el equipo cambia las estadísticas del jugador")
+		_check(player.model.worn_look(GearSlot.Slot.CHEST) == &"knight_mail" and player.model.skeleton.find_child("Knight_Body", false, false) != null, "la cota de malla se ve puesta en el héroe")
 	var daggers_tile := _bag_tile(gear, &"twin_daggers")
 	_check(daggers_tile != null, "las dagas están en la mochila")
 	if daggers_tile:

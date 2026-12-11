@@ -44,6 +44,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	# Héroe con destello (malla con esqueleto + superposición) y residuales.
 	if hero and hero.appearance:
 		var copy := HeroModel.new()
+		copy.apply_outfit(hero.get(&"_outfit"))
 		copy.apply_appearance(hero.appearance)
 		add_child(copy)
 		copy.position = Vector3(-1.5, 0, 0)

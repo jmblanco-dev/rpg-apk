@@ -17,11 +17,13 @@
 | `Barbarian.glb` | Bárbaro (`barbarian`) |
 | `Ranger.glb` | Explorador (`ranger`) |
 | `Mage.glb` | Arcanista (`mage`) |
-| `Rogue_Hooded.glb` | Sombra (`rogue_hooded`) |
+| `Rogue_Hooded.glb` | Piezas de la Pícara: capucha, máscara, jubón, capa (antes la clase Sombra) |
 
-Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb`, sustituye su material
-por el toon con su textura de paleta (contorno extruido por la normal) y cuelga nuestras armas
-procedurales de los huesos `handslot.r` / `handslot.l`.
+Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb` de la clase y sólo
+conserva su cara (`*_Head`); el resto lo visten las prendas puestas con piezas de cualquiera de
+los cinco personajes (`Wardrobe`). Sustituye su material por el toon con su textura de paleta
+(contorno extruido por la normal, tinte `dye` de la prenda sin tocar la piel) y cuelga nuestras
+armas procedurales de los huesos `handslot.r` / `handslot.l`.
 
 ### Animaciones (`hero_animations.res`)
 

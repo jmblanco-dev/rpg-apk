@@ -29,6 +29,8 @@ const SUITES: Array[String] = [
 
 
 func _initialize() -> void:
+	# El armario de pruebas (toda la ropa en la mochila) se comprueba en su propio test.
+	StarterKit.test_wardrobe = false
 	var passed := 0
 	var failed := 0
 	for path in SUITES:

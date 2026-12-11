@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_dhodz"]
+script = ExtResource("1_mod")
+stat = &"physical_damage"
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_doc9i"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 1.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"squire_gauntlets"
+display_name = "Guanteletes de escudero"
+slot = 3
+description = "Placas articuladas que no sueltan la espada."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_dhodz"), SubResource("Resource_doc9i")])
+icon_shape = &"gauntlet"
+icon_material = 1
+look = &"knight_arms"

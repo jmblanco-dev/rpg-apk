@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_sipzz"]
+script = ExtResource("1_mod")
+stat = &"max_energy"
+value = 8.0
+
+[sub_resource type="Resource" id="Resource_5fk2z"]
+script = ExtResource("1_mod")
+stat = &"magic_damage"
+value = 0.02
+
+[resource]
+script = ExtResource("2_arm")
+id = &"apprentice_hat"
+display_name = "Sombrero de aprendiz"
+slot = 1
+description = "Ala ancha y hebilla dorada: el uniforme de la academia."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_sipzz"), SubResource("Resource_5fk2z")])
+icon_shape = &"hat"
+icon_material = 5
+look = &"wizard_hat"

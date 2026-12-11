@@ -165,7 +165,7 @@ func _build() -> void:
 	var weapon := _progression.inventory.get_weapon()
 	preview.weapon_data = weapon.weapon if weapon else null
 	preview.weapon_quality = weapon.quality if weapon else 0
-	preview.gear_tints = GearLook.tints(_progression.inventory)
+	preview.outfit = Wardrobe.outfit(_progression.inventory)
 	stage.add_child(preview)
 	preview.set_appearance(HeroAppearance.for_profile(_progression.profile))
 	var doll_row := HBoxContainer.new()
@@ -362,7 +362,7 @@ func _refresh() -> void:
 	_sort_button.text = "Orden: %s" % SORT_NAMES[sort_mode]
 	_summary.text = _summary_text()
 	var weapon := inventory.get_weapon()
-	preview.set_gear(weapon.weapon if weapon else null, weapon.quality if weapon else 0, GearLook.tints(inventory))
+	preview.set_gear(weapon.weapon if weapon else null, weapon.quality if weapon else 0, Wardrobe.outfit(inventory))
 	if _selected and not inventory.owns(_selected):
 		_select_slot_item(GearSlot.Slot.WEAPON)
 	_refresh_detail()

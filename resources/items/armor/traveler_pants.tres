@@ -22,3 +22,5 @@ description = "Lona gruesa con rodilleras de cuero."
 modifiers = Array[ExtResource("1_11ynv")]([SubResource("Resource_gg8ka"), SubResource("Resource_1hedi")])
 icon_shape = &"pants"
 icon_material = 2
+look = &"ranger_legs"
+dye = Color(0.32, 0.6, 0.42, 0.6)

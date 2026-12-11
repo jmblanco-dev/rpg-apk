@@ -7,7 +7,7 @@
 script = ExtResource("1_app")
 id = "rogue"
 display_name = "Pícara"
-description = "Ágil y discreta, con capa corta."
+description = "Ágil y discreta: capucha verde, máscara y capa corta."
 sex = 1
 model_scene = ExtResource("2_model")
 accent = Color(1.0, 0.55, 0.75, 1)

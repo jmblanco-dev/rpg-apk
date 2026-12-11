@@ -22,3 +22,5 @@ description = "Un paso adelante, siempre."
 modifiers = Array[ExtResource("1_r4rs1")]([SubResource("Resource_uatyw"), SubResource("Resource_rh1ss")])
 icon_shape = &"boots"
 icon_material = 4
+look = &"rogue_feet"
+dye = Color(0.72, 0.16, 0.22, 0.8)

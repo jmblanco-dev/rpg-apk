@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_ncf10"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 5.0
+
+[sub_resource type="Resource" id="Resource_epf91"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 14.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"squire_plate"
+display_name = "Coraza de escudero"
+slot = 2
+description = "Peto de acero y capa roja de la orden."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_ncf10"), SubResource("Resource_epf91")])
+icon_shape = &"plate"
+icon_material = 1
+look = &"knight_plate"

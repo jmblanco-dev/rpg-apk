@@ -126,6 +126,7 @@ Siguiente relacionado: **arco** (segunda tanda), equilibrado tras probar en el m
   mochila trae un **suministro de prueba** (las demás armas y piezas de varias calidades).
 - **Aspecto:** el modelo no cambia de piezas, pero capa, casco/sombrero, ropa y piernas se tiñen
   con el color de la calidad; épico y legendario brillan un poco (`GearLook`).
+  (Sustituido en v0.37.0 por el equipo visible: cada pieza cambia la forma; la calidad no tiñe.)
 - Guardado formato 4: `inventory` en el perfil; las partidas anteriores reciben el equipo inicial
   y conservan su arma.
 
@@ -142,7 +143,27 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
-## v0.37.0 — Mandoble más grueso y mezcla de golpes limpia ✅
+## v0.37.0 — Equipo visible, ropa de clase y sonido del mandoble ✅
+
+- **El equipo se ve puesto** (`Wardrobe`, `ArmorData.look` / `dye`): cada prenda viste su zona del
+  héroe con piezas de los personajes KayKit, que comparten esqueleto. Casco (yelmo, gorro de
+  oso, sombrero, capucha), torso (cuerpo y capa), guantes (brazos), pantalones y botas (las
+  piernas de KayKit se parten por los pesos del esqueleto: pie y resto). El collar es un
+  colgante en el pecho y el anillo, una gema en la mano. Del personaje elegido sólo queda la
+  cara; con la ranura vacía se ve ropa sencilla.
+- **Sin color por calidad**: cada pieza tiene su forma y su tinte propio (los conjuntos: piedra
+  azulada, duelista carmesí, eterista turquesa). El tinte (shader toon, `dye`) no toca la piel.
+- **Ropa inicial de clase**: cada clase empieza con piezas comunes reales de su estilo
+  (`StarterKit.OUTFITS`, 24 piezas nuevas): escudero, pieles, aprendiz, explorador y pícara.
+  Se ven en la creación de héroe y se cambian por otras. Las partidas anteriores reciben la
+  suya (puesta donde no haya nada; si no, en la mochila).
+- **Pícara y Sombra, una sola clase**: «Pícara» con el aspecto de la Sombra (su capucha y su
+  máscara son la ropa inicial). Las partidas de Sombra pasan a Pícara.
+- **Armario de pruebas** (`StarterKit.test_wardrobe`): mientras se prueba, la mochila trae
+  una pieza de cada armadura y arma. Hay que apagarlo antes de abrir el juego al público.
+- La Diadema del eterista pasa a **Sombrero del eterista** (icono de sombrero nuevo).
+
+Sonido:
 
 - **Mandoble**: soplido más grave (banda de 160–520 Hz) con un retumbo sub debajo y final
   limpio, y **golpe propio en capas** alineadas: clic seco, cuerpo medio y peso grave (sub de

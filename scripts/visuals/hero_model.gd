@@ -2,6 +2,8 @@ class_name HeroModel
 extends Node3D
 ## Modelo del héroe: personaje KayKit (CC0, esqueleto Rig_Medium) con nuestro
 ## sombreado toon y contorno, y las armas procedurales en las manos.
+## Del personaje elegido (HeroAppearance) sólo queda la cara: el resto lo visten
+## las prendas puestas (Wardrobe, apply_outfit), o ropa sencilla si la ranura está vacía.
 ##
 ##   HeroModel
 ##   ├ BlobShadow
@@ -48,8 +50,11 @@ var _weapon_meshes: Array[MeshInstance3D] = []
 var _blade_parts: Array[MeshInstance3D] = []
 var _flash_serial: int = 0
 var _weapon_glow_serial: int = 0
-## Calidad del equipo por grupo de partes (ver GearLook).
-var _gear_grades: Dictionary = {}
+## Ranura → [aspecto, tinte] (Wardrobe.outfit). Collar y anillo → colores.
+var _outfit: Dictionary = {}
+var _face: MeshInstance3D
+## Piezas puestas por las prendas (se rehacen al cambiar de equipo).
+var _outfit_nodes: Array[Node] = []
 
 
 func _ready() -> void:
@@ -73,6 +78,7 @@ func _rebuild() -> void:
 		remove_child(child)
 		child.queue_free()
 	rig = null
+	_outfit_nodes.clear()
 	_build()
 
 
@@ -94,14 +100,19 @@ func set_weapon_visual(weapon: WeaponInstance) -> void:
 		_build_weapon()
 
 
-## Tiñe capa, casco y ropa según la calidad del equipo (GearLook.tints).
-func apply_gear_tints(grades: Dictionary) -> void:
-	if grades == _gear_grades:
+## Viste al héroe con el equipo (Wardrobe.outfit / Wardrobe.outfit_of).
+func apply_outfit(outfit: Dictionary) -> void:
+	if outfit == _outfit and not _outfit_nodes.is_empty():
 		return
-	_gear_grades = grades.duplicate()
-	for mesh in _meshes:
-		if is_instance_valid(mesh):
-			_restyle(mesh)
+	_outfit = outfit.duplicate()
+	if skeleton != null:
+		_dress()
+
+
+## Aspecto puesto en una ranura (&"" si nada). Para tests y vistas previas.
+func worn_look(slot: int) -> StringName:
+	var entry: Variant = _outfit.get(slot)
+	return entry[0] if entry is Array and entry.size() == 2 and entry[0] is StringName else &""
 
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
@@ -179,10 +190,19 @@ func _build() -> void:
 	character.position.y = -SPIN_CENTER
 	spin.add_child(character)
 	skeleton = character.get_node(HeroClips.SKELETON) as Skeleton3D
+	# Del personaje sólo queda la cara; lo demás lo visten las prendas.
+	_face = null
 	for node in character.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
-		_restyle(mesh)
-		_meshes.append(mesh)
+		if _face == null and String(mesh.name).ends_with("_Head"):
+			_face = mesh
+			_restyle(mesh)
+		else:
+			mesh.get_parent().remove_child(mesh)
+			mesh.queue_free()
+	if _outfit.is_empty():
+		_outfit = Wardrobe.outfit(null)
+	_dress()
 
 	_grip_r = _hand("HandR", "handslot.r", "GripR")
 	_grip_l = _hand("HandL", "handslot.l", "GripL")
@@ -191,20 +211,94 @@ func _build() -> void:
 	_build_weapon()
 
 
-## Sustituye el material del .glb por el toon con su paleta y contorno.
-func _restyle(mesh: MeshInstance3D) -> void:
+## Pone las piezas de cada prenda sobre el esqueleto (y quita las anteriores).
+func _dress() -> void:
+	for node in _outfit_nodes:
+		if is_instance_valid(node):
+			node.get_parent().remove_child(node)
+			node.queue_free()
+	_outfit_nodes.clear()
+	_meshes.clear()
+	var head_look: StringName = worn_look(GearSlot.Slot.HEAD)
+	if _face:
+		_face.visible = not Wardrobe.replaces_head(head_look)
+		if _face.visible:
+			_meshes.append(_face)
+	for slot: int in Wardrobe.BODY_SLOTS:
+		var entry: Variant = _outfit.get(slot)
+		if not entry is Array or entry.size() != 2:
+			continue
+		for part: Dictionary in Wardrobe.parts(entry[0]):
+			var mesh := MeshInstance3D.new()
+			mesh.name = part.name
+			mesh.mesh = part.mesh
+			mesh.skin = part.skin
+			skeleton.add_child(mesh)
+			mesh.skeleton = NodePath("..")
+			_restyle(mesh, entry[1])
+			_meshes.append(mesh)
+			_outfit_nodes.append(mesh)
+	_add_trinkets()
+
+
+## Collar (colgante en el pecho) y anillo (en la mano izquierda), con sus colores.
+func _add_trinkets() -> void:
+	var neck: Variant = _outfit.get(GearSlot.Slot.NECK)
+	if neck is Array:
+		var holder := _bone_holder("Necklace", "chest")
+		_trinket(holder, _torus(0.25, 0.28), neck[1].darkened(0.1), Vector3(0, NECK_CHAIN_Y, NECK_CHAIN_Z), Vector3(NECK_TILT, 0, 0))
+		_trinket(holder, _sphere(0.055, 10), neck[0], Vector3(0, NECK_GEM_Y, NECK_GEM_Z), Vector3.ZERO, 0.6)
+	var ring: Variant = _outfit.get(GearSlot.Slot.RING)
+	if ring is Array:
+		var holder := _bone_holder("Ring", "hand.l")
+		_trinket(holder, _torus(0.04, 0.055), ring[1], Vector3(0, 0.04, 0), Vector3(0, 0, PI * 0.5))
+		_trinket(holder, _sphere(0.035, 8), ring[0], Vector3(0.05, 0.04, 0), Vector3.ZERO, 0.8)
+
+
+## Posición del collar respecto al hueso «chest» (ajustada con capturas).
+const NECK_CHAIN_Y := 0.2
+const NECK_CHAIN_Z := 0.1
+const NECK_TILT := 0.7
+const NECK_GEM_Y := 0.06
+const NECK_GEM_Z := 0.42
+
+
+func _bone_holder(node_name: String, bone: String) -> Node3D:
+	var attachment := BoneAttachment3D.new()
+	attachment.name = node_name
+	skeleton.add_child(attachment)
+	attachment.bone_name = bone
+	_outfit_nodes.append(attachment)
+	return attachment
+
+
+func _trinket(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, rotation_: Vector3 = Vector3.ZERO, glow: float = 0.0) -> void:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = ToonMaterials.toon(color, 0.5, true, color if glow > 0.0 else Color.BLACK, glow, 0.7)
+	instance.position = at
+	instance.rotation = rotation_
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	_meshes.append(instance)
+
+
+static func _torus(inner: float, outer: float) -> TorusMesh:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = inner
+	mesh.outer_radius = outer
+	mesh.rings = 16
+	mesh.ring_segments = 6
+	return mesh
+
+
+## Sustituye el material del .glb por el toon con su paleta, contorno y el tinte de la prenda.
+func _restyle(mesh: MeshInstance3D, dye: Color = Color(1, 1, 1, 0)) -> void:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for surface in mesh.mesh.get_surface_count():
 		var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 		var texture: Texture2D = source.albedo_texture if source else null
-		var tint := GearLook.tint_for(mesh.name, _gear_grades)
-		var material := ToonMaterials.toon_textured(texture, 0.3, true, tint)
-		var glow := GearLook.glow_for(mesh.name, _gear_grades)
-		if glow > 0.0:
-			material = material.duplicate() as ShaderMaterial
-			material.set_shader_parameter(&"emission", tint)
-			material.set_shader_parameter(&"emission_energy", glow)
-		mesh.set_surface_override_material(surface, material)
+		mesh.set_surface_override_material(surface, ToonMaterials.toon_textured(texture, 0.3, true, Color.WHITE, dye))
 
 
 func _hand(node_name: String, bone: String, grip_name: String) -> Node3D:

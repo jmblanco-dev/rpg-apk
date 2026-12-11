@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_33xtp"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 14.0
+
+[sub_resource type="Resource" id="Resource_lpft7"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 1.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"bear_hat"
+display_name = "Gorro de oso"
+slot = 1
+description = "La piel del primer oso que te plantó cara."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_33xtp"), SubResource("Resource_lpft7")])
+icon_shape = &"cap"
+look = &"bear_hat"

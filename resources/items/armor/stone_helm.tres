@@ -21,3 +21,5 @@ description = "Piedra tallada que aún recuerda la montaña."
 modifiers = Array[ExtResource("1_ic5yg")]([SubResource("Resource_2oi02"), SubResource("Resource_36cmk")])
 icon_shape = &"helm"
 icon_material = 3
+look = &"knight_helm"
+dye = Color(0.42, 0.5, 0.62, 0.85)

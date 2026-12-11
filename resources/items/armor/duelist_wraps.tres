@@ -22,3 +22,5 @@ description = "Muñecas libres para el golpe exacto."
 modifiers = Array[ExtResource("1_3mo2i")]([SubResource("Resource_02dcj"), SubResource("Resource_5jujo")])
 icon_shape = &"wraps"
 icon_material = 4
+look = &"barbarian_arms"
+dye = Color(0.72, 0.16, 0.22, 0.8)

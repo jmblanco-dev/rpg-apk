@@ -22,3 +22,5 @@ description = "Cuero fino que no estorba al girar."
 modifiers = Array[ExtResource("1_57je3")]([SubResource("Resource_6lvmm"), SubResource("Resource_ueo78")])
 icon_shape = &"vest"
 icon_material = 4
+look = &"rogue_vest"
+dye = Color(0.72, 0.16, 0.22, 0.8)

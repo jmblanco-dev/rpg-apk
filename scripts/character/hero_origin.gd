@@ -13,7 +13,6 @@ const AFFINITY := {
 	"knight": WeaponData.Style.SWORD_SHIELD,
 	"barbarian": WeaponData.Style.GREATSWORD,
 	"rogue": WeaponData.Style.DAGGERS,
-	"rogue_hooded": WeaponData.Style.DAGGERS,
 	"mage": WeaponData.Style.STAFF,
 }
 ## Clases cuya arma aún no está en el juego: look → nombre del arma.

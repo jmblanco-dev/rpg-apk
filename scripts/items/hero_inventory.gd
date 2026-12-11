@@ -4,7 +4,7 @@ extends RefCounted
 ## y lo reescribe en cada cambio, así el guardado no necesita saber nada de él.
 ##
 ##   profile.inventory = {
-##     "kit": 2,                                   ← versión del equipo inicial recibido
+##     "kit": 3,                                   ← versión del equipo inicial recibido
 ##     "bag": [{"uid", "id", "q", "lv", "t"}, …],
 ##     "equipped": {"weapon": {…}, "head": {…}, …},
 ##   }
@@ -35,7 +35,7 @@ func _init(profile: CharacterProfile) -> void:
 		_load(profile.inventory)
 		var stored_kit := int(profile.inventory.get("kit", 1))
 		if stored_kit < StarterKit.VERSION:
-			StarterKit.top_up(self, stored_kit)
+			StarterKit.top_up(self, stored_kit, profile)
 	_kit_version = StarterKit.VERSION
 	_ensure_weapon()
 	_store()
@@ -53,6 +53,16 @@ func get_weapon() -> GearItem:
 
 func owns(item: GearItem) -> bool:
 	return bag.has(item) or equipped.values().has(item)
+
+
+## Tiene una pieza con ese id (en la mochila o puesta).
+func owns_id(item_id: StringName) -> bool:
+	if find_in_bag(item_id) != null:
+		return true
+	for item: GearItem in equipped.values():
+		if item and item.id == item_id:
+			return true
+	return false
 
 
 func find_in_bag(item_id: StringName) -> GearItem:

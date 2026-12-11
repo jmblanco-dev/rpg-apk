@@ -47,8 +47,8 @@ func test_name_rejects_unsafe_characters() -> void:
 # --- Sexo ----------------------------------------------------------------------------
 
 func test_sex_does_not_change_stats() -> void:
-	var male := CharacterProgression.create(CharacterProfile.create("Aren", CharacterProfile.Sex.MALE))
-	var female := CharacterProgression.create(CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE))
+	var male := CharacterProgression.create(CharacterProfile.create("Aren", CharacterProfile.Sex.MALE, "knight"))
+	var female := CharacterProgression.create(CharacterProfile.create("Aria", CharacterProfile.Sex.FEMALE, "knight"))
 	for hero: CharacterProgression in [male, female]:
 		hero.grant_xp(5000)
 		hero.allocate_attributes({Stat.STRENGTH: 10, Stat.AGILITY: 5})

@@ -16,6 +16,12 @@ extends Resource
 @export var icon_material: int = 0
 ## Imagen definitiva de la pieza. Si está, sustituye al dibujo.
 @export var icon: Texture2D
+@export_group("Aspecto")
+## Cómo se ve puesta (Wardrobe.LOOKS): qué piezas pone en el héroe. Vacío = nada.
+@export var look: StringName
+## Tinte de esas piezas (alfa = intensidad; la piel no se tiñe). Collar y anillo
+## usan los colores de su icono.
+@export var dye: Color = Color(1, 1, 1, 0)
 @export_group("")
 ## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
 @export var growth_per_level: float = 0.08

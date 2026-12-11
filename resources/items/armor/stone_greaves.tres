@@ -22,3 +22,5 @@ description = "Nadie mueve a quien las lleva."
 modifiers = Array[ExtResource("1_58hag")]([SubResource("Resource_wfr8t"), SubResource("Resource_wjjgo")])
 icon_shape = &"greaves"
 icon_material = 3
+look = &"knight_legs"
+dye = Color(0.42, 0.5, 0.62, 0.85)

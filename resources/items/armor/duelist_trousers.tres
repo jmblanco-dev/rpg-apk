@@ -22,3 +22,5 @@ description = "Ceñidas para moverse sin ruido."
 modifiers = Array[ExtResource("1_r502a")]([SubResource("Resource_4a0jc"), SubResource("Resource_gmr7t")])
 icon_shape = &"leggings"
 icon_material = 4
+look = &"rogue_legs"
+dye = Color(0.72, 0.16, 0.22, 0.8)

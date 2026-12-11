@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_xkwo8"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_86vom"]
+script = ExtResource("1_mod")
+stat = &"crit_damage"
+value = 0.04
+
+[resource]
+script = ExtResource("2_arm")
+id = &"rogue_jerkin"
+display_name = "Jubón de pícara"
+slot = 2
+description = "Ajustado, con capa corta para no hacer ruido."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_xkwo8"), SubResource("Resource_86vom")])
+icon_shape = &"vest"
+icon_material = 2
+look = &"rogue_vest"

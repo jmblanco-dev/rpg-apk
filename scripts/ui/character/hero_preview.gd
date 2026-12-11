@@ -39,17 +39,17 @@ func _init() -> void:
 var weapon_data: WeaponData
 ## Calidad del arma mostrada.
 var weapon_quality: int = WeaponQuality.Grade.COMMON
-## Tintes del equipo (GearLook.tints). Fijar antes de set_appearance o con set_gear.
-var gear_tints: Dictionary = {}
+## Prendas puestas (Wardrobe.outfit). Fijar antes de set_appearance o con set_gear.
+var outfit: Dictionary = {}
 
 
-## Actualiza arma y tintes sin cambiar de personaje.
-func set_gear(weapon: WeaponData, quality: int, tints: Dictionary) -> void:
+## Actualiza arma y prendas sin cambiar de personaje.
+func set_gear(weapon: WeaponData, quality: int, worn: Dictionary) -> void:
 	weapon_data = weapon
 	weapon_quality = quality
-	gear_tints = tints
+	outfit = worn
 	if is_node_ready() and _model and _model.rig:
-		_model.apply_gear_tints(gear_tints)
+		_model.apply_outfit(outfit)
 		_model.set_weapon_visual(WeaponInstance.create(weapon_data if weapon_data else WeaponCatalog.get_default().get_fallback(), weapon_quality))
 		_play_idle()
 
@@ -64,8 +64,8 @@ func set_appearance(appearance: HeroAppearance) -> void:
 		_pending = appearance
 		return
 	_pending = null
+	_model.apply_outfit(outfit if not outfit.is_empty() else Wardrobe.outfit(null))
 	_model.apply_appearance(appearance)
-	_model.apply_gear_tints(gear_tints)
 	var shown := weapon_data if weapon_data else WeaponCatalog.get_default().get_fallback()
 	_model.set_weapon_visual(WeaponInstance.create(shown, weapon_quality))
 	_play_idle()

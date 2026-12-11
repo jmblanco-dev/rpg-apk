@@ -38,14 +38,16 @@ static func toon(color: Color, rim: float = 0.3, outlined: bool = false, emissio
 
 ## Material toon con la paleta en textura (personajes KayKit, con esqueleto):
 ## el contorno se extruye por la normal.
-static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE) -> ShaderMaterial:
-	var key := "textured|%d|%.2f|%s|%s" % [texture.get_rid().get_id() if texture else 0, rim, outlined, tint.to_html()]
+static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE, dye: Color = Color(1, 1, 1, 0)) -> ShaderMaterial:
+	var key := "textured|%d|%.2f|%s|%s|%s" % [texture.get_rid().get_id() if texture else 0, rim, outlined, tint.to_html(), dye.to_html()]
 	if _cache.has(key):
 		return _cache[key]
 	var material := ShaderMaterial.new()
 	material.shader = TOON_SHADER
 	material.set_shader_parameter(&"albedo", tint)
 	material.set_shader_parameter(&"rim", rim)
+	if dye.a > 0.0:
+		material.set_shader_parameter(&"dye", dye)
 	if texture:
 		material.set_shader_parameter(&"use_texture", true)
 		material.set_shader_parameter(&"albedo_texture", texture)

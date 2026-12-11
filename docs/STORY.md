@@ -46,7 +46,7 @@ juego, la Penumbra es la razón de los enemigos y de las zonas bloqueadas.
 - Llega a Brilloria a través de un **portal** que se abre en el Bosque Esmeralda al inicio (el prólogo
   es esa llegada). No sabe por qué ha llegado, y el juego no lo revela como destino: el portal se abrió
   porque el Corazón _pidió ayuda a cualquiera_.
-- Su **origen** (Caballero, Bárbaro, Pícara, Sombra, Arcanista, Explorador; `docs/PROGRESSION.md`)
+- Su **origen** (Caballero, Bárbaro, Pícara, Arcanista, Explorador; `docs/PROGRESSION.md`)
   cambia frases de diálogo y alguna opción secundaria, nunca la trama.
 - Lleva un **farol de luz** que se carga con cada cristal restaurado. Es la llave de la exploración
   (§6.2).

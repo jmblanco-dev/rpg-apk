@@ -16,8 +16,10 @@ value = 1.0
 [resource]
 script = ExtResource("2_ntsck")
 id = &"ether_circlet"
-display_name = "Diadema del eterista"
+display_name = "Sombrero del eterista"
 description = "Un aro fino que zumba con el Éter."
 modifiers = Array[ExtResource("1_m5w8h")]([SubResource("Resource_gf3bh"), SubResource("Resource_t8e7b")])
-icon_shape = &"circlet"
+icon_shape = &"hat"
 icon_material = 5
+look = &"wizard_hat"
+dye = Color(0.22, 0.66, 0.78, 0.8)

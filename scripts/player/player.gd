@@ -165,7 +165,7 @@ func _on_weapon_changed(weapon: WeaponInstance) -> void:
 		animator.on_weapon_changed()
 
 
-## Equipo cambiado: estadísticas (las suma CharacterProgression), arma y colores.
+## Equipo cambiado: estadísticas (las suma CharacterProgression), arma y prendas visibles.
 func _on_equipment_changed() -> void:
 	passives.rebuild(progression.inventory)
 	_equip_profile_weapon()
@@ -174,7 +174,7 @@ func _on_equipment_changed() -> void:
 
 
 func _apply_gear_look() -> void:
-	model.apply_gear_tints(GearLook.tints(progression.inventory))
+	model.apply_outfit(Wardrobe.outfit(progression.inventory))
 
 
 ## Talentos o equipo cambiados: se ajustan los máximos conservando el porcentaje.

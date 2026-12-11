@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_3efr4"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 12.0
+
+[sub_resource type="Resource" id="Resource_edt2s"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 1.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"hide_breeches"
+display_name = "Calzas de pieles"
+slot = 4
+description = "Abrigan, y huelen a bosque."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_3efr4"), SubResource("Resource_edt2s")])
+icon_shape = &"pants"
+look = &"barbarian_legs"

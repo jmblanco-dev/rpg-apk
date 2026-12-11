@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_men2k"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_hvdga"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 12.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"scout_tunic"
+display_name = "Túnica de explorador"
+slot = 2
+description = "Pañuelo azul, capa y carcaj a la espalda."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_men2k"), SubResource("Resource_hvdga")])
+icon_shape = &"tunic"
+icon_material = 2
+look = &"ranger_tunic"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_j50ce"]
+script = ExtResource("1_mod")
+stat = &"physical_damage"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_9uvw5"]
+script = ExtResource("1_mod")
+stat = &"crit_damage"
+value = 0.04
+
+[resource]
+script = ExtResource("2_arm")
+id = &"hide_bracers"
+display_name = "Brazales de piel"
+slot = 3
+description = "Muñecas vendadas para golpes brutos."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_j50ce"), SubResource("Resource_9uvw5")])
+icon_shape = &"wraps"
+look = &"barbarian_arms"

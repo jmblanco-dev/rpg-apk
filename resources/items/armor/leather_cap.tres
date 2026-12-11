@@ -20,3 +20,5 @@ display_name = "Gorro de cuero"
 description = "Cuero curtido de Brilloria. Ligero y cómodo."
 modifiers = Array[ExtResource("1_cooyh")]([SubResource("Resource_ds2kd"), SubResource("Resource_v1b0x")])
 icon_shape = &"cap"
+look = &"hood"
+dye = Color(0.55, 0.36, 0.22, 0.85)

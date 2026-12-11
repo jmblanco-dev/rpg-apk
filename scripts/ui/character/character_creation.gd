@@ -69,6 +69,9 @@ func _select_look(look: String, force: bool = false) -> void:
 	_affinity_note.text = HeroOrigin.describe(look)
 	_affinity_note.add_theme_color_override("font_color", UiStyle.GOLD if HeroOrigin.has_affinity(look) else Color(0.8, 0.8, 0.9))
 	if changed or force:
+		# Se ve con la ropa y el arma con las que empezará.
+		_preview.outfit = Wardrobe.outfit_of(StarterKit.outfit_ids(look))
+		_preview.weapon_data = WeaponCatalog.get_default().find(StarterKit.start_weapon(look))
 		_preview.set_appearance(appearance)
 
 

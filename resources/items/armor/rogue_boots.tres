@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_o4mvn"]
+script = ExtResource("1_mod")
+stat = &"move_speed"
+value = 0.2
+
+[sub_resource type="Resource" id="Resource_4a4wf"]
+script = ExtResource("1_mod")
+stat = &"stamina_regen"
+value = 1.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"rogue_boots"
+display_name = "Botas de pícara"
+slot = 5
+description = "Suela blanda para caminar sin ruido."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_o4mvn"), SubResource("Resource_4a4wf")])
+icon_shape = &"boots"
+look = &"rogue_feet"

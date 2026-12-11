@@ -21,3 +21,4 @@ slot = 5
 description = "Han recorrido muchos caminos y aún aguantan."
 modifiers = Array[ExtResource("1_y1uah")]([SubResource("Resource_e88ph"), SubResource("Resource_02to2")])
 icon_shape = &"boots"
+look = &"ranger_feet"

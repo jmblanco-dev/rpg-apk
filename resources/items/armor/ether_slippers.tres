@@ -22,3 +22,5 @@ description = "Apenas tocan el suelo."
 modifiers = Array[ExtResource("1_7bbvy")]([SubResource("Resource_aw3bi"), SubResource("Resource_n00pl")])
 icon_shape = &"slippers"
 icon_material = 5
+look = &"mage_feet"
+dye = Color(0.22, 0.66, 0.78, 0.8)

@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_7xj8b"]
+script = ExtResource("1_mod")
+stat = &"crit_chance"
+value = 0.01
+
+[sub_resource type="Resource" id="Resource_7tfq7"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"rogue_hood"
+display_name = "Capucha de pícara"
+slot = 1
+description = "Capucha verde y máscara: nadie ve quién eres."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_7xj8b"), SubResource("Resource_7tfq7")])
+icon_shape = &"hood"
+icon_material = 2
+look = &"hood_mask"

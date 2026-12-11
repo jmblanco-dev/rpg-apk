@@ -86,6 +86,11 @@ static func _armor(canvas: CanvasItem, shape: StringName, slot: int, c: Vector2,
 			canvas.draw_arc(c + Vector2(0, 4) * k, 18 * k, PI * 0.95, PI * 2.05, 24, UiStyle.INK, 10 * k)
 			canvas.draw_arc(c + Vector2(0, 4) * k, 18 * k, PI * 0.95, PI * 2.05, 24, body, 5 * k)
 			_poly(canvas, [Vector2(0, -24), Vector2(7, -15), Vector2(0, -7), Vector2(-7, -15)], c, k, trim)
+		&"hat":
+			# Sombrero de ala ancha con la punta caída y una hebilla.
+			_poly(canvas, [Vector2(-25, 12), Vector2(25, 12), Vector2(18, 5), Vector2(-18, 5)], c, k, body)
+			_poly(canvas, [Vector2(-12, 6), Vector2(12, 6), Vector2(6, -14), Vector2(10, -24), Vector2(-2, -16)], c, k, body)
+			_poly(canvas, [Vector2(-12, 2), Vector2(12, 2), Vector2(12, 7), Vector2(-12, 7)], c, k, trim, false)
 		&"cap":
 			_poly(canvas, _arc_points(Vector2(0, 4), 20, 19, PI, TAU, 12) + [Vector2(24, 8), Vector2(-24, 8)], c, k, body)
 			_poly(canvas, [Vector2(-24, 6), Vector2(24, 6), Vector2(24, 11), Vector2(-24, 11)], c, k, trim, false)

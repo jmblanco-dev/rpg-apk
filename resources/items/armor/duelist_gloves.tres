@@ -22,3 +22,5 @@ description = "Finos y flexibles: la mano vuela."
 modifiers = Array[ExtResource("1_3pcnx")]([SubResource("Resource_njr6d"), SubResource("Resource_5xt5r")])
 icon_shape = &"glove"
 icon_material = 4
+look = &"rogue_arms"
+dye = Color(0.72, 0.16, 0.22, 0.8)

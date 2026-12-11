@@ -33,13 +33,19 @@ func bind(player: Player) -> void:
 	_portrait = HeroPortrait.new()
 	add_child(_portrait)
 	_portrait.rendered.connect(queue_redraw)
-	_portrait.show_hero(HeroAppearance.for_profile(player.progression.profile), player.equipment.get_weapon_data())
+	_show_portrait()
+	# El retrato lleva el casco y la ropa puestos: se rehace al cambiar de equipo.
+	player.progression.inventory.slot_changed.connect(func(_slot: int) -> void: _show_portrait())
 	player.level.xp_changed.connect(_on_xp_changed)
 	player.progression.leveled_up.connect(_on_leveled_up)
 	player.progression.changed.connect(queue_redraw)
 	_xp_target = player.level.get_progress()
 	_xp_shown = _xp_target
 	queue_redraw()
+
+
+func _show_portrait() -> void:
+	_portrait.show_hero(HeroAppearance.for_profile(_player.progression.profile), _player.equipment.get_weapon_data(), Wardrobe.outfit(_player.progression.inventory))
 
 
 ## Animación de subida de nivel (la llama también el HUD tras el aviso).

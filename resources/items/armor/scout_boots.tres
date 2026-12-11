@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_fjgvq"]
+script = ExtResource("1_mod")
+stat = &"move_speed"
+value = 0.15
+
+[sub_resource type="Resource" id="Resource_4k7bn"]
+script = ExtResource("1_mod")
+stat = &"max_stamina"
+value = 6.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"scout_boots"
+display_name = "Botas de explorador"
+slot = 5
+description = "Hechas para caminar días enteros."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_fjgvq"), SubResource("Resource_4k7bn")])
+icon_shape = &"boots"
+look = &"ranger_feet"

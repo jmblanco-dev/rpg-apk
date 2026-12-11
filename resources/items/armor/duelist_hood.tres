@@ -21,3 +21,5 @@ description = "Ensombrece los ojos y afila la mirada."
 modifiers = Array[ExtResource("1_hmgg0")]([SubResource("Resource_kuxcc"), SubResource("Resource_406pe")])
 icon_shape = &"hood"
 icon_material = 4
+look = &"hood_mask"
+dye = Color(0.72, 0.16, 0.22, 0.8)

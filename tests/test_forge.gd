@@ -115,10 +115,10 @@ func test_fusion_base_can_be_equipped() -> void:
 	var boots := hero.inventory.get_equipped(GearSlot.Slot.FEET)
 	hero.inventory.add(GearItem.create(boots.id))
 	hero.inventory.add(GearItem.create(boots.id))
-	var speed := hero.stats.get_value(Stat.MOVE_SPEED)
+	var stamina := hero.stats.get_value(Stat.MAX_STAMINA)
 	assert_eq(GearForge.fuse(hero, boots), "")
 	assert_eq(hero.inventory.get_equipped(GearSlot.Slot.FEET), boots, "sigue puesta")
-	assert_true(hero.stats.get_value(Stat.MOVE_SPEED) > speed)
+	assert_true(hero.stats.get_value(Stat.MAX_STAMINA) > stamina)
 	assert_true(hero.inventory.bag.is_empty())
 
 

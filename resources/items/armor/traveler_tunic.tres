@@ -22,3 +22,5 @@ description = "Ropa de camino con refuerzos en los hombros."
 modifiers = Array[ExtResource("1_k5n23")]([SubResource("Resource_xtklt"), SubResource("Resource_6hvyo")])
 icon_shape = &"tunic"
 icon_material = 2
+look = &"ranger_tunic"
+dye = Color(0.32, 0.6, 0.42, 0.6)

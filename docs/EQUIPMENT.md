@@ -225,6 +225,7 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |
 | Pasivas | `GearPassive`, `GearPassiveCatalog`, `GearPassiveRunner` (en `Player`) |
 | Conjuntos, cofres | Pasos 6 y 7 |
+| Cómo se ve puesto | `Wardrobe` (aspecto de cada prenda: piezas KayKit por zona, tinte propio) y `HeroModel.apply_outfit`. La calidad no cambia el color |
 
 ## 10b. Forja de Bram (v0.16.0)
 

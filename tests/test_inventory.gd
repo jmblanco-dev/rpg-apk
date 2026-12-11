@@ -14,8 +14,13 @@ func test_starting_kit_follows_class_affinity() -> void:
 	assert_eq(String(_hero("barbarian").inventory.get_weapon().id), "greatsword")
 	assert_eq(String(_hero("ranger").inventory.get_weapon().id), "knight_sword", "sin arco, espada")
 	var hero := _hero()
-	assert_true(hero.inventory.get_equipped(S.CHEST) != null and hero.inventory.get_equipped(S.FEET) != null, "túnica y botas puestas")
-	assert_true(hero.inventory.get_equipped(S.HEAD) == null, "sin casco al empezar")
+	for id: StringName in StarterKit.OUTFITS["knight"]:
+		var item := GearItem.create(id)
+		assert_eq(hero.inventory.get_equipped(item.slot()).id, id, "lleva puesta su ropa de clase")
+		assert_eq(item.quality, WeaponQuality.Grade.COMMON, "de la menor calidad")
+	assert_eq(hero.inventory.get_equipped(S.HEAD).id, &"squire_helm", "el Caballero empieza con su yelmo")
+	assert_eq(_hero("rogue").inventory.get_equipped(S.HEAD).id, &"rogue_hood", "la Pícara, con capucha y máscara")
+	assert_true(_hero("ranger").inventory.get_equipped(S.HEAD) == null, "el Explorador no lleva nada en la cabeza")
 	assert_true(hero.inventory.bag.is_empty(), "la mochila empieza vacía: lo demás llega como botín")
 	assert_eq(hero.profile.equipped_weapon, "knight_sword")
 
@@ -34,10 +39,10 @@ func test_equipping_swaps_with_the_slot_and_changes_stats() -> void:
 	hero.equipment_changed.connect(func() -> void: events[0] += 1)
 	assert_eq(hero.equip_item(mail), "")
 	assert_true(hero.inventory.get_equipped(S.CHEST) == mail)
-	assert_true(hero.inventory.bag.has(tunic), "la túnica vuelve a la mochila")
+	assert_true(hero.inventory.bag.has(tunic), "la coraza vuelve a la mochila")
 	assert_false(hero.inventory.bag.has(mail))
-	# Cota rara: 6 × 1,2 = 7,2 → 7 de defensa frente a 3 de la túnica.
-	assert_true(absf(hero.stats.get_value(Stat.DEFENSE) - (base_defense - 3.0 + 7.0)) < 0.01, "la defensa cambia con la pieza y su calidad")
+	# Cota rara: 6 × 1,2 = 7,2 → 7 de defensa frente a 5 de la coraza de escudero.
+	assert_true(absf(hero.stats.get_value(Stat.DEFENSE) - (base_defense - 5.0 + 7.0)) < 0.01, "la defensa cambia con la pieza y su calidad")
 	assert_eq(events[0], 1)
 	assert_true(hero.equip_item(mail) != "", "lo ya puesto no está en la mochila")
 
@@ -49,7 +54,7 @@ func test_unequip_goes_to_bag_but_weapon_stays() -> void:
 	assert_true(hero.inventory.get_equipped(S.FEET) == null)
 	assert_true(hero.inventory.bag.has(boots))
 	assert_true(hero.unequip_slot(S.WEAPON) != "", "siempre llevas un arma")
-	assert_true(hero.unequip_slot(S.HEAD) != "", "nada que quitar")
+	assert_true(_hero("ranger").unequip_slot(S.HEAD) != "", "nada que quitar")
 
 
 func test_compare_shows_gain_and_loss_per_stat() -> void:
@@ -88,17 +93,66 @@ func test_old_save_gets_kit_and_keeps_its_weapon() -> void:
 	assert_true(hero.inventory.get_equipped(S.CHEST) != null, "recibe el equipo inicial")
 
 
-func test_gear_look_tints_only_better_than_common() -> void:
+func test_every_wearable_piece_has_a_look() -> void:
+	for armor: ArmorData in ArmorCatalog.get_default().items:
+		if armor.slot in Wardrobe.BODY_SLOTS:
+			assert_true(Wardrobe.has_look(armor.look), "%s tiene aspecto" % armor.id)
+			assert_false(Wardrobe.parts(armor.look).is_empty(), "%s pone piezas" % armor.id)
+	for look: String in StarterKit.OUTFITS:
+		for id: StringName in StarterKit.OUTFITS[look]:
+			assert_true(ArmorCatalog.get_default().find(id) != null, "%s existe" % id)
+
+
+func test_outfit_follows_equipment_not_quality() -> void:
 	var hero := _hero()
-	assert_true(GearLook.tints(hero.inventory).is_empty(), "lo común no tiñe")
-	hero.inventory.add(GearItem.create(&"chain_mail", WeaponQuality.Grade.RARE))
-	for item in hero.inventory.bag.duplicate():
-		if item.id == &"chain_mail":
-			hero.equip_item(item)
-	var tints := GearLook.tints(hero.inventory)
-	assert_eq(tints.get(&"chest"), WeaponQuality.Grade.RARE)
-	assert_true(GearLook.tint_for("Knight_Cape", tints) != Color.WHITE, "la capa toma el color")
-	assert_eq(GearLook.tint_for("Knight_Head", tints), Color.WHITE, "la cara no")
+	var outfit := Wardrobe.outfit(hero.inventory)
+	assert_eq(outfit[S.CHEST][0], &"knight_plate", "coraza de escudero")
+	hero.inventory.add(GearItem.create(&"ether_robe", WeaponQuality.Grade.LEGENDARY))
+	hero.equip_item(hero.inventory.find_in_bag(&"ether_robe"))
+	outfit = Wardrobe.outfit(hero.inventory)
+	assert_eq(outfit[S.CHEST][0], &"mage_robe", "la túnica cambia la forma")
+	assert_eq(outfit[S.CHEST][1], ArmorCatalog.get_default().find(&"ether_robe").dye, "y el color es el de la pieza, no el de la calidad")
+	hero.inventory.unequip(S.CHEST)
+	assert_eq(Wardrobe.outfit(hero.inventory)[S.CHEST], Wardrobe.BASE[S.CHEST], "sin pechera: ropa sencilla")
+	hero.inventory.add(GearItem.create(&"sun_amulet"))
+	hero.equip_item(hero.inventory.find_in_bag(&"sun_amulet"))
+	assert_true(Wardrobe.outfit(hero.inventory).has(S.NECK), "el collar se ve")
+
+
+func test_boots_and_pants_are_separate_halves_of_the_leg() -> void:
+	var legs := Wardrobe.parts(&"knight_legs")
+	var feet := Wardrobe.parts(&"knight_feet")
+	assert_eq(legs.size(), 2)
+	assert_eq(feet.size(), 2)
+	var leg_mesh := legs[0].mesh as Mesh
+	var foot_mesh := feet[0].mesh as Mesh
+	assert_true(leg_mesh.get_faces().size() > 0 and foot_mesh.get_faces().size() > 0, "las dos mitades tienen triángulos")
+	var leg_low := INF
+	for v in leg_mesh.get_faces():
+		leg_low = minf(leg_low, v.y)
+	var foot_high := -INF
+	for v in foot_mesh.get_faces():
+		foot_high = maxf(foot_high, v.y)
+	assert_true(foot_high < 0.45, "el pie queda abajo (%.2f)" % foot_high)
+	assert_true(Wardrobe.replaces_head(&"hood_mask") and not Wardrobe.replaces_head(&"knight_helm"), "sólo la capucha cambia la cara")
+
+
+func test_rogue_and_shadow_are_one_class() -> void:
+	assert_false(HeroAppearance.PATHS.has("rogue_hooded"), "ya no se elige aparte")
+	var old := CharacterProfile.create("Vieja", CharacterProfile.Sex.FEMALE, "rogue_hooded")
+	assert_eq(old.get_look(), "rogue", "las partidas de Sombra pasan a Pícara")
+	assert_eq(HeroAppearance.for_profile(old).display_name, "Pícara")
+	assert_eq(HeroOrigin.affinity(old.get_look()), WeaponData.Style.DAGGERS)
+
+
+func test_test_wardrobe_brings_every_piece() -> void:
+	StarterKit.test_wardrobe = true
+	var hero := _hero("mage")
+	StarterKit.test_wardrobe = false
+	for armor: ArmorData in ArmorCatalog.get_default().items:
+		assert_true(hero.inventory.owns_id(armor.id), "trae %s" % armor.id)
+	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
+		assert_true(hero.inventory.owns_id(weapon.variant_id), "trae %s" % weapon.variant_id)
 
 
 func test_eight_slots_and_old_amulet_key_loads_into_neck() -> void:

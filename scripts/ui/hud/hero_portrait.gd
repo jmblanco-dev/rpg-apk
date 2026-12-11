@@ -26,7 +26,8 @@ func _init() -> void:
 
 
 ## Muestra a este héroe. Se puede llamar antes de entrar en el árbol.
-func show_hero(appearance: HeroAppearance, weapon: WeaponData) -> void:
+func show_hero(appearance: HeroAppearance, weapon: WeaponData, outfit: Dictionary = {}) -> void:
+	_model.apply_outfit(outfit if not outfit.is_empty() else Wardrobe.outfit(null))
 	_model.apply_appearance(appearance)
 	_model.set_weapon_visual(WeaponInstance.create(weapon if weapon else WeaponCatalog.get_default().get_fallback()))
 	if _anim_player == null:

@@ -56,8 +56,7 @@ Cada origen da una afinidad con un arma, sobre todo de **progresión**, no de po
 |---|---|---|
 | Caballero | Espada y escudo | Guardia reduce un poco más el daño frontal |
 | Bárbaro | Mandoble | Impulso dura algo más |
-| Pícara | Dagas dobles | Estela propia |
-| Sombra | Dagas dobles | Puñalada por la espalda algo más fuerte |
+| Pícara | Dagas dobles | Puñalada por la espalda algo más fuerte (la Sombra se unió a la Pícara en v0.37.0) |
 | Arcanista | Bastón arcano | Sobrecarga algo más grande |
 | Explorador | Arco (segunda tanda) | Por definir con el arco |
 

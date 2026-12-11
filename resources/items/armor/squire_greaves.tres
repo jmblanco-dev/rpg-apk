@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_s0j8h"]
+script = ExtResource("1_mod")
+stat = &"defense"
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_t9lgm"]
+script = ExtResource("1_mod")
+stat = &"max_health"
+value = 10.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"squire_greaves"
+display_name = "Grebas de escudero"
+slot = 4
+description = "Protección de acero para las piernas."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_s0j8h"), SubResource("Resource_t9lgm")])
+icon_shape = &"greaves"
+icon_material = 1
+look = &"knight_legs"

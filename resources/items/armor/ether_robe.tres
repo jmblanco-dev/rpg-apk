@@ -22,3 +22,5 @@ description = "Tela tejida con hilos de luz."
 modifiers = Array[ExtResource("1_k1owc")]([SubResource("Resource_bsa2i"), SubResource("Resource_dp2to")])
 icon_shape = &"robe"
 icon_material = 5
+look = &"mage_robe"
+dye = Color(0.22, 0.66, 0.78, 0.8)

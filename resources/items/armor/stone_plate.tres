@@ -22,3 +22,5 @@ description = "Losas de piedra unidas con raíces."
 modifiers = Array[ExtResource("1_guudh")]([SubResource("Resource_31l2k"), SubResource("Resource_4m31o")])
 icon_shape = &"plate"
 icon_material = 3
+look = &"knight_plate"
+dye = Color(0.42, 0.5, 0.62, 0.85)

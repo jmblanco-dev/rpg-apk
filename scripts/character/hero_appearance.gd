@@ -11,8 +11,10 @@ const PATHS := {
 	"barbarian": "res://resources/appearance/barbarian.tres",
 	"ranger": "res://resources/appearance/ranger.tres",
 	"mage": "res://resources/appearance/mage.tres",
-	"rogue_hooded": "res://resources/appearance/rogue_hooded.tres",
 }
+## Aspectos que ya no existen → el que los sustituye (la Sombra se unió a la Pícara:
+## su capucha y su máscara son ahora la ropa inicial de la Pícara).
+const ALIASES := {"rogue_hooded": "rogue"}
 const DEFAULT_ID := "knight"
 
 @export var id: String = DEFAULT_ID
@@ -34,6 +36,7 @@ static func ids() -> Array[String]:
 
 
 static func by_id(look: String) -> HeroAppearance:
+	look = ALIASES.get(look, look)
 	var appearance := load(PATHS.get(look, PATHS[DEFAULT_ID])) as HeroAppearance
 	return appearance if appearance else HeroAppearance.new()
 

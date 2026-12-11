@@ -58,7 +58,7 @@ static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> 
 ## Aspecto del héroe; las partidas sin `look` usan el del sexo que guardaron.
 func get_look() -> String:
 	if not look.is_empty():
-		return look
+		return HeroAppearance.ALIASES.get(look, look)
 	return "rogue" if sex == Sex.FEMALE else "knight"
 
 

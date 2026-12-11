@@ -21,3 +21,4 @@ description = "Pesado, pero aguanta golpes que tumbarían a otro."
 modifiers = Array[ExtResource("1_66jdg")]([SubResource("Resource_nidsy"), SubResource("Resource_o8djr")])
 icon_shape = &"helm"
 icon_material = 1
+look = &"knight_helm_open"

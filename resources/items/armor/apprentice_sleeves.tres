@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_mod"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_arm"]
+
+[sub_resource type="Resource" id="Resource_jfljo"]
+script = ExtResource("1_mod")
+stat = &"magic_damage"
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_oa5lq"]
+script = ExtResource("1_mod")
+stat = &"max_energy"
+value = 5.0
+
+[resource]
+script = ExtResource("2_arm")
+id = &"apprentice_sleeves"
+display_name = "Mangas de aprendiz"
+slot = 3
+description = "Puños anchos para que la magia no se enganche."
+modifiers = Array[ExtResource("1_mod")]([SubResource("Resource_jfljo"), SubResource("Resource_oa5lq")])
+icon_shape = &"glove"
+icon_material = 5
+look = &"mage_arms"
