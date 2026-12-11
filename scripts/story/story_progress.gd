@@ -26,6 +26,7 @@ const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
 const CLEARING := "clearing"
 const PLAZA := "plaza"
 const FOREST := "forest"
+const SANCTUARY := "sanctuary"
 
 var profile: CharacterProfile
 var catalog: QuestCatalog
@@ -60,7 +61,7 @@ func location() -> String:
 	if in_prologue():
 		return CLEARING
 	var place := String(flag("location", PLAZA))
-	return place if place in [PLAZA, FOREST] else PLAZA
+	return place if place in [PLAZA, FOREST, SANCTUARY] else PLAZA
 
 
 func set_location(place: String) -> void:

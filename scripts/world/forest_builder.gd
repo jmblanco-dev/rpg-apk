@@ -27,11 +27,14 @@ const SEFI_POSITION := Vector3(1.4, 0.0, -2.6)
 const LOOKOUT_POSITION := Vector3(-19.5, 0.0, -2.0)
 ## Zarzas que cierran el atajo del mirador al portal (las abre la misión de Sefi).
 const SHORTCUT_GATE := Vector3(-18.0, 0.0, -8.3)
+## Puerta del santuario del Cristal de Vida (fase C3), en el lado lejano.
+const SANCTUARY_GATE := Vector3(3.0, 0.0, -19.5)
 const FIREFLIES: Array[Vector3] = [Vector3(-6.5, 0, -17.5), Vector3(7.5, 0, -5.5), Vector3(-9.0, 0, 3.5), Vector3(4.5, 0, 8.5), Vector3(19.0, 0, 1.5), Vector3(-4.0, 0, 17.0)]
 const FOREST_PATHS: Array = [
 	[Vector2(-17, -17), Vector2(-9.5, -11.5)],
 	[Vector2(-14, 9), Vector2(-19.5, -2)],
 	[Vector2(-19.5, -2), Vector2(-16.5, -14.5)],
+	[Vector2(0, 0), Vector2(3.0, -17.8)],
 	[Vector2(-9.5, -11.5), Vector2(0, 0)],
 	[Vector2(0, 0), Vector2(-14, 9)],
 	[Vector2(0, 0), Vector2(14, -11)],
@@ -70,6 +73,8 @@ var fireflies: Array[ForestFirefly] = []
 var _brambles: Node3D
 var _bramble_shapes: Array[CollisionShape3D] = []
 var _ambient_fireflies: CPUParticles3D
+## Arco del santuario: se enciende cuando la misión lo abre.
+var sanctuary_gate: PortalArch
 
 
 func build() -> void:
@@ -79,7 +84,7 @@ func build() -> void:
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
 	_noise.frequency = 0.06
-	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5), LOOKOUT_POSITION + Vector3(1.0, 0, 0.6)]
+	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5), LOOKOUT_POSITION + Vector3(1.0, 0, 0.6), SANCTUARY_GATE + Vector3(0.8, 0, 2.2)]
 	_glades.append_array(BONFIRES)
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
@@ -93,6 +98,7 @@ func build() -> void:
 	for i in BONFIRES.size():
 		_build_bonfire(i)
 	_build_neighbours()
+	_build_sanctuary_gate()
 	_build_lookout()
 	_build_shortcut()
 	_build_fireflies()
@@ -188,6 +194,34 @@ func open_shortcut(animated: bool = true) -> void:
 	var tween := create_tween()
 	tween.tween_property(_brambles, "scale", Vector3(1.2, 0.02, 1.2), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(func() -> void: _brambles.visible = false)
+
+
+## El Cristal de Vida vuelve al bosque: el color se extiende desde la Abuela Rama
+## hasta el último rincón y la Penumbra se va del todo (fin del capítulo 1).
+func restore_forest(animated: bool = true) -> void:
+	if restored:
+		return
+	restored = true
+	_ash.emitting = false
+	_ambient_fireflies.emitting = true
+	for blooms in _bonfire_blooms:
+		blooms.visible = true
+		blooms.scale = Vector3.ONE
+	_spots[3] = Vector4(RAMA_POSITION.x, 0.0, RAMA_POSITION.z, 0.0)
+	if not animated:
+		_clear_penumbra()
+		return
+	var tween := create_tween()
+	tween.tween_method(func(radius: float) -> void: _set_spot_radius(3, radius), 0.0, 70.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(_clear_penumbra)
+	CombatFX.burst(RAMA_POSITION + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
+	CombatFX.shockwave(RAMA_POSITION, Color(0.6, 1.0, 0.6, 0.9), 6.0, 0.6)
+
+
+func _clear_penumbra() -> void:
+	# Sin Penumbra el sombreador se salta todo el cálculo.
+	for material in _tinted:
+		material.set_shader_parameter(&"penumbra", 0.0)
 
 
 ## Vuelven las luciérnagas al bosque (misión de Pip completada).
@@ -384,6 +418,22 @@ func _build_neighbours() -> void:
 	add_child(sefi_model)
 	_add_obstacle(SEFI_POSITION, 0.5, 1.6)
 	sefi = _talk_spot("SefiTalk", "Hablar con Sefi", SEFI_POSITION, 2.4)
+
+
+## Arco de piedra cubierto de raíces: lleva al santuario (lo enciende main.gd).
+func _build_sanctuary_gate() -> void:
+	sanctuary_gate = PortalArch.new()
+	sanctuary_gate.name = "SanctuaryGate"
+	sanctuary_gate.position = SANCTUARY_GATE
+	sanctuary_gate.rotation.y = PI * 0.25
+	add_child(sanctuary_gate)
+	sanctuary_gate.setup("Entrar en el santuario", FOREST_VEIL)
+	_add_obstacle(SANCTUARY_GATE, 1.2)
+	# Raíces viejas a los lados del arco.
+	for side: float in [-1.0, 1.0]:
+		var at := SANCTUARY_GATE + Vector3(1, 0, -1).normalized() * side * 2.3
+		_put(PropFactory.blob(1, 0.2), at + Vector3(0, 0.5, 0), Vector3(0.9, 0.7, 0.8), _vary(DEAD_WOOD_DARK, 0.04))
+		_add_obstacle(at, 0.8)
 
 
 func _talk_spot(node_name: String, prompt: String, at: Vector3, radius: float) -> Interactable:

@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_enemy"]
+[ext_resource type="Resource" path="res://resources/enemies/ash_stag.tres" id="2_data"]
+[ext_resource type="Script" path="res://scripts/visuals/stag_model.gd" id="3_model"]
+[ext_resource type="Script" path="res://scripts/core/health_component.gd" id="4_health"]
+[ext_resource type="Script" path="res://scripts/enemies/stag_ai.gd" id="5_ai"]
+[ext_resource type="Script" path="res://scripts/enemies/stag_animator.gd" id="6_animator"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]
+height = 3.0
+radius = 1.35
+
+[node name="AshStag" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+motion_mode = 1
+script = ExtResource("1_enemy")
+data = ExtResource("2_data")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+shape = SubResource("CylinderShape3D_body")
+
+[node name="Model" type="Node3D" parent="."]
+script = ExtResource("3_model")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("4_health")
+
+[node name="AI" type="Node" parent="."]
+script = ExtResource("5_ai")
+
+[node name="Animator" type="Node" parent="."]
+script = ExtResource("6_animator")

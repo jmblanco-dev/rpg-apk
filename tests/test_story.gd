@@ -233,3 +233,20 @@ func test_reset_count_restarts_a_step() -> void:
 	story.reset_count(&"forest_dance")
 	assert_eq(story.count_of(dance), 0, "la cuenta vuelve a 0")
 	assert_eq(story.step_of(dance), 1, "sin cambiar de paso")
+
+
+## C3: santuario (sellos, Rey Limo, Ciervo, cristal) y el final del capítulo.
+func test_chapter_one_finale_chain() -> void:
+	var catalog := QuestCatalog.get_default()
+	var sanctuary := catalog.find(&"forest_sanctuary")
+	var bloom := catalog.find(&"forest_bloom")
+	assert_true(sanctuary != null and bloom != null, "existen las misiones del final")
+	assert_true(sanctuary.prerequisites.has(&"forest_bonfires"), "el santuario llega tras las hogueras")
+	var targets := sanctuary.objectives.map(func(o: QuestObjective) -> StringName: return o.target)
+	assert_eq(targets, [&"sanctuary", &"seal", &"slime_king", &"ash_stag", &"crystal"])
+	assert_true(bloom.milestones.has(&"chapter1_done"), "el final abre los portales")
+	assert_true(ResourceLoader.exists("res://scenes/enemies/ash_stag.tscn"), "el Ciervo tiene escena")
+	var story := StoryProgress.new(CharacterProfile.new())
+	story.profile.story["done"]["prologue_portal"] = true
+	story.set_location(StoryProgress.SANCTUARY)
+	assert_eq(story.location(), StoryProgress.SANCTUARY, "el santuario es un lugar válido")

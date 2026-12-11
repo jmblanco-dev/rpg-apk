@@ -502,6 +502,83 @@ func _real_enemy() -> Enemy:
 	return null
 
 
+## Capítulo 1 (C3): santuario (sellos, Rey Limo, Ciervo de Ceniza, cristal) y el
+## bosque restaurado al llevar el cristal a Rama.
+func _check_sanctuary() -> void:
+	var main := current_scene
+	var story: StoryProgress = main.story
+	for quest_id: String in ["forest_sanctuary", "forest_bloom"]:
+		story.profile.story["done"].erase(quest_id)
+		story.profile.story["active"].erase(quest_id)
+	story.profile.story["done"]["forest_bonfires"] = true
+	story.start_available()
+	_check(story.is_active(&"forest_sanctuary"), "tras las hogueras empieza el santuario")
+	var old_id := main.get_instance_id()
+	main.travel(StoryProgress.SANCTUARY)
+	# (El viaje espera a que acabe el diálogo de la nueva misión.)
+	for i in 10:
+		main.hud.dialogue.skip_all()
+		await _frames(5)
+	var temple := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
+	_check(temple != null and temple.get("arena") is SanctuaryBuilder, "el arco lleva al santuario")
+	if temple == null or not temple.get("arena") is SanctuaryBuilder:
+		return
+	await _frames(100)
+	temple.hud.dialogue.skip_all()
+	var sanctuary := temple.arena as SanctuaryBuilder
+	var player := temple.get_node("Player") as Player
+	var quest := story.catalog.find(&"forest_sanctuary")
+	_check(story.step_of(quest) == 1 and sanctuary.seals[0].enabled and not sanctuary.is_door_open(0), "al entrar, los sellos esperan y la puerta sigue cerrada")
+	for i in 2:
+		player.global_position = SanctuaryBuilder.SEALS[i] + Vector3(1.2, 0, 1.2)
+		await _frames(2)
+		sanctuary.seals[i].interact(player)
+		temple.hud.dialogue.skip_all()
+	await _frames(2)
+	_check(sanctuary.is_door_open(0) and story.flag("sanctuary_seal_1", false), "los dos sellos abren la primera puerta")
+	player.global_position = SanctuaryBuilder.KING_HALL + Vector3(2.5, 0, 2.5)
+	await _frames(5)
+	_check(temple.boss != null and temple.boss.data.id == &"slime_king", "el Rey Limo despierta al entrar en su sala")
+	if temple.boss:
+		temple.boss.take_hit(999999, temple.boss.global_position + Vector3(1, 0, 0), 0.0, false)
+	await _frames(5)
+	temple.hud.dialogue.skip_all()
+	_check(sanctuary.is_door_open(1), "al caer el Rey se abre la sala del Ciervo")
+	player.global_position = SanctuaryBuilder.HEART_ROOM + Vector3(4.5, 0, 4.5)
+	await _frames(5)
+	var stag: Enemy = temple.boss
+	_check(stag != null and stag.data.id == &"ash_stag" and stag.brain is StagAI, "el Ciervo de Ceniza despierta en el corazón")
+	if stag:
+		stag.take_hit(999999, stag.global_position + Vector3(1, 0, 0), 0.0, false)
+	await _frames(10)
+	temple.hud.dialogue.skip_all()
+	_check(sanctuary.crystal.enabled, "vencido el Ciervo aparece el Cristal de Vida")
+	player.global_position = SanctuaryBuilder.ALTAR + Vector3(2.0, 0, 2.0)
+	await _frames(2)
+	var temple_id := temple.get_instance_id()
+	sanctuary.crystal.interact(player)
+	temple.hud.dialogue.skip_all()
+	_check(story.is_done(&"forest_sanctuary") and story.is_active(&"forest_bloom"), "tomar el cristal completa el santuario")
+	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != temple_id, 600)
+	_check(forest_main != null and forest_main.get("arena") is ForestBuilder, "con el cristal se vuelve al bosque")
+	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
+		return
+	await _frames(100)
+	forest_main.hud.dialogue.skip_all()
+	var forest := forest_main.arena as ForestBuilder
+	var hero := forest_main.get_node("Player") as Player
+	hero.global_position = ForestBuilder.RAMA_POSITION + Vector3(1.0, 0, 2.6)
+	await _frames(2)
+	forest.rama.interact(hero)
+	await _frames(2)
+	forest_main.hud.dialogue.skip_all()
+	_check(story.is_done(&"forest_bloom") and forest.restored and story.is_unlocked(StoryFeatures.PORTALS), "Rama recibe el cristal: el bosque florece y se abren los portales")
+	var bloom_id := forest_main.get_instance_id()
+	forest_main.travel(StoryProgress.PLAZA)
+	await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != bloom_id, 400)
+	await _frames(5)
+
+
 func _check_boss(main: Node, player: Player) -> void:
 	var hud := main.get_node("HUD") as Hud
 	# (Si en la prueba ya cayeron 15 enemigos, el jefe puede estar en la arena.)
@@ -1006,6 +1083,8 @@ func _run() -> void:
 	# 7. Ajustes y borrar partida.
 	await _frames(30)
 	await _check_forest()
+	await _frames(30)
+	await _check_sanctuary()
 	await _frames(30)
 	var game_hud := current_scene.get_node("HUD") as Hud
 	var menu := game_hud.open_menu()

@@ -13,6 +13,7 @@ const BOSS_SCENES := {
 	&"slime_king": BOSS_SCENE,
 	&"gel_guard": preload("res://scenes/enemies/gel_guard.tscn"),
 	&"withered_root": preload("res://scenes/enemies/withered_root.tscn"),
+	&"ash_stag": preload("res://scenes/enemies/ash_stag.tscn"),
 }
 ## Prólogo: el claro del portal con enemigos apagados (docs/STORY.md §6.1).
 const CLEARING_SCRIPT := preload("res://scripts/world/clearing_builder.gd")
@@ -27,6 +28,11 @@ const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
 	preload("res://scenes/enemies/dim_spore.tscn"),
 ]
+## Con el bosque restaurado, sus criaturas vuelven a tener color.
+const RESTORED_FOREST_ENEMIES: Array[PackedScene] = [
+	preload("res://scenes/enemies/slime.tscn"),
+	preload("res://scenes/enemies/spore_caster.tscn"),
+]
 const FOREST_OBJECTIVE := "Explora el bosque"
 ## Guardia de cada hoguera gris: dos limos y un hongo.
 const BONFIRE_GUARD := [0, 0, 1]
@@ -34,7 +40,14 @@ const BONFIRE_QUEST := &"forest_bonfires"
 const PIP_QUEST := &"forest_pip"
 const SEFI_QUEST := &"forest_sefi"
 const DANCE_QUEST := &"forest_dance"
-## Plaza en calma: el combate empieza en la piedra del desafío.
+## Santuario del Cristal de Vida (fase C3): tres salas, Rey Limo y Ciervo de Ceniza.
+const SANCTUARY_SCRIPT := preload("res://scripts/world/sanctuary_builder.gd")
+const SANCTUARY_QUEST := &"forest_sanctuary"
+const BLOOM_QUEST := &"forest_bloom"
+const SANCTUARY_OBJECTIVE := "Explora el santuario"
+## Apagados que guardan el atrio mientras los sellos siguen grises.
+const ATRIUM_GUARD := [0, 0, 1]
+## Plaza en calma: sólo muñecos.
 const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
 const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
@@ -55,6 +68,8 @@ var story: StoryProgress
 ## Héroe nuevo en el claro del portal (hasta cruzarlo de vuelta).
 var in_prologue := false
 var _leaving := false
+## Ya se ha montado el mundo al llegar: lo que cambie a partir de aquí se anima.
+var _world_ready := false
 ## La primera luz está volando al farol y el color volviendo (el portal espera).
 var _restoring := false
 ## Plaza: todo es práctica. Los enemigos no dan experiencia, botín, oro ni maestría.
@@ -79,6 +94,10 @@ func _enter_tree() -> void:
 		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
 	elif location == StoryProgress.FOREST:
 		$Arena.set_script(FOREST_SCRIPT)
+		var restored: bool = GameSession.progression.story.is_done(BLOOM_QUEST)
+		$EnemySpawner.enemy_scenes = RESTORED_FOREST_ENEMIES if restored else FOREST_ENEMIES
+	elif location == StoryProgress.SANCTUARY:
+		$Arena.set_script(SANCTUARY_SCRIPT)
 		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
 
 
@@ -117,11 +136,20 @@ func _ready() -> void:
 		forest.lookout.interacted.connect(_on_lookout)
 		forest.shortcut.interacted.connect(_on_shortcut)
 		player.health.damaged.connect(_on_player_hurt)
+		forest.sanctuary_gate.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.SANCTUARY))
 		for i in forest.bonfires.size():
 			forest.bonfires[i].interacted.connect(_on_bonfire_lit.bind(i))
+	if arena is SanctuaryBuilder:
+		var sanctuary := arena as SanctuaryBuilder
+		sanctuary.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.FOREST))
+		for i in sanctuary.seals.size():
+			sanctuary.seals[i].interacted.connect(_on_seal_lit.bind(i))
+		sanctuary.crystal.interacted.connect(_on_crystal_taken)
 	_place_secrets()
 	if arena is ForestBuilder:
 		_setup_forest()
+	if arena is SanctuaryBuilder:
+		_setup_sanctuary()
 	if story.is_done(PIP_QUEST):
 		_firefly_companions()
 	hud.bind(player, camera, arena)
@@ -132,6 +160,8 @@ func _ready() -> void:
 	var warm: Array[PackedScene] = spawner.enemy_scenes.duplicate()
 	if in_prologue:
 		warm.append_array([BOSS_SCENES[&"gel_guard"], BOSS_SCENES[&"withered_root"]] as Array[PackedScene])
+	if arena is SanctuaryBuilder:
+		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
 	# enseña lo que llegue tarde y se vuelve a buscar al regresar a la app.
@@ -146,6 +176,8 @@ func _process(_delta: float) -> void:
 	GameSession.flush_if_due()
 	if arena is ForestBuilder:
 		_check_fireflies()
+	elif arena is SanctuaryBuilder:
+		_check_rooms()
 	if UpdateService.pending != null and not get_tree().paused and not player.health.is_dead:
 		hud.show_update(UpdateService.take_pending())
 
@@ -287,6 +319,8 @@ func _refresh_objective() -> void:
 		hud.show_objective(PROLOGUE_OBJECTIVE, "")
 	elif location == StoryProgress.FOREST:
 		hud.show_objective(FOREST_OBJECTIVE, "")
+	elif location == StoryProgress.SANCTUARY:
+		hud.show_objective(SANCTUARY_OBJECTIVE, "")
 	else:
 		hud.show_objective(PLAZA_OBJECTIVE, "")
 
@@ -309,6 +343,7 @@ func _connect_story() -> void:
 		(arena as ClearingBuilder).light_portal(false)
 		spawner.paused = true
 	_refresh_world()
+	_world_ready = true
 	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
 		if is_inside_tree():
 			_play_pending_intros()
@@ -318,7 +353,9 @@ func _connect_story() -> void:
 				story.start(DANCE_QUEST)
 			# Llegar a una región cumple los pasos «Ve a…».
 			if location == StoryProgress.FOREST:
-				story.notify(QuestObjective.Type.REACH, &"forest"))
+				story.notify(QuestObjective.Type.REACH, &"forest")
+			elif location == StoryProgress.SANCTUARY:
+				story.notify(QuestObjective.Type.REACH, &"sanctuary"))
 
 
 func _on_quest_started(quest: QuestData) -> void:
@@ -367,6 +404,12 @@ func _on_quest_completed(quest: QuestData) -> void:
 		if weapon:
 			player.progression.grant_mastery_xp(weapon.style, quest.reward_mastery)
 			rewards.append("+%d maestría" % quest.reward_mastery)
+	if quest.id == BLOOM_QUEST and arena is ForestBuilder:
+		var forest := arena as ForestBuilder
+		forest.restore_forest()
+		forest.rama_model.set_vigor(1.0)
+	if quest.id == SANCTUARY_QUEST and arena is SanctuaryBuilder:
+		(arena as SanctuaryBuilder).restore(SanctuaryBuilder.ALTAR)
 	if quest.id == PIP_QUEST:
 		_firefly_companions()
 		if arena is ForestBuilder:
@@ -384,6 +427,11 @@ func _on_quest_completed(quest: QuestData) -> void:
 	GameSession.save_now()
 	if quest.id == StoryProgress.PROLOGUE_END:
 		_leave_prologue()
+	elif quest.id == SANCTUARY_QUEST and arena is SanctuaryBuilder:
+		# Que se vea volver el color; después, de vuelta con Rama.
+		await get_tree().create_timer(2.5, false).timeout
+		if is_inside_tree():
+			travel(StoryProgress.FOREST)
 
 
 ## Lo que un paso cambia en el mundo (que aparezca el jefe, se encienda el portal…).
@@ -392,7 +440,8 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 	var objective := quest.objective(step)
 	if objective == null:
 		return
-	if objective.type == QuestObjective.Type.DEFEAT_BOSS and BOSS_SCENES.has(objective.target):
+	# (En el santuario los jefes despiertan al entrar en su sala: _check_rooms.)
+	if objective.type == QuestObjective.Type.DEFEAT_BOSS and BOSS_SCENES.has(objective.target) and not arena is SanctuaryBuilder:
 		# Cuando acabe la conversación, para no pelear con el juego en pausa.
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
 			if is_inside_tree() and story.current_objective(quest) == objective:
@@ -411,6 +460,9 @@ func _refresh_world() -> void:
 	if arena is ForestBuilder:
 		_refresh_bonfires()
 		_refresh_neighbours()
+		_refresh_sanctuary_gate()
+	if arena is SanctuaryBuilder:
+		_refresh_sanctuary()
 	if arena.forge == null:
 		return
 	arena.forge.enabled = story.is_unlocked(StoryFeatures.FORGE)
@@ -537,6 +589,9 @@ func _setup_forest() -> void:
 		forest.bring_fireflies_back()
 	if story.flag("forest_shortcut", false):
 		forest.open_shortcut(false)
+	if story.is_done(BLOOM_QUEST):
+		forest.restore_forest(false)
+		forest.rama_model.set_vigor(1.0, false)
 
 
 ## Cae un guardia: si era el último de su hoguera, ya se puede encender.
@@ -599,7 +654,7 @@ func _refresh_neighbours() -> void:
 	forest.sefi_model.set_mark(story.can_start(story.catalog.find(SEFI_QUEST)))
 	forest.lookout.enabled = _objective_is(QuestObjective.Type.REACH, &"lookout")
 	forest.shortcut.enabled = not forest.shortcut_open and _objective_is(QuestObjective.Type.REACH, &"shortcut")
-	_mark_objective(forest.lookout, forest.lookout.enabled)
+	_mark_objective(forest.lookout, forest.lookout.enabled, true)
 	_mark_objective(forest.shortcut, forest.shortcut.enabled)
 	var hunting := _objective_is(QuestObjective.Type.COLLECT, &"firefly")
 	for firefly in forest.fireflies:
@@ -608,7 +663,8 @@ func _refresh_neighbours() -> void:
 
 
 ## Marcador del minimapa como objetivo (fijado al borde) o como punto de interés.
-func _mark_objective(node: Node, on: bool) -> void:
+## `always`: con on=false sigue visible como punto de interés (si no, se oculta).
+func _mark_objective(node: Node, on: bool, always: bool = false) -> void:
 	var marker: MinimapMarker = null
 	for child in node.get_children():
 		if child is MinimapMarker:
@@ -618,7 +674,7 @@ func _mark_objective(node: Node, on: bool) -> void:
 		node.add_child(marker)
 	marker.kind = MinimapMarker.Kind.OBJECTIVE if on else MinimapMarker.Kind.POINT_OF_INTEREST
 	marker.pin_to_edge = on
-	marker.visible = on or node == (arena as ForestBuilder).lookout
+	marker.visible = on or always
 
 
 ## Pip y Sefi: el paso que les toca, su misión si aún no la has aceptado o una frase.
@@ -724,6 +780,96 @@ func _firefly_companions() -> void:
 	fade.add_point(Vector2(1.0, 0.0))
 	swarm.scale_amount_curve = fade
 	player.add_child(swarm)
+
+
+# --- Santuario del Cristal de Vida (C3) ----------------------------------------------
+
+## El arco del santuario se enciende cuando la misión lo abre (y queda encendido).
+func _refresh_sanctuary_gate() -> void:
+	var forest := arena as ForestBuilder
+	var open := story.is_active(SANCTUARY_QUEST) or story.is_done(SANCTUARY_QUEST)
+	if open and not forest.sanctuary_gate.lit:
+		forest.sanctuary_gate.light(_world_ready)
+	if forest.sanctuary_gate.lit:
+		_mark_objective(forest.sanctuary_gate, _objective_is(QuestObjective.Type.REACH, &"sanctuary"), true)
+
+
+## Paso de la misión del santuario (0–4; 5 = hecha; -1 = sin empezar).
+func _sanctuary_step() -> int:
+	if story.is_done(SANCTUARY_QUEST):
+		return 5
+	if not story.is_active(SANCTUARY_QUEST):
+		return -1
+	return story.step_of(story.catalog.find(SANCTUARY_QUEST))
+
+
+## Al llegar: sellos ya encendidos, puertas ya abiertas y guardia del atrio.
+func _setup_sanctuary() -> void:
+	var sanctuary := arena as SanctuaryBuilder
+	spawner.paused = true
+	for i in sanctuary.seals.size():
+		if story.flag("sanctuary_seal_%d" % i, false):
+			sanctuary.light_seal(i, false)
+	var step := _sanctuary_step()
+	if step >= 2:
+		sanctuary.open_door(0, false)
+	if step >= 3:
+		sanctuary.open_door(1, false)
+	if step == 4:
+		sanctuary.reveal_crystal(false)
+	if step <= 1:
+		for k in ATRIUM_GUARD.size():
+			var angle := TAU * k / ATRIUM_GUARD.size() + 0.6
+			var at := SanctuaryBuilder.ATRIUM + Vector3(cos(angle), 0, sin(angle)) * 2.6
+			spawner.spawn_special(FOREST_ENEMIES[ATRIUM_GUARD[k]], 0.0, at, false)
+
+
+## Sellos, puertas y cristal según la misión (las puertas se queman al momento).
+func _refresh_sanctuary() -> void:
+	var sanctuary := arena as SanctuaryBuilder
+	var step := _sanctuary_step()
+	for i in sanctuary.seals.size():
+		sanctuary.seals[i].enabled = step == 1 and not sanctuary.is_seal_lit(i)
+		_mark_objective(sanctuary.seals[i], sanctuary.seals[i].enabled, true)
+	if step >= 2:
+		sanctuary.open_door(0, _world_ready)
+	if step >= 3:
+		sanctuary.open_door(1, _world_ready)
+	if step == 4:
+		sanctuary.reveal_crystal(_world_ready)
+
+
+## Los jefes del santuario despiertan al entrar en su sala.
+func _check_rooms() -> void:
+	if boss and is_instance_valid(boss) or player.health.is_dead or _leaving:
+		return
+	var room := (arena as SanctuaryBuilder).room_at(player.global_position)
+	var step := _sanctuary_step()
+	if room == 1 and step == 2:
+		spawn_boss(&"slime_king")
+	elif room == 2 and step == 3:
+		spawn_boss(&"ash_stag")
+
+
+func _on_seal_lit(_who: Player, index: int) -> void:
+	var sanctuary := arena as SanctuaryBuilder
+	if sanctuary.is_seal_lit(index):
+		return
+	sanctuary.light_seal(index)
+	Sfx.play(Sfx.MASTERY_UP)
+	hud.show_toast("Sello encendido (%d/2)" % sanctuary.seals_lit(), Color(1.0, 0.86, 0.45), 1.8)
+	story.set_flag("sanctuary_seal_%d" % index, true)
+	story.notify(QuestObjective.Type.REACH, &"seal")
+	GameSession.save_now()
+
+
+func _on_crystal_taken(_who: Player) -> void:
+	var sanctuary := arena as SanctuaryBuilder
+	sanctuary.take_crystal()
+	Sfx.play(Sfx.LEVEL_UP)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	story.notify(QuestObjective.Type.REACH, &"crystal")
+	GameSession.save_now()
 
 
 ## La Abuela Rama: la misión que la espera o, si no, una frase según cómo va el bosque.

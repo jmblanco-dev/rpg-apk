@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_375x7"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_o2afj"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_h6gnp"]
+
+[sub_resource type="Resource" id="Resource_4gvp7"]
+script = ExtResource("2_o2afj")
+type = 3
+target = &"rama"
+text = "Lleva el Cristal de Vida a la Abuela Rama"
+
+[sub_resource type="Resource" id="Resource_u06yp"]
+script = ExtResource("1_375x7")
+speaker = &"rama"
+text = "Oh… oh. ¿Lo sientes? La savia corre por todas mis raíces a la vez."
+
+[sub_resource type="Resource" id="Resource_rdycp"]
+script = ExtResource("1_375x7")
+speaker = &"rama"
+text = "El Bosque Esmeralda respira de nuevo, pequeño farol. Gracias."
+
+[sub_resource type="Resource" id="Resource_alc2l"]
+script = ExtResource("1_375x7")
+text = "¡Y el Corazón brilla más! Mira: los portales de la Plaza despiertan. Hay más regiones grises esperando."
+
+[sub_resource type="Resource" id="Resource_ln84d"]
+script = ExtResource("1_375x7")
+speaker = &"rama"
+text = "Ve, ve. Y vuelve cuando quieras: aquí siempre habrá sombra fresca para ti."
+
+[resource]
+script = ExtResource("3_h6gnp")
+id = &"forest_bloom"
+chapter = 1
+title = "El bosque florece"
+summary = "El Cristal de Vida debe volver a la Abuela Rama."
+giver = &"rama"
+objectives = Array[ExtResource("2_o2afj")]([SubResource("Resource_4gvp7")])
+prerequisites = Array[StringName]([&"forest_sanctuary"])
+outro = Array[ExtResource("1_375x7")]([SubResource("Resource_u06yp"), SubResource("Resource_rdycp"), SubResource("Resource_alc2l"), SubResource("Resource_ln84d")])
+reward_xp = 300
+reward_gold = 150
+milestones = Array[StringName]([&"chapter1_done"])

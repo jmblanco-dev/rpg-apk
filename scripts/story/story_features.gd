@@ -50,7 +50,7 @@ const INFO := {
 	SHOP: ["Tienda", "¡Gemas! Se gastan en cofres en la Tienda del menú."],
 	QUICK_SELL: ["Venta rápida", "Llevas muchas cosas: la venta rápida vacía la mochila de lo que no usas."],
 	MAP: ["Mapa", "Sefi ha dibujado la zona: toca el minimapa para ver el mapa grande."],
-	PORTALS: ["Portales", "Los portales de la plaza ya llevan a otras regiones."],
+	PORTALS: ["Portales", "¡Los portales de la Plaza despiertan! Pronto llevarán a otras regiones grises."],
 }
 
 

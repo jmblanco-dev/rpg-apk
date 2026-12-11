@@ -15,6 +15,7 @@ const ENEMIES := [
 	"res://resources/enemies/slime.tres",
 	"res://resources/enemies/spore_caster.tres",
 	"res://resources/enemies/slime_king.tres",
+	"res://resources/enemies/ash_stag.tres",
 ]
 const ACCENT := Color(0.55, 0.85, 1.0)
 const MUTED := Color(0.78, 0.78, 0.9)

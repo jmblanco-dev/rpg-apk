@@ -10,6 +10,7 @@ extends RefCounted
 ## Logros: id → [nombre, gemas].
 const ACHIEVEMENTS := {
 	&"boss_slime_king": ["Derrota al Rey Limo", 20],
+	&"boss_ash_stag": ["Derrota al Ciervo de Ceniza", 30],
 }
 ## Secretos: id → [nombre, gemas].
 const SECRETS := {

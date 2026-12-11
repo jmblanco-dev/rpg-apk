@@ -1,0 +1,98 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_y2iwc"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_6ltc3"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_5kp4k"]
+
+[sub_resource type="Resource" id="Resource_4gmi1"]
+script = ExtResource("1_y2iwc")
+text = "¡La puerta del santuario se ha abierto! El arco de raíces, al norte del cruce."
+
+[sub_resource type="Resource" id="Resource_ycjcj"]
+script = ExtResource("1_y2iwc")
+text = "Allí duerme el Cristal de Vida. Si lo despertamos, el bosque entero recuperará su color."
+
+[sub_resource type="Resource" id="Resource_1musu"]
+script = ExtResource("2_6ltc3")
+type = 2
+target = &"sanctuary"
+text = "Entra en el santuario del bosque"
+
+[sub_resource type="Resource" id="Resource_mpsc2"]
+script = ExtResource("1_y2iwc")
+text = "Unas raíces de Penumbra cierran el paso… y esos sellos de piedra están apagados."
+
+[sub_resource type="Resource" id="Resource_noho5"]
+script = ExtResource("1_y2iwc")
+text = "¡Seguro que se encienden con tu farol! Acércate a cada uno."
+
+[sub_resource type="Resource" id="Resource_sehob"]
+script = ExtResource("2_6ltc3")
+type = 2
+target = &"seal"
+count = 2
+text = "Enciende los dos sellos del atrio"
+intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_mpsc2"), SubResource("Resource_noho5")])
+
+[sub_resource type="Resource" id="Resource_uh7q7"]
+script = ExtResource("1_y2iwc")
+text = "Las raíces se queman… ¡Cuidado! Algo enorme y pegajoso bloquea la sala."
+
+[sub_resource type="Resource" id="Resource_yftcb"]
+script = ExtResource("2_6ltc3")
+type = 5
+target = &"slime_king"
+text = "Derrota al Rey Limo"
+intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_uh7q7")])
+
+[sub_resource type="Resource" id="Resource_6e51l"]
+script = ExtResource("1_y2iwc")
+text = "Al fondo está el corazón del santuario. ¿Oyes eso? Cascos…"
+
+[sub_resource type="Resource" id="Resource_xgi4s"]
+script = ExtResource("1_y2iwc")
+text = "Es el Ciervo de Ceniza, el guardián del cristal. La Penumbra lo ha vuelto ceniza."
+
+[sub_resource type="Resource" id="Resource_bj6sy"]
+script = ExtResource("1_y2iwc")
+text = "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."
+
+[sub_resource type="Resource" id="Resource_sxuta"]
+script = ExtResource("2_6ltc3")
+type = 5
+target = &"ash_stag"
+text = "Derrota al Ciervo de Ceniza"
+intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_6e51l"), SubResource("Resource_xgi4s"), SubResource("Resource_bj6sy")])
+
+[sub_resource type="Resource" id="Resource_uw7vh"]
+script = ExtResource("1_y2iwc")
+text = "Se ha deshecho en ceniza… y mira: ¡el Cristal de Vida ha despertado en el altar!"
+
+[sub_resource type="Resource" id="Resource_yd84b"]
+script = ExtResource("2_6ltc3")
+type = 2
+target = &"crystal"
+text = "Toma el Cristal de Vida"
+intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_uw7vh")])
+
+[sub_resource type="Resource" id="Resource_81gow"]
+script = ExtResource("1_y2iwc")
+text = "¡Lo tienes! Late como un corazón pequeñito…"
+
+[sub_resource type="Resource" id="Resource_idor7"]
+script = ExtResource("1_y2iwc")
+text = "Vamos a llevárselo a la Abuela Rama. ¡Rápido!"
+
+[resource]
+script = ExtResource("3_5kp4k")
+id = &"forest_sanctuary"
+chapter = 1
+title = "El santuario dormido"
+summary = "El Cristal de Vida duerme en un santuario apagado. Algo grande lo guarda."
+giver = &"rama"
+objectives = Array[ExtResource("2_6ltc3")]([SubResource("Resource_1musu"), SubResource("Resource_sehob"), SubResource("Resource_yftcb"), SubResource("Resource_sxuta"), SubResource("Resource_yd84b")])
+prerequisites = Array[StringName]([&"forest_bonfires"])
+intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_4gmi1"), SubResource("Resource_ycjcj")])
+outro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_81gow"), SubResource("Resource_idor7")])
+reward_xp = 400
+reward_gold = 200

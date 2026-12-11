@@ -214,6 +214,57 @@ func _initialize() -> void:
 	dance.reward_mastery = 120
 	quests.append(dance)
 
+	# --- Capítulo 1 · santuario, Ciervo y final (C3) ---------------------------------
+	var sanctuary := _quest(&"forest_sanctuary", "El santuario dormido", "El Cristal de Vida duerme en un santuario apagado. Algo grande lo guarda.", [
+		_step(O.REACH, &"sanctuary", 1, "Entra en el santuario del bosque"),
+		_step(O.REACH, &"seal", 2, "Enciende los dos sellos del atrio", [
+			[L, "Unas raíces de Penumbra cierran el paso… y esos sellos de piedra están apagados."],
+			[L, "¡Seguro que se encienden con tu farol! Acércate a cada uno."],
+		]),
+		_step(O.DEFEAT_BOSS, &"slime_king", 1, "Derrota al Rey Limo", [
+			[L, "Las raíces se queman… ¡Cuidado! Algo enorme y pegajoso bloquea la sala."],
+		]),
+		_step(O.DEFEAT_BOSS, &"ash_stag", 1, "Derrota al Ciervo de Ceniza", [
+			[L, "Al fondo está el corazón del santuario. ¿Oyes eso? Cascos…"],
+			[L, "Es el Ciervo de Ceniza, el guardián del cristal. La Penumbra lo ha vuelto ceniza."],
+			[L, "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."],
+		]),
+		_step(O.REACH, &"crystal", 1, "Toma el Cristal de Vida", [
+			[L, "Se ha deshecho en ceniza… y mira: ¡el Cristal de Vida ha despertado en el altar!"],
+		]),
+	])
+	sanctuary.chapter = 1
+	sanctuary.giver = R
+	sanctuary.prerequisites = [&"forest_bonfires"] as Array[StringName]
+	sanctuary.intro = _lines([
+		[L, "¡La puerta del santuario se ha abierto! El arco de raíces, al norte del cruce."],
+		[L, "Allí duerme el Cristal de Vida. Si lo despertamos, el bosque entero recuperará su color."],
+	])
+	sanctuary.outro = _lines([
+		[L, "¡Lo tienes! Late como un corazón pequeñito…"],
+		[L, "Vamos a llevárselo a la Abuela Rama. ¡Rápido!"],
+	])
+	sanctuary.reward_xp = 400
+	sanctuary.reward_gold = 200
+	quests.append(sanctuary)
+
+	var bloom := _quest(&"forest_bloom", "El bosque florece", "El Cristal de Vida debe volver a la Abuela Rama.", [
+		_step(O.TALK, &"rama", 1, "Lleva el Cristal de Vida a la Abuela Rama"),
+	])
+	bloom.chapter = 1
+	bloom.giver = R
+	bloom.prerequisites = [&"forest_sanctuary"] as Array[StringName]
+	bloom.outro = _lines([
+		[R, "Oh… oh. ¿Lo sientes? La savia corre por todas mis raíces a la vez."],
+		[R, "El Bosque Esmeralda respira de nuevo, pequeño farol. Gracias."],
+		[L, "¡Y el Corazón brilla más! Mira: los portales de la Plaza despiertan. Hay más regiones grises esperando."],
+		[R, "Ve, ve. Y vuelve cuando quieras: aquí siempre habrá sombra fresca para ti."],
+	])
+	bloom.reward_xp = 300
+	bloom.reward_gold = 150
+	bloom.milestones = [&"chapter1_done"] as Array[StringName]
+	quests.append(bloom)
+
 	var catalog := QuestCatalog.new()
 	for quest in quests:
 		var path := "res://resources/story/quests/%s.tres" % quest.id

@@ -143,6 +143,24 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.45.0 — Capítulo 1 (C3): el santuario, el Ciervo de Ceniza y el Cristal de Vida
+
+- Tras encender las tres hogueras se abre el **arco del santuario** al norte del bosque
+  (_El santuario dormido_). El santuario (`SanctuaryBuilder`) tiene tres salas en fila:
+  - **Atrio**: dos sellos de piedra que se encienden con el farol (con una guardia de apagados);
+    queman la primera puerta de raíces de Penumbra.
+  - **Sala del Rey**: el Rey Limo despierta al entrar (subjefe); al caer se abre la segunda puerta.
+  - **Corazón**: el **Ciervo de Ceniza** (`StagAI`, `StagAnimator`, `StagModel`). Escarba y marca
+    su carga con una franja roja: embiste en línea recta, así que hay que rodar hacia un lado. Si
+    se estrella contra un pilar o un muro queda aturdido. También barre con la cornamenta de cerca
+    y, a media vida, se enfurece: dos cargas seguidas y un pisotón en área.
+- Al vencerle sube el **Cristal de Vida** de su altar; al tomarlo, vuelta al bosque. Llevárselo a la
+  Abuela Rama (_El bosque florece_) extiende el color por todo el bosque, Rama recupera su vigor
+  y se alcanza el hito `chapter1_done`: se abren los **portales**. En el bosque restaurado los
+  enemigos vuelven a tener color.
+- Logro «Derrota al Ciervo de Ceniza» (+30 gemas) y el Ciervo en el códice. Sellos, puertas y
+  progreso del santuario se guardan.
+
 ## v0.44.0 — Capítulo 1 (C2): Pip, Sefi y el reto de Lumo
 
 - **Pip** (`ForestNpcModel`): duendecillo con farol en el claro central. _Las luciérnagas de Pip_:
