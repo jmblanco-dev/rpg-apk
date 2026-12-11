@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_app")
 id = "mage"
+female_name = "Arcanista"
 display_name = "Arcanista"
 description = "Sombrero puntiagudo y túnica arcana."
 sex = 0

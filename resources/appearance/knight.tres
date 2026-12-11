@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_app")
 id = "knight"
+female_name = "Caballera"
 display_name = "Caballero"
 description = "Armadura pesada, capa y yelmo con visera."
 sex = 0

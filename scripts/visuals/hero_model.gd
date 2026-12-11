@@ -53,6 +53,8 @@ var _weapon_glow_serial: int = 0
 ## Ranura → [aspecto, tinte] (Wardrobe.outfit). Collar y anillo → colores.
 var _outfit: Dictionary = {}
 var _face: MeshInstance3D
+## Malla original de la cara (bajo una capucha se usa recortada).
+var _face_mesh: Mesh
 ## Piezas puestas por las prendas (se rehacen al cambiar de equipo).
 var _outfit_nodes: Array[Node] = []
 
@@ -196,6 +198,7 @@ func _build() -> void:
 		var mesh := node as MeshInstance3D
 		if _face == null and String(mesh.name).ends_with("_Head"):
 			_face = mesh
+			_face_mesh = mesh.mesh
 			_restyle(mesh)
 		else:
 			mesh.get_parent().remove_child(mesh)
@@ -222,6 +225,10 @@ func _dress() -> void:
 	var head_look: StringName = worn_look(GearSlot.Slot.HEAD)
 	if _face:
 		_face.visible = not Wardrobe.replaces_head(head_look)
+		var face_mesh: Mesh = Wardrobe.hooded_face(_face_mesh) if Wardrobe.is_hood(head_look) else _face_mesh
+		if _face.mesh != face_mesh:
+			_face.mesh = face_mesh
+			_restyle(_face)
 		if _face.visible:
 			_meshes.append(_face)
 	for slot: int in Wardrobe.BODY_SLOTS:

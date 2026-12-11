@@ -14,6 +14,8 @@ var display_name: String = ""
 var sex: Sex = Sex.MALE
 ## Personaje elegido (id de HeroAppearance). Vacío en partidas anteriores: ver get_look().
 var look: String = ""
+## Cara elegida (HeroAppearance.FACES). Vacía en partidas anteriores: ver get_face().
+var face: String = ""
 ## Unix time (segundos, UTC).
 var created_at: int = 0
 var level: int = 1
@@ -45,12 +47,13 @@ var gem_awards: Dictionary = {}
 var auto_sell_quality: int = -1
 
 
-static func create(hero_name: String, hero_sex: Sex, hero_look: String = "") -> CharacterProfile:
+static func create(hero_name: String, hero_sex: Sex, hero_look: String = "", hero_face: String = "") -> CharacterProfile:
 	var profile := CharacterProfile.new()
 	profile.character_id = IdUtil.uuid_v4()
 	profile.display_name = hero_name
 	profile.sex = hero_sex
 	profile.look = hero_look
+	profile.face = hero_face
 	profile.created_at = int(Time.get_unix_time_from_system())
 	return profile
 
@@ -60,6 +63,13 @@ func get_look() -> String:
 	if not look.is_empty():
 		return HeroAppearance.ALIASES.get(look, look)
 	return "rogue" if sex == Sex.FEMALE else "knight"
+
+
+## Cara del héroe; si no tiene (o no vale para su sexo), la de su clase.
+func get_face() -> String:
+	if HeroAppearance.face_allowed(face, sex):
+		return face
+	return HeroAppearance.default_face(get_look(), sex)
 
 
 static func sex_to_key(value: Sex) -> String:
@@ -76,6 +86,7 @@ func to_dict() -> Dictionary:
 		"name": display_name,
 		"sex": sex_to_key(sex),
 		"look": look,
+		"face": face,
 		"created_at": created_at,
 		"level": level,
 		"xp": xp,
@@ -104,6 +115,7 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	profile.display_name = str(data.get("name", ""))
 	profile.sex = sex_from_key(str(data.get("sex", "male")))
 	profile.look = str(data.get("look", ""))
+	profile.face = str(data.get("face", ""))
 	profile.created_at = int(data.get("created_at", 0))
 	profile.level = maxi(1, int(data.get("level", 1)))
 	profile.xp = maxi(0, int(data.get("xp", 0)))

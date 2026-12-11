@@ -134,7 +134,10 @@ func test_boots_and_pants_are_separate_halves_of_the_leg() -> void:
 	for v in foot_mesh.get_faces():
 		foot_high = maxf(foot_high, v.y)
 	assert_true(foot_high < 0.45, "el pie queda abajo (%.2f)" % foot_high)
-	assert_true(Wardrobe.replaces_head(&"hood_mask") and not Wardrobe.replaces_head(&"knight_helm"), "sólo la capucha cambia la cara")
+	assert_false(Wardrobe.replaces_head(&"hood_mask"), "la capucha respeta la cara elegida")
+	assert_true(Wardrobe.is_hood(&"hood_mask") and not Wardrobe.is_hood(&"knight_helm"))
+	var shell := Wardrobe.parts(&"hood")[0].mesh as Mesh
+	assert_true(shell.get_faces().size() > 0, "la capucha tiene tela")
 
 
 func test_rogue_and_shadow_are_one_class() -> void:
@@ -142,6 +145,7 @@ func test_rogue_and_shadow_are_one_class() -> void:
 	var old := CharacterProfile.create("Vieja", CharacterProfile.Sex.FEMALE, "rogue_hooded")
 	assert_eq(old.get_look(), "rogue", "las partidas de Sombra pasan a Pícara")
 	assert_eq(HeroAppearance.for_profile(old).display_name, "Pícara")
+	assert_eq(old.get_face(), "redhead", "con su cara de siempre")
 	assert_eq(HeroOrigin.affinity(old.get_look()), WeaponData.Style.DAGGERS)
 
 
@@ -191,3 +195,25 @@ func test_tuning_slots_follow_quality_and_rules() -> void:
 	var restored := GearItem.from_dict(JSON.parse_string(JSON.stringify(gloves.to_dict())))
 	assert_eq(restored.tunings, [&"crit_damage", &""] as Array[StringName], "la afinación se guarda")
 	assert_eq(GearItem.create(&"duelist_gloves", WeaponQuality.Grade.MYTHIC).tunings.size(), 3)
+
+
+func test_class_name_and_face_follow_sex() -> void:
+	var M := CharacterProfile.Sex.MALE
+	var F := CharacterProfile.Sex.FEMALE
+	assert_eq(HeroAppearance.by_id("rogue").name_for(M), "Pícaro")
+	assert_eq(HeroAppearance.by_id("rogue").name_for(F), "Pícara")
+	assert_eq(HeroAppearance.by_id("knight").name_for(F), "Caballera")
+	assert_eq(HeroAppearance.by_id("mage").name_for(F), "Arcanista")
+	assert_false("redhead" in HeroAppearance.faces_for(M), "cada sexo con sus caras")
+	assert_true("raven" in HeroAppearance.faces_for(M) and "raven" in HeroAppearance.faces_for(F), "el pelo largo vale para los dos")
+	assert_eq(HeroAppearance.default_face("rogue", M), "blond", "un Pícaro no hereda la cara de la Pícara")
+	var profile := CharacterProfile.create("Lia", F, "knight", "raven")
+	var loaded := CharacterProfile.from_dict(profile.to_dict())
+	assert_eq(loaded.get_face(), "raven", "la cara se guarda")
+	var appearance := HeroAppearance.for_profile(loaded)
+	assert_eq(appearance.display_name, "Caballera")
+	assert_eq(appearance.model_scene.resource_path, HeroAppearance.FACES["raven"].scene, "la cabeza es la de su cara")
+	var wrong := CharacterProfile.create("Bo", M, "rogue", "redhead")
+	assert_eq(wrong.get_face(), "blond", "una cara de otro sexo no se usa")
+	var old := CharacterProfile.create("Viejo", M, "barbarian")
+	assert_eq(old.get_face(), "bearded", "las partidas sin cara conservan la de su clase")

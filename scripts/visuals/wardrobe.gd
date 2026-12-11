@@ -18,15 +18,16 @@ const SCENES := {
 }
 
 ## Aspecto → piezas [personaje, pieza]. «LegLeft>legs» / «LegLeft>foot» son las dos
-## mitades de una pierna. Una pieza «Head» sustituye la cara (capuchas).
+## mitades de una pierna. «Head>hood» es sólo la tela de la capucha (sin cara ni pelo):
+## se pone sobre la cara elegida. Una pieza «Head» entera sustituiría la cara.
 const LOOKS := {
 	# Cabeza
 	&"knight_helm": [[&"knight", "Helmet"], [&"knight", "HelmetVisor"]],
 	&"knight_helm_open": [[&"knight", "Helmet"]],
 	&"bear_hat": [[&"barbarian", "BearHat"]],
 	&"wizard_hat": [[&"mage", "Hat"]],
-	&"hood_mask": [[&"rogue", "Head"], [&"rogue", "Mask"]],
-	&"hood": [[&"rogue", "Head"]],
+	&"hood_mask": [[&"rogue", "Head>hood"], [&"rogue", "Mask>front"]],
+	&"hood": [[&"rogue", "Head>hood"]],
 	# Torso
 	&"knight_plate": [[&"knight", "Body"], [&"knight", "Cape"]],
 	&"knight_mail": [[&"knight", "Body"]],
@@ -106,6 +107,55 @@ static func outfit_of(ids: Array) -> Dictionary:
 	return result
 
 
+## Cara bajo una capucha: sólo la parte delantera y baja de la cabeza (ojos, nariz,
+## boca, barba); el pelo de arriba, de detrás y de los lados quedaría fuera de la tela.
+static func hooded_face(source: Mesh) -> ArrayMesh:
+	var key := "hooded|%d" % source.get_rid().get_id()
+	if _parts.has(key):
+		return _parts[key]
+	var result := ArrayMesh.new()
+	var box := source.get_aabb()
+	var top := box.position.y + box.size.y * HOODED_FACE_TOP
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var kept := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			var a := indices[i]
+			var b := indices[i + 1]
+			var c := indices[i + 2]
+			var center := (vertices[a] + vertices[b] + vertices[c]) / 3.0
+			var facing := (normals[a] + normals[b] + normals[c]).normalized()
+			if center.y < top and facing.z > 0.15 and absf(center.x) < box.size.x * 0.3:
+				kept.append_array([a, b, c])
+		if kept.is_empty():
+			continue
+		# Un poco hacia delante: el borde interior de la capucha queda detrás de la cara.
+		for v in vertices.size():
+			vertices[v].z += HOODED_FACE_FORWARD
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_INDEX] = kept
+		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		result.surface_set_material(result.get_surface_count() - 1, source.surface_get_material(surface))
+	_parts[key] = result
+	return result
+
+
+## Altura (fracción de la cabeza) hasta la que se ve la cara bajo la capucha.
+const HOODED_FACE_TOP := 0.72
+const HOODED_FACE_FORWARD := 0.06
+
+
+static func is_hood(look: StringName) -> bool:
+	for entry: Array in LOOKS.get(look, []):
+		if entry[1] == "Head>hood":
+			return true
+	return false
+
+
 ## El aspecto pone su propia cara (capuchas).
 static func replaces_head(look: StringName) -> bool:
 	for entry: Array in LOOKS.get(look, []):
@@ -133,7 +183,11 @@ static func _part(character: StringName, piece: String) -> Dictionary:
 	var part := {}
 	if not source.is_empty():
 		part = {"name": "%s_%s" % [String(character).capitalize(), piece.replace(">", "_")], "mesh": source.mesh, "skin": source.skin}
-		if split.size() > 1:
+		if split.size() > 1 and split[1] == "hood":
+			part.mesh = _hood_shell(source.mesh)
+		elif split.size() > 1 and split[1] == "front":
+			part.mesh = _shifted(source.mesh, Vector3(0, 0, HOODED_FACE_FORWARD + 0.015))
+		elif split.size() > 1:
 			part.mesh = _split_leg(source.mesh, source.skin, source.bones, split[1] == "foot")
 	_parts[key] = part
 	return part
@@ -188,6 +242,65 @@ static func _split_leg(source: Mesh, skin: Skin, bones: PackedStringArray, foot:
 		if kept.is_empty():
 			continue
 		arrays[Mesh.ARRAY_INDEX] = kept
+		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		result.surface_set_material(result.get_surface_count() - 1, source.surface_get_material(surface))
+	return result
+
+
+## Tela de la capucha: los triángulos de color verde en la textura (fuera cara, pelo y
+## ojos), algo inflados por la normal para que el pelo de la cara elegida no asome.
+const HOOD_INFLATE := 0.05
+
+
+static func _hood_shell(source: Mesh) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var material := source.surface_get_material(surface) as BaseMaterial3D
+		var image: Image = material.albedo_texture.get_image() if material and material.albedo_texture else null
+		if image == null:
+			continue
+		if image.is_compressed():
+			image.decompress()
+		var arrays := source.surface_get_arrays(surface)
+		var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var box := source.get_aabb()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var kept := PackedInt32Array()
+		for i in range(0, indices.size(), 3):
+			var uv := (uvs[indices[i]] + uvs[indices[i + 1]] + uvs[indices[i + 2]]) / 3.0
+			var x := clampi(int(fposmod(uv.x, 1.0) * image.get_width()), 0, image.get_width() - 1)
+			var y := clampi(int(fposmod(uv.y, 1.0) * image.get_height()), 0, image.get_height() - 1)
+			var c := image.get_pixel(x, y)
+			if c.g > c.r + 0.05:
+				kept.append_array([indices[i], indices[i + 1], indices[i + 2]])
+		if kept.is_empty():
+			continue
+		var middle := box.get_center()
+		for v in vertices.size():
+			# Sólo se infla lo que mira hacia fuera de la cabeza: el borde interior mira
+			# hacia la cara, y al inflarlo la cruzaría.
+			var outward := normals[v].dot((vertices[v] - middle).normalized())
+			vertices[v] += normals[v] * HOOD_INFLATE * clampf(outward, 0.0, 1.0)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_INDEX] = kept
+		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		result.surface_set_material(result.get_surface_count() - 1, material)
+	return result
+
+
+## Copia de la malla desplazada (la máscara, delante de la cara adelantada).
+static func _shifted(source: Mesh, offset: Vector3) -> ArrayMesh:
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for v in vertices.size():
+			vertices[v] += offset
+		arrays[Mesh.ARRAY_VERTEX] = vertices
 		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		result.surface_set_material(result.get_surface_count() - 1, source.surface_get_material(surface))

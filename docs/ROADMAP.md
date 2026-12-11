@@ -143,6 +143,18 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.38.0 — Sexo y cara en la creación ✅
+
+- **Creación**: además de la clase se elige **sexo** (Hombre / Mujer) y **cara**. Caras de KayKit:
+  Rubio, Barbudo y Bigote (hombre), Pelirroja (mujer) y Pelo largo (los dos). Mientras no se
+  elija cara, sigue a la de la clase. Se guarda en el perfil (`face`); las partidas anteriores
+  conservan la cara de su clase.
+- **Nombre de clase según el sexo**: Caballero/Caballera, Bárbaro/Bárbara, Explorador/Exploradora,
+  Pícaro/Pícara, Arcanista (`HeroAppearance.female_name`, `name_for`, `compose`).
+- **Capuchas con la cara elegida**: de la cabeza encapuchada sólo se usa la tela (triángulos
+  verdes de la textura, inflados hacia fuera); bajo ella la cara se recorta (fuera el pelo) y se
+  adelanta un poco, igual que la máscara (`Wardrobe.hooded_face`).
+
 ## v0.37.0 — Equipo visible, ropa de clase y sonido del mandoble ✅
 
 - **El equipo se ve puesto** (`Wardrobe`, `ArmorData.look` / `dye`): cada prenda viste su zona del
