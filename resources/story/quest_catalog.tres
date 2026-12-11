@@ -1,11 +1,13 @@
 [gd_resource type="Resource" script_class="QuestCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="1_sajxy"]
-[ext_resource type="Resource" path="res://resources/story/quests/arena_awakening.tres" id="2_cs757"]
-[ext_resource type="Resource" path="res://resources/story/quests/arena_slime_king.tres" id="3_jm282"]
-[ext_resource type="Resource" path="res://resources/story/quests/arena_bram.tres" id="4_ygyl0"]
-[ext_resource type="Script" path="res://scripts/story/quest_catalog.gd" id="5_x4utu"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="1_jm282"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_arrival.tres" id="2_ygyl0"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_gel_guard.tres" id="3_x4utu"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_root.tres" id="4_lf30k"]
+[ext_resource type="Resource" path="res://resources/story/quests/prologue_portal.tres" id="5_8a2lr"]
+[ext_resource type="Resource" path="res://resources/story/quests/arena_bram.tres" id="6_xeypa"]
+[ext_resource type="Script" path="res://scripts/story/quest_catalog.gd" id="7_tytv3"]
 
 [resource]
-script = ExtResource("5_x4utu")
-quests = Array[ExtResource("1_sajxy")]([ExtResource("2_cs757"), ExtResource("3_jm282"), ExtResource("4_ygyl0")])
+script = ExtResource("7_tytv3")
+quests = Array[ExtResource("1_jm282")]([ExtResource("2_ygyl0"), ExtResource("3_x4utu"), ExtResource("4_lf30k"), ExtResource("5_8a2lr"), ExtResource("6_xeypa")])

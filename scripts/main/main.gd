@@ -8,6 +8,19 @@ const CREATION_SCENE := "res://scenes/ui/character_creation.tscn"
 const BOSS_SCENE := preload("res://scenes/enemies/slime_king.tscn")
 const KILLS_PER_BOSS := 15
 const BOSS_SCENE_ID := &"slime_king"
+## Jefes que puede traer una misión (DEFEAT_BOSS con su id).
+const BOSS_SCENES := {
+	&"slime_king": BOSS_SCENE,
+	&"gel_guard": preload("res://scenes/enemies/gel_guard.tscn"),
+	&"withered_root": preload("res://scenes/enemies/withered_root.tscn"),
+}
+## Prólogo: el claro del portal con enemigos apagados (docs/STORY.md §6.1).
+const CLEARING_SCRIPT := preload("res://scripts/world/clearing_builder.gd")
+const PROLOGUE_ENEMIES: Array[PackedScene] = [
+	preload("res://scenes/enemies/dim_slime.tscn"),
+	preload("res://scenes/enemies/dim_spore.tscn"),
+]
+const PROLOGUE_OBJECTIVE := "Explora el claro"
 const ARENA_OBJECTIVE := "Limpia la arena"
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
 const QUEST_DELAY := 1.2
@@ -24,11 +37,21 @@ var _loot_rng := RandomNumberGenerator.new()
 var kills_to_boss: int = KILLS_PER_BOSS
 var boss: Enemy
 var story: StoryProgress
+## Héroe nuevo en el claro del portal (hasta cruzarlo de vuelta).
+var in_prologue := false
+var _leaving := false
 
 
 func _enter_tree() -> void:
 	# Antes del _ready de los hijos: el jugador ya encuentra el héroe cargado.
 	_needs_hero = not GameSession.ensure_loaded()
+	if _needs_hero:
+		return
+	# El lugar se decide antes de que se construya: el claro o la arena (Plaza).
+	in_prologue = GameSession.progression.story.in_prologue()
+	if in_prologue:
+		$Arena.set_script(CLEARING_SCRIPT)
+		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
 
 
 func _ready() -> void:
@@ -40,6 +63,7 @@ func _ready() -> void:
 	Sfx.play_music(Sfx.MUSIC_FIELD)
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
 	UpdateStore.confirm_boot()
+	player.global_position = arena.player_start()
 	camera.target = player
 	camera.snap_to_target()
 	spawner.setup(player, arena)
@@ -47,13 +71,18 @@ func _ready() -> void:
 	story = player.progression.story
 	if arena.forge:
 		arena.forge.interacted.connect(_on_forge_interacted)
+	if arena is ClearingBuilder:
+		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
 	_place_secrets()
 	hud.bind(player, camera, arena)
 	_connect_story()
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
-	ShaderPrewarm.run(self, player.global_position, player.model, spawner.enemy_scenes)
+	var warm: Array[PackedScene] = spawner.enemy_scenes.duplicate()
+	if in_prologue:
+		warm.append_array([BOSS_SCENES[&"gel_guard"], BOSS_SCENES[&"withered_root"]] as Array[PackedScene])
+	ShaderPrewarm.run(self, player.global_position, player.model, warm)
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
 	# enseña lo que llegue tarde y se vuelve a buscar al regresar a la app.
 	UpdateService.request(get_tree())
@@ -86,27 +115,30 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	hud.register_kill()
 	story.reach(&"first_kill")
 	story.notify(QuestObjective.Type.KILL, enemy.data.id)
-	if enemy.data.rank == EnemyData.Rank.BOSS:
+	# Jefes y subjefes.
+	if enemy.data.is_important():
 		story.notify(QuestObjective.Type.DEFEAT_BOSS, enemy.data.id)
 	_give_loot(enemy)
 	if enemy == boss:
 		_on_boss_defeated(enemy)
-	elif boss == null:
+	elif boss == null and not in_prologue:
 		kills_to_boss -= 1
 		if kills_to_boss <= 0:
 			spawn_boss()
 	_refresh_objective()
 
 
-## Hace aparecer al jefe (también lo usan las pruebas).
-func spawn_boss() -> Enemy:
+## Hace aparecer un jefe (por defecto el de la arena; también lo usan las pruebas).
+## En el prólogo, mientras dura, no aparecen más enemigos.
+func spawn_boss(boss_id: StringName = BOSS_SCENE_ID) -> Enemy:
 	if boss and is_instance_valid(boss):
 		return boss
-	boss = spawner.spawn_special(BOSS_SCENE)
+	boss = spawner.spawn_special(BOSS_SCENES.get(boss_id, BOSS_SCENE), 9.0, arena.boss_point(boss_id))
 	boss.tree_exiting.connect(_on_boss_left.bind(boss))
+	spawner.paused = in_prologue
 	Sfx.play(Sfx.BOSS_DIE)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
-	hud.show_toast("¡Ha llegado el %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
+	hud.show_toast("¡Cuidado: %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
 	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array([0.5]))
 	_refresh_objective()
 	return boss
@@ -126,6 +158,8 @@ func _on_boss_left(left: Enemy) -> void:
 func _on_boss_defeated(enemy: Enemy) -> void:
 	boss = null
 	kills_to_boss = KILLS_PER_BOSS
+	# Tras la Raíz el claro queda en calma.
+	spawner.paused = in_prologue and enemy.data.id == &"withered_root"
 	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
@@ -153,13 +187,14 @@ func _drop_treasure(at: Vector3) -> TreasureChest:
 func _place_secrets() -> void:
 	if not arena is ArenaBuilder:
 		return
-	for id: StringName in ArenaBuilder.SECRET_SPOTS:
+	var spots := arena.secret_spots()
+	for id: StringName in spots:
 		if GemRewards.has_claimed(player.progression, id):
 			continue
 		var spot := SecretSpot.new()
 		spot.setup(id)
 		add_child(spot)
-		spot.global_position = ArenaBuilder.SECRET_SPOTS[id]
+		spot.global_position = spots[id]
 		spot.found.connect(func(secret: StringName, gems: int) -> void:
 			hud.show_secret(GemRewards.display_name(secret), gems)
 			GameSession.save_now())
@@ -172,7 +207,9 @@ func _refresh_objective() -> void:
 	if objective:
 		hud.show_objective(objective.text, story.progress_text(quest))
 	elif boss and is_instance_valid(boss):
-		hud.show_objective("Derrota al %s" % boss.data.display_name, "")
+		hud.show_objective("Derrota: %s" % boss.data.display_name, "")
+	elif in_prologue:
+		hud.show_objective(PROLOGUE_OBJECTIVE, "")
 	else:
 		hud.show_objective("%s · jefe en %d" % [ARENA_OBJECTIVE, kills_to_boss], str(hud.get_kills()))
 
@@ -189,7 +226,10 @@ func _connect_story() -> void:
 		story.notify(QuestObjective.Type.USE_SKILL, &"main" if slot == PlayerSkill.Slot.MAIN else &"secondary"))
 	# Misiones que ya estaban en curso: se rehace lo del mundo sin repetir diálogos.
 	for quest in story.active_quests():
-		_apply_step(quest, story.step_of(quest))
+		_apply_step(quest, story.step_of(quest), false)
+	if in_prologue and story.is_done(&"prologue_root") and arena is ClearingBuilder:
+		(arena as ClearingBuilder).light_portal(false)
+		spawner.paused = true
 	_refresh_world()
 	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
 		if is_inside_tree():
@@ -225,18 +265,24 @@ func _on_quest_completed(quest: QuestData) -> void:
 	hud.play_dialogue(quest.outro)
 	_refresh_objective()
 	GameSession.save_now()
+	if quest.id == StoryProgress.PROLOGUE_END:
+		_leave_prologue()
 
 
-## Lo que un paso cambia en el mundo (que aparezca el jefe, marcar a quién hablar).
-func _apply_step(quest: QuestData, step: int) -> void:
+## Lo que un paso cambia en el mundo (que aparezca el jefe, se encienda el portal…).
+## `fresh`: el paso acaba de empezar (no es una partida que se retoma).
+func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 	var objective := quest.objective(step)
 	if objective == null:
 		return
-	if objective.type == QuestObjective.Type.DEFEAT_BOSS and objective.target == BOSS_SCENE_ID:
+	if objective.type == QuestObjective.Type.DEFEAT_BOSS and BOSS_SCENES.has(objective.target):
 		# Cuando acabe la conversación, para no pelear con el juego en pausa.
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
 			if is_inside_tree() and story.current_objective(quest) == objective:
-				spawn_boss())
+				spawn_boss(objective.target))
+	if objective.type == QuestObjective.Type.REACH and objective.target == &"portal" and arena is ClearingBuilder:
+		(arena as ClearingBuilder).light_portal(fresh)
+		spawner.paused = true
 
 
 ## Forja abierta o no, y el marcador del minimapa como objetivo cuando toca hablar con Bram.
@@ -260,6 +306,33 @@ func _on_forge_interacted(_who: Player) -> void:
 	if hud.dialogue.is_talking():
 		await hud.dialogue.finished
 	hud.open_forge()
+
+
+func _on_portal_interacted(_who: Player) -> void:
+	story.notify(QuestObjective.Type.REACH, &"portal")
+
+
+## Fin del prólogo: fundido y la Plaza del Corazón (la misma escena, ya fuera del claro).
+func _leave_prologue() -> void:
+	if _leaving:
+		return
+	_leaving = true
+	if hud.dialogue.is_talking():
+		await hud.dialogue.finished
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	var curtain := ColorRect.new()
+	curtain.color = Color(1.0, 0.95, 0.82, 0.0)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	layer.add_child(curtain)
+	add_child(layer)
+	var tween := create_tween()
+	tween.tween_interval(0.8)
+	tween.tween_property(curtain, "color:a", 1.0, 0.9)
+	await tween.finished
+	GameSession.save_now()
+	get_tree().reload_current_scene()
 
 
 ## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.

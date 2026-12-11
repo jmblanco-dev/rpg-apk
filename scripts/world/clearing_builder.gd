@@ -1,0 +1,282 @@
+class_name ClearingBuilder
+extends ArenaBuilder
+## El claro del portal (prólogo, docs/STORY.md §6.1): un claro del Bosque
+## Esmeralda apagado por la Penumbra. Hierba de ceniza, árboles secos, el
+## portal de piedra por el que llega el Viajero (lado lejano) y la guarida de
+## la Raíz Apagada. Reutiliza el suelo, los límites y el decorado de
+## ArenaBuilder con otra paleta y otro trazado.
+##
+## Al vencer a la Raíz, `light_portal()` reaviva el portal: lleva a la Plaza.
+
+const ASH_GRASS := Color(0.52, 0.53, 0.5)
+const DEAD_WOOD := Color(0.46, 0.42, 0.4)
+const DEAD_WOOD_DARK := Color(0.36, 0.33, 0.32)
+const ASH_PINE := Color(0.36, 0.4, 0.38)
+const ASH_LEAF := Color(0.5, 0.52, 0.49)
+const PENUMBRA := Color(0.68, 0.42, 1.0)
+## Luz del portal reavivado (la del Corazón).
+const HEART_LIGHT := Color(1.0, 0.86, 0.45)
+
+const PORTAL_POSITION := Vector3(-8.5, 0.0, -8.5)
+const LAIR_POSITION := Vector3(5.0, 0.0, -4.0)
+const CLEARING_PATHS: Array = [
+	[Vector2(-8.5, -8.5), Vector2(-1.5, -1.0)],
+	[Vector2(-1.5, -1.0), Vector2(5.0, -4.0)],
+	[Vector2(-1.5, -1.0), Vector2(3.0, 9.0)],
+]
+const CLEARING_RADIUS := 3.2
+
+## Portal de vuelta (se enciende al acabar el prólogo).
+var portal: Interactable
+var _portal_glow: MeshInstance3D
+var _portal_light: OmniLight3D
+var _portal_sparks: CPUParticles3D
+
+
+func build() -> void:
+	# (Main cambia el guion del nodo Arena: los valores se fijan aquí, no en la escena.)
+	half_size = 13.0
+	layout_seed = 11
+	_rng.seed = layout_seed
+	_noise.seed = layout_seed
+	_noise.frequency = 0.07
+	_body = StaticBody3D.new()
+	_body.name = "Collision"
+	_body.collision_layer = 1
+	_body.collision_mask = 0
+	add_child(_body)
+	_build_ground()
+	_build_bounds()
+	_build_clearing_ruins()
+	_build_portal()
+	_build_lair()
+	_build_border_decor()
+	_build_scatter()
+	_batch.commit(self)
+	_build_ash()
+
+
+func player_start() -> Vector3:
+	return PORTAL_POSITION + Vector3(2.0, 0.0, 2.0)
+
+
+func secret_spots() -> Dictionary:
+	return {}
+
+
+func boss_point(boss_id: StringName) -> Vector3:
+	match boss_id:
+		&"withered_root":
+			return LAIR_POSITION
+		&"gel_guard":
+			return Vector3(0.5, 0.0, 1.5)
+	return Vector3.INF
+
+
+## El portal recupera la luz: se puede volver a cruzar.
+func light_portal(animated: bool = true) -> void:
+	if portal.enabled:
+		return
+	portal.enabled = true
+	_portal_sparks.emitting = true
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.OBJECTIVE
+	portal.add_child(marker)
+	var glow_material := _portal_glow.material_override as StandardMaterial3D
+	var lit := Color(HEART_LIGHT.r, HEART_LIGHT.g, HEART_LIGHT.b, 0.75)
+	if not animated:
+		glow_material.albedo_color = lit
+		_portal_light.light_energy = 1.4
+		return
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(glow_material, "albedo_color", lit, 1.2)
+	tween.tween_property(_portal_light, "light_energy", 1.4, 1.2)
+	CombatFX.burst(PORTAL_POSITION + Vector3(0, 1.6, 0), Color(1.6, 1.4, 0.7), 24, 4.0, 0.12, 0.8, 0.0, 180.0)
+
+
+# --- Trazado ------------------------------------------------------------------
+
+func _path_amount(x: float, z: float) -> float:
+	var point := Vector2(x, z)
+	var wobble := _noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35
+	var amount := 1.0 - smoothstep(CLEARING_RADIUS - 0.3, CLEARING_RADIUS + 0.6, point.distance_to(Vector2(-1.5, -1.0)) + wobble)
+	for path: Array in CLEARING_PATHS:
+		var closest := Geometry2D.get_closest_point_to_segment(point, path[0], path[1])
+		amount = maxf(amount, 1.0 - smoothstep(0.7, 1.35, point.distance_to(closest) + wobble))
+	return amount
+
+
+func _gate_positions() -> Array[Vector3]:
+	return []
+
+
+func _ground_material() -> ShaderMaterial:
+	var material := super._ground_material()
+	material.set_shader_parameter(&"grass_light", Color(0.6, 0.61, 0.57))
+	material.set_shader_parameter(&"grass_base", Color(0.53, 0.54, 0.5))
+	material.set_shader_parameter(&"grass_patch", Color(0.45, 0.46, 0.43))
+	material.set_shader_parameter(&"grass_outer", Color(0.37, 0.38, 0.36))
+	material.set_shader_parameter(&"sand", Color(0.72, 0.68, 0.62))
+	material.set_shader_parameter(&"sand_center", Color(0.78, 0.74, 0.68))
+	material.set_shader_parameter(&"sand_edge", Color(0.6, 0.56, 0.5))
+	return material
+
+
+# --- Elementos ------------------------------------------------------------------
+
+func _build_clearing_ruins() -> void:
+	_add_stump(Vector3(-4.5, 0, 4.0), 0.9)
+	_add_stump(Vector3(6.5, 0, 5.5), 0.7)
+	_add_rock_cluster(Vector3(-9.0, 0, 3.5), 1.1)
+	_add_rock_cluster(Vector3(8.5, 0, -9.5), 1.0)
+	_add_dead_tree(Vector3(-2.5, 0, -7.5), 1.1, true)
+	_add_dead_tree(Vector3(9.5, 0, -2.0), 0.9, true)
+
+
+## Arco de piedra en anillo, de cara a la cámara, con el velo del portal dentro.
+func _build_portal() -> void:
+	var base := PORTAL_POSITION
+	var yaw := PI * 0.25
+	var facing := Basis(Vector3.UP, yaw)
+	# Peana alargada bajo el arco y dos losas delante (por donde salió el Viajero).
+	_put(PropFactory.box(), base + Vector3(0, 0.1, 0), Vector3(4.0, 0.2, 1.0), STONE_DARK, yaw)
+	for step in [1.0, 1.8]:
+		_put(PropFactory.flagstone(), base + facing * Vector3(0, 0.04, step), Vector3(0.7, 0.06, 0.5), _vary(STONE, 0.04), yaw, false)
+	var radius := 1.55
+	var stones := 11
+	for i in stones:
+		var angle := PI * i / (stones - 1)
+		var local := Vector3(cos(angle) * radius, 0.25 + sin(angle) * radius * 1.15, 0)
+		var at := base + facing * local
+		_put(PropFactory.box(), at, Vector3(0.5, 0.42, 0.5), _vary(STONE, 0.05), yaw, true, Vector3(0, 0, angle - PI * 0.5))
+	for side: float in [-1.0, 1.0]:
+		_put(PropFactory.prism_column(1), base + facing * Vector3(side * radius, 0.3, 0), Vector3(0.42, 0.6, 0.42), STONE_DARK, yaw)
+	# Velo: disco vertical, apagado (gris violáceo) hasta que vuelve la luz.
+	_portal_glow = MeshInstance3D.new()
+	_portal_glow.name = "PortalVeil"
+	var disc := CylinderMesh.new()
+	disc.top_radius = radius - 0.25
+	disc.bottom_radius = radius - 0.25
+	disc.height = 0.02
+	disc.radial_segments = 24
+	_portal_glow.mesh = disc
+	_portal_glow.material_override = ToonMaterials.unshaded(Color(0.55, 0.45, 0.7, 0.35), true, true).duplicate()
+	_portal_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_portal_glow.transform = Transform3D(facing * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1, 1, 1.15)), base + Vector3(0, 0.25 + radius * 0.55, 0))
+	add_child(_portal_glow)
+	_portal_light = OmniLight3D.new()
+	_portal_light.light_color = HEART_LIGHT
+	_portal_light.light_energy = 0.0
+	_portal_light.omni_range = 4.0
+	_portal_light.position = base + Vector3(0.8, 1.5, 0.8)
+	add_child(_portal_light)
+	_portal_sparks = _make_particles(16, 2.0, Color(1.6, 1.35, 0.7), 0.05)
+	_portal_sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_portal_sparks.emission_sphere_radius = 1.0
+	_portal_sparks.position = base + Vector3(0, 1.4, 0)
+	_portal_sparks.gravity = Vector3(0, 0.3, 0)
+	_portal_sparks.emitting = false
+	add_child(_portal_sparks)
+	_add_obstacle(base, 1.2)
+	portal = Interactable.new()
+	portal.name = "Portal"
+	portal.prompt = "Cruzar el portal"
+	portal.kind = Interactable.Kind.DOOR
+	portal.radius = 2.8
+	portal.enabled = false
+	portal.position = base
+	add_child(portal)
+
+
+## Guarida de la Raíz: charco de Penumbra, raíces muertas que asoman y brotes violetas.
+func _build_lair() -> void:
+	var base := LAIR_POSITION
+	var pool := MeshInstance3D.new()
+	pool.name = "PenumbraPool"
+	var disc := CylinderMesh.new()
+	disc.top_radius = 2.6
+	disc.bottom_radius = 2.6
+	disc.height = 0.01
+	disc.radial_segments = 28
+	pool.mesh = disc
+	pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.45), true)
+	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pool.position = base + Vector3(0, 0.03, 0)
+	add_child(pool)
+	for i in 9:
+		var angle := TAU * i / 9.0 + _rng.randf_range(-0.2, 0.2)
+		var at := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(2.6, 3.4)
+		var tilt := Vector3(sin(angle) * 0.6, 0, -cos(angle) * 0.6)
+		_put(PropFactory.cone(6), at + Vector3(0, 0.35, 0), Vector3(0.16, 0.9, 0.16) * _rng.randf_range(0.8, 1.3), _vary(DEAD_WOOD_DARK, 0.04), angle, true, tilt)
+	for i in 4:
+		var angle := TAU * i / 4.0 + 0.7
+		_put(PropFactory.blob(i), base + Vector3(cos(angle), 0, sin(angle)) * 3.0 + Vector3(0, 0.12, 0), Vector3.ONE * 0.12, PENUMBRA, 0.0, false)
+
+
+func _add_stump(base: Vector3, size: float) -> void:
+	_put(PropFactory.trunk(), base + Vector3(0, 0.3 * size, 0), Vector3(0.55, 0.6, 0.55) * size, _vary(DEAD_WOOD))
+	_put(PropFactory.flagstone(), base + Vector3(0, 0.61 * size, 0), Vector3(0.48, 0.05, 0.48) * size, Color(0.66, 0.6, 0.52), 0.0, false)
+	_add_obstacle(base, 0.6 * size)
+
+
+## Árbol seco: tronco gris y ramas desnudas.
+func _add_dead_tree(base: Vector3, size: float, solid: bool = false) -> void:
+	var height := 2.6 * size
+	_put(PropFactory.trunk(), base + Vector3(0, height * 0.5, 0), Vector3(0.24, height, 0.24) * Vector3(size, 1, size), _vary(DEAD_WOOD))
+	for i in 4:
+		var angle := TAU * i / 4.0 + _rng.randf_range(-0.4, 0.4)
+		var up := height * _rng.randf_range(0.55, 0.9)
+		var length := _rng.randf_range(0.8, 1.3) * size
+		var direction := Vector3(cos(angle), 0, sin(angle))
+		var tilt := Vector3(sin(angle), 0, -cos(angle)) * -0.9
+		_put(PropFactory.trunk(), base + Vector3(0, up, 0) + direction * length * 0.4 + Vector3(0, length * 0.3, 0), Vector3(0.07, length, 0.07) * Vector3(size, 1, size), _vary(DEAD_WOOD_DARK), 0.0, true, tilt)
+	if solid:
+		_add_obstacle(base, 0.4 * size)
+
+
+func _add_pine(position_: Vector3, size: float) -> void:
+	# Casi la mitad del bosque está seco; el resto, gris.
+	if _rng.randf() < 0.45:
+		_add_dead_tree(position_, size)
+		return
+	_put(PropFactory.trunk(), position_ + Vector3(0, 0.45 * size, 0), Vector3(0.22, 0.9, 0.22) * size, _vary(DEAD_WOOD))
+	var color := _vary(ASH_PINE, 0.04)
+	var tiers := [[1.25, 1.3, 1.25], [0.98, 1.1, 2.0], [0.68, 0.95, 2.7]]
+	for tier: Array in tiers:
+		_put(PropFactory.cone(), position_ + Vector3(0, tier[2] * size, 0), Vector3(tier[0], tier[1], tier[0]) * size, color, _rng.randf() * TAU)
+		color = color.lightened(0.05)
+
+
+func _add_round_tree(position_: Vector3, size: float) -> void:
+	_put(PropFactory.trunk(), position_ + Vector3(0, 0.6 * size, 0), Vector3(0.2, 1.2, 0.2) * size, _vary(DEAD_WOOD))
+	var color := _vary(ASH_LEAF, 0.04)
+	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.0, 0.82, 1.0) * size, color, _rng.randf() * TAU)
+
+
+func _add_bush(position_: Vector3, size: float) -> void:
+	var color := _vary(ASH_LEAF.darkened(0.12), 0.04)
+	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.45, 0.65) * size, color, _rng.randf() * TAU)
+
+
+func _build_scatter() -> void:
+	var limit := half_size - 0.6
+	for i in int(300 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3) or point.distance_to(LAIR_POSITION) < 2.8:
+			continue
+		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)
+	for i in int(24 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if not is_free(point, 0.5):
+			continue
+		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+
+
+## Ceniza que cae despacio en lugar de las motas doradas.
+func _build_ash() -> void:
+	var ash := _make_particles(int(40 * decor_density), 8.0, Color(0.75, 0.72, 0.78), 0.03)
+	ash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	ash.emission_box_extents = Vector3(half_size, 1.5, half_size)
+	ash.position = Vector3(0, 2.5, 0)
+	ash.gravity = Vector3(0, -0.12, 0)
+	add_child(ash)

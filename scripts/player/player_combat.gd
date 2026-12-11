@@ -162,7 +162,8 @@ func is_target_in_reach() -> bool:
 
 ## Sin tipo en el parámetro: un enemigo ya liberado no pasa la comprobación de tipo.
 func _is_valid(enemy: Variant) -> bool:
-	return enemy != null and is_instance_valid(enemy) and (enemy as Enemy).is_alive()
+	# Fuera del grupo (p. ej. un jefe bajo tierra) deja de ser objetivo.
+	return enemy != null and is_instance_valid(enemy) and (enemy as Enemy).is_alive() and (enemy as Enemy).is_in_group(&"enemies")
 
 
 func _distance(enemy: Enemy) -> float:

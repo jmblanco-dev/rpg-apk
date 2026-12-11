@@ -1,8 +1,8 @@
 extends SceneTree
 ## Genera las misiones (resources/story/quests/ y el catálogo).
 ##   Godot --headless --path . -s res://tools/story/make_quests.gd
-## Por ahora, la cadena de prueba de la arena (fase A, docs/STORY.md §11):
-## guía las primeras aperturas hasta que exista el prólogo.
+## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, subjefe, Raíz Apagada y
+## vuelta por el portal; después, Bram en la Plaza.
 
 const O := QuestObjective.Type
 const L := StorySpeakers.LUMO
@@ -12,42 +12,83 @@ const B := StorySpeakers.BRAM
 func _initialize() -> void:
 	var quests: Array[QuestData] = []
 
-	var awakening := _quest(&"arena_awakening", "Despierta, Viajero", "Lumo te enseña a defenderte en la arena.", [
-		_step(O.KILL, &"", 3, "Derrota enemigos"),
-		_step(O.USE_SKILL, &"secondary", 1, "Usa la habilidad de tu arma", [[L, "¡Eso es! Ahora prueba el truco de tu arma: el botón pequeño junto al de atacar."]]),
+	# --- Prólogo: La llegada (claro del portal) -------------------------------------
+	var arrival := _quest(&"prologue_arrival", "La llegada", "Un portal te ha dejado en un claro gris. Lumo te enseña a defenderte.", [
+		_step(O.KILL, &"", 3, "Derrota a los apagados", [
+			[L, "Esas criaturas grises son apagados: la Penumbra les ha robado el color."],
+			[L, "Muévete con el círculo de la izquierda y ataca con el botón grande. ¡Y rueda para esquivar!"],
+		]),
+		_step(O.USE_SKILL, &"secondary", 1, "Usa el truco de tu arma", [
+			[L, "¡Eso es! Tu arma guarda un truco: el botón pequeño junto al de atacar. ¡Pruébalo!"],
+		]),
 	])
-	awakening.intro = _lines([
-		[L, "¡Por fin despiertas! Soy Lumo, una chispa del Corazón de Brilloria."],
-		[L, "Esta arena está llena de criaturas grises. Derrota unas cuantas y verás lo que puedes hacer."],
+	arrival.chapter = 0
+	arrival.intro = _lines([
+		[L, "¡Eh! ¿Estás bien? Has salido de ese portal como una estrella fugaz."],
+		[L, "Soy Lumo, una chispa del Corazón de Brilloria. El Corazón pidió ayuda… y has venido tú."],
+		[L, "Mira a tu alrededor: la Penumbra ha dejado este bosque sin color."],
 	])
-	awakening.outro = _lines([[L, "¡Qué brillo! Ya estás listo para algo más grande."]])
-	awakening.reward_xp = 40
-	awakening.reward_gold = 30
-	awakening.milestones = [&"prologue_subboss"] as Array[StringName]
-	quests.append(awakening)
+	arrival.outro = _lines([[L, "¡Qué brillo! Pero algo grande se mueve entre los árboles…"]])
+	arrival.reward_xp = 40
+	arrival.reward_gold = 20
+	quests.append(arrival)
 
-	var king := _quest(&"arena_slime_king", "La corona de gel", "El Rey Limo gobierna la arena. Derrótalo.", [
-		_step(O.DEFEAT_BOSS, &"slime_king", 1, "Derrota al Rey Limo"),
+	var guard := _quest(&"prologue_gel_guard", "El guardián de gel", "Un limo enorme y apagado cierra el paso.", [
+		_step(O.DEFEAT_BOSS, &"gel_guard", 1, "Derrota al Guardián de gel"),
 	])
-	king.prerequisites = [&"arena_awakening"] as Array[StringName]
-	king.intro = _lines([
-		[L, "¿Oyes eso? El Rey Limo viene a por nosotros."],
-		[L, "Usa tu golpe fuerte, el botón grande. ¡Y rueda cuando se prepare para saltar!"],
+	guard.chapter = 0
+	guard.prerequisites = [&"prologue_arrival"] as Array[StringName]
+	guard.intro = _lines([
+		[L, "¡Ahí está! Un guardián de gel, gris como todo lo demás."],
+		[L, "Cuando se encoja, va a saltar: verás un círculo rojo en el suelo. ¡Sal de él rodando!"],
 	])
-	king.outro = _lines([
-		[L, "¡Lo has conseguido! Al subir de nivel ganarás puntos: ya puedes repartirlos en tu ficha."],
-		[L, "Y mira: Bram ha encendido su forja junto a la arena."],
+	guard.outro = _lines([
+		[L, "¡Tu arma brilla más! Has despertado su golpe fuerte: el botón grande con estrella."],
+		[L, "Y lo que sueltan los enemigos es para ti: póntelo desde el menú."],
 	])
-	king.reward_xp = 120
-	king.reward_gold = 100
-	king.milestones = [&"prologue_boss", &"reach_plaza", &"map_charted"] as Array[StringName]
-	quests.append(king)
+	guard.reward_xp = 60
+	guard.reward_gold = 30
+	guard.milestones = [&"prologue_subboss"] as Array[StringName]
+	quests.append(guard)
+
+	var root := _quest(&"prologue_root", "La Raíz Apagada", "La Penumbra del claro nace de una raíz enorme.", [
+		_step(O.DEFEAT_BOSS, &"withered_root", 1, "Derrota a la Raíz Apagada"),
+	])
+	root.chapter = 0
+	root.prerequisites = [&"prologue_gel_guard"] as Array[StringName]
+	root.intro = _lines([
+		[L, "¿Sientes ese frío? Viene de la Raíz Apagada: de ella sale la Penumbra de este claro."],
+		[L, "Antes de cada ataque marca el suelo. Rojo es un golpe, violeta son raíces. ¡No te quedes dentro!"],
+		[L, "Y cuando se le apague el ojo, está agotada: ¡ese es tu momento!"],
+	])
+	root.outro = _lines([
+		[L, "¡Lo has logrado! Mira esa chispa que ha soltado: es luz del Corazón."],
+		[L, "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: ya puedes repartir puntos en tu ficha."],
+	])
+	root.reward_xp = 150
+	root.reward_gold = 60
+	root.milestones = [&"prologue_boss"] as Array[StringName]
+	quests.append(root)
+
+	var portal := _quest(&"prologue_portal", "Hacia el Corazón", "El portal ha recuperado la luz y lleva a la Plaza del Corazón.", [
+		_step(O.REACH, &"portal", 1, "Cruza el portal"),
+	])
+	portal.chapter = 0
+	portal.prerequisites = [&"prologue_root"] as Array[StringName]
+	portal.reward_xp = 20
+	portal.milestones = [&"reach_plaza", &"map_charted"] as Array[StringName]
+	quests.append(portal)
 
 	var forge := _quest(&"arena_bram", "La forja de Bram", "Bram puede mejorar tu equipo.", [
 		_step(O.TALK, &"forge", 1, "Habla con Bram en la forja"),
 	])
 	forge.giver = B
-	forge.prerequisites = [&"arena_slime_king"] as Array[StringName]
+	forge.chapter = 0
+	forge.prerequisites = [&"prologue_portal"] as Array[StringName]
+	forge.intro = _lines([
+		[L, "¡Bienvenido a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."],
+		[L, "El campo de alrededor sirve para entrenar. Y ese de la forja es Bram: ¡ve a saludarle!"],
+	])
 	forge.outro = _lines([
 		[B, "¡Un Viajero! Trae lo que encuentres y lo dejo como nuevo."],
 		[B, "Con oro subo el nivel de tus piezas. Lo demás, ya lo irás viendo."],
@@ -69,7 +110,7 @@ func _initialize() -> void:
 func _quest(id: StringName, title: String, summary: String, steps: Array[QuestObjective]) -> QuestData:
 	var quest := QuestData.new()
 	quest.id = id
-	quest.chapter = -1
+	quest.chapter = 0
 	quest.title = title
 	quest.summary = summary
 	quest.objectives = steps

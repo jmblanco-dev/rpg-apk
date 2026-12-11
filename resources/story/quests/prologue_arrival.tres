@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_lber7"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_45vfa"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_5re1q"]
+
+[sub_resource type="Resource" id="Resource_41tt5"]
+script = ExtResource("1_lber7")
+text = "¡Eh! ¿Estás bien? Has salido de ese portal como una estrella fugaz."
+
+[sub_resource type="Resource" id="Resource_prjmv"]
+script = ExtResource("1_lber7")
+text = "Soy Lumo, una chispa del Corazón de Brilloria. El Corazón pidió ayuda… y has venido tú."
+
+[sub_resource type="Resource" id="Resource_bt2vy"]
+script = ExtResource("1_lber7")
+text = "Mira a tu alrededor: la Penumbra ha dejado este bosque sin color."
+
+[sub_resource type="Resource" id="Resource_k0lvn"]
+script = ExtResource("1_lber7")
+text = "Esas criaturas grises son apagados: la Penumbra les ha robado el color."
+
+[sub_resource type="Resource" id="Resource_fgjlq"]
+script = ExtResource("1_lber7")
+text = "Muévete con el círculo de la izquierda y ataca con el botón grande. ¡Y rueda para esquivar!"
+
+[sub_resource type="Resource" id="Resource_y501w"]
+script = ExtResource("2_45vfa")
+count = 3
+text = "Derrota a los apagados"
+intro = Array[ExtResource("1_lber7")]([SubResource("Resource_k0lvn"), SubResource("Resource_fgjlq")])
+
+[sub_resource type="Resource" id="Resource_4vkdk"]
+script = ExtResource("1_lber7")
+text = "¡Eso es! Tu arma guarda un truco: el botón pequeño junto al de atacar. ¡Pruébalo!"
+
+[sub_resource type="Resource" id="Resource_wyee5"]
+script = ExtResource("2_45vfa")
+type = 4
+target = &"secondary"
+text = "Usa el truco de tu arma"
+intro = Array[ExtResource("1_lber7")]([SubResource("Resource_4vkdk")])
+
+[sub_resource type="Resource" id="Resource_0k7y1"]
+script = ExtResource("1_lber7")
+text = "¡Qué brillo! Pero algo grande se mueve entre los árboles…"
+
+[resource]
+script = ExtResource("3_5re1q")
+id = &"prologue_arrival"
+title = "La llegada"
+summary = "Un portal te ha dejado en un claro gris. Lumo te enseña a defenderte."
+objectives = Array[ExtResource("2_45vfa")]([SubResource("Resource_y501w"), SubResource("Resource_wyee5")])
+intro = Array[ExtResource("1_lber7")]([SubResource("Resource_41tt5"), SubResource("Resource_prjmv"), SubResource("Resource_bt2vy")])
+outro = Array[ExtResource("1_lber7")]([SubResource("Resource_0k7y1")])
+reward_xp = 40
+reward_gold = 20

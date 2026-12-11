@@ -208,9 +208,17 @@ del HUD). Su modelo sale de piezas por código (como las armas) o de un pack CC0
 según lo que se apruebe al llegar a cada uno. El Rey Limo pasa a subjefe / reto del campo de
 entrenamiento.
 
+**Raíz Apagada** (hecha por código, `RootModel` + `RootAI` + `RootAnimator`,
+`scenes/enemies/withered_root.tscn`): tocón gris con un ojo de Penumbra y brazos-raíz.
+Tres ataques, todos marcados en el suelo: **golpe** de brazos delante (círculo rojo),
+**raíces** que brotan bajo el jugador y a su alrededor (círculos violetas) y **enterrarse**
+(se hunde, la marca roja sigue al jugador y se queda quieta medio segundo antes de salir;
+bajo tierra no se la puede golpear ni apuntar). Tras cada ataque el ojo se apaga: es el
+momento de golpear. Con media vida se enfurece (avisa un 20 % antes y brotan más raíces).
+
 | Jefe | Idea que enseña |
 |---|---|
-| Raíz Apagada | Esquivar ataques con aviso en el suelo |
+| Raíz Apagada ✅ | Esquivar ataques con aviso en el suelo |
 | Ciervo de Ceniza | Cargas en línea recta: esquiva lateral |
 | Escarabajo Eclipse | Fases: se hace invulnerable bajo la arena |
 | Golem Escarcha | Romper puntos débiles (rotura de guardia) |
@@ -241,7 +249,7 @@ farol más reciente.
 | Fase | Contenido | Entregable |
 |---|---|---|
 | **A — Base de historia** ✅ v0.39.0 | `QuestData`, `QuestObjective`, `StoryEffect`, `StoryProgress` (esquema 4 con migración), conexión con `QuestTracker` y marcadores; diálogos simples (caja de texto con retrato, habla Lumo o el NPC); **funciones por hitos** (§13) | Tests de misiones, hitos y guardado; una misión de prueba en la arena actual |
-| **B — Prólogo** | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
+| **B — Prólogo** (B1 ✅: claro, recorrido y jefes; falta B2 color y B3 Plaza) | Claro del portal, llegada, Lumo como tutorial vivo, Raíz Apagada (aspecto propio), primera luz del farol; la arena pasa a campo de entrenamiento de la Plaza del Corazón | Prólogo jugable de inicio a fin |
 | **C — Bosque Esmeralda** | Región gris, tres hogueras, NPC (Rama, Sefi, Pip), misiones de §8.2, santuario, Ciervo de Ceniza, restauración visible | Capítulo 1 completo, publicable como versión |
 | **D — Sistema de regiones** | Plaza del Corazón con portales, cambio de región/escena con la pantalla de carga, mapa del mundo con regiones, estado guardado por región, nivel de mundo | Viaje entre regiones |
 | **E — Capítulos 2–5** | Una región por versión, reutilizando el ritmo de §6.1 | Una versión por región |

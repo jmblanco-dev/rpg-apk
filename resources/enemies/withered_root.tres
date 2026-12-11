@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/withered_root.tres" id="2_loot"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"withered_root"
+display_name = "Raíz Apagada"
+rank = 2
+max_health = 520
+body_radius = 1.2
+bar_height = 3.0
+knockback_scale = 0.0
+move_speed = 1.5
+aggro_range = 40.0
+attack_damage = 20
+attack_trigger_range = 4.0
+attack_windup = 0.95
+attack_duration = 0.45
+impact_radius = 2.0
+attack_knockback = 9.0
+attack_cooldown = 1.1
+recover_time = 1.3
+xp_reward = 160
+loot = ExtResource("2_loot")
+body_color = Color(0.5, 0.45, 0.42, 1)
+accent_color = Color(0.68, 0.42, 1, 1)

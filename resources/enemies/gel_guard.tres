@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Resource" path="res://resources/economy/loot/slime_king.tres" id="1_pt5vv"]
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_twsex"]
+
+[resource]
+script = ExtResource("1_twsex")
+id = &"gel_guard"
+display_name = "Guardián de gel"
+rank = 1
+max_health = 360
+body_radius = 1.08
+bar_height = 2.6
+knockback_scale = 0.12
+model_scale = 1.9
+move_speed = 2.4
+aggro_range = 40.0
+attack_damage = 18
+attack_trigger_range = 5.0
+attack_windup = 1.05
+attack_duration = 0.5
+impact_radius = 2.3
+attack_knockback = 12.0
+attack_cooldown = 2.0
+recover_time = 1.0
+xp_reward = 80
+loot = ExtResource("1_pt5vv")
+body_color = Color(0.6, 0.62, 0.64, 1)
+accent_color = Color(0.66, 0.46, 0.92, 1)

@@ -412,6 +412,57 @@ func _check_boss(main: Node, player: Player) -> void:
 	await _frames(40)
 
 
+## La Raíz Apagada: despierta, golpea marcando el suelo, se entierra (sin que se la
+## pueda golpear ni apuntar), sale bajo el jugador, se enfurece y cae.
+func _check_root_boss(main: Node, player: Player) -> void:
+	# Sin pasar por el spawner: su experiencia no debe cambiar el nivel que se comprueba luego.
+	var boss: Enemy = load("res://scenes/enemies/withered_root.tscn").instantiate()
+	main.spawner.add_child(boss)
+	boss.global_position = player.global_position + Vector3(0, 0, -6.0)
+	var ai := boss.brain as RootAI
+	var model := boss.model as RootModel
+	await _frames(3)
+	_check(ai.state == RootAI.State.AWAKEN and model.arms.size() == 2 and model.get_meshes().size() <= 16, "la Raíz Apagada sale del suelo (%d mallas)" % model.get_meshes().size())
+	var saved := [player.health.invulnerable, player.health.max_health, player.health.current]
+	player.health.invulnerable = false
+	player.health.set_max_health(5000, true)
+	var hp := player.health.current
+	# Cerca: golpe de brazos.
+	var hit := false
+	for i in 400:
+		player.global_position = boss.global_position + boss.model.global_basis.z * 1.6
+		await physics_frame
+		if player.health.current < hp:
+			hit = true
+			break
+	_check(hit, "su golpe hace daño si no esquivas")
+	# Lejos y le toca enterrarse.
+	player.global_position = boss.global_position + Vector3(6.0, 0, 0)
+	ai.attacks = ai.burrow_every - 1
+	var hidden := false
+	var emerged := false
+	for i in 600:
+		await physics_frame
+		if ai.state == RootAI.State.TRAVEL:
+			hidden = hidden or (boss.health.invulnerable and not boss.is_in_group(&"enemies"))
+		if ai.state == RootAI.State.EMERGE:
+			emerged = true
+			break
+	_check(hidden, "bajo tierra no se la puede golpear ni apuntar")
+	_check(emerged and boss.is_in_group(&"enemies") and not boss.health.invulnerable and TargetFinder.flat_distance(boss.global_position, player.global_position) < 2.5, "sale junto al jugador")
+	boss.health.take_damage(int(boss.health.current * 0.6), player.global_position)
+	_check(ai.is_enraged, "con media vida se enfurece")
+	var died := [false]
+	boss.died.connect(func(_e: Enemy) -> void: died[0] = true)
+	boss.health.take_damage(boss.health.current, player.global_position)
+	await _frames(10)
+	_check(died[0], "la Raíz Apagada cae")
+	player.health.invulnerable = saved[0]
+	player.health.set_max_health(saved[1], false)
+	player.health.heal(saved[2])
+	await _frames(100)
+
+
 func _check_forge(main: Node, player: Player) -> void:
 	var arena := main.get_node("Arena") as ArenaBuilder
 	var hud := main.get_node("HUD") as Hud
@@ -574,20 +625,54 @@ func _run() -> void:
 	fresh_menu.story = story
 	_check(not fresh_menu.is_available(GameMenu.SHOP) and not fresh_menu.is_available(GameMenu.TALENTS) and fresh_menu.is_available(GameMenu.QUESTS), "el menú sólo enseña lo abierto")
 	fresh_menu.free()
+	var clearing := main.get("arena") as ClearingBuilder
+	_check(main.get("in_prologue") and clearing != null and player.global_position.distance_to(clearing.player_start()) < 1.0, "un héroe nuevo llega por el portal del claro (prólogo)")
+	_check(not clearing.portal.enabled and clearing.secret_spots().is_empty(), "el portal está apagado y el claro no tiene secretos de la arena")
 	for i in 400:
-		if story.is_active(&"arena_awakening"):
+		if story.is_active(&"prologue_arrival"):
 			break
 		await process_frame
 	await _frames(3)
-	_check(story.is_active(&"arena_awakening") and hud0.dialogue.is_talking() and paused, "Lumo presenta la primera misión (pausa)")
-	_check(hud0.quest_tracker.objective == "Derrota enemigos", "el seguimiento muestra el paso de la misión")
+	_check(story.is_active(&"prologue_arrival") and hud0.dialogue.is_talking() and paused, "Lumo presenta la primera misión (pausa)")
+	_check(hud0.quest_tracker.objective == "Derrota a los apagados", "el seguimiento muestra el paso de la misión")
 	hud0.dialogue.skip_all()
 	await process_frame
 	_check(not paused, "al acabar el diálogo sigue el juego")
 	story.notify(QuestObjective.Type.KILL, &"", 3)
-	_check(story.step_of(story.tracked()) == 1 and hud0.quest_tracker.objective == "Usa la habilidad de tu arma", "la misión pasa al siguiente paso")
+	_check(story.step_of(story.tracked()) == 1 and hud0.quest_tracker.objective == "Usa el truco de tu arma", "la misión pasa al siguiente paso")
 	hud0.dialogue.skip_all()
-	# El resto de la prueba usa todas las funciones: se abren y se cierran las misiones de la arena.
+	# Prólogo de corrido: subjefe, Raíz Apagada y el portal se enciende.
+	# (Sin la XP de las misiones: el resto de la prueba cuenta desde el nivel 1.)
+	for quest in story.catalog.quests:
+		quest.reward_xp = 0
+	story.notify(QuestObjective.Type.USE_SKILL, &"secondary")
+	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"gel_guard")
+	_check(story.is_unlocked(StoryFeatures.MAIN_SKILL), "el subjefe abre el golpe fuerte")
+	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"withered_root")
+	_check(clearing.portal.enabled and story.is_active(&"prologue_portal") and story.is_unlocked(StoryFeatures.TALENTS), "la Raíz enciende el portal y abre los talentos")
+	hud0.dialogue.skip_all()
+	await _frames(2)
+	player.global_position = clearing.portal.global_position + Vector3(1.5, 0, 1.5)
+	clearing.portal.interact(player)
+	await _frames(2)
+	hud0.dialogue.skip_all()
+	var plaza := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node != main, 400)
+	_check(plaza != null and not plaza.get("in_prologue") and not (plaza.get("arena") is ClearingBuilder) and story.is_unlocked(StoryFeatures.FORGE), "al cruzar el portal se llega a la Plaza (forja abierta)")
+	if plaza == null:
+		_abort("se llega a la Plaza")
+		return
+	main = plaza
+	await _frames(5)
+	player = main.get_node("Player") as Player
+	hud0 = main.get_node("HUD") as Hud
+	story = player.progression.story
+	for i in 300:
+		if story.is_active(&"arena_bram"):
+			break
+		await process_frame
+	_check(story.is_active(&"arena_bram") and hud0.quest_tracker.objective == "Habla con Bram en la forja", "en la Plaza, Lumo manda a ver a Bram")
+	hud0.dialogue.skip_all()
+	# El resto de la prueba usa todas las funciones: se abren y se cierran las misiones.
 	story.unlock_all()
 	for quest in story.catalog.quests:
 		story.profile.story["active"].erase(String(quest.id))
@@ -743,6 +828,7 @@ func _run() -> void:
 
 	# 4c2. Jefe: aparece, ocupa la barra grande y su primera derrota da el arma avanzada.
 	await _check_boss(main, player)
+	await _check_root_boss(main, player)
 
 	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
 	await _check_forge(main, player)

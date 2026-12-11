@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/slime.tres" id="1_wcmes"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"dim_slime"
+display_name = "Limo apagado"
+max_health = 34
+body_radius = 0.58
+aggro_range = 13.0
+attack_damage = 12
+xp_reward = 14
+loot = ExtResource("1_wcmes")
+body_color = Color(0.62, 0.64, 0.66, 1)
+accent_color = Color(0.66, 0.46, 0.92, 1)

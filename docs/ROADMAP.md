@@ -143,6 +143,22 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.40.0 — Prólogo: claro del portal y Raíz Apagada ✅
+
+- **Raíz Apagada**, jefe del prólogo con aspecto propio hecho por código: golpe de brazos,
+  raíces bajo el jugador y túnel bajo tierra, todo con aviso en el suelo; furia a media vida.
+  Piezas fijas unidas por color (14 mallas en total). Ver `docs/STORY.md` §9.
+- **Claro del portal** (`ClearingBuilder`, hereda de `ArenaBuilder`): bosque de ceniza, árboles
+  secos, portal de piedra y guarida de la Raíz. Un héroe nuevo empieza aquí (`StoryProgress.in_prologue()`);
+  `main.gd` cambia el guion del nodo `Arena` antes de construirlo, así que es la misma escena.
+- **Enemigos apagados**: Limo apagado, Hongo apagado y el subjefe **Guardián de gel** (ELITE).
+- **Misiones del prólogo** (sustituyen a la cadena de prueba de la arena): *La llegada* (derrota a
+  3 apagados, usa el truco del arma), *El guardián de gel*, *La Raíz Apagada* y *Hacia el
+  Corazón* (cruzar el portal reavivado: fundido y llegada a la Plaza, donde Lumo manda a ver a Bram).
+  Mientras hay un jefe del prólogo no aparecen más enemigos; tras la Raíz, el claro queda en calma.
+- Partidas: las anteriores a la historia van a la Plaza; quien acabó la cadena de la arena
+  (v0.39.0) también; quien la dejó a medias empieza el prólogo sin perder lo abierto.
+
 ## v0.39.0 — Fase A de la historia, sonido de armas y mochila en dos secciones ✅
 
 - **Misiones en datos** (`scripts/story/`): `QuestData` (pasos en orden, requisitos, diálogos de

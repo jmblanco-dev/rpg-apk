@@ -112,6 +112,21 @@ func random_spawn_point(rng: RandomNumberGenerator, avoid: Vector3, min_distance
 	return best
 
 
+## Dónde aparece el héroe al entrar.
+func player_start() -> Vector3:
+	return Vector3.ZERO
+
+
+## Secretos con gemas de este lugar {id: posición}.
+func secret_spots() -> Dictionary:
+	return SECRET_SPOTS
+
+
+## Sitio fijo donde aparece un jefe; Vector3.INF = donde caiga, lejos del jugador.
+func boss_point(_boss_id: StringName) -> Vector3:
+	return Vector3.INF
+
+
 func is_free(point: Vector3, clearance: float) -> bool:
 	for obstacle in obstacles:
 		var center: Vector3 = obstacle["position"]

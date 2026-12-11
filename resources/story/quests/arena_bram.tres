@@ -5,17 +5,25 @@
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_gxp7j"]
 
 [sub_resource type="Resource" id="Resource_lpswv"]
+script = ExtResource("1_4csap")
+text = "¡Bienvenido a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."
+
+[sub_resource type="Resource" id="Resource_xlmn5"]
+script = ExtResource("1_4csap")
+text = "El campo de alrededor sirve para entrenar. Y ese de la forja es Bram: ¡ve a saludarle!"
+
+[sub_resource type="Resource" id="Resource_65psr"]
 script = ExtResource("2_g3j6q")
 type = 3
 target = &"forge"
 text = "Habla con Bram en la forja"
 
-[sub_resource type="Resource" id="Resource_xlmn5"]
+[sub_resource type="Resource" id="Resource_wtd6k"]
 script = ExtResource("1_4csap")
 speaker = &"bram"
 text = "¡Un Viajero! Trae lo que encuentres y lo dejo como nuevo."
 
-[sub_resource type="Resource" id="Resource_65psr"]
+[sub_resource type="Resource" id="Resource_x0nne"]
 script = ExtResource("1_4csap")
 speaker = &"bram"
 text = "Con oro subo el nivel de tus piezas. Lo demás, ya lo irás viendo."
@@ -23,11 +31,11 @@ text = "Con oro subo el nivel de tus piezas. Lo demás, ya lo irás viendo."
 [resource]
 script = ExtResource("3_gxp7j")
 id = &"arena_bram"
-chapter = -1
 title = "La forja de Bram"
 summary = "Bram puede mejorar tu equipo."
 giver = &"bram"
-objectives = Array[ExtResource("2_g3j6q")]([SubResource("Resource_lpswv")])
-prerequisites = Array[StringName]([&"arena_slime_king"])
-outro = Array[ExtResource("1_4csap")]([SubResource("Resource_xlmn5"), SubResource("Resource_65psr")])
+objectives = Array[ExtResource("2_g3j6q")]([SubResource("Resource_65psr")])
+prerequisites = Array[StringName]([&"prologue_portal"])
+intro = Array[ExtResource("1_4csap")]([SubResource("Resource_lpswv"), SubResource("Resource_xlmn5")])
+outro = Array[ExtResource("1_4csap")]([SubResource("Resource_wtd6k"), SubResource("Resource_x0nne")])
 reward_gold = 150

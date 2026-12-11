@@ -15,6 +15,12 @@ signal quest_progressed(quest: QuestData)
 signal quest_completed(quest: QuestData)
 signal changed
 
+## Última misión del prólogo: al terminarla se llega a la Plaza.
+const PROLOGUE_END := &"prologue_portal"
+const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_root", &"prologue_portal"]
+## Cadena de prueba de la arena (v0.39.0), sustituida por el prólogo.
+const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
+
 var profile: CharacterProfile
 var catalog: QuestCatalog
 
@@ -25,6 +31,22 @@ func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
 	for key: String in ["milestones", "active", "done", "seen"]:
 		if not profile.story.get(key) is Dictionary:
 			profile.story[key] = {}
+	_replace_arena_chain()
+
+
+## Quien acabó la cadena de prueba de la arena ya no repite el prólogo; quien la
+## dejó a medias empieza el prólogo (los hitos alcanzados se conservan).
+func _replace_arena_chain() -> void:
+	if profile.story["done"].has("arena_slime_king"):
+		for quest_id in PROLOGUE_QUESTS:
+			profile.story["done"][String(quest_id)] = true
+	for old in OLD_ARENA_QUESTS:
+		profile.story["active"].erase(old)
+
+
+## Héroe nuevo que aún no ha salido del claro del portal.
+func in_prologue() -> bool:
+	return not is_legacy() and not is_done(PROLOGUE_END)
 
 
 # --- Funciones e hitos ----------------------------------------------------------------

@@ -21,6 +21,8 @@ var _rng := RandomNumberGenerator.new()
 var _alive: int = 0
 var _timer: float = 0.0
 var _running: bool = false
+## Sin apariciones nuevas (p. ej. durante un jefe del prólogo).
+var paused: bool = false
 
 
 func setup(player: Player, arena: ArenaBuilder) -> void:
@@ -39,7 +41,7 @@ func get_target_alive() -> int:
 
 
 func _process(delta: float) -> void:
-	if not _running or enemy_scenes.is_empty() or _player.health.is_dead:
+	if not _running or paused or enemy_scenes.is_empty() or _player.health.is_dead:
 		return
 	if _alive >= get_target_alive():
 		return
@@ -61,11 +63,11 @@ func _spawn() -> void:
 	CombatFX.spawn_puff(point)
 
 
-## Hace aparecer un enemigo especial (un jefe) lejos del jugador. No cuenta para
-## la población normal; al morir también avisa con enemy_killed.
-func spawn_special(scene: PackedScene, min_distance: float = 9.0) -> Enemy:
+## Hace aparecer un enemigo especial (un jefe) lejos del jugador, o en `at` si se
+## da. No cuenta para la población normal; al morir también avisa con enemy_killed.
+func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = Vector3.INF) -> Enemy:
 	var enemy := scene.instantiate() as Enemy
-	var point := _arena.random_spawn_point(_rng, _player.global_position, min_distance)
+	var point := at if at != Vector3.INF else _arena.random_spawn_point(_rng, _player.global_position, min_distance)
 	add_child(enemy)
 	enemy.global_position = point
 	enemy.died.connect(func(dead: Enemy) -> void: enemy_killed.emit(dead))

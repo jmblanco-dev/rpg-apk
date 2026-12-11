@@ -121,7 +121,7 @@ func test_gems_and_loot_open_their_features() -> void:
 	assert_false(progression.story.is_unlocked(StoryFeatures.FUSION), "fusión sólo con la forja abierta")
 
 
-func test_arena_quest_chain_is_valid() -> void:
+func test_quest_chain_is_valid() -> void:
 	var catalog := QuestCatalog.get_default()
 	assert_true(catalog.quests.size() >= 3)
 	for quest in catalog.quests:
@@ -132,3 +132,33 @@ func test_arena_quest_chain_is_valid() -> void:
 			assert_true(StoryFeatures.MILESTONES.has(milestone), "%s: hito %s existe" % [quest.id, milestone])
 		for line in quest.intro + quest.outro:
 			assert_true(StorySpeakers.INFO.has(line.speaker), "%s: habla alguien conocido" % quest.id)
+	# El prólogo va en orden y acaba en la Plaza.
+	var previous: StringName = &""
+	for quest_id in StoryProgress.PROLOGUE_QUESTS:
+		var quest := catalog.find(quest_id)
+		assert_true(quest != null, "%s existe" % quest_id)
+		if quest and previous != &"":
+			assert_true(quest.prerequisites.has(previous), "%s va después de %s" % [quest_id, previous])
+		previous = quest_id
+	assert_true(catalog.find(StoryProgress.PROLOGUE_END).milestones.has(&"reach_plaza"), "cruzar el portal lleva a la Plaza")
+
+
+func test_new_heroes_start_in_the_prologue() -> void:
+	var profile := CharacterProfile.new()
+	var story := StoryProgress.new(profile)
+	assert_true(story.in_prologue(), "un héroe nuevo empieza en el claro")
+	profile.story["legacy"] = true
+	assert_false(story.in_prologue(), "las partidas de antes de la historia van a la Plaza")
+
+
+func test_old_arena_chain_counts_as_prologue() -> void:
+	var finished := CharacterProfile.new()
+	finished.story = {"milestones": {"prologue_boss": true}, "active": {"arena_bram": {"step": 0, "count": 0}}, "done": {"arena_awakening": true, "arena_slime_king": true}}
+	var story := StoryProgress.new(finished)
+	assert_false(story.in_prologue(), "quien venció al Rey Limo en la cadena antigua no repite el prólogo")
+	assert_true(story.is_active(&"arena_bram"), "y sigue con Bram")
+	var halfway := CharacterProfile.new()
+	halfway.story = {"milestones": {"first_kill": true}, "active": {"arena_awakening": {"step": 1, "count": 0}}, "done": {}}
+	var restarted := StoryProgress.new(halfway)
+	assert_true(restarted.in_prologue() and restarted.active_quests().is_empty(), "quien la dejó a medias empieza el prólogo")
+	assert_true(restarted.has_milestone(&"first_kill"), "sin perder lo que ya había abierto")

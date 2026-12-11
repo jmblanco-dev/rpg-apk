@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_iyq3v"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_npkpx"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_aef5j"]
+
+[sub_resource type="Resource" id="Resource_xk77o"]
+script = ExtResource("2_npkpx")
+type = 2
+target = &"portal"
+text = "Cruza el portal"
+
+[resource]
+script = ExtResource("3_aef5j")
+id = &"prologue_portal"
+title = "Hacia el Corazón"
+summary = "El portal ha recuperado la luz y lleva a la Plaza del Corazón."
+objectives = Array[ExtResource("2_npkpx")]([SubResource("Resource_xk77o")])
+prerequisites = Array[StringName]([&"prologue_root"])
+reward_xp = 20
+milestones = Array[StringName]([&"reach_plaza", &"map_charted"])

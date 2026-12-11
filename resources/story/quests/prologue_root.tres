@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_4hpa6"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_ryi48"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_ak32p"]
+
+[sub_resource type="Resource" id="Resource_1ia48"]
+script = ExtResource("1_4hpa6")
+text = "¿Sientes ese frío? Viene de la Raíz Apagada: de ella sale la Penumbra de este claro."
+
+[sub_resource type="Resource" id="Resource_luwo1"]
+script = ExtResource("1_4hpa6")
+text = "Antes de cada ataque marca el suelo. Rojo es un golpe, violeta son raíces. ¡No te quedes dentro!"
+
+[sub_resource type="Resource" id="Resource_4iip7"]
+script = ExtResource("1_4hpa6")
+text = "Y cuando se le apague el ojo, está agotada: ¡ese es tu momento!"
+
+[sub_resource type="Resource" id="Resource_5hnbn"]
+script = ExtResource("2_ryi48")
+type = 5
+target = &"withered_root"
+text = "Derrota a la Raíz Apagada"
+
+[sub_resource type="Resource" id="Resource_t535g"]
+script = ExtResource("1_4hpa6")
+text = "¡Lo has logrado! Mira esa chispa que ha soltado: es luz del Corazón."
+
+[sub_resource type="Resource" id="Resource_j74u7"]
+script = ExtResource("1_4hpa6")
+text = "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: ya puedes repartir puntos en tu ficha."
+
+[resource]
+script = ExtResource("3_ak32p")
+id = &"prologue_root"
+title = "La Raíz Apagada"
+summary = "La Penumbra del claro nace de una raíz enorme."
+objectives = Array[ExtResource("2_ryi48")]([SubResource("Resource_5hnbn")])
+prerequisites = Array[StringName]([&"prologue_gel_guard"])
+intro = Array[ExtResource("1_4hpa6")]([SubResource("Resource_1ia48"), SubResource("Resource_luwo1"), SubResource("Resource_4iip7")])
+outro = Array[ExtResource("1_4hpa6")]([SubResource("Resource_t535g"), SubResource("Resource_j74u7")])
+reward_xp = 150
+reward_gold = 60
+milestones = Array[StringName]([&"prologue_boss"])

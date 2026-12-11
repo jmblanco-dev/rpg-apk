@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_tt36e"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_kgua2"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_iftpy"]
+
+[sub_resource type="Resource" id="Resource_tk6ii"]
+script = ExtResource("1_tt36e")
+text = "¡Ahí está! Un guardián de gel, gris como todo lo demás."
+
+[sub_resource type="Resource" id="Resource_gagfn"]
+script = ExtResource("1_tt36e")
+text = "Cuando se encoja, va a saltar: verás un círculo rojo en el suelo. ¡Sal de él rodando!"
+
+[sub_resource type="Resource" id="Resource_uqyv8"]
+script = ExtResource("2_kgua2")
+type = 5
+target = &"gel_guard"
+text = "Derrota al Guardián de gel"
+
+[sub_resource type="Resource" id="Resource_pltyk"]
+script = ExtResource("1_tt36e")
+text = "¡Tu arma brilla más! Has despertado su golpe fuerte: el botón grande con estrella."
+
+[sub_resource type="Resource" id="Resource_usybv"]
+script = ExtResource("1_tt36e")
+text = "Y lo que sueltan los enemigos es para ti: póntelo desde el menú."
+
+[resource]
+script = ExtResource("3_iftpy")
+id = &"prologue_gel_guard"
+title = "El guardián de gel"
+summary = "Un limo enorme y apagado cierra el paso."
+objectives = Array[ExtResource("2_kgua2")]([SubResource("Resource_uqyv8")])
+prerequisites = Array[StringName]([&"prologue_arrival"])
+intro = Array[ExtResource("1_tt36e")]([SubResource("Resource_tk6ii"), SubResource("Resource_gagfn")])
+outro = Array[ExtResource("1_tt36e")]([SubResource("Resource_pltyk"), SubResource("Resource_usybv")])
+reward_xp = 60
+reward_gold = 30
+milestones = Array[StringName]([&"prologue_subboss"])
