@@ -33,7 +33,7 @@ Sinergias buscadas:
 | Espada y escudo | **Salto del Juicio** (16 s): salta hasta 6 m hacia el objetivo (invulnerable) y cae con la espada: ×3 en 3,2 m y aturde 1,5 s a todos. Marca dorada de caída y sello en el suelo (`JudgmentSealFX`). |
 | Mandoble | **Tormenta de acero** (18 s): gira 2,4 s golpeando cada 0,25 s en 3 m (×0,7 por golpe, unos ×7 en total). Puedes moverte al 55 %. Se ve como un remolino continuo con viento en bucle (`WhirlwindFX`). |
 | Dagas dobles | **Ejecución** (14 s): aparece a la espalda del objetivo (hasta 8 m) y le da 5 puñaladas ×1,1, invulnerable. Doble daño si le queda menos del 35 % de vida. Necesita objetivo. Humo violeta al irse y al aparecer, tajos sobre el objetivo y cruz final; **en rojo** si está malherido. |
-| Bastón arcano | **Tormenta arcana** (16 s, 55 de energía): 6 meteoros con aviso en el suelo caen sobre los enemigos cercanos (×2,2 elemental en 1,7 m). |
+| Bastón arcano | **Tormenta arcana** (16 s, 55 de energía): 6 meteoros con aviso en el suelo caen sobre los enemigos cercanos (×2,2 elemental en 1,7 m). Círculo de runas bajo el héroe y meteoros en forma de cometa. |
 
 ### Rodar
 

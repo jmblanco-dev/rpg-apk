@@ -14,12 +14,16 @@ var color := Color(1.0, 0.82, 0.3)
 var radius: float = 3.0
 ## Segundos que el sello se queda (el aturdimiento).
 var hold: float = 1.2
+## Rayo desde el cielo al estamparse (la Tormenta arcana no lo usa).
+var beam: bool = true
+## Vueltas del dibujo por segundo (en las unidades del shader).
+var spin_speed: float = 0.8
 
 var _age := 0.0
 var _seal: MeshInstance3D
 
 
-static func spawn(at: Vector3, radius_: float, hold_: float, color_: Color) -> JudgmentSealFX:
+static func spawn(at: Vector3, radius_: float, hold_: float, color_: Color, beam_: bool = true, spin_speed_: float = 0.8) -> JudgmentSealFX:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.current_scene == null:
 		return null
@@ -28,6 +32,8 @@ static func spawn(at: Vector3, radius_: float, hold_: float, color_: Color) -> J
 	fx.radius = radius_
 	fx.hold = hold_
 	fx.color = color_
+	fx.beam = beam_
+	fx.spin_speed = spin_speed_
 	tree.current_scene.add_child(fx)
 	fx.global_position = Vector3(at.x, 0.05, at.z)
 	return fx
@@ -49,7 +55,8 @@ func _ready() -> void:
 	_seal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_seal.set_instance_shader_parameter(&"tint", color)
 	add_child(_seal)
-	_beam()
+	if beam:
+		_beam()
 	_apply()
 
 
@@ -90,4 +97,4 @@ func _apply() -> void:
 	_seal.scale = Vector3(size, 1.0, size)
 	var fade := 1.0 - clampf((_age - STAMP - hold) / FADE, 0.0, 1.0)
 	_seal.set_instance_shader_parameter(&"intensity", stamp * fade)
-	_seal.set_instance_shader_parameter(&"spin", _age * 0.8)
+	_seal.set_instance_shader_parameter(&"spin", _age * spin_speed)

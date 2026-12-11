@@ -1,7 +1,8 @@
 class_name ArcaneStormSkill
 extends WeaponSkill
 ## Tormenta arcana (bastón, principal): marca el suelo bajo los enemigos
-## cercanos y hace caer meteoros de Éter sobre ellos, uno tras otro.
+## cercanos y hace caer meteoros de Éter sobre ellos, uno tras otro. Al lanzarla,
+## un círculo de runas gira bajo el héroe hasta que cae el último meteoro.
 
 @export var cast_time: float = 0.4
 @export var search_radius: float = 9.0
@@ -47,6 +48,10 @@ class Action extends SkillAction:
 		if not _cast and elapsed >= storm.cast_time * 0.5:
 			_cast = true
 			CombatFX.shockwave(player.global_position, Color(storm.color, 0.9), 2.5, 0.35)
+			var last_fall := storm.first_delay + (targets.size() - 1) * storm.stagger
+			var circle := JudgmentSealFX.spawn(player.global_position, 2.2, last_fall, storm.color, false, 2.4)
+			if circle:
+				circle.name = "StormCircle"
 			CombatFX.burst(player.global_position + Vector3(0, 1.6, 0), storm.color * 1.5, 18, 5.0, 0.14, 0.5, 0.0, 180.0)
 			for i in targets.size():
 				DelayedBlast.spawn(player.combat, targets[i], storm.blast_radius, storm.first_delay + i * storm.stagger, storm.damage_multiplier, storm.knockback, storm.color)

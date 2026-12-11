@@ -142,6 +142,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.35.0 — Tormenta arcana: runas y cometas ✅
+
+- Al lanzarla, un **círculo de runas** violeta gira bajo el héroe hasta que cae el último
+  meteoro (el sello del Salto del Juicio, sin el rayo y girando más rápido:
+  `JudgmentSealFX.spawn(..., beam, spin_speed)`).
+- Los meteoros son **cometas**: cuerpo toon con contorno (como el orbe de la Esfera) y una
+  **cola** en cono, y bajan **en diagonal** para que su trayectoria se vea desde la cámara
+  cenital (`DelayedBlast`).
+
 ## v0.34.0 — Esfera de Éter: brillitos ✅
 
 - La estela en cono (sólo se veía a ratos) se cambia por **brillitos**: estrellas de cuatro

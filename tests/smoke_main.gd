@@ -304,7 +304,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
 	# Lo que distingue a cada variante, observado mientras dura.
-	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0, "bash": 0, "dance": 0, "cuts": 0, "ether": 0}
+	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0, "bash": 0, "dance": 0, "cuts": 0, "ether": 0, "storm": 0, "comets": 0}
 	for i in 160:
 		var action := player.skills.action
 		if action is ShieldBashSkill.Action:
@@ -315,6 +315,8 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		seen["fields"] = maxi(seen["fields"], scene_nodes.filter(func(node: Node) -> bool: return node is LingeringField).size())
 		seen["orbs"] = maxi(seen["orbs"], scene_nodes.filter(func(node: Node) -> bool: return node is MagicProjectile).size())
 		seen["whirl"] = maxi(seen["whirl"], scene_nodes.filter(func(node: Node) -> bool: return node is WhirlwindFX).size())
+		seen["storm"] = maxi(seen["storm"], scene_nodes.filter(func(node: Node) -> bool: return node.name == &"StormCircle").size())
+		seen["comets"] = maxi(seen["comets"], scene_nodes.filter(func(node: Node) -> bool: return node is DelayedBlast and node.find_child("Comet", false, false) != null).size())
 		seen["ether"] = maxi(seen["ether"], scene_nodes.filter(func(node: Node) -> bool: return node is EtherOrbFX).size())
 		seen["cuts"] = maxi(seen["cuts"], scene_nodes.filter(func(node: Node) -> bool: return node.name.begins_with("ShadowCut")).size())
 		seen["dance"] = maxi(seen["dance"], scene_nodes.filter(func(node: Node) -> bool: return node is ShadowDanceFX).size())
@@ -325,6 +327,9 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		for trail: WeaponTrail in player.animator.find_children("*", "WeaponTrail", true, false):
 			seen["boost"] = maxf(seen["boost"], trail.boost)
 		await physics_frame
+	if skill is ArcaneStormSkill:
+		_check(seen["storm"] == 1 and seen["comets"] >= 1, "Tormenta arcana: círculo de runas y cometas (%d, %d)" % [seen["storm"], seen["comets"]])
+		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node.name == &"StormCircle" or node is DelayedBlast).is_empty(), "Tormenta arcana: el círculo y los meteoros se quitan")
 	if skill is EtherOrbSkill:
 		_check(seen["ether"] >= 1, "Esfera de Éter: orbe con anillos y brillitos")
 		# Con «Éter fragmentado» los fragmentos salen al acabar el orbe y vuelan un rato más.
