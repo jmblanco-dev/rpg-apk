@@ -1002,6 +1002,14 @@ func _run() -> void:
 	await process_frame
 	_check(player.health.max_health > max_before, "el talento aumenta la vida máxima del jugador")
 	sheet.talents_tab.show_overview()
+	sheet.show_tab(CharacterSheet.Tab.SETS)
+	await process_frame
+	var saved_set := sheet.sets_tab.save_into(-1)
+	await process_frame
+	_check(saved_set == 0 and sheet.sets_tab.visible and player.progression.sets.count() == 1, "se guarda un set desde la ficha")
+	_check(sheet.sets_tab.find_child("Set0", true, false) != null, "la pestaña Sets muestra los huecos")
+	player.progression.sets.remove(0)
+	sheet.show_tab(CharacterSheet.Tab.TALENTS)
 	# La mochila empieza vacía: se simula un botín con dagas y una cota rara.
 	var bonus := LootRoll.Drop.new()
 	bonus.gold = 30
