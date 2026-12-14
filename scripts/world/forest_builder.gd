@@ -175,6 +175,7 @@ func restore_fig(index: int, animated: bool = true) -> void:
 		_set_spot_radius(index, RegionOne.FIG_REACH)
 		return
 	create_tween().tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, RegionOne.FIG_REACH, FIG_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_bloom_moment(center, RegionOne.FIG_REACH, FIG_TIME, 1.0)
 
 
 ## El Cristal de Vida vuelve: el color se extiende desde la Abuela Rama a todo el mapa
@@ -197,6 +198,57 @@ func restore_forest(animated: bool = true) -> void:
 	tween.tween_callback(_clear_penumbra)
 	CombatFX.burst(RegionOne.RAMA + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
 	CombatFX.shockwave(RegionOne.RAMA, Color(0.6, 1.0, 0.6, 0.9), 6.0, 0.6)
+	_bloom_moment(RegionOne.RAMA, 70.0, 5.0, 1.8)
+
+
+## La vuelta del color (v0.50.6), para que se note: una onda dorada recorre el suelo
+## justo en el borde del color que se abre (mismo ritmo que la mancha de color) y llueven
+## pétalos alrededor. Un anillo (el material compartido de los marcadores) y un emisor
+## de un solo uso que se borra al acabar.
+const BLOOM_GOLD := Color(1.0, 0.84, 0.36, 0.85)
+const PETAL_COLORS: Array[Color] = [Color(1.0, 0.78, 0.86), Color(1.0, 0.95, 0.85), Color(1.0, 0.86, 0.5)]
+var bloom_count := 0
+
+
+func _bloom_moment(center: Vector3, reach: float, time: float, strength: float) -> void:
+	bloom_count += 1
+	var ring := CombatFX.create_ground_marker(0.5, BLOOM_GOLD)
+	ring.name = "BloomWave"
+	add_child(ring)
+	ring.global_position = center + Vector3(0, 0.12, 0)
+	var wave := ring.create_tween().set_parallel(true)
+	wave.tween_property(ring, "scale", Vector3(reach, 1, reach), time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	wave.tween_method(func(alpha: float) -> void: ring.set_instance_shader_parameter(&"tint", Color(BLOOM_GOLD, alpha)), BLOOM_GOLD.a, 0.0, time * 0.4).set_delay(time * 0.6)
+	wave.chain().tween_callback(ring.queue_free)
+	var petals := CPUParticles3D.new()
+	petals.name = "Petals"
+	petals.mesh = CombatFX.particle_mesh()
+	petals.material_override = CombatFX.particle_material()
+	petals.amount = int(48 * strength)
+	petals.lifetime = 3.6
+	petals.one_shot = false
+	petals.explosiveness = 0.0
+	petals.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	petals.emission_sphere_radius = 6.0 * strength
+	petals.direction = Vector3(0.3, -1, 0.2)
+	petals.spread = 35.0
+	petals.initial_velocity_min = 0.3
+	petals.initial_velocity_max = 0.9
+	petals.gravity = Vector3(0.25, -0.55, 0.1)
+	petals.angular_velocity_min = -180.0
+	petals.angular_velocity_max = 180.0
+	petals.scale_amount_min = 0.13
+	petals.scale_amount_max = 0.2
+	petals.scale_amount_curve = CombatFX.shrink_curve()
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	gradient.colors = PackedColorArray(PETAL_COLORS)
+	petals.color_initial_ramp = gradient
+	add_child(petals)
+	petals.global_position = center + Vector3(0, 5.0, 0)
+	petals.emitting = true
+	get_tree().create_timer(time + 1.0).timeout.connect(func() -> void: petals.emitting = false)
+	get_tree().create_timer(time + 1.0 + petals.lifetime).timeout.connect(petals.queue_free)
 
 
 func _clear_penumbra() -> void:

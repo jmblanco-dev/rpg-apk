@@ -215,3 +215,30 @@ func test_usable_things_glint_until_spent() -> void:
 	assert_true(plain.get_node_or_null(^"Glint") == null, "por defecto, sin brillo (personajes, puertas…)")
 	assert_eq(Interactable.make_glint(1.0).material_override, Interactable.make_glint(2.0).material_override, "un solo material compartido")
 	holder.queue_free()
+
+
+## Pistas de los puzzles (v0.50.6): llegan a cada umbral de fallos y se acaban en la 3.ª.
+func test_puzzle_hints_escalate() -> void:
+	var hints := RegionPuzzles.Hints.new()
+	var levels: Array[int] = []
+	for i in 8:
+		levels.append(hints.fail(&"torches"))
+	assert_eq(levels, [-1, 0, -1, 1, -1, 2, -1, -1] as Array[int], "una pista cada 2 fallos, tres como mucho")
+	assert_eq(hints.fail(&"nada"), -1)
+	for puzzle: StringName in RegionPuzzles.Hints.STEP:
+		assert_eq(RegionPuzzles.Hints.TEXT[puzzle].size(), 3, "%s tiene tres pistas" % puzzle)
+
+
+## La última pista de la cascada dice qué palancas faltan, y esas palancas lo resuelven.
+func test_sluice_hint_solves() -> void:
+	for start in 8:
+		var puzzle := RegionPuzzles.SluicePuzzle.new()
+		for lever in 3:
+			if start & (1 << lever):
+				puzzle.pull(lever)
+		if puzzle.is_solved():
+			continue
+		var pulls := puzzle.levers_to_solve()
+		for lever in pulls:
+			puzzle.pull(lever)
+		assert_true(puzzle.is_solved(), "desde el estado %d, %s lo resuelve" % [start, pulls])

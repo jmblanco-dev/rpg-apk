@@ -275,12 +275,41 @@ def leaves(seed):
     return out
 
 
+def bloom(seed, notes, dur, shimmer):
+    """La vuelta del color: arpegio que sube (campanitas cálidas), un acorde que se
+    queda sonando y un brillo de ruido agudo que se abre al final."""
+    rng = random.Random(seed)
+    total = int(dur * RATE)
+    out = [0.0] * total
+    step = 0.11
+    for k, f in enumerate(notes):
+        start = int(k * step * RATE)
+        tail = dur - k * step
+        for i in range(int(tail * RATE)):
+            t = i / RATE
+            s = math.sin(math.tau * f * t) + 0.3 * math.sin(math.tau * 2 * f * t) + 0.12 * math.sin(math.tau * 3.01 * f * t)
+            out[start + i] += s * min(1.0, t / 0.006) * math.exp(-t / (0.5 + 0.25 * k)) * 0.5
+    filt = SVF()
+    for i in range(total):
+        t = i / RATE
+        _, band = filt.step(rng.uniform(-1, 1), 5200, 0.4)
+        swell = math.sin(math.pi * min(1.0, t / dur)) ** 2
+        out[i] += band * shimmer * swell
+    fade = int(0.3 * RATE)
+    for i in range(fade):
+        out[total - fade + i] *= 1.0 - i / fade
+    return out
+
+
 def main():
     write("amb_forest_grey.wav", loop(bed_forest_grey), 0.7)
     write("amb_forest_alive.wav", loop(bed_forest_alive), 0.7)
     write("amb_water.wav", loop(bed_water), 0.7)
     write("amb_cave.wav", loop(bed_cave), 0.7)
     write("amb_temple.wav", loop(bed_temple), 0.7)
+    # Do mayor: do-mi-sol-do-mi (higuera) y un arpegio más largo para el bosque entero.
+    write("bloom_fig.wav", bloom(800, [523.3, 659.3, 784.0, 1046.5, 1318.5], 2.6, 0.08))
+    write("bloom_forest.wav", bloom(801, [261.6, 392.0, 523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0], 4.5, 0.12))
     for k in range(4):
         write("bird_%d.wav" % (k + 1), bird(100 + k))
         write("drip_%d.wav" % (k + 1), drip(200 + k))

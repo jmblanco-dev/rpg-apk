@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.6 — La vuelta del color se siente y pistas en los puzzles
+
+- Al despertar una higuera (y al volver el color a todo el bosque): una onda dorada
+  recorre el suelo justo en el borde del color que se abre, llueven pétalos, suena un
+  acorde propio (`bloom_fig` / `bloom_forest`, generado) con la música bajada
+  (`Sfx.duck_music`), un instante a cámara lenta, vibración, Lumo lo celebra y se
+  animan los pájaros. El aviso pasa a «La higuera despierta (n/3)» (no cabía).
+- Pistas de Lumo en los puzzles (`RegionPuzzles.Hints`): según los intentos fallidos
+  (antorchas en mal orden, bloques atascados o reiniciados, giros de disco y tirones de
+  palanca sin resolver) llegan hasta tres pistas, cada vez más claras; la última de la
+  cascada calcula qué palancas faltan desde como está. Los intentos se guardan en la
+  partida y cada pista queda en el registro de partida.
+
 ## v0.50.5 — Trepar de verdad y sonido ambiente
 
 - Raíces de la cueva: el héroe ya no aparece arriba tras un fundido a negro. Sube

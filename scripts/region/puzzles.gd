@@ -211,3 +211,72 @@ class SluicePuzzle:
 
 	func is_solved() -> bool:
 		return reach() == open.size()
+
+	## Qué palancas faltan (cada una una vez, en cualquier orden) desde como está ahora.
+	## La compuerta g la mueven las palancas g-1 y g: se resuelve de la primera a la última.
+	func levers_to_solve() -> Array[int]:
+		var pulls: Array[int] = []
+		var previous := false
+		for gate in open.size():
+			var pull := (not open[gate]) != previous
+			if pull:
+				pulls.append(gate)
+			previous = pull
+		return pulls
+
+
+## Pistas de Lumo (v0.50.6): nadie debería quedarse atascado en un puzzle. Cuenta los
+## intentos fallidos de cada uno (antorchas en mal orden, bloques atascados o reiniciados,
+## giros de disco o tirones de palanca sin resolver) y, al llegar a cada umbral, da la
+## siguiente pista, cada vez más clara; la última casi dice la solución. Los intentos se
+## guardan en la partida (`r1_hint_<puzzle>`): salir y volver no las reinicia.
+class Hints:
+	extends RefCounted
+	## Intentos fallidos por pista: la 1.ª llega a STEP, la 2.ª a 2·STEP y la 3.ª a 3·STEP.
+	const STEP := {&"torches": 2, &"blocks": 2, &"beam": 8, &"sluice": 4}
+	const TEXT := {
+		&"torches": [
+			"El mural cuenta algo, como un cuento. Léelo de izquierda a derecha.",
+			"El mural es la vida de una planta: brota, la riegan, le da el sol… y al final, piedra.",
+			"Hoja, gota, sol y piedra. Busca cada símbolo en los pebeteros, en ese orden.",
+		],
+		&"blocks": [
+			"Cada bloque a una placa, la que sea. El de grietas sólo se mueve si ruedas contra él.",
+			"Si un bloque se queda pegado a la pared sin placa, ya no sale: la palanca los devuelve a su sitio.",
+			"Empieza por el bloque de grietas y llévalo a la placa de la esquina: luego los otros te estorbarían.",
+		],
+		&"beam": [
+			"Sigue la luz con la vista desde el tragaluz: cada disco la desvía hacia un lado.",
+			"Los surcos del suelo marcan por dónde corría la luz antes. Haz que la luz los siga.",
+			"Los discos se alternan: el primero y el último, de una forma; los dos del medio, de la otra.",
+		],
+		&"sluice": [
+			"Mira bien: cada palanca mueve su compuerta… y la siguiente.",
+			"Los peces tallados nadan hacia la rueda. Piensa compuerta a compuerta, desde la primera.",
+			"",  # La última se calcula (RegionDirector): qué palancas faltan.
+		],
+	}
+
+	var story: StoryProgress
+
+	func _init(progress: StoryProgress = null) -> void:
+		story = progress
+
+	func tries(puzzle: StringName) -> int:
+		return int(story.flag("r1_hint_%s" % puzzle, 0)) if story else int(_local.get(puzzle, 0))
+
+	var _local := {}
+
+	## Cuenta un intento fallido. Devuelve el nivel de pista que toca ahora (0, 1, 2) o -1.
+	func fail(puzzle: StringName) -> int:
+		if not STEP.has(puzzle):
+			return -1
+		var count := tries(puzzle) + 1
+		if story:
+			story.set_flag("r1_hint_%s" % puzzle, count)
+		else:
+			_local[puzzle] = count
+		var step: int = STEP[puzzle]
+		if count % step != 0 or count / step > 3:
+			return -1
+		return count / step - 1

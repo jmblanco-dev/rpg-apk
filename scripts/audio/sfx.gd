@@ -33,6 +33,9 @@ const UI_OPEN := &"ui_open"
 const UI_CLOSE := &"ui_close"
 ## Hojas que se agitan (trepar raíces).
 const LEAVES := &"leaves"
+## La vuelta del color: una higuera / el bosque entero.
+const BLOOM_FIG := &"bloom_fig"
+const BLOOM_FOREST := &"bloom_forest"
 const MUSIC_TITLE := &"music_title"
 const MUSIC_FIELD := &"music_field"
 
@@ -156,6 +159,19 @@ static func play_music(id: StringName) -> void:
 	_music.ready.connect(func() -> void:
 		_music.play()
 		_music.create_tween().tween_property(_music, "volume_db", event.volume_db, MUSIC_FADE), CONNECT_ONE_SHOT)
+
+
+## Baja la música un momento (que se oiga un sonido importante) y la devuelve.
+static func duck_music(amount_db: float, hold: float) -> void:
+	if _music == null or not is_instance_valid(_music) or not _music.is_inside_tree():
+		return
+	var event := _event(_music_id)
+	var normal := event.volume_db if event else _music.volume_db
+	var tween := _music.create_tween()
+	tween.tween_property(_music, "volume_db", normal + amount_db, 0.25)
+	tween.tween_interval(hold)
+	tween.tween_property(_music, "volume_db", normal, 1.2)
+	ducked[&"music"] = int(ducked.get(&"music", 0)) + 1
 
 
 static func current_music() -> StringName:

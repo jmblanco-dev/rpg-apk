@@ -81,6 +81,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_1.wav" id="gen_staff_hit_1"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_2.wav" id="gen_staff_hit_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_3.wav" id="gen_staff_hit_3"]
+[ext_resource type="AudioStream" uid="uid://4e0j5gu7hbup" path="res://assets/audio/ambience/bloom_fig.wav" id="amb_bloom_fig"]
+[ext_resource type="AudioStream" uid="uid://ckh1ox2od0ia4" path="res://assets/audio/ambience/bloom_forest.wav" id="amb_bloom_forest"]
 [ext_resource type="AudioStream" uid="uid://cwsybmlc3jrgn" path="res://assets/audio/ambience/leaves_1.wav" id="amb_leaves_1"]
 [ext_resource type="AudioStream" uid="uid://bvcxj1j2vtqum" path="res://assets/audio/ambience/leaves_2.wav" id="amb_leaves_2"]
 [ext_resource type="AudioStream" uid="uid://bapegjn75y8en" path="res://assets/audio/ambience/leaves_3.wav" id="amb_leaves_3"]
@@ -566,6 +568,24 @@ volume_jitter = 2.0
 min_interval = 0.2
 max_voices = 2
 
+[sub_resource type="Resource" id="Resource_bloom_fig"]
+script = ExtResource("1_0tgrs")
+id = &"bloom_fig"
+streams = Array[AudioStream]([ExtResource("amb_bloom_fig")])
+volume_db = -3.0
+pitch_jitter = 0.0
+min_interval = 1.0
+max_voices = 1
+
+[sub_resource type="Resource" id="Resource_bloom_forest"]
+script = ExtResource("1_0tgrs")
+id = &"bloom_forest"
+streams = Array[AudioStream]([ExtResource("amb_bloom_forest")])
+volume_db = -1.0
+pitch_jitter = 0.0
+min_interval = 1.0
+max_voices = 1
+
 [resource]
 script = ExtResource("2_mabue")
-events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff"), SubResource("Resource_w_swing_bow"), SubResource("Resource_w_hit_bow"), SubResource("Resource_w_crit_bow"), SubResource("Resource_w_skill_sword"), SubResource("Resource_w_ulti_sword"), SubResource("Resource_w_skill_greatsword"), SubResource("Resource_w_ulti_greatsword"), SubResource("Resource_w_skill_dagger"), SubResource("Resource_w_ulti_dagger"), SubResource("Resource_w_skill_staff"), SubResource("Resource_w_ulti_staff"), SubResource("Resource_w_skill_bow"), SubResource("Resource_w_ulti_bow"), SubResource("Resource_ulti"), SubResource("Resource_chest_open"), SubResource("Resource_leaves")])
+events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff"), SubResource("Resource_w_swing_bow"), SubResource("Resource_w_hit_bow"), SubResource("Resource_w_crit_bow"), SubResource("Resource_w_skill_sword"), SubResource("Resource_w_ulti_sword"), SubResource("Resource_w_skill_greatsword"), SubResource("Resource_w_ulti_greatsword"), SubResource("Resource_w_skill_dagger"), SubResource("Resource_w_ulti_dagger"), SubResource("Resource_w_skill_staff"), SubResource("Resource_w_ulti_staff"), SubResource("Resource_w_skill_bow"), SubResource("Resource_w_ulti_bow"), SubResource("Resource_ulti"), SubResource("Resource_chest_open"), SubResource("Resource_leaves"), SubResource("Resource_bloom_fig"), SubResource("Resource_bloom_forest")])

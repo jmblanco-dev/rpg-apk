@@ -561,6 +561,14 @@ func _check_forest() -> void:
 		return
 	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
+	# La vuelta del color: onda dorada, pétalos, su acorde y la música baja.
+	forest_main.arena._bloom_moment(forest_main.player.global_position, 8.0, 0.5, 1.0)
+	(forest_main.region as RegionDirector)._celebrate_color(false)
+	await _frames(2)
+	_check(forest_main.arena.find_child("BloomWave", false, false) != null and forest_main.arena.find_child("Petals", false, false) != null, "al volver el color hay onda dorada y pétalos")
+	_check(int(Sfx.played.get(Sfx.BLOOM_FIG, 0)) > 0 or Sfx.bank == null, "la vuelta del color tiene su sonido")
+	forest_main.hud.dialogue.skip_all()
+	await create_timer(0.6, true, false, true).timeout
 	var forest_ambience := (forest_main.region as RegionDirector).ambience
 	_check(forest_ambience != null and forest_ambience.get_node_or_null(^"Bed_forest_grey") != null and forest_ambience.get_node_or_null(^"Water") != null, "el bosque suena: viento gris y la cascada")
 	var playtest := PlaytestLog.current
@@ -725,6 +733,10 @@ func _check_temple() -> void:
 	player.global_position = RegionOne.TORCHES[0] + Vector3(1.0, 0, 1.0)
 	builder.torches[0].interacted.emit(player)
 	_check(not temple.region.torch_puzzle.is_lit(0), "el orden equivocado apaga las antorchas")
+	builder.torches[0].interacted.emit(player)
+	var hint_events: Array = PlaytestLog.current.data["events"].filter(func(entry: Dictionary) -> bool: return entry["kind"] == "pista") if PlaytestLog.current else []
+	_check(temple.region.hints.tries(&"torches") == 2 and not hint_events.is_empty(), "al segundo fallo de antorchas, Lumo da una pista")
+	temple.hud.dialogue.skip_all()
 	for i in RegionPuzzles.TorchPuzzle.new().ORDER:
 		builder.torches[i].interacted.emit(player)
 	await _frames(2)

@@ -519,6 +519,7 @@ func on_quest_completed(quest: QuestData) -> void:
 				var forest := arena as ForestBuilder
 				forest.restore_forest()
 				forest.rama_model.set_vigor(1.0)
+				_celebrate_color(true)
 
 
 ## Tras el diálogo de cierre (main.gd): el templo devuelve al héroe a la aldea.
@@ -537,8 +538,10 @@ func _wake_fig(index: int) -> void:
 		var forest := arena as ForestBuilder
 		forest.restore_fig(index)
 		forest.rama_model.set_vigor(_rama_vigor())
-	Sfx.play(Sfx.LEVEL_UP)
-	hud.show_toast("La higuera despierta: el color vuelve a su alrededor (%d/3)" % state.figs_restored(), Color(0.6, 1.0, 0.55), 2.8)
+		_celebrate_color(false)
+	else:
+		Sfx.play(Sfx.LEVEL_UP)
+	hud.show_toast("La higuera despierta (%d/3)" % state.figs_restored(), Color(0.6, 1.0, 0.55), 2.8)
 	if state.figs_restored() == RegionOne.FIGS.size():
 		_claim(&"r1_figs")
 	GameSession.save_now()
@@ -547,6 +550,33 @@ func _wake_fig(index: int) -> void:
 func _on_fig(_who: Player, index: int) -> void:
 	story.notify(QuestObjective.Type.REACH, StringName("fig_%d" % index))
 	GameSession.save_now()
+
+
+## Lo que dice Lumo cuando vuelve el color (por higueras despiertas; la última, el bosque).
+const BLOOM_LINES := [
+	"¡Mira, mira! El color corre por el suelo como agua.",
+	"¡Otra! ¿Lo oyes? Vuelven los pájaros.",
+	"¡Las tres despiertas! La Abuela Rama ya respira mejor.",
+	"¡Todo el bosque! Nunca lo había visto tan… vivo.",
+]
+
+
+## La vuelta del color, para que se sienta (v0.50.6): un instante a cámara lenta, la
+## música baja y suena su acorde, la cámara tiembla un poco, Lumo lo celebra y los
+## pájaros se animan. La onda dorada y los pétalos los pone ForestBuilder.
+func _celebrate_color(whole_forest: bool) -> void:
+	Sfx.play(Sfx.BLOOM_FOREST if whole_forest else Sfx.BLOOM_FIG)
+	Sfx.duck_music(-10.0, 3.5 if whole_forest else 2.0)
+	CombatFX.hitstop(0.7 if whole_forest else 0.45, 0.35)
+	CombatFX.shake(0.3 if whole_forest else 0.2)
+	GameSettings.vibrate(GameSettings.Haptic.LEVEL_UP)
+	var line: String = BLOOM_LINES[3] if whole_forest else BLOOM_LINES[clampi(state.figs_restored() - 1, 0, 2)]
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, line))
+	if ambience:
+		for i in (4 if whole_forest else 2):
+			get_tree().create_timer(1.2 + i * 0.7).timeout.connect(func() -> void:
+				if is_instance_valid(ambience):
+					ambience.play_accent(&"bird"))
 
 
 ## ¿Está la misión de esa higuera en su último paso («Despierta…»)?
@@ -749,11 +779,34 @@ func _on_chest(chest: RegionChest, drop: LootRoll.Drop) -> void:
 
 # --- Puzzles -----------------------------------------------------------------------
 
+var hints: RegionPuzzles.Hints
+
+
+## Un intento que no resuelve el puzzle: si toca, Lumo da la siguiente pista.
+func _puzzle_miss(puzzle: StringName) -> void:
+	if hints == null:
+		hints = RegionPuzzles.Hints.new(story)
+	var level := hints.fail(puzzle)
+	if level < 0:
+		return
+	var text: String = RegionPuzzles.Hints.TEXT[puzzle][level]
+	if puzzle == &"sluice" and level == 2:
+		var names := ["la primera", "la segunda", "la tercera"]
+		var pulls: Array[String] = []
+		for lever in sluice_puzzle.levers_to_solve():
+			pulls.append(names[lever])
+		text = "Desde como está ahora, tira una vez de %s palanca (contando desde la cascada)." % " y de ".join(pulls)
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, text))
+	PlaytestLog.note("pista", "%s · %d" % [puzzle, level + 1])
+
+
 func _on_lever(_who: Player, index: int) -> void:
 	var forest := arena as ForestBuilder
 	sluice_puzzle.pull(index)
 	Sfx.play(Sfx.UI_TAP)
 	forest.show_sluice(sluice_puzzle)
+	if not sluice_puzzle.is_solved():
+		_puzzle_miss(&"sluice")
 	if sluice_puzzle.is_solved() and state.solve(&"sluice"):
 		forest.open_hollow(true)
 		Sfx.play(Sfx.LEVEL_UP)
@@ -773,6 +826,7 @@ func _on_torch(_who: Player, index: int) -> void:
 		&"reset":
 			Sfx.play(Sfx.SKILL_FAIL)
 			PlaytestLog.note("puzzle antorchas", "orden equivocado")
+			_puzzle_miss(&"torches")
 			hud.show_toast("Las llamas se apagan de golpe…", Color(0.75, 0.75, 0.85), 1.8)
 		&"solved":
 			_solve_temple(&"torches", &"puzzle_torches")
@@ -782,6 +836,7 @@ func _on_torch(_who: Player, index: int) -> void:
 func _on_block_reset(_who: Player) -> void:
 	block_puzzle.reset()
 	PlaytestLog.note("puzzle bloques", "palanca (reinicio)")
+	_puzzle_miss(&"blocks")
 	(arena as TempleBuilder).show_blocks(block_puzzle)
 	Sfx.play(Sfx.UI_TAP)
 
@@ -835,6 +890,7 @@ func _after_push() -> void:
 		_solve_temple(&"blocks", &"puzzle_blocks")
 	elif block_puzzle.is_stuck():
 		PlaytestLog.note("puzzle bloques", "bloque atascado")
+		_puzzle_miss(&"blocks")
 		hud.show_toast("Un bloque se ha atascado. La palanca los devuelve a su sitio.", Color(0.85, 0.8, 0.7), 2.4)
 
 
@@ -844,6 +900,8 @@ func _on_disc(_who: Player, index: int) -> void:
 	Sfx.play(Sfx.UI_TAP)
 	if beam_puzzle.is_solved():
 		_solve_temple(&"beam", &"puzzle_beam")
+	else:
+		_puzzle_miss(&"beam")
 
 
 func _solve_temple(puzzle: StringName, target: StringName) -> void:
