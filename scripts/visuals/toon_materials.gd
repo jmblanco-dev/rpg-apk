@@ -83,6 +83,35 @@ static func vertex_colored(rim: float = 0.0, outlined: bool = false) -> ShaderMa
 	return material
 
 
+## Vegetación que se mece con el viento (shaders/wind.gdshaderinc): hierba y flores
+## (`GRASS`) o copas de árbol y arbustos (`FOLIAGE`). Material y contorno propios,
+## compartidos por todas las piezas del mismo tipo.
+enum Sway { NONE, GRASS, FOLIAGE }
+## [desplazamiento por metro de altura, altura del mundo desde la que empieza a moverse].
+## Hierba: el pie fijo y la punta se mueve. Copas: desde media altura del tronco, así no
+## se despegan de él y la punta del árbol es lo que más se mece.
+const SWAY_PARAMS := {Sway.GRASS: [0.4, 0.02], Sway.FOLIAGE: [0.07, 0.7]}
+
+
+static func vertex_colored_sway(sway: Sway, rim: float = 0.0, outlined: bool = false) -> ShaderMaterial:
+	if sway == Sway.NONE:
+		return vertex_colored(rim, outlined)
+	var key := "vertex_sway|%d|%.2f|%s" % [sway, rim, outlined]
+	if _cache.has(key):
+		return _cache[key]
+	var params: Array = SWAY_PARAMS[sway]
+	var material := vertex_colored(rim, false).duplicate() as ShaderMaterial
+	material.set_shader_parameter(&"sway", params[0])
+	material.set_shader_parameter(&"sway_floor", params[1])
+	if outlined:
+		var line := outline(PROP_OUTLINE).duplicate() as ShaderMaterial
+		line.set_shader_parameter(&"sway", params[0])
+		line.set_shader_parameter(&"sway_floor", params[1])
+		material.next_pass = line
+	_cache[key] = material
+	return material
+
+
 ## Sin iluminación (ojos, brillos, efectos).
 static func unshaded(color: Color, transparent: bool = false, additive: bool = false) -> StandardMaterial3D:
 	var key := "unshaded|%s|%s|%s" % [color.to_html(), transparent, additive]
@@ -111,6 +140,31 @@ static func outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 	material.set_shader_parameter(&"color", OUTLINE_COLOR)
 	material.set_shader_parameter(&"width", width)
 	_cache[key] = material
+	return material
+
+
+## Oclusión de contacto falsa: mancha oscura y fría, muy difuminada, en la base de
+## árboles, rocas y columnas para que "asienten" en el suelo (más suave que blob_shadow).
+static func contact_shadow() -> StandardMaterial3D:
+	if _cache.has("contact_shadow"):
+		return _cache["contact_shadow"]
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.12, 0.1, 0.22, 0.5))
+	gradient.set_color(1, Color(0.12, 0.1, 0.22, 0.0))
+	gradient.add_point(0.5, Color(0.12, 0.1, 0.22, 0.32))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.albedo_texture = texture
+	_cache["contact_shadow"] = material
 	return material
 
 

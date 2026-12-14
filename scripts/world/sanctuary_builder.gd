@@ -69,6 +69,9 @@ func build() -> void:
 	_gloom = Node3D.new()
 	add_child(_gloom)
 	_build_ash()
+	# Santuario de ceniza: copos que caen y brasas que suben del suelo.
+	add_child(AmbientDrift.create(AmbientDrift.Kind.ASH, int(22 * decor_density), PackedColorArray([Color(0.7, 0.68, 0.72), Color(0.55, 0.53, 0.58), Color(0.85, 0.83, 0.86)])))
+	add_child(AmbientDrift.create(AmbientDrift.Kind.EMBERS, int(14 * decor_density), PackedColorArray([Color(1.6, 0.7, 0.25), Color(1.4, 0.45, 0.2), Color(1.7, 1.0, 0.4)])))
 	# (El claro lo usa al restaurarse; aquí no hay charco de Penumbra.)
 	_pool = MeshInstance3D.new()
 	_pool.material_override = ToonMaterials.unshaded(Color(0, 0, 0, 0), true).duplicate()

@@ -16,6 +16,13 @@ uniform float emission_energy = 0.0;
 
 #include "res://shaders/toon_light.gdshaderinc"
 #include "res://shaders/penumbra.gdshaderinc"
+#include "res://shaders/wind.gdshaderinc"
+
+void vertex() {
+	if (sway > 0.0) {
+		VERTEX += wind_offset(VERTEX, MODEL_MATRIX, TIME);
+	}
+}
 
 // El color de vértice/instancia llega en sRGB; la iluminación trabaja en lineal.
 vec3 srgb_to_linear(vec3 c) {

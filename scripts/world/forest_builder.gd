@@ -161,6 +161,7 @@ func light_bonfire(index: int, animated: bool = true) -> void:
 	_spots[index] = Vector4(center.x, 0.0, center.z, 0.0)
 	if lit_count() == BONFIRES.size():
 		_ash.emitting = false
+		_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	if not animated:
 		flame_material.albedo_color = WARM_FLAME
 		_flame_lights[index].light_energy = 1.6
@@ -203,6 +204,7 @@ func restore_forest(animated: bool = true) -> void:
 		return
 	restored = true
 	_ash.emitting = false
+	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_ambient_fireflies.emitting = true
 	for blooms in _bonfire_blooms:
 		blooms.visible = true

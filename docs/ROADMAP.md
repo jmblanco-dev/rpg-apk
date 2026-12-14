@@ -560,3 +560,14 @@ monetización): ver `docs/PROGRESSION.md`.
    debe pasar a trabajar sobre `HeroInventory` en lugar de `WeaponInventory`.
 6. ~~Habilidades especiales~~: hecho en TASK 003 (una por arma).
 7. **Nuevos enemigos** (carga, escudo; el de distancia ya está) y oleadas; después mazmorras y regiones.
+
+## v0.47.0 — Mejoras gráficas: vida y ambiente
+
+- **Viento**: la hierba, las flores, las copas de los árboles y los arbustos se mecen.
+- **Partículas de ambiente**: hojas que caen girando (otoñales en la Plaza; secas en el claro y el
+  bosque marchitos, verdes al restaurarlos), ceniza y brasas en el santuario.
+- **Inercia del héroe**: se inclina al arrancar y en los giros, se balancea al frenar y levanta
+  polvo al correr.
+- **Luz por zona**: Plaza cálida, bosque y claro frescos y verdosos, santuario gris ceniza; niebla de
+  profundidad suave hacia el fondo de la pantalla.
+- **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.

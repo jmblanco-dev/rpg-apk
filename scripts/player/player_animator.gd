@@ -11,7 +11,9 @@ extends Node
 ##          → "full"   OneShot de cuerpo entero (golpes parado, esquiva, habilidades)
 ##          → "death"  Blend2 que se queda en la pose de muerte
 ##   2. Procedural encima: aplastamiento/estiramiento de `Rig`, estelas del arma,
-##      imágenes residuales y polvo al esquivar.
+##      imágenes residuales, polvo al esquivar y al correr, e inercia del cuerpo
+##      (`Rig` se inclina al acelerar, se ladea al girar y se balancea al frenar).
+##      El modelo KayKit no trae huesos de capa ni de pelo: la inercia va en el cuerpo.
 ##
 ## Sincronía con el daño: cada clip de ataque sabe en qué segundo golpea
 ## (HeroClips.contact). Se reproduce con la velocidad y el desfase que hacen
@@ -50,12 +52,25 @@ var _blend := Vector2.ZERO
 ## Segundos que le quedan a cada capa antes de fundirse (0: la decide el clip).
 var _remaining := {&"upper": 0.0, &"full": 0.0}
 var _full_is_attack: bool = false
+## Inercia del cuerpo: muelle amortiguado sobre la inclinación de `Rig` (x: adelante, z: lado).
+const LEAN_STIFFNESS := 140.0
+const LEAN_DAMPING := 11.0
+## Radianes por m/s² de aceleración y máximo; inclinación fija al correr a tope.
+const LEAN_PER_ACCEL := 0.011
+const LEAN_MAX := 0.16
+const RUN_LEAN := 0.07
+var _lean := Vector2.ZERO
+var _lean_speed := Vector2.ZERO
+var _last_local := Vector3.ZERO
+var _accel := Vector3.ZERO
+var _run_dust: CPUParticles3D
 
 
 func setup(player: Player) -> void:
 	_player = player
 	_model = player.model
 	_build_tree()
+	_build_run_dust()
 	player.combat.attack_started.connect(_on_attack_started)
 	player.dodge.dodge_started.connect(_on_dodge_started)
 	player.skills.skill_started.connect(_on_skill_started)
@@ -233,6 +248,7 @@ func _process(delta: float) -> void:
 	# Hacia atrás camina: se acelera para que los pies sigan al suelo.
 	var backwards := clampf(-_blend.y, 0.0, 1.0)
 	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.1, _blend.length()) + backwards * 0.5)
+	_update_inertia(local, speed, delta)
 
 	for layer: StringName in _remaining:
 		if _remaining[layer] > 0.0:
@@ -253,6 +269,64 @@ func _process(delta: float) -> void:
 			CombatFX.afterimage(_model)
 	else:
 		_ghost_timer = 0.0
+
+
+# --- Inercia y polvo al correr ------------------------------------------------------------
+
+## Inclina `Rig` hacia donde acelera (hacia delante al arrancar, hacia atrás al frenar,
+## hacia dentro en los giros) con un muelle que se pasa un poco y vuelve: da peso.
+func _update_inertia(local: Vector3, speed: float, delta: float) -> void:
+	if delta <= 0.0:
+		return
+	var raw := (local - _last_local) / delta
+	_last_local = local
+	_accel = _accel.lerp(raw, 1.0 - exp(-14.0 * delta))
+	var moving := clampf(Vector2(local.x, local.z).length() / speed, 0.0, 1.0)
+	var target := Vector2(_accel.z, _accel.x) * LEAN_PER_ACCEL
+	target.x += RUN_LEAN * moving
+	if _player.dodge.is_active or _player.skills.is_active():
+		target = Vector2.ZERO
+	target = target.limit_length(LEAN_MAX)
+	_lean_speed += (target - _lean) * LEAN_STIFFNESS * delta
+	_lean_speed *= exp(-LEAN_DAMPING * delta)
+	_lean += _lean_speed * delta
+	# x > 0 lleva la cabeza hacia delante (+Z del modelo); el lado va con el signo cambiado.
+	_model.rig.rotation = Vector3(_lean.x, 0.0, -_lean.y)
+	if _run_dust:
+		_run_dust.emitting = moving > 0.75 and not _player.dodge.is_active and _model.rig.position.y < 0.05
+		_run_dust.global_position = _player.global_position + Vector3(0, 0.05, 0)
+
+
+## Polvo suave en los pies al correr: un solo emisor que acompaña al héroe; las motas
+## se quedan donde caen (local_coords = false).
+func _build_run_dust() -> void:
+	CombatFX.burst_assets()
+	var dust := CPUParticles3D.new()
+	dust.name = "RunDust"
+	dust.amount = 10
+	dust.lifetime = 0.55
+	dust.local_coords = false
+	dust.emitting = false
+	dust.mesh = CombatFX.particle_mesh()
+	dust.material_override = CombatFX.particle_material()
+	dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	dust.emission_sphere_radius = 0.18
+	dust.direction = Vector3.UP
+	dust.spread = 60.0
+	dust.initial_velocity_min = 0.4
+	dust.initial_velocity_max = 0.9
+	dust.gravity = Vector3(0, -0.6, 0)
+	dust.damping_min = 1.5
+	dust.damping_max = 2.5
+	dust.angular_velocity_min = -180.0
+	dust.angular_velocity_max = 180.0
+	dust.scale_amount_min = 0.06
+	dust.scale_amount_max = 0.12
+	dust.scale_amount_curve = CombatFX.shrink_curve()
+	dust.color = Color(0.9, 0.84, 0.72, 1.0)
+	_player.add_child(dust)
+	_run_dust = dust
 
 
 # --- Ataques y habilidades ----------------------------------------------------------------
@@ -405,6 +479,9 @@ func play_hurt() -> void:
 
 func play_death() -> void:
 	_dead = true
+	_model.rig.rotation = Vector3.ZERO
+	if _run_dust:
+		_run_dust.emitting = false
 	for trail in _trails:
 		trail.emitting = false
 	if _dodge_tween:

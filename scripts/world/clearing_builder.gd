@@ -57,6 +57,10 @@ var _gloom_batch := MeshBatcher.new()
 var _target_batch: MeshBatcher
 var _pool: MeshInstance3D
 var _ash: CPUParticles3D
+## Hojas que caen: secas mientras la zona está marchita, verdes al restaurarla.
+var _leaves: AmbientDrift
+const DRY_LEAVES := [Color(0.55, 0.47, 0.38), Color(0.62, 0.55, 0.45), Color(0.45, 0.4, 0.36)]
+const LIVE_LEAVES := [Color(0.42, 0.68, 0.3), Color(0.55, 0.78, 0.34), Color(0.95, 0.62, 0.3)]
 var _fireflies: CPUParticles3D
 
 
@@ -143,6 +147,7 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 	restored = true
 	_spots[0] = Vector4(origin.x, origin.y, origin.z, 0.0)
 	_ash.emitting = false
+	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_fireflies.emitting = true
 	_blooms.visible = true
 	if not animated:
@@ -181,9 +186,10 @@ func _finish_restore() -> void:
 ## Decorado del claro: material propio (apagable) en el lote que toque.
 func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0, shadow: bool = true, tilt: Vector3 = Vector3.ZERO) -> void:
 	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
-	var key := "%s" % shadow
+	var sway := _sway_for(mesh)
+	var key := "%s|%d" % [shadow, sway]
 	if not _tint_cache.has(key):
-		var material := ToonMaterials.vertex_colored(0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
+		var material := ToonMaterials.vertex_colored_sway(sway, 0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
 		_dim(material)
 		_tint_cache[key] = material
 	var batch := _target_batch if _target_batch else _batch
@@ -313,6 +319,7 @@ func _build_lair() -> void:
 
 
 func _add_stump(base: Vector3, size: float) -> void:
+	_contact_shadow(base, 0.9 * size)
 	_put(PropFactory.trunk(), base + Vector3(0, 0.3 * size, 0), Vector3(0.55, 0.6, 0.55) * size, _vary(DEAD_WOOD))
 	_put(PropFactory.flagstone(), base + Vector3(0, 0.61 * size, 0), Vector3(0.48, 0.05, 0.48) * size, Color(0.66, 0.6, 0.52), 0.0, false)
 	_add_obstacle(base, 0.6 * size)
@@ -320,6 +327,7 @@ func _add_stump(base: Vector3, size: float) -> void:
 
 ## Árbol seco: tronco gris y ramas desnudas.
 func _add_dead_tree(base: Vector3, size: float, solid: bool = false) -> void:
+	_contact_shadow(base, 0.8 * size)
 	var height := 2.6 * size
 	_put(PropFactory.trunk(), base + Vector3(0, height * 0.5, 0), Vector3(0.24, height, 0.24) * Vector3(size, 1, size), _vary(DEAD_WOOD))
 	for i in 4:
@@ -338,23 +346,32 @@ func _add_pine(position_: Vector3, size: float) -> void:
 	if _rng.randf() < 0.45:
 		_add_dead_tree(position_, size)
 		return
+	_contact_shadow(position_, 1.1 * size)
 	_put(PropFactory.trunk(), position_ + Vector3(0, 0.45 * size, 0), Vector3(0.22, 0.9, 0.22) * size, _vary(DEAD_WOOD))
+	_foliage = true
 	var color := _vary(ASH_PINE, 0.04)
 	var tiers := [[1.25, 1.3, 1.25], [0.98, 1.1, 2.0], [0.68, 0.95, 2.7]]
 	for tier: Array in tiers:
 		_put(PropFactory.cone(), position_ + Vector3(0, tier[2] * size, 0), Vector3(tier[0], tier[1], tier[0]) * size, color, _rng.randf() * TAU)
 		color = color.lightened(0.05)
+	_foliage = false
 
 
 func _add_round_tree(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 0.95 * size)
 	_put(PropFactory.trunk(), position_ + Vector3(0, 0.6 * size, 0), Vector3(0.2, 1.2, 0.2) * size, _vary(DEAD_WOOD))
+	_foliage = true
 	var color := _vary(ASH_LEAF, 0.04)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.0, 0.82, 1.0) * size, color, _rng.randf() * TAU)
+	_foliage = false
 
 
 func _add_bush(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 0.85 * size)
+	_foliage = true
 	var color := _vary(ASH_LEAF.darkened(0.12), 0.04)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.45, 0.65) * size, color, _rng.randf() * TAU)
+	_foliage = false
 
 
 func _build_scatter() -> void:
@@ -399,6 +416,8 @@ func _build_ash() -> void:
 	ash.gravity = Vector3(0, -0.12, 0)
 	add_child(ash)
 	_ash = ash
+	_leaves = AmbientDrift.create(AmbientDrift.Kind.LEAVES, int(18 * decor_density), PackedColorArray(DRY_LEAVES))
+	add_child(_leaves)
 	# Luciérnagas: vuelven con el color.
 	_fireflies = _make_particles(int(26 * decor_density), 4.0, Color(1.3, 1.5, 0.5), 0.045)
 	_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

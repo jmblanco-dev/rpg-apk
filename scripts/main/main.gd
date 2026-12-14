@@ -116,6 +116,7 @@ func _ready() -> void:
 	player.global_position = arena.player_start()
 	camera.target = player
 	camera.snap_to_target()
+	ZoneAtmosphere.apply($WorldEnvironment.environment, $Sun, StoryProgress.CLEARING if in_prologue else location)
 	spawner.setup(player, arena)
 	spawner.enemy_killed.connect(_on_enemy_killed)
 	if location == StoryProgress.PLAZA:

@@ -66,6 +66,9 @@ const SECRET_SPOTS := {
 var _rng := RandomNumberGenerator.new()
 var _noise := FastNoiseLite.new()
 var _batch := MeshBatcher.new()
+## Mientras es true, lo que se coloca son copas de árbol o arbustos (se mecen con el viento).
+var _foliage := false
+static var _contact_mesh: PlaneMesh
 var _body: StaticBody3D
 var _crystal: MeshInstance3D
 var _time: float = 0.0
@@ -247,6 +250,18 @@ func _build_bounds() -> void:
 		_body.add_child(shape)
 
 
+## Oclusión de contacto falsa bajo una pieza (ver ToonMaterials.contact_shadow): todas
+## van en un solo MultiMesh transparente, una llamada de dibujo para todo el mapa.
+func _contact_shadow(center: Vector3, radius: float) -> void:
+	if _contact_mesh == null:
+		_contact_mesh = PlaneMesh.new()
+		_contact_mesh.size = Vector2.ONE * 2.0
+	# Giro y forma salen de la posición, no de `_rng`: así no cambia el reparto del decorado.
+	var hash_ := fposmod(sin(center.x * 12.9898 + center.z * 78.233) * 43758.5453, 1.0)
+	var basis := Basis(Vector3.UP, hash_ * TAU).scaled(Vector3(radius, 1.0, radius * lerpf(0.85, 1.0, hash_)))
+	_batch.add(_contact_mesh, ToonMaterials.contact_shadow(), Transform3D(basis, center + Vector3(0, 0.035, 0)), Color.WHITE, false)
+
+
 func _add_obstacle(center: Vector3, radius: float, height: float = 3.0) -> void:
 	var shape := CollisionShape3D.new()
 	var cylinder := CylinderShape3D.new()
@@ -263,7 +278,14 @@ func _add_obstacle(center: Vector3, radius: float, height: float = 3.0) -> void:
 func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0, shadow: bool = true, tilt: Vector3 = Vector3.ZERO) -> void:
 	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
 	# Los elementos que proyectan sombra son los "grandes": llevan contorno.
-	_batch.add(mesh, ToonMaterials.vertex_colored(0.25 if shadow else 0.0, shadow), Transform3D(basis, position_), color, shadow)
+	_batch.add(mesh, ToonMaterials.vertex_colored_sway(_sway_for(mesh), 0.25 if shadow else 0.0, shadow), Transform3D(basis, position_), color, shadow)
+
+
+## Qué viento le toca a una pieza: hierba y flores siempre; copas si `_foliage`.
+func _sway_for(mesh: Mesh) -> ToonMaterials.Sway:
+	if mesh == PropFactory.grass_tuft() or mesh == PropFactory.flower():
+		return ToonMaterials.Sway.GRASS
+	return ToonMaterials.Sway.FOLIAGE if _foliage else ToonMaterials.Sway.NONE
 
 
 func _vary(color: Color, amount: float = 0.06) -> Color:
@@ -349,6 +371,7 @@ func _build_ruins() -> void:
 
 
 func _add_pillar(base: Vector3, height: float, broken: bool) -> void:
+	_contact_shadow(base, 2.1)
 	_put(PropFactory.box(), base + Vector3(0, 0.15, 0), Vector3(1.4, 0.3, 1.4), _vary(STONE_DARK), _rng.randf_range(-0.2, 0.2))
 	_put(PropFactory.prism_column(_rng.randi() % 3), base + Vector3(0, 0.3 + height * 0.5, 0), Vector3(0.5, height, 0.5), _vary(STONE))
 	if broken:
@@ -363,6 +386,7 @@ func _add_pillar(base: Vector3, height: float, broken: bool) -> void:
 
 
 func _add_rock_cluster(center: Vector3, size: float) -> void:
+	_contact_shadow(center, 1.9 * size)
 	_put(PropFactory.blob(_rng.randi() % 4, 0.2), center + Vector3(0, size * 0.35, 0), Vector3(size, size * 0.8, size * 0.9), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
 	for i in 3:
 		var offset := Vector3(_rng.randf_range(-1.3, 1.3), 0, _rng.randf_range(-1.3, 1.3)) * size
@@ -492,7 +516,9 @@ func _build_training() -> void:
 
 
 func _add_pine(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 1.1 * size)
 	_put(PropFactory.trunk(), position_ + Vector3(0, 0.45 * size, 0), Vector3(0.22, 0.9, 0.22) * size, _vary(WOOD))
+	_foliage = true
 	var color := _vary(PINE, 0.05)
 	var tiers := [[1.25, 1.3, 1.25], [0.98, 1.1, 2.0], [0.68, 0.95, 2.7]]
 	for tier: Array in tiers:
@@ -500,25 +526,33 @@ func _add_pine(position_: Vector3, size: float) -> void:
 		var height: float = tier[1] * size
 		_put(PropFactory.cone(), position_ + Vector3(0, tier[2] * size, 0), Vector3(radius, height, radius), color, _rng.randf() * TAU)
 		color = color.lightened(0.06)
+	_foliage = false
 
 
 func _add_round_tree(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 0.95 * size)
 	_put(PropFactory.trunk(), position_ + Vector3(0, 0.6 * size, 0), Vector3(0.2, 1.2, 0.2) * size, _vary(WOOD))
+	_foliage = true
 	var color := AUTUMN if _rng.randf() < 0.18 else LEAF
 	color = _vary(color, 0.05)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.05, 0.9, 1.05) * size, color, _rng.randf() * TAU)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0.45, 2.35, 0.2) * size, Vector3(0.7, 0.62, 0.7) * size, color.lightened(0.08), _rng.randf() * TAU)
+	_foliage = false
 
 
 func _add_bush(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 0.85 * size)
+	_foliage = true
 	var color := _vary(LEAF.darkened(0.1), 0.05)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.5, 0.65) * size, color, _rng.randf() * TAU)
 	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0.35, 0.25, 0.25) * size, Vector3(0.45, 0.38, 0.45) * size, color.lightened(0.07), _rng.randf() * TAU)
 	if _rng.randf() < 0.4:
 		_put(PropFactory.flower(), position_ + Vector3(0.1, 0.42, 0.1) * size, Vector3.ONE * 1.4, Color(1.0, 0.45, 0.5), _rng.randf() * TAU, false)
+	_foliage = false
 
 
 func _add_rock(position_: Vector3, size: float) -> void:
+	_contact_shadow(position_, 1.6 * size)
 	_put(PropFactory.blob(_rng.randi() % 4, 0.22), position_ + Vector3(0, size * 0.25, 0), Vector3(size, size * 0.7, size * 0.85), _vary(STONE_DARK, 0.06), _rng.randf() * TAU)
 
 
@@ -623,3 +657,5 @@ func _build_ambient_particles() -> void:
 	motes.position = Vector3(0, 1.4, 0)
 	motes.gravity = Vector3(0, 0.04, 0)
 	add_child(motes)
+	# Hojas que caen de los árboles de alrededor: claras y otoñales, para que se lean sobre la hierba.
+	add_child(AmbientDrift.create(AmbientDrift.Kind.LEAVES, int(24 * decor_density), PackedColorArray([LEAF.lightened(0.35), Color(0.95, 0.85, 0.35), AUTUMN, AUTUMN.lightened(0.15), Color(0.9, 0.45, 0.25)])))

@@ -11,8 +11,14 @@ uniform vec4 color : source_color = vec4(0.13, 0.08, 0.1, 1.0);
 uniform float width = 3.0;
 uniform bool use_normal = false;
 
+#include "res://shaders/wind.gdshaderinc"
+
 void vertex() {
+	// La dirección del contorno se toma antes del viento (la forma no cambia, sólo se desplaza).
 	vec3 direction = (use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX);
+	if (sway > 0.0) {
+		VERTEX += wind_offset(VERTEX, MODEL_MATRIX, TIME);
+	}
 	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
 	vec3 view_direction = mat3(MODELVIEW_MATRIX) * direction;
 	vec2 offset = (PROJECTION_MATRIX * vec4(view_direction, 0.0)).xy;

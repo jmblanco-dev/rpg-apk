@@ -83,6 +83,16 @@ static func burst(at: Vector3, color: Color, amount: int = 14, speed: float = 4.
 		particles.finished.connect(particles.queue_free)
 
 
+static func particle_mesh() -> Mesh:
+	burst_assets()
+	return _particle_mesh
+
+
+static func particle_material() -> Material:
+	burst_assets()
+	return _particle_material
+
+
 ## Malla, material y curva compartidos de las partículas.
 static func burst_assets() -> void:
 	if _particle_mesh != null:
