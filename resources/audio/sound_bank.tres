@@ -50,6 +50,15 @@
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/close_001.ogg" id="45_e4o7x"]
 
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_1.wav" id="gen_staff_cast_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_shot_1.wav" id="gen_bow_shot_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_shot_2.wav" id="gen_bow_shot_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_shot_3.wav" id="gen_bow_shot_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_hit_1.wav" id="gen_bow_hit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_hit_2.wav" id="gen_bow_hit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_hit_3.wav" id="gen_bow_hit_3"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_crit_1.wav" id="gen_bow_crit_1"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_crit_2.wav" id="gen_bow_crit_2"]
+[ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_bow_crit_3.wav" id="gen_bow_crit_3"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_2.wav" id="gen_staff_cast_2"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_cast_3.wav" id="gen_staff_cast_3"]
 [ext_resource type="AudioStream" path="res://assets/audio/sfx/gen_staff_hit_1.wav" id="gen_staff_hit_1"]
@@ -358,6 +367,43 @@ volume_jitter = 1.5
 duck_prefix = &"swing"
 duck_db = -30.0
 
+[sub_resource type="Resource" id="Resource_w_swing_bow"]
+script = ExtResource("1_0tgrs")
+id = &"swing_bow"
+streams = Array[AudioStream]([ExtResource("gen_bow_shot_1"), ExtResource("gen_bow_shot_2"), ExtResource("gen_bow_shot_3")])
+volume_db = -6.0
+pitch = 1.0
+pitch_jitter = 0.06
+min_interval = 0.04
+max_voices = 3
+volume_jitter = 1.5
+
+[sub_resource type="Resource" id="Resource_w_hit_bow"]
+script = ExtResource("1_0tgrs")
+id = &"hit_bow"
+streams = Array[AudioStream]([ExtResource("gen_bow_hit_1"), ExtResource("gen_bow_hit_2"), ExtResource("gen_bow_hit_3")])
+volume_db = -4.0
+pitch = 1.0
+pitch_jitter = 0.06
+min_interval = 0.04
+max_voices = 4
+volume_jitter = 1.5
+duck_prefix = &"swing"
+duck_db = -30.0
+
+[sub_resource type="Resource" id="Resource_w_crit_bow"]
+script = ExtResource("1_0tgrs")
+id = &"crit_bow"
+streams = Array[AudioStream]([ExtResource("gen_bow_crit_1"), ExtResource("gen_bow_crit_2"), ExtResource("gen_bow_crit_3")])
+volume_db = -1.0
+pitch = 0.85
+pitch_jitter = 0.06
+min_interval = 0.04
+max_voices = 2
+volume_jitter = 1.5
+duck_prefix = &"swing"
+duck_db = -30.0
+
 [resource]
 script = ExtResource("2_mabue")
-events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff")])
+events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff"), SubResource("Resource_w_swing_bow"), SubResource("Resource_w_hit_bow"), SubResource("Resource_w_crit_bow")])

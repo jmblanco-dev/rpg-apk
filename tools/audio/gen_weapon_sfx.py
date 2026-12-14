@@ -263,6 +263,53 @@ def greatsword_crit(seed):
     return out
 
 
+def bow_shot(seed):
+    """Disparo de arco: cuerda que vibra (pulsada, tono que cae un poco) + silbido corto de la flecha."""
+    rng = random.Random(seed)
+    dur = 0.34
+    f0 = 165 + rng.uniform(-15, 20)
+    filt = SVF()
+    air = SVF()
+    out = []
+    phase = 0.0
+    for i in range(int(dur * RATE)):
+        t = i / RATE
+        freq = f0 * (1.0 + 0.18 * math.exp(-t / 0.02))
+        phase += 2 * math.pi * freq / RATE
+        # Cuerda: armónicos que se apagan rápido (los agudos antes).
+        string = sum(math.sin(h * phase) * math.exp(-t / (0.09 / h)) / h for h in (1, 2, 3, 5))
+        string *= env(t, 0.002, 0.11)
+        # Chasquido de la suelta.
+        low, _ = filt.step(rng.uniform(-1, 1), 3200 * math.exp(-t / 0.01) + 400)
+        snap = low * env(t, 0.0008, 0.008) * 1.8
+        # Silbido de la flecha al salir.
+        _, band = air.step(rng.uniform(-1, 1), 2600 + 1800 * t / dur, 0.4)
+        whistle = band * env(t, 0.03, 0.09) * 0.55
+        fade = 1.0 if t < dur - 0.05 else max(0.0, (dur - t) / 0.05)
+        out.append((0.9 * string + snap + whistle) * fade)
+    return out
+
+
+def bow_hit(seed, heavy=False):
+    """Impacto de flecha: golpe seco de madera (clac) y un pequeño temblor del astil."""
+    rng = random.Random(seed)
+    dur = 0.3 if heavy else 0.22
+    filt = SVF()
+    out = []
+    phase = 0.0
+    wobble = rng.uniform(90, 120)
+    for i in range(int(dur * RATE)):
+        t = i / RATE
+        freq = 140 + 260 * math.exp(-t / 0.015)
+        phase += 2 * math.pi * freq / RATE
+        thud = math.sin(phase) * env(t, 0.001, 0.05 if heavy else 0.035)
+        low, band = filt.step(rng.uniform(-1, 1), 1900 * math.exp(-t / 0.02) + 300, 0.5)
+        clack = band * env(t, 0.0005, 0.012) * 2.2
+        shaft = math.sin(2 * math.pi * 620 * t) * math.sin(2 * math.pi * wobble * t) * math.exp(-t / 0.06) * 0.25
+        out.append(0.9 * thud + clack + shaft + (0.4 * low * env(t, 0.001, 0.04) if heavy else 0.0))
+    return out
+
+
 def main():
     for n in range(3):
         write("gen_staff_cast_%d.wav" % (n + 1), staff_cast(10 + n))
@@ -278,6 +325,10 @@ def main():
         write("gen_dagger_swing_%d.wav" % (n + 1), dagger_swing(90 + n))
         write("gen_dagger_hit_%d.wav" % (n + 1), dagger_hit(100 + n))
         write("gen_dagger_crit_%d.wav" % (n + 1), dagger_hit(110 + n, heavy=True))
+    for n in range(3):
+        write("gen_bow_shot_%d.wav" % (n + 1), bow_shot(120 + n))
+        write("gen_bow_hit_%d.wav" % (n + 1), bow_hit(130 + n))
+        write("gen_bow_crit_%d.wav" % (n + 1), bow_hit(140 + n, heavy=True))
 
 
 if __name__ == "__main__":

@@ -49,6 +49,13 @@ todos en línea (×2,2); variante de maestría 3 **Andanada perforante** (tres f
 inicial **Lluvia de flechas** (16 s): cae sobre el objetivo (×3,2 en 3,5 m) y aturde. Lo genera
 `tools/items/make_bow.gd`; el modelo es procedural (`HeroModel._build_bow`).
 
+Pulido (v0.46.1): el arco va en la mano derecha (la que alza el clip de disparar), vertical y algo
+inclinado hacia fuera para que se lea desde la cámara cenital. Las flechas
+(`ProjectileData.arrow_model`) se dibujan con astil, punta y plumas, más una estela fina; también la
+Flecha de escarcha. La Lluvia de flechas (`BurstSkill.falling_arrows`) marca la zona en el suelo
+durante 0,8 s y deja caer 12 flechas justo al impacto. Sonidos sintetizados propios: tañido de cuerda
+al disparar y golpe seco al impactar (`gen_bow_*`, eventos `swing_bow`/`hit_bow`/`crit_bow`).
+
 La biblioteca de animaciones (KayKit) no trae clips de arco: se reutilizan los de disparar, alzar y
 rodar. Clips propios de arco necesitarían descargar otro paquete (pedir permiso antes).
 

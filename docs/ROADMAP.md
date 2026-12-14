@@ -167,6 +167,15 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
 - **El arco**: Arco de cazador con Lejanía, Disparo perforante y Lluvia de flechas, y su rama. El
   Explorador ya tiene afinidad y empieza con él. Sin clips de arco propios (se reutilizan otros).
 
+## v0.46.1 — Pulido del arco
+
+- El arco se ve como arco: en la mano derecha, vertical, más grande y con la cuerda visible desde la
+  cámara del juego.
+- Flechas con forma de flecha (astil, punta y plumas) en el ataque, el Disparo perforante y la Flecha
+  de escarcha.
+- **Lluvia de flechas**: aviso en el suelo durante el lanzamiento y 12 flechas que caen al impactar.
+- Sonidos propios del arco: tañido de cuerda al disparar y golpe seco de flecha al impactar.
+
 ## v0.45.0 — Capítulo 1 (C3): el santuario, el Ciervo de Ceniza y el Cristal de Vida
 
 - Tras encender las tres hogueras se abre el **arco del santuario** al norte del bosque

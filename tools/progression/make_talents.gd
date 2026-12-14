@@ -173,6 +173,7 @@ func _make_skills() -> void:
 	frost.elemental = true
 	frost.cast_time = 0.3
 	frost.projectile = _projectile(26.0, 12.0, 0.5, 0.26, Color(0.6, 0.9, 1.0), false)
+	frost.projectile.arrow_model = true
 	frost.projectile.explosion_radius = 2.2
 	frost.projectile.stun_time = 1.4
 	frost.energy_cost = 15.0

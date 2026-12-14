@@ -17,6 +17,8 @@ extends Resource
 @export var color: Color = Color(0.6, 0.75, 1.0)
 ## Forma alargada (flechas, cuchillos) en lugar de un orbe.
 @export var elongated: bool = false
+## Se dibuja una flecha de verdad (astil, punta y plumas) con un halo tenue del color.
+@export var arrow_model: bool = false
 ## Al atravesar, golpea una sola vez a cada enemigo (flechas) en lugar de cada `tick_interval`.
 @export var hit_once: bool = false
 ## Aturde a los enemigos que daña (flecha helada).

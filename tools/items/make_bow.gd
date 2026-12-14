@@ -36,6 +36,7 @@ func _initialize() -> void:
 	arrow.size = 0.2
 	arrow.color = Color(1.0, 0.85, 0.5)
 	arrow.elongated = true
+	arrow.arrow_model = true
 	bow.projectile = arrow
 
 	var passive := DistancePassive.new()
@@ -62,6 +63,7 @@ func _initialize() -> void:
 	heavy.pierce = true
 	heavy.hit_once = true
 	heavy.elongated = true
+	heavy.arrow_model = true
 	heavy.tick_interval = 0.03
 	pierce.projectile = heavy
 	pierce.clip = &"Ranged_Magic_Shoot"
@@ -82,11 +84,14 @@ func _initialize() -> void:
 	rain.forward_offset = 7.0
 	rain.at_target = true
 	rain.stun_time = 0.8
-	rain.cast_time = 0.6
+	# 0.8 s de lanzamiento: el aviso en el suelo da tiempo a verlo (y a los enemigos no).
+	rain.cast_time = 0.8
 	rain.recover = 0.25
+	rain.falling_arrows = 12
+	rain.icon = WeaponSkill.Icon.ARROW
 	rain.clip = &"Ranged_Magic_Raise"
-	rain.clip_contact = 0.6
-	rain.clip_total = 0.85
+	rain.clip_contact = 0.8
+	rain.clip_total = 1.05
 	bow.ultimate = rain
 
 	bow.blade_color = Color(0.62, 0.42, 0.25)

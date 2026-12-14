@@ -12,6 +12,9 @@ extends WeaponSkill
 ## Se centra en el objetivo si está a `target_range` m o menos (lluvia de flechas).
 @export var at_target: bool = false
 @export var target_range: float = 12.0
+## Flechas que caen del cielo sobre la zona durante el lanzamiento (lluvia de flechas),
+## con un aviso en el suelo. 0: ninguna.
+@export var falling_arrows: int = 0
 @export var stun_time: float = 0.0
 ## Daño elemental (Intelecto, efectos) en lugar del del arma.
 @export var elemental: bool = false
@@ -29,12 +32,62 @@ func start(player: Player) -> SkillAction:
 	action.setup(player, self)
 	action.direction = action.aim_direction()
 	player.face_now(action.direction)
+	action.center = action.pick_center()
+	if falling_arrows > 0:
+		action.rain(action.center)
 	return action
 
 
 class Action extends SkillAction:
 	var direction: Vector3
+	var center: Vector3
 	var _done := false
+	var _marker: MeshInstance3D
+
+	## Centro fijado al empezar: el objetivo (si `at_target` y está a tiro) o delante.
+	func pick_center() -> Vector3:
+		var burst := skill as BurstSkill
+		var at := player.global_position + direction * burst.forward_offset
+		var target := player.combat.target
+		if burst.at_target and player.combat.has_valid_target() and TargetFinder.flat_distance(player.global_position, target.global_position) <= burst.target_range:
+			at = target.global_position
+		at.y = 0.0
+		return at
+
+	## Aviso en el suelo y flechas que caen escalonadas para llegar justo al impacto.
+	func rain(at: Vector3) -> void:
+		var burst := skill as BurstSkill
+		var scene := player.get_tree().current_scene
+		_marker = CombatFX.create_ground_marker(burst.radius, Color(burst.fx_color, 0.8))
+		scene.add_child(_marker)
+		_marker.global_position = at + Vector3(0, 0.05, 0)
+		for i in burst.falling_arrows:
+			var arrow := Node3D.new()
+			scene.add_child(arrow)
+			var spot := at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * sqrt(randf()) * burst.radius * 0.9
+			var drop := Vector3(0.6, 7.0, 0.4)
+			arrow.global_position = spot + drop
+			arrow.look_at(spot, Vector3.FORWARD)
+			MagicProjectile.add_arrow(arrow, 1.5)
+			arrow.visible = false
+			var land := burst.cast_time - 0.04 + randf_range(-0.12, 0.08)
+			var fall := 0.22
+			var tween := arrow.create_tween()
+			tween.tween_interval(maxf(0.0, land - fall))
+			tween.tween_callback(func() -> void: arrow.visible = true)
+			tween.tween_property(arrow, "global_position", spot + Vector3(0, 0.25, 0), fall).set_ease(Tween.EASE_IN)
+			tween.tween_interval(0.5)
+			tween.tween_property(arrow, "scale", Vector3.ONE * 0.01, 0.2)
+			tween.tween_callback(arrow.queue_free)
+
+	func cancel() -> void:
+		super.cancel()
+		_clear_marker()
+
+	func _clear_marker() -> void:
+		if _marker and is_instance_valid(_marker):
+			_marker.queue_free()
+		_marker = null
 
 	func tick(delta: float) -> void:
 		elapsed += delta
@@ -47,11 +100,7 @@ class Action extends SkillAction:
 			finished = true
 
 	func _release(burst: BurstSkill) -> void:
-		var center := player.global_position + direction * burst.forward_offset
-		var combat_target := player.combat.target
-		if burst.at_target and player.combat.has_valid_target() and TargetFinder.flat_distance(player.global_position, combat_target.global_position) <= burst.target_range:
-			center = combat_target.global_position
-			center.y = 0.0
+		_clear_marker()
 		var combat := player.combat
 		var kind := CharacterStats.DamageKind.ELEMENTAL if burst.elemental else -1
 		var hits := 0

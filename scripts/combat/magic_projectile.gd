@@ -75,6 +75,52 @@ func _ready() -> void:
 		_core.scale = Vector3(spec.size * 0.22, spec.size * 0.22, spec.size * 2.4)
 		_shell.scale = Vector3(spec.size * 0.5, spec.size * 0.5, spec.size * 2.8)
 		look_at(global_position + direction, Vector3.UP)
+	if spec.arrow_model:
+		_core.visible = false
+		# El halo queda como una estela fina detrás de la flecha (el material es aditivo:
+		# bajar la opacidad apenas se nota, así que se encoge).
+		_shell.scale = Vector3(spec.size * 0.18, spec.size * 0.18, spec.size * 2.6)
+		_shell.position = Vector3(0, 0, spec.size * 2.2)
+		_shell.transparency = 0.45
+		MagicProjectile.add_arrow(self, spec.size / 0.2)
+
+
+## Flecha low-poly orientada a -Z (look_at): astil de madera, punta de metal y dos plumas.
+## Mallas y materiales compartidos entre todas las flechas (móvil).
+static var _arrow_parts: Array = []
+
+
+static func add_arrow(parent: Node3D, length: float) -> void:
+	if _arrow_parts.is_empty():
+		var shaft := CylinderMesh.new()
+		shaft.top_radius = 0.028
+		shaft.bottom_radius = 0.028
+		shaft.height = 0.9
+		shaft.radial_segments = 5
+		shaft.rings = 1
+		var tip := CylinderMesh.new()
+		tip.top_radius = 0.0
+		tip.bottom_radius = 0.06
+		tip.height = 0.16
+		tip.radial_segments = 5
+		tip.rings = 1
+		var feather := BoxMesh.new()
+		feather.size = Vector3(0.012, 0.11, 0.2)
+		_arrow_parts = [
+			[shaft, ToonMaterials.toon(Color(0.55, 0.38, 0.22)), Vector3(0, 0, 0.05), Vector3(-PI * 0.5, 0, 0)],
+			[tip, ToonMaterials.toon(Color(0.82, 0.85, 0.9), 0.6), Vector3(0, 0, -0.48), Vector3(-PI * 0.5, 0, 0)],
+			[feather, ToonMaterials.toon(Color(0.96, 0.95, 0.9)), Vector3(0, 0, 0.42), Vector3.ZERO],
+			[feather, ToonMaterials.toon(Color(0.96, 0.95, 0.9)), Vector3(0, 0, 0.42), Vector3(0, 0, PI * 0.5)],
+		]
+	for part: Array in _arrow_parts:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = part[0]
+		mesh.material_override = part[1]
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.position = (part[2] as Vector3) * length
+		mesh.rotation = part[3]
+		mesh.scale = Vector3.ONE * length
+		parent.add_child(mesh)
 
 
 ## Atenúa el halo aditivo (0 = como siempre, 1 = invisible): para vestir el

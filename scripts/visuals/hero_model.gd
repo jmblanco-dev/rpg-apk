@@ -151,8 +151,6 @@ func _glow_pivots() -> Array[Node3D]:
 	var pivots: Array[Node3D] = [sword]
 	if style == WeaponData.Style.DAGGERS:
 		pivots.append(offhand)
-	elif style == WeaponData.Style.BOW:
-		pivots = [offhand]
 	return pivots
 
 
@@ -511,17 +509,28 @@ func _build_staff() -> void:
 	_blade_parts.append(_part(sword, _sphere(0.13, 14), metal_color, Vector3(0, 1.04, 0)))
 
 
-## Arco en la mano izquierda: empuñadura, dos palas curvadas hacia delante y la cuerda.
-## Todo procedural (sin modelos descargados).
+## Arco en la mano derecha (la que alza el clip de disparar), procedural. En el pivote
+## "Bow", +Y es arriba, +X hacia delante del héroe: las palas se curvan hacia atrás (hacia
+## el arquero) y la cuerda une las puntas. BOW_ROTATION se calculó con la mano en la espera
+## (Idle_A), igual que el escudo: el arco queda vertical a un lado.
+const BOW_ROTATION := Vector3(0.266, 0.0, -1.5703)
+const BOW_SIZE := 1.45
+## Inclinación hacia fuera (radianes): con la cámara cenital un arco vertical se ve de canto
+## y casi desaparece; inclinado se lee como arco.
+const BOW_CANT := 0.8
+
+
 func _build_bow() -> void:
+	var bow := _pivot(sword, "Bow", Vector3.ZERO)
+	bow.basis = (Basis.from_euler(BOW_ROTATION) * Basis(Vector3.RIGHT, BOW_CANT)).scaled(Vector3.ONE * BOW_SIZE)
 	var wood := weapon_accent
-	_part(offhand, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
+	_part(bow, _cylinder(0.04, 0.04, 0.16, 8), leather_color, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
 	for side in [-1.0, 1.0]:
-		# Dos tramos por pala para que se vea curva.
-		_blade_parts.append(_part(offhand, _capsule(0.03, 0.36), wood, Vector3(0.05, 0.24 * side, 0), Vector3.ONE, Vector3(0, 0, 0.32 * side)))
-		_blade_parts.append(_part(offhand, _capsule(0.025, 0.3), wood.lightened(0.1), Vector3(0.05, 0.5 * side, 0), Vector3.ONE, Vector3(0, 0, -0.35 * side)))
-		_part(offhand, _sphere(0.035, 8), gold_color, Vector3(-0.0, 0.64 * side, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
-	_part(offhand, _cylinder(0.006, 0.006, 1.26, 4), Color(0.95, 0.92, 0.82), Vector3(-0.02, 0, 0), Vector3.ONE, Vector3.ZERO, false)
+		# Dos tramos por pala: el primero casi recto, el segundo más curvado.
+		_blade_parts.append(_part(bow, _capsule(0.034, 0.34), wood, Vector3(-0.04, 0.15 * side, 0), Vector3.ONE, Vector3(0, 0, 0.27 * side)))
+		_blade_parts.append(_part(bow, _capsule(0.027, 0.32), wood.lightened(0.12), Vector3(-0.16, 0.41 * side, 0), Vector3.ONE, Vector3(0, 0, 0.62 * side)))
+		_part(bow, _sphere(0.034, 8), gold_color, Vector3(-0.26, 0.53 * side, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(bow, _cylinder(0.007, 0.007, 1.06, 4), Color(0.96, 0.93, 0.84), Vector3(-0.26, 0, 0), Vector3.ONE, Vector3.ZERO, false)
 
 
 ## Tramos de hoja que dejan estela: [[pivote, base_local, punta_local], ...].
