@@ -1,0 +1,240 @@
+class_name BeastModel
+extends Node3D
+## Modelos procedurales de los enemigos de v0.48 (sin descargas): Lobo de ceniza,
+## Escarabajo acorazado, Champiñón saltarín y Espectro de raíz. Misma interfaz que
+## SlimeModel (rig, flash, set_overlay, apply_data). Mira hacia +Z.
+##
+## Pivotes para BeastAnimator: `body` (tronco), `head`, `legs` (balancean al andar,
+## en pares alternos) y `tail` / `arms` según la forma.
+
+enum Shape { WOLF, BEETLE, SHROOM, WRAITH }
+
+@export var shape: Shape = Shape.WOLF
+
+var rig: Node3D
+var body: Node3D
+var head: Node3D
+var tail: Node3D
+var legs: Array[Node3D] = []
+var arms: Array[Node3D] = []
+
+var _meshes: Array[MeshInstance3D] = []
+var _main := Color(0.35, 0.33, 0.36)
+var _accent := Color(1.0, 0.55, 0.2)
+var _built := false
+
+
+func _ready() -> void:
+	if not _built:
+		_build()
+
+
+func apply_data(data: EnemyData) -> void:
+	_main = data.body_color
+	_accent = data.accent_color
+	if _built:
+		for child in get_children():
+			child.free()
+		_meshes.clear()
+		legs.clear()
+		arms.clear()
+	_build()
+
+
+func get_meshes() -> Array[MeshInstance3D]:
+	return _meshes
+
+
+func flash(color: Color, duration: float) -> void:
+	set_overlay(ToonMaterials.flash(color))
+	await get_tree().create_timer(duration, false).timeout
+	if is_inside_tree():
+		set_overlay(null)
+
+
+func set_overlay(material: Material) -> void:
+	for mesh in _meshes:
+		mesh.material_overlay = material
+
+
+func _build() -> void:
+	_built = true
+	rig = _pivot(self, "Rig", Vector3.ZERO)
+	match shape:
+		Shape.WOLF:
+			add_child(ToonMaterials.make_blob_shadow(0.7))
+			_build_wolf()
+		Shape.BEETLE:
+			add_child(ToonMaterials.make_blob_shadow(0.95))
+			_build_beetle()
+		Shape.SHROOM:
+			add_child(ToonMaterials.make_blob_shadow(0.45))
+			_build_shroom()
+		Shape.WRAITH:
+			add_child(ToonMaterials.make_blob_shadow(0.6))
+			_build_wraith()
+
+
+# --- Lobo de ceniza: cuerpo gris ceniza, brasas en el lomo y ojos encendidos --------
+
+func _build_wolf() -> void:
+	var fur := ToonMaterials.toon(_main, 0.35, true)
+	var dark := ToonMaterials.toon(_main.darkened(0.35), 0.3, true)
+	var ember := ToonMaterials.toon(_accent, 0.2, false, _accent, 1.6)
+	body = _pivot(rig, "Body", Vector3(0, 0.62, 0))
+	_part(body, _capsule(0.27, 1.05), fur, Vector3.ZERO, Vector3(1.0, 0.95, 1.0), Vector3(PI / 2, 0, 0))
+	# Pecho más ancho y lomo con brasas.
+	_part(body, SlimeModel._sphere(0.32, 14), fur, Vector3(0, 0.04, 0.28), Vector3(1.0, 1.0, 1.0))
+	for i in 4:
+		_part(body, SlimeModel._sphere(0.07, 8), ember, Vector3(0.05 * (1 if i % 2 == 0 else -1), 0.26, 0.25 - i * 0.18), Vector3(1.0, 0.6, 1.4))
+	head = _pivot(body, "Head", Vector3(0, 0.18, 0.55))
+	_part(head, SlimeModel._sphere(0.24, 14), fur, Vector3.ZERO, Vector3(1.0, 0.92, 1.05))
+	_part(head, _capsule(0.1, 0.34), dark, Vector3(0, -0.06, 0.24), Vector3(1.0, 1.0, 1.0), Vector3(PI / 2, 0, 0))
+	_part(head, SlimeModel._sphere(0.05, 8), ToonMaterials.unshaded(Color(0.08, 0.06, 0.08)), Vector3(0, -0.02, 0.41))
+	for side in [-1.0, 1.0]:
+		_part(head, _cone(0.08, 0.2), dark, Vector3(0.13 * side, 0.22, -0.04), Vector3.ONE, Vector3(-0.2, 0, -0.35 * side))
+		_part(head, SlimeModel._sphere(0.045, 8), ToonMaterials.unshaded(_accent.lightened(0.3)), Vector3(0.1 * side, 0.06, 0.2), Vector3(1.0, 0.7, 0.6))
+	tail = _pivot(body, "Tail", Vector3(0, 0.12, -0.55))
+	_part(tail, _cone(0.1, 0.5), dark, Vector3(0, 0.08, -0.2), Vector3.ONE, Vector3(-2.2, 0, 0))
+	_part(tail, SlimeModel._sphere(0.06, 8), ember, Vector3(0, 0.2, -0.42))
+	for at: Vector3 in [Vector3(0.17, 0.5, 0.36), Vector3(-0.17, 0.5, -0.34), Vector3(-0.17, 0.5, 0.36), Vector3(0.17, 0.5, -0.34)]:
+		var leg := _pivot(rig, "Leg", at)
+		_part(leg, _capsule(0.075, 0.5), dark, Vector3(0, -0.24, 0))
+		legs.append(leg)
+
+
+# --- Escarabajo acorazado: caparazón abombado de bronce, cuerno y seis patas ------
+
+func _build_beetle() -> void:
+	var shell := ToonMaterials.toon(_main, 0.5, true, Color.BLACK, 1.0, 0.5)
+	var under := ToonMaterials.toon(_main.darkened(0.45), 0.3, true)
+	var stripe := ToonMaterials.toon(_accent, 0.4, false, Color.BLACK, 1.0, 0.4)
+	body = _pivot(rig, "Body", Vector3(0, 0.55, 0))
+	_part(body, SlimeModel._sphere(0.78, 22), shell, Vector3(0, 0.05, -0.05), Vector3(1.0, 0.68, 1.2))
+	_part(body, SlimeModel._sphere(0.72, 18), under, Vector3(0, -0.12, -0.05), Vector3(1.02, 0.35, 1.15))
+	# Línea entre los élitros y motas claras.
+	_part(body, _box(Vector3(0.06, 0.08, 1.5)), stripe, Vector3(0, 0.55, -0.05), Vector3.ONE, Vector3(0.12, 0, 0))
+	for at: Vector3 in [Vector3(0.36, 0.42, 0.2), Vector3(-0.36, 0.42, 0.2), Vector3(0.4, 0.35, -0.35), Vector3(-0.4, 0.35, -0.35)]:
+		_part(body, SlimeModel._sphere(0.1, 8), stripe, at, Vector3(1.0, 0.5, 1.0))
+	head = _pivot(body, "Head", Vector3(0, -0.02, 0.86))
+	_part(head, SlimeModel._sphere(0.3, 14), under, Vector3.ZERO, Vector3(1.1, 0.8, 0.9))
+	# Cuerno hacia delante y arriba.
+	_part(head, _cone(0.12, 0.62), stripe, Vector3(0, 0.22, 0.24), Vector3.ONE, Vector3(1.0, 0, 0))
+	for side in [-1.0, 1.0]:
+		_part(head, SlimeModel._sphere(0.06, 8), ToonMaterials.unshaded(Color(1.0, 0.85, 0.35)), Vector3(0.17 * side, 0.06, 0.2))
+	for i in 3:
+		for side in [-1.0, 1.0]:
+			var leg := _pivot(rig, "Leg", Vector3(0.6 * side, 0.35, 0.4 - i * 0.42))
+			_part(leg, _capsule(0.06, 0.55), under, Vector3(0.16 * side, -0.16, 0), Vector3.ONE, Vector3(0, 0, 0.9 * side))
+			legs.append(leg)
+
+
+# --- Champiñón saltarín: sombrero de campana anaranjado y patitas -----------------
+
+func _build_shroom() -> void:
+	var stem_material := ToonMaterials.toon(_accent, 0.35, true)
+	var cap_material := ToonMaterials.toon(_main, 0.5, true, Color.BLACK, 1.0, 0.4)
+	var dark := ToonMaterials.unshaded(Color(0.1, 0.06, 0.1))
+	body = _pivot(rig, "Body", Vector3(0, 0.1, 0))
+	_part(body, _capsule(0.24, 0.62), stem_material, Vector3(0, 0.3, 0), Vector3(1.0, 1.0, 0.92))
+	for side in [-1.0, 1.0]:
+		_part(body, SlimeModel._sphere(0.06, 8), dark, Vector3(0.09 * side, 0.38, 0.21), Vector3(1.0, 1.3, 0.5))
+	_part(body, _box(Vector3(0.14, 0.03, 0.04)), dark, Vector3(0, 0.27, 0.22), Vector3.ONE, Vector3(0, 0, 0))
+	head = _pivot(body, "Head", Vector3(0, 0.62, 0))
+	_part(head, SlimeModel._sphere(0.46, 18), cap_material, Vector3(0, 0.12, 0), Vector3(1.0, 0.85, 1.0))
+	var spot := ToonMaterials.toon(Color(1.0, 0.96, 0.85), 0.2, false)
+	for at: Vector3 in [Vector3(0, 0.5, 0.0), Vector3(0.28, 0.32, 0.16), Vector3(-0.3, 0.3, 0.12), Vector3(0.1, 0.28, -0.34), Vector3(-0.15, 0.34, 0.3)]:
+		var holder := _pivot(head, "Spot", at)
+		holder.basis = Basis.looking_at(at.normalized(), Vector3.UP if absf(at.normalized().y) < 0.95 else Vector3.FORWARD)
+		_part(holder, SlimeModel._sphere(0.08, 8), spot, Vector3.ZERO, Vector3(1.0, 1.0, 0.3))
+	for side in [-1.0, 1.0]:
+		var leg := _pivot(rig, "Leg", Vector3(0.13 * side, 0.08, 0.03))
+		_part(leg, SlimeModel._sphere(0.1, 10), ToonMaterials.toon(_accent.darkened(0.25), 0.3, true), Vector3.ZERO, Vector3(1.0, 0.7, 1.3))
+		legs.append(leg)
+
+
+# --- Espectro de raíz: tronco retorcido que sale del suelo, ojos verdes y látigos --
+
+func _build_wraith() -> void:
+	var bark := ToonMaterials.toon(_main, 0.3, true)
+	var bark_dark := ToonMaterials.toon(_main.darkened(0.3), 0.25, true)
+	var glow := ToonMaterials.toon(_accent, 0.1, false, _accent, 2.0)
+	body = _pivot(rig, "Body", Vector3(0, 0.0, 0))
+	# Base de raíces que se hunden en la tierra.
+	for i in 5:
+		var angle := TAU * i / 5.0
+		_part(body, _cone(0.12, 0.7), bark_dark, Vector3(cos(angle) * 0.35, 0.12, sin(angle) * 0.35), Vector3.ONE, Vector3(sin(angle) * 1.2, 0, -cos(angle) * 1.2))
+	# Tronco en tramos que se estrechan y se tuercen.
+	var widths := [0.38, 0.32, 0.26]
+	for i in widths.size():
+		var segment := CylinderMesh.new()
+		segment.top_radius = widths[i] * 0.85
+		segment.bottom_radius = widths[i]
+		segment.height = 0.55
+		segment.radial_segments = 8
+		segment.rings = 1
+		_part(body, segment, bark if i % 2 == 0 else bark_dark, Vector3(0.04 * (i - 1), 0.4 + i * 0.48, 0), Vector3.ONE, Vector3(0, i * 0.5, 0.08 * (1 - i)))
+	head = _pivot(body, "Head", Vector3(0, 1.62, 0.02))
+	_part(head, SlimeModel._sphere(0.3, 12), bark, Vector3.ZERO, Vector3(1.0, 1.15, 0.9))
+	for side in [-1.0, 1.0]:
+		_part(head, SlimeModel._sphere(0.07, 8), glow, Vector3(0.11 * side, 0.04, 0.24), Vector3(1.0, 1.3, 0.5))
+		_part(head, _cone(0.05, 0.35), bark_dark, Vector3(0.18 * side, 0.3, -0.04), Vector3.ONE, Vector3(-0.3, 0, -0.6 * side))
+	# Látigos: tres tramos que el animador ondula.
+	for side in [-1.0, 1.0]:
+		var arm := _pivot(body, "Arm", Vector3(0.3 * side, 1.25, 0.05))
+		var link := arm
+		for k in 3:
+			var piece := _pivot(link, "Whip", Vector3(0, 0, 0) if k == 0 else Vector3(0, -0.3, 0))
+			_part(piece, _capsule(0.06 - k * 0.012, 0.36), bark_dark if k < 2 else bark, Vector3(0, -0.15, 0))
+			link = piece
+		_part(link, SlimeModel._sphere(0.05, 6), glow, Vector3(0, -0.33, 0))
+		arm.rotation.z = 0.5 * side
+		arms.append(arm)
+
+
+# --- Piezas -----------------------------------------------------------------------
+
+func _part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3, scale_: Vector3 = Vector3.ONE, rotation_: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var instance := MeshInstance3D.new()
+	instance.mesh = mesh
+	instance.material_override = material
+	instance.position = at
+	instance.scale = scale_
+	instance.rotation = rotation_
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+	_meshes.append(instance)
+	return instance
+
+
+func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
+	var node := Node3D.new()
+	node.name = node_name
+	node.position = at
+	parent.add_child(node)
+	return node
+
+
+static func _capsule(radius: float, height: float) -> CapsuleMesh:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = maxf(height, radius * 2.0)
+	mesh.radial_segments = 12
+	mesh.rings = 4
+	return mesh
+
+
+static func _cone(radius: float, height: float) -> CylinderMesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	mesh.rings = 1
+	return mesh
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return mesh

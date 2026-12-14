@@ -523,3 +523,42 @@ func test_equipping_a_weapon_changes_the_scaling() -> void:
 	inventory.add(staff)
 	assert_eq(progression.equip_item(staff), "")
 	assert_eq(progression.stats.weapon_style, WeaponData.Style.STAFF, "al equipar el bastón cambia el escalado")
+
+
+# --- Ritmo de la región 1 (prompt de combate) ---------------------------------------
+
+## Experiencia de la región 1 (prólogo, bosque y santuario): todas las misiones, los
+## cuatro jefes, cada campamento una vez y REGION1_SWEEPS pasadas más por el bosque
+## (volver tras morir o descansar). Debe dejar al héroe en el nivel ~10–12.
+const REGION1_SWEEPS := 4
+
+
+func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
+	var xp_of := func(id: String) -> int: return (load("res://resources/enemies/%s.tres" % id) as EnemyData).xp_reward
+	var total := 0
+	for quest in QuestCatalog.get_default().quests:
+		if String(quest.id).begins_with("prologue_") or String(quest.id).begins_with("forest_"):
+			total += quest.reward_xp
+	for boss in ["gel_guard", "withered_root", "slime_king", "ash_stag"]:
+		total += xp_of.call(boss)
+	var names := {&"slime": "dim_slime", &"spore": "dim_spore", &"wolf": "ash_wolf", &"beetle": "armored_beetle", &"shroom": "hop_shroom", &"wraith": "root_wraith"}
+	var clearing := ClearingBuilder.new()
+	for camp: Dictionary in clearing.camp_layout():
+		for member: StringName in camp["members"]:
+			total += xp_of.call(names[member])
+	clearing.free()
+	var forest := ForestBuilder.new()
+	var sweep := 0
+	for camp: Dictionary in forest.camp_layout():
+		for member: StringName in camp["members"]:
+			sweep += xp_of.call(names[member])
+	forest.free()
+	# Guardias de las hogueras (3 × 3) y del atrio (3): una vez.
+	total += 4 * (2 * xp_of.call("dim_slime") + xp_of.call("dim_spore"))
+	total += sweep * (1 + REGION1_SWEEPS)
+	var config := load("res://resources/progression/progression_config.tres") as ProgressionConfig
+	var level := 1
+	while total >= config.xp_to_next(level):
+		total -= config.xp_to_next(level)
+		level += 1
+	assert_true(level >= 10 and level <= 12, "la región 1 deja al héroe en el nivel %d" % level)

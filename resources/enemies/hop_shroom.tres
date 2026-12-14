@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/hop_shroom.tres" id="2_loot"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"hop_shroom"
+display_name = "Champiñón saltarín"
+max_health = 26
+base_level = 3
+body_radius = 0.42
+bar_height = 1.25
+knockback_scale = 1.2
+model_scale = 1.0
+move_speed = 3.1
+aggro_range = 11.0
+attack_damage = 11
+attack_trigger_range = 7.0
+attack_knockback = 5.0
+xp_reward = 20
+loot = ExtResource("2_loot")
+body_color = Color(0.95, 0.5, 0.18, 1)
+accent_color = Color(0.98, 0.9, 0.75, 1)

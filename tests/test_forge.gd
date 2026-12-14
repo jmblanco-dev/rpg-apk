@@ -146,3 +146,19 @@ func test_tuning_pays_and_retune_is_unlimited() -> void:
 func test_missing_text() -> void:
 	var hero := _hero()
 	assert_eq(GearForge.missing_text(hero.wallet, Wallet.Cost.make(20, {GearForge.GEL: 2})), "Te faltan 20 de oro y 2 Gel de limo.")
+
+
+func test_each_weapon_style_has_its_own_tuning_options() -> void:
+	var seen := {}
+	for style: int in GearTuning.WEAPON_BY_STYLE:
+		var options: Array = GearTuning.WEAPON_BY_STYLE[style]
+		assert_eq(options.size(), 6, "seis opciones por arma")
+		for stat: StringName in options:
+			assert_true(GearTuning.value(stat, WeaponQuality.Grade.UNCOMMON) != 0.0, "%s tiene valor" % stat)
+		seen[str(options)] = true
+	assert_eq(seen.size(), GearTuning.WEAPON_BY_STYLE.size(), "ninguna lista repetida")
+	var staff := GearItem.create(&"arcane_staff")
+	staff.quality = WeaponQuality.Grade.RARE
+	staff.fit_tunings()
+	assert_eq(staff.set_tuning(0, &"spell_cost"), "", "el bastón afina el coste de maná")
+	assert_true(staff.set_tuning(1, &"dodge_cost") != "", "la esquiva barata es de las dagas")

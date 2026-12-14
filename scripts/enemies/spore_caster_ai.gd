@@ -11,8 +11,18 @@ extends EnemyBrain
 ##           RECOVER (tras disparar) ─▶ MOVE
 ##
 ## Mantiene `preferred_distance`. Sin línea de tiro (roca en medio) rodea.
+##
+## Prompt de combate (v0.48): dos ataques. Sólo el fuerte avisa.
+##   · Escupitajo (SPIT): espora pequeña y rápida, sin línea en el suelo, cada
+##     SPIT_COOLDOWN entre disparos fuertes; SPIT_DAMAGE del golpe.
+##   · Disparo apuntado (AIM): el fuerte, con su línea; ventana de castigo después.
 
-enum State { IDLE, MOVE, AIM, RECOVER, STAGGER, STUNNED }
+enum State { IDLE, MOVE, AIM, RECOVER, STAGGER, STUNNED, SPIT }
+
+const SPIT_PREP := 0.28
+const SPIT_DAMAGE := 0.5
+const SPIT_COOLDOWN := 2.2
+const SPIT_RECOVER := 0.25
 
 signal state_changed(state: State)
 signal fired
@@ -30,6 +40,8 @@ var walk_phase: float = 0.0
 var moving: bool = false
 
 var _cooldown: float = 0.0
+var _spit_cooldown: float = 0.0
+var _recover_duration: float = 0.5
 var _stun_time: float = 0.0
 var _aim: Vector3 = Vector3.FORWARD
 var _strafe_sign: float = 1.0
@@ -48,6 +60,7 @@ func setup(owner_enemy: Enemy) -> void:
 func physics_tick(delta: float) -> Vector3:
 	state_time += delta
 	_cooldown -= delta
+	_spit_cooldown -= delta
 	var data := enemy.data
 	var player := find_player()
 	moving = false
@@ -70,8 +83,14 @@ func physics_tick(delta: float) -> Vector3:
 			if aim_progress >= 1.0:
 				_shoot()
 			return Vector3.ZERO
+		State.SPIT:
+			if player:
+				enemy.face(_flat(player.global_position - enemy.global_position), delta, 16.0)
+			if state_time >= SPIT_PREP:
+				_spit(player)
+			return Vector3.ZERO
 		State.RECOVER:
-			if state_time >= data.recover_time:
+			if state_time >= _recover_duration:
 				_set_state(State.MOVE)
 			return Vector3.ZERO
 		State.STAGGER:
@@ -94,6 +113,9 @@ func _move(player: Player, delta: float) -> Vector3:
 	enemy.face(toward, delta)
 	if sight and distance <= data.attack_trigger_range and _cooldown <= 0.0:
 		_begin_aim(toward)
+		return Vector3.ZERO
+	if sight and distance <= data.attack_trigger_range and _spit_cooldown <= 0.0 and _cooldown > 0.6:
+		_set_state(State.SPIT)
 		return Vector3.ZERO
 	_strafe_timer -= delta
 	if _strafe_timer <= 0.0:
@@ -128,6 +150,10 @@ func stun(duration: float) -> bool:
 	return true
 
 
+func is_exposed() -> bool:
+	return state == State.RECOVER or state == State.STUNNED
+
+
 func on_death() -> void:
 	_line.visible = false
 	set_physics_process(false)
@@ -148,6 +174,26 @@ func _shoot() -> void:
 	EnemyProjectile.fire(enemy, enemy.global_position + _aim * (data.body_radius + 0.25), _aim)
 	CombatFX.burst(enemy.global_position + Vector3(0, 1.2, 0) + _aim * 0.5, data.body_color.lightened(0.3), 10, 3.0, 0.12, 0.3, 0.0, 60.0)
 	fired.emit()
+	_recover_duration = data.recover_time
+	_spit_cooldown = SPIT_COOLDOWN * 0.5
+	_set_state(State.RECOVER)
+
+
+## Escupitajo rápido: más pequeño, más veloz y más flojo que el disparo apuntado.
+func _spit(player: Player) -> void:
+	var data := enemy.data
+	_spit_cooldown = SPIT_COOLDOWN
+	_recover_duration = SPIT_RECOVER
+	if player:
+		var aim := _flat(player.global_position - enemy.global_position).normalized()
+		var shot := EnemyProjectile.fire(enemy, enemy.global_position + aim * (data.body_radius + 0.25), aim)
+		if shot:
+			shot.damage = maxi(1, roundi(data.attack_damage * SPIT_DAMAGE))
+			shot.radius *= 0.65
+			shot.speed *= 1.35
+			shot.knockback *= 0.5
+			shot.scale = Vector3.ONE * 0.65
+		fired.emit()
 	_set_state(State.RECOVER)
 
 

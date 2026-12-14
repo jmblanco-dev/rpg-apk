@@ -127,6 +127,23 @@ func player_start() -> Vector3:
 	return ENTRY_POSITION + Vector3(2.4, 0.0, 2.4)
 
 
+## Grupos fijos del bosque (además de la guardia de cada hoguera). Lejos de la
+## entrada, del centro con los vecinos y de la Abuela Rama.
+func camp_layout() -> Array:
+	# Los lobos van en manada; el escarabajo, solo o con poca compañía.
+	return [
+		{"at": Vector3(-6.0, 0, 7.0), "members": [&"slime", &"slime", &"spore"]},
+		{"at": Vector3(7.0, 0, 5.0), "members": [&"shroom", &"shroom", &"spore"]},
+		{"at": Vector3(-15.0, 0, -3.0), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(17.0, 0, 1.0), "members": [&"beetle", &"slime"]},
+		{"at": Vector3(3.0, 0, 17.0), "members": [&"wraith", &"shroom"]},
+		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf"]},
+		{"at": Vector3(-17.0, 0, 17.0), "members": [&"beetle"]},
+		{"at": Vector3(-3.0, 0, -9.0), "members": [&"slime", &"spore"]},
+		{"at": Vector3(19.0, 0, 18.0), "members": [&"wraith", &"wraith"]},
+	]
+
+
 func boss_point(_boss_id: StringName) -> Vector3:
 	return Vector3.INF
 
@@ -140,8 +157,9 @@ func lit_count() -> int:
 
 
 ## La hoguera se puede encender (ha caído su guardia y la misión lo pide).
+## Encendida, siempre se puede usar para descansar.
 func set_bonfire_ready(index: int, can_light: bool) -> void:
-	bonfires[index].enabled = can_light and not _lit[index]
+	bonfires[index].enabled = can_light or _lit[index]
 
 
 ## El farol prende la hoguera: llama dorada y el color vuelve en una onda a su zona.
@@ -150,7 +168,9 @@ func light_bonfire(index: int, animated: bool = true) -> void:
 	if _lit[index]:
 		return
 	_lit[index] = true
-	bonfires[index].enabled = false
+	# Encendida pasa a ser un punto de descanso (main.gd: _rest_at_bonfire).
+	bonfires[index].prompt = "Descansar"
+	bonfires[index].enabled = true
 	for child in bonfires[index].get_children():
 		if child is MinimapMarker:
 			child.queue_free()

@@ -145,6 +145,10 @@ func stun(duration: float) -> bool:
 	return true
 
 
+func is_exposed() -> bool:
+	return state == State.RECOVER or state == State.STUNNED
+
+
 func on_death() -> void:
 	_hide_telegraphs()
 	enemy.collision_mask = _mask

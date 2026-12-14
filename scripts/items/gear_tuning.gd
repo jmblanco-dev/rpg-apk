@@ -18,12 +18,30 @@ const ALLOWED := {
 	S.RING: [&"crit_chance", &"crit_damage", &"physical_damage", &"agility"],
 }
 
+## Armas: cada estilo tiene sus propias opciones (prompt de combate, v0.48), seis
+## por arma, pensadas para su forma de jugar. Las afinaciones que ya tuviera un arma con
+## la lista común anterior (ALLOWED[WEAPON]) se conservan, pero ya no se ofrecen.
+const W := WeaponData.Style
+const WEAPON_BY_STYLE := {
+	# Espada y escudo: aguantar y golpear seguido; algo de daño rúnico.
+	W.SWORD_SHIELD: [&"physical_damage", &"crit_chance", &"defense", &"damage_taken", &"cooldown", &"on_hit_magic"],
+	# Mandoble: golpes pesados y con empuje.
+	W.GREATSWORD: [&"physical_damage", &"crit_damage", &"impact", &"attack_speed", &"max_health", &"cooldown"],
+	# Dagas: críticos, velocidad y esquivar más.
+	W.DAGGERS: [&"physical_damage", &"crit_chance", &"crit_damage", &"attack_speed", &"dodge_cost", &"move_speed"],
+	# Bastón: magia, maná y enfriamientos.
+	W.STAFF: [&"magic_damage", &"effect_power", &"max_energy", &"spell_cost", &"cooldown", &"crit_chance"],
+	# Arco: críticos a distancia, cadencia y movilidad; flechas rúnicas.
+	W.BOW: [&"physical_damage", &"crit_chance", &"crit_damage", &"attack_speed", &"on_hit_magic", &"move_speed"],
+}
+
 ## Valor de cada estadística en calidad Poco común (la primera con huecos).
 const BASE_VALUES := {
 	&"max_health": 12.0, &"defense": 3.0, &"intellect": 2.0, &"strength": 2.0, &"agility": 2.0, &"vitality": 2.0,
 	&"max_energy": 8.0, &"damage_taken": -0.03, &"max_stamina": 8.0, &"move_speed": 0.15,
 	&"stamina_regen": 2.0, &"physical_damage": 0.04, &"magic_damage": 0.04, &"crit_chance": 0.02,
 	&"crit_damage": 0.08, &"attack_speed": 0.04, &"effect_power": 0.04,
+	&"cooldown": -0.03, &"impact": 0.08, &"dodge_cost": -0.06, &"spell_cost": -0.04, &"on_hit_magic": 0.04,
 }
 
 ## Factor del valor por calidad (Común no tiene huecos).
@@ -36,6 +54,13 @@ static func allowed(slot: int) -> Array:
 
 static func is_allowed(slot: int, stat: StringName) -> bool:
 	return allowed(slot).has(stat)
+
+
+## Opciones para una pieza concreta: las armas, según su estilo.
+static func allowed_for(item: GearItem) -> Array:
+	if item.is_weapon() and item.weapon and WEAPON_BY_STYLE.has(item.weapon.style):
+		return WEAPON_BY_STYLE[item.weapon.style]
+	return allowed(item.slot())
 
 
 ## Cuánto da una estadística afinada en una pieza de esa calidad.

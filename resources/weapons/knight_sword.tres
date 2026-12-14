@@ -20,9 +20,7 @@ lunge = 1.2
 [sub_resource type="Resource" id="Passive"]
 script = ExtResource("3_passive")
 display_name = "Guardia"
-description = "Recibes un 25 % menos de daño frontal mientras no atacas."
-reduction = 0.25
-front_arc_degrees = 120.0
+description = "25 % de probabilidad de bloquear por completo un golpe que llega de frente."
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("4_skill")

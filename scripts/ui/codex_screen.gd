@@ -14,6 +14,10 @@ const SECTION_TITLES := {
 const ENEMIES := [
 	"res://resources/enemies/slime.tres",
 	"res://resources/enemies/spore_caster.tres",
+	"res://resources/enemies/ash_wolf.tres",
+	"res://resources/enemies/armored_beetle.tres",
+	"res://resources/enemies/hop_shroom.tres",
+	"res://resources/enemies/root_wraith.tres",
 	"res://resources/enemies/slime_king.tres",
 	"res://resources/enemies/ash_stag.tres",
 ]

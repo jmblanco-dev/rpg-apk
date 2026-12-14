@@ -36,5 +36,5 @@ objectives = Array[ExtResource("2_sxbbq")]([SubResource("Resource_nghkc")])
 prerequisites = Array[StringName]([&"forest_call"])
 intro = Array[ExtResource("1_qbcbl")]([SubResource("Resource_q7h31")])
 outro = Array[ExtResource("1_qbcbl")]([SubResource("Resource_4g2km"), SubResource("Resource_fe2rt")])
-reward_xp = 220
+reward_xp = 500
 reward_gold = 120

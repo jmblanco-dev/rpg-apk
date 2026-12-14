@@ -28,6 +28,13 @@ const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
 	preload("res://scenes/enemies/dim_spore.tscn"),
 ]
+## Bestias del bosque (v0.48, prompt de combate): aparecen en sus campamentos.
+const BEAST_SCENES := {
+	&"wolf": preload("res://scenes/enemies/ash_wolf.tscn"),
+	&"beetle": preload("res://scenes/enemies/armored_beetle.tscn"),
+	&"shroom": preload("res://scenes/enemies/hop_shroom.tscn"),
+	&"wraith": preload("res://scenes/enemies/root_wraith.tscn"),
+}
 ## Con el bosque restaurado, sus criaturas vuelven a tener color.
 const RESTORED_FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/slime.tscn"),
@@ -37,6 +44,17 @@ const FOREST_OBJECTIVE := "Explora el bosque"
 ## Guardia de cada hoguera gris: dos limos y un hongo.
 const BONFIRE_GUARD := [0, 0, 1]
 const BONFIRE_QUEST := &"forest_bonfires"
+## Franja de niveles de cada mapa (EnemyScaling). La región 1 lleva al héroe al
+## nivel ~10–12 (prompt de combate). La Plaza no escala (sólo muñecos).
+const ZONE_LEVELS := {
+	StoryProgress.CLEARING: Vector2i(1, 3),
+	StoryProgress.FOREST: Vector2i(2, 10),
+	StoryProgress.SANCTUARY: Vector2i(6, 12),
+}
+## Última hoguera encendida o usada para descansar (índice): ahí se reaparece.
+const LAST_BONFIRE_FLAG := "last_bonfire"
+## Marca de un solo uso: la próxima carga del bosque pone al héroe en esa hoguera.
+const RESPAWN_FLAG := "respawn_at_bonfire"
 const PIP_QUEST := &"forest_pip"
 const SEFI_QUEST := &"forest_sefi"
 const DANCE_QUEST := &"forest_dance"
@@ -92,13 +110,18 @@ func _enter_tree() -> void:
 	# El lugar se decide antes de que se construya: el claro o la arena (Plaza).
 	in_prologue = GameSession.progression.story.in_prologue()
 	location = GameSession.progression.story.location()
+	EnemyScaling.zone_levels = ZONE_LEVELS.get(StoryProgress.CLEARING if in_prologue else location, Vector2i.ZERO)
 	if in_prologue:
 		$Arena.set_script(CLEARING_SCRIPT)
 		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
+		$EnemySpawner.camp_scenes = {&"slime": PROLOGUE_ENEMIES[0], &"spore": PROLOGUE_ENEMIES[1]}
 	elif location == StoryProgress.FOREST:
 		$Arena.set_script(FOREST_SCRIPT)
 		var restored: bool = GameSession.progression.story.is_done(BLOOM_QUEST)
 		$EnemySpawner.enemy_scenes = RESTORED_FOREST_ENEMIES if restored else FOREST_ENEMIES
+		var kinds: Array[PackedScene] = $EnemySpawner.enemy_scenes
+		$EnemySpawner.camp_scenes = {&"slime": kinds[0], &"spore": kinds[1]}
+		$EnemySpawner.camp_scenes.merge(BEAST_SCENES)
 	elif location == StoryProgress.SANCTUARY:
 		$Arena.set_script(SANCTUARY_SCRIPT)
 		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
@@ -114,10 +137,12 @@ func _ready() -> void:
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
 	UpdateStore.confirm_boot()
 	player.global_position = arena.player_start()
+	_respawn_at_bonfire()
 	camera.target = player
 	camera.snap_to_target()
 	ZoneAtmosphere.apply($WorldEnvironment.environment, $Sun, StoryProgress.CLEARING if in_prologue else location)
 	spawner.setup(player, arena)
+	spawner.camps = arena.camp_layout()
 	spawner.enemy_killed.connect(_on_enemy_killed)
 	if location == StoryProgress.PLAZA:
 		# La Plaza está siempre en calma: sólo muñecos, y golpearlos no da nada.
@@ -162,12 +187,23 @@ func _ready() -> void:
 	_connect_story()
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
+	player.died.connect(_on_player_died)
+	# Incursión: empieza al salir de la Plaza y se cierra al volver (RaidLedger).
+	if location == StoryProgress.PLAZA:
+		RaidLedger.clear(story)
+	elif not in_prologue:
+		RaidLedger.begin(story, player.progression.wallet)
+	# Campamentos fijos (tras _connect_story: el claro ya en calma no los pone).
+	if not spawner.paused:
+		spawner.spawn_camps()
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	var warm: Array[PackedScene] = spawner.enemy_scenes.duplicate()
 	if in_prologue:
 		warm.append_array([BOSS_SCENES[&"gel_guard"], BOSS_SCENES[&"withered_root"]] as Array[PackedScene])
 	if arena is SanctuaryBuilder:
 		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
+	if arena is ForestBuilder:
+		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
 	# enseña lo que llegue tarde y se vuelve a buscar al regresar a la app.
@@ -258,6 +294,8 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	kills_to_boss = KILLS_PER_BOSS
 	# Tras la Raíz el claro queda en calma.
 	spawner.paused = not in_prologue or enemy.data.id == &"withered_root"
+	if enemy.data.id == &"withered_root":
+		spawner.clear_camps()
 	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
@@ -631,8 +669,10 @@ func _refresh_bonfires() -> void:
 func _on_bonfire_lit(_who: Player, index: int) -> void:
 	var forest := arena as ForestBuilder
 	if forest.is_lit(index):
+		_rest_at_bonfire(index)
 		return
 	forest.light_bonfire(index)
+	story.set_flag(LAST_BONFIRE_FLAG, index)
 	Sfx.play(Sfx.MASTERY_UP)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("Hoguera encendida (%d/3)" % (forest.lit_count()), Color(1.0, 0.86, 0.45), 2.2)
@@ -928,6 +968,62 @@ func _give_loot(enemy: Enemy) -> void:
 	hud.show_loot(drop, kept)
 
 
+# --- Muerte, hogueras y reaparición (prompt de combate, v0.48) ---------------------
+
+## Hoguera encendida: descansar cura del todo, recupera maná y aguante, hace volver a
+## todos los grupos de enemigos y la marca como punto de reaparición.
+func _rest_at_bonfire(index: int) -> void:
+	player.health.heal(player.get_max_health())
+	player.restore_resources()
+	spawner.respawn_camps()
+	story.set_flag(LAST_BONFIRE_FLAG, index)
+	CombatFX.burst(ForestBuilder.BONFIRES[index] + Vector3(0, 1.0, 0), Color(1.6, 1.0, 0.45), 18, 2.5, 0.1, 0.8, 1.5, 180.0)
+	Sfx.play(Sfx.MASTERY_UP)
+	hud.show_toast("Descansas junto a la hoguera. Los enemigos han vuelto.", Color(1.0, 0.86, 0.45), 2.4)
+	GameSession.save_now()
+
+
+## Hoguera donde reaparecer: la última encendida o usada para descansar (-1 = ninguna).
+## (Lee la historia de la sesión: se usa antes de que `story` esté puesta en _ready.)
+func _respawn_bonfire() -> int:
+	var progress := GameSession.progression.story
+	var index := int(progress.flag(LAST_BONFIRE_FLAG, -1))
+	if index < 0 or index >= ForestBuilder.BONFIRES.size():
+		return -1
+	return index if bool(progress.flag("forest_bonfire_%d" % index, false)) else -1
+
+
+## Tras morir en el bosque o el santuario: aparece junto a la hoguera.
+func _respawn_at_bonfire() -> void:
+	if not GameSession.progression.story.flag(RESPAWN_FLAG, false) or not arena is ForestBuilder:
+		return
+	GameSession.progression.story.profile.story["flags"].erase(RESPAWN_FLAG)
+	var index := _respawn_bonfire()
+	if index >= 0:
+		player.global_position = ForestBuilder.BONFIRES[index] + Vector3(1.8, 0, 1.8)
+
+
+## Al morir: se cobra la penalización de la incursión y se prepara la pantalla.
+func _on_player_died() -> void:
+	if practice or in_prologue:
+		hud.set_death_info("", "Reintentar")
+		return
+	var lost := RaidLedger.apply_death(story, player.progression.wallet)
+	var lost_text := RaidLedger.describe(lost)
+	var note := "Pierdes %s de esta incursión." % lost_text if lost_text != "" else "No pierdes nada de esta incursión."
+	hud.set_death_info(note, "Volver a la hoguera" if _respawn_bonfire() >= 0 else "Volver a la Plaza")
+	GameSession.save_now()
+
+
+## Reaparecer: el prólogo y la Plaza se recargan; si no, la última hoguera encendida
+## o, sin ninguna, la Plaza (lo que cierra la incursión).
 func _restart() -> void:
 	Engine.time_scale = 1.0
+	if not practice and not in_prologue:
+		if _respawn_bonfire() >= 0:
+			story.set_location(StoryProgress.FOREST)
+			story.set_flag(RESPAWN_FLAG, true)
+		else:
+			story.set_location(StoryProgress.PLAZA)
+		GameSession.save_now()
 	get_tree().reload_current_scene()

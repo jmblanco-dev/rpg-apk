@@ -59,5 +59,5 @@ objectives = Array[ExtResource("2_8x6qc")]([SubResource("Resource_nywck"), SubRe
 prerequisites = Array[StringName]([&"arena_bram"])
 intro = Array[ExtResource("1_l5iuv")]([SubResource("Resource_p36yt"), SubResource("Resource_7a87x")])
 outro = Array[ExtResource("1_l5iuv")]([SubResource("Resource_6x7os"), SubResource("Resource_bm1yt"), SubResource("Resource_f3dpb")])
-reward_xp = 60
+reward_xp = 150
 reward_gold = 30

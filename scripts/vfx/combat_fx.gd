@@ -180,6 +180,33 @@ static func kick_dust(color: Color) -> CPUParticles3D:
 	return particles
 
 
+## Partículas de impacto según la familia del arma (prompt de combate):
+## espadas y mandobles, chispas de metal; dagas, chispas finas y rápidas; bastón, motas
+## mágicas que flotan; arco, astillas y polvo. El crítico, más y con un destello rojo.
+## Mismo emisor compartido que burst() (sin materiales nuevos).
+static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_color: Color) -> void:
+	var extra := 1.6 if critical else 1.0
+	match family:
+		&"sword", &"greatsword":
+			var heavy := family == &"greatsword"
+			burst(at, Color(1.5, 1.25, 0.6), int((14 if heavy else 10) * extra), 7.5 if heavy else 6.5, 0.07, 0.3, -14.0, 80.0)
+			burst(at, body_color.lightened(0.3), int(6 * extra), 3.5, 0.1, 0.35, -6.0, 90.0)
+		&"dagger":
+			burst(at, Color(1.3, 1.4, 1.2), int(9 * extra), 8.5, 0.05, 0.18, -4.0, 60.0)
+			burst(at, body_color.lightened(0.3), int(4 * extra), 3.0, 0.08, 0.3, -6.0, 90.0)
+		&"staff":
+			burst(at, Color(0.8, 0.6, 1.6), int(10 * extra), 2.4, 0.1, 0.55, 2.0, 180.0)
+			burst(at, Color(0.5, 0.9, 1.6), int(5 * extra), 3.5, 0.07, 0.35, 0.0, 180.0)
+		&"bow":
+			burst(at, Color(0.72, 0.55, 0.35), int(7 * extra), 4.0, 0.07, 0.4, -10.0, 70.0)
+			burst(at, Color(0.95, 0.88, 0.72), int(6 * extra), 2.0, 0.12, 0.5, -1.5, 110.0)
+		_:
+			hit_sparks(at, body_color.lightened(0.3), critical)
+			return
+	if critical:
+		burst(at, Color(1.8, 0.45, 0.35), 8, 7.5, 0.08, 0.22, 0.0, 180.0)
+
+
 static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
 	burst(at, color, 18 if critical else 10, 6.0 if critical else 4.5, 0.11, 0.35, -6.0, 90.0)
 	burst(at, Color(1.4, 1.3, 1.0), 6, 7.0, 0.07, 0.2, 0.0, 180.0)
@@ -187,7 +214,7 @@ static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
 
 # --- Números flotantes ---------------------------------------------------------
 
-static func floating_text(at: Vector3, text: String, color: Color, big: bool = false) -> void:
+static func floating_text(at: Vector3, text: String, color: Color, big: bool = false) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font = UiStyle.font()
@@ -202,24 +229,81 @@ static func floating_text(at: Vector3, text: String, color: Color, big: bool = f
 	label.outline_render_priority = 19
 	var jitter := Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
 	if not _spawn(label, at + jitter):
-		return
+		return null
 	label.scale = Vector3.ONE * 0.4
 	var tween := label.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(label, "scale", Vector3.ONE * (1.25 if big else 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "scale", Vector3.ONE * (1.45 if big else 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "position:y", label.position.y + 1.3, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate:a", 0.0, 0.25).set_delay(0.45)
 	tween.tween_property(label, "outline_modulate:a", 0.0, 0.25).set_delay(0.45)
 	tween.chain().tween_callback(label.queue_free)
+	return label
 
 
-static func damage_number(at: Vector3, amount: int, critical: bool, color: Color = Color(1, 1, 1)) -> void:
+## Tipo de golpe para el número flotante (prompt de combate):
+## blanco normal, amarillo con ventaja, rojo crítico (más grande y con rayo), azul elemental.
+## Si coinciden, manda el crítico; luego elemental; luego ventaja.
+enum Hit { NORMAL, ADVANTAGE, CRITICAL, ELEMENTAL }
+const HIT_COLORS := {
+	Hit.NORMAL: Color(1.0, 1.0, 1.0),
+	Hit.ADVANTAGE: Color(1.0, 0.86, 0.22),
+	Hit.CRITICAL: Color(1.0, 0.24, 0.2),
+	Hit.ELEMENTAL: Color(0.4, 0.72, 1.0),
+}
+
+static var _bolt_mesh: ArrayMesh
+static var _bolt_material: StandardMaterial3D
+
+
+static func hit_kind(critical: bool, elemental: bool, advantage: bool) -> Hit:
+	if critical:
+		return Hit.CRITICAL
+	if elemental:
+		return Hit.ELEMENTAL
+	return Hit.ADVANTAGE if advantage else Hit.NORMAL
+
+
+## Número de daño. `kind` (Hit) para los golpes del héroe; `color` para el daño que
+## recibe el héroe (sin tipo).
+static func damage_number(at: Vector3, amount: int, critical: bool, color: Color = Color(1, 1, 1), kind: int = -1) -> void:
 	if not GameSettings.damage_numbers:
 		return
-	if critical:
-		floating_text(at, "%d!" % amount, Color(1.0, 0.82, 0.25), true)
+	if kind < 0:
+		kind = Hit.CRITICAL if critical else -1
+	if kind == Hit.CRITICAL:
+		var label := floating_text(at, "%d!" % amount, HIT_COLORS[Hit.CRITICAL], true)
+		if label:
+			_add_bolt(label)
 	else:
-		floating_text(at, str(amount), color)
+		floating_text(at, str(amount), HIT_COLORS[kind] if kind >= 0 else color)
+
+
+## Rayo amarillo junto al número crítico: zigzag plano, siempre de cara a la cámara.
+static func _add_bolt(label: Label3D) -> void:
+	if _bolt_mesh == null:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var points := [Vector2(0.06, 0.5), Vector2(-0.2, -0.04), Vector2(-0.01, -0.04), Vector2(-0.07, -0.5), Vector2(0.21, 0.07), Vector2(0.02, 0.07)]
+		for index in [0, 1, 2, 0, 2, 5, 5, 2, 4, 2, 3, 4]:
+			var p: Vector2 = points[index]
+			tool.add_vertex(Vector3(p.x, p.y, 0.0))
+		_bolt_mesh = tool.commit()
+		_bolt_material = StandardMaterial3D.new()
+		_bolt_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_bolt_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_bolt_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_bolt_material.no_depth_test = true
+		_bolt_material.render_priority = 21
+		_bolt_material.albedo_color = Color(1.6, 1.4, 0.3)
+	var bolt := MeshInstance3D.new()
+	bolt.mesh = _bolt_mesh
+	bolt.material_override = _bolt_material
+	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# A la izquierda del número (el Label3D escala el rayo con él).
+	bolt.position = Vector3(-0.62, 0.04, 0)
+	bolt.scale = Vector3.ONE * 0.8
+	label.add_child(bolt)
 
 
 # --- Tajo del arma ---------------------------------------------------------------

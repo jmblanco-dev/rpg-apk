@@ -46,7 +46,7 @@ pieza sólo entra en su ranura.
 
 | Ranura | Estadísticas principales típicas | Afinación posible | Pasiva |
 |---|---|---|---|
-| Arma | Daño (por golpe) | Daño físico, daño mágico, crítico, daño crítico | Sí |
+| Arma | Daño (por golpe) | Según el arma (v0.48, abajo) | Sí |
 | Casco | Vida, defensa | Vida, defensa, Espíritu, energía | No |
 | Pechera | Defensa, vida | Vida, defensa, reducción de daño | No |
 | Guantes | Daño físico, crítico | Crítico, daño crítico, velocidad de ataque, Fuerza | Sí |
@@ -59,6 +59,18 @@ Sólo se usan estadísticas que ya tienen efecto en combate (`Stat`). Las nuevas
 reducción de enfriamientos, resistencia a estados…) entran cuando exista lo que las usa.
 
 ## 4. Afinación (sustituye a las secundarias aleatorias)
+
+**Armas (v0.48, prompt de combate):** cada estilo tiene seis opciones propias (`GearTuning.WEAPON_BY_STYLE`):
+
+| Arma | Opciones |
+|---|---|
+| Espada y escudo | Daño físico, crítico, defensa, daño recibido, enfriamiento, daño rúnico |
+| Mandoble | Daño físico, daño crítico, impacto, velocidad de ataque, vida, enfriamiento |
+| Dagas | Daño físico, crítico, daño crítico, velocidad de ataque, coste de esquiva, velocidad |
+| Bastón | Daño mágico, potencia mágica, maná, coste de maná, enfriamiento, crítico |
+| Arco | Daño físico, crítico, daño crítico, velocidad de ataque, daño rúnico, velocidad |
+
+Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero ya no se ofrece.
 
 - Cada pieza tiene tantos **huecos** como marque su calidad (§2).
 - En la **forja de Bram** el jugador elige qué estadística va en cada hueco, de la lista de su

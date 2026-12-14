@@ -587,7 +587,7 @@ func _build_tuning() -> void:
 	options.add_theme_constant_override("h_separation", 8)
 	options.add_theme_constant_override("v_separation", 8)
 	_body.add_child(options)
-	for stat: StringName in GearTuning.allowed(item.slot()):
+	for stat: StringName in GearTuning.allowed_for(item):
 		var taken: bool = item.tunings.has(stat) and item.tunings[tune_index] != stat
 		var chosen: bool = stat == tune_stat
 		var label := "%s  %s" % [Stat.display_name(stat), _tune_amount(stat)]

@@ -1,7 +1,14 @@
 class_name EnemySpawner
 extends Node3D
-## Mantiene la arena poblada. El número de enemigos simultáneos crece con el
-## nivel del jugador. Aparecen lejos del jugador y con aviso visual.
+## Enemigos de un mapa.
+##
+## Campamentos fijos (prompt de combate, v0.48): cada grupo tiene su sitio en el mapa
+## (ArenaBuilder.camp_layout) y no reaparece al caer. Vuelven todos al descansar en una
+## hoguera (respawn_camps), al morir o al entrar desde la Plaza (la escena se recarga
+## y spawn_camps los pone de nuevo). Con campamentos no hay aparición continua.
+##
+## Sin campamentos queda el modo antiguo: mantener la arena poblada, con más enemigos
+## según el nivel. Ningún mapa jugable lo usa ya; se conserva para pruebas.
 
 signal enemy_killed(enemy: Enemy)
 
@@ -25,6 +32,14 @@ var _running: bool = false
 var paused: bool = false
 ## Población normal viva (sin los especiales).
 var _regular: Array[Enemy] = []
+## id de enemigo de los campamentos → escena (lo da main.gd según el mapa).
+var camp_scenes: Dictionary = {}
+## Campamentos del mapa: [{"at": Vector3, "members": [id, …]}] (ArenaBuilder.camp_layout).
+var camps: Array = []
+## Enemigos vivos de cada campamento (mismo orden que `camps`).
+var _camp_alive: Array = []
+## Separación de los miembros de un grupo alrededor de su centro.
+const CAMP_SPREAD := 1.7
 
 
 func setup(player: Player, arena: ArenaBuilder) -> void:
@@ -43,6 +58,8 @@ func get_target_alive() -> int:
 
 
 func _process(delta: float) -> void:
+	if not camps.is_empty():
+		return
 	if not _running or paused or enemy_scenes.is_empty() or _player.health.is_dead:
 		return
 	if _alive >= get_target_alive():
@@ -79,6 +96,80 @@ func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = 
 		CombatFX.spawn_puff(point)
 		CombatFX.shockwave(point, Color(1.0, 0.85, 0.3), 4.0, 0.6)
 	return enemy
+
+
+# --- Campamentos -----------------------------------------------------------------
+
+## Pone todos los campamentos (los que sigan vivos se quitan antes, sin contar bajas).
+func spawn_camps() -> void:
+	clear_camps(false)
+	_camp_alive.clear()
+	for i in camps.size():
+		var camp: Dictionary = camps[i]
+		var members: Array = camp["members"]
+		var alive: Array[Enemy] = []
+		for k in members.size():
+			var scene: PackedScene = camp_scenes.get(members[k])
+			if scene == null:
+				continue
+			var angle := TAU * k / maxf(1.0, members.size()) + i * 1.3
+			var at := _free_near(camp["at"] + Vector3(cos(angle), 0, sin(angle)) * (CAMP_SPREAD if members.size() > 1 else 0.0))
+			var enemy := scene.instantiate() as Enemy
+			add_child(enemy)
+			enemy.global_position = at
+			enemy.died.connect(_on_camp_enemy_died.bind(i))
+			alive.append(enemy)
+		_camp_alive.append(alive)
+
+
+## Descansar en una hoguera: todos los grupos vuelven a su sitio.
+func respawn_camps() -> void:
+	spawn_camps()
+	for list: Array in _camp_alive:
+		for enemy: Enemy in list:
+			CombatFX.spawn_puff(enemy.global_position)
+
+
+## Quita los enemigos de los campamentos (sin contar como bajas).
+func clear_camps(puff: bool = true) -> void:
+	for list: Array in _camp_alive:
+		for enemy: Enemy in list:
+			if is_instance_valid(enemy) and enemy.is_alive():
+				if puff:
+					CombatFX.spawn_puff(enemy.global_position)
+				enemy.queue_free()
+	_camp_alive.clear()
+
+
+## Cuántos enemigos de campamento siguen vivos.
+func camp_alive_count() -> int:
+	var count := 0
+	for list: Array in _camp_alive:
+		for enemy: Enemy in list:
+			if is_instance_valid(enemy) and enemy.is_alive():
+				count += 1
+	return count
+
+
+func _on_camp_enemy_died(enemy: Enemy, camp_index: int) -> void:
+	if camp_index < _camp_alive.size():
+		(_camp_alive[camp_index] as Array).erase(enemy)
+	enemy_killed.emit(enemy)
+
+
+## El punto libre más cercano a `point` (en espiral), dentro del mapa.
+func _free_near(point: Vector3) -> Vector3:
+	var limit := _arena.half_size - 1.5
+	for step in 12:
+		var radius := step * 0.6
+		for k in (1 if step == 0 else 8):
+			var angle := TAU * k / 8.0
+			var candidate := point + Vector3(cos(angle), 0, sin(angle)) * radius
+			candidate.x = clampf(candidate.x, -limit, limit)
+			candidate.z = clampf(candidate.z, -limit, limit)
+			if _arena.is_free(candidate, 0.8):
+				return candidate
+	return point
 
 
 func _pick_index() -> int:

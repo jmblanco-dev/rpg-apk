@@ -42,6 +42,10 @@ func _abort(message: String) -> void:
 
 ## Pone un enemigo delante del jugador (o null si no hay).
 func _enemy_in_front(player: Player, distance: float) -> Enemy:
+	# Campamentos fijos (v0.48): si ya no queda ningún limo, vuelven como al descansar.
+	var has_slime := get_nodes_in_group(&"enemies").any(func(node: Node) -> bool: return (node as Enemy).brain is SlimeAI)
+	if not has_slime and current_scene and current_scene.get("spawner") is EnemySpawner and not (current_scene.spawner as EnemySpawner).camps.is_empty():
+		(current_scene.spawner as EnemySpawner).respawn_camps()
 	var enemies := get_nodes_in_group(&"enemies")
 	if enemies.is_empty():
 		return null
@@ -344,8 +348,14 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	player.stamina = player.get_max_stamina()
 	var energy_before := player.energy
 	player.combat.target = enemy
+	var failure := [""]
+	var on_fail := func(reason: String, _slot: PlayerSkill.Slot) -> void: failure[0] = reason
+	player.skills.skill_failed.connect(on_fail)
 	player.request_skill(slot)
 	await _frames(2)
+	player.skills.skill_failed.disconnect(on_fail)
+	if player.skills.get_cooldown_left(slot) <= 0.0:
+		print("    [debug] %s: %s · enemigo %s · vivos %d · dist %.2f" % [skill.display_name, failure[0], enemy, get_nodes_in_group(&"enemies").size(), TargetFinder.flat_distance(player.global_position, enemy.global_position) if enemy and is_instance_valid(enemy) else -1.0])
 	_check(player.skills.get_cooldown_left(slot) > 0.0, "%s: se usa %s" % [data.display_name, skill.display_name])
 	if skill.energy_cost > 0.0:
 		_check(player.energy < energy_before - skill.get_energy_cost(player.stats) + 1.0, "%s: %s gasta maná" % [data.display_name, skill.display_name])
@@ -1118,8 +1128,8 @@ func _run() -> void:
 	await _frames(120)
 	var found_retry := false
 	for button in hud.find_children("*", "Button", true, false):
-		found_retry = found_retry or (button as Button).text.strip_edges() == "Reintentar"
-	_check(found_retry, "aparece la pantalla de derrota con 'Reintentar'")
+		found_retry = found_retry or (button as Button).text.strip_edges() in ["Reintentar", "Volver a la hoguera", "Volver a la Plaza"]
+	_check(found_retry, "aparece la pantalla de derrota con su botón de volver")
 	hud.restart_requested.emit()
 	await _frames(10)
 	var new_player := current_scene.get_node("Player") as Player

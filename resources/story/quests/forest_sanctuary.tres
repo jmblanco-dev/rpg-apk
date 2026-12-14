@@ -94,5 +94,5 @@ objectives = Array[ExtResource("2_6ltc3")]([SubResource("Resource_1musu"), SubRe
 prerequisites = Array[StringName]([&"forest_bonfires"])
 intro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_4gmi1"), SubResource("Resource_ycjcj")])
 outro = Array[ExtResource("1_y2iwc")]([SubResource("Resource_81gow"), SubResource("Resource_idor7")])
-reward_xp = 400
+reward_xp = 900
 reward_gold = 200

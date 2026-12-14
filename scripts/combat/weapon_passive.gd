@@ -24,9 +24,10 @@ func crit_bonus(_combat: PlayerCombat, _enemy: Enemy, _from_position: Vector3) -
 	return 0.0
 
 
-## Multiplicador del daño que recibe el portador de un golpe desde `source_position`.
-func incoming_multiplier(_player: Player, _source_position: Vector3) -> float:
-	return 1.0
+## Probabilidad (0..1) de bloquear por completo un golpe desde `source_position`
+## (sólo la Guardia del escudo).
+func block_chance_against(_player: Player, _source_position: Vector3) -> float:
+	return 0.0
 
 
 ## Tras resolver un ataque básico (con `hits` enemigos alcanzados).

@@ -11,8 +11,13 @@ extends EnemyBrain
 ## Tras el salto queda un momento vulnerable (RECOVER).
 ## Un aturdimiento (STUNNED) lo detiene en cualquier estado salvo en el aire,
 ## e interrumpe la preparación del salto.
+##
+## Prompt de combate (v0.48): dos ataques. Sólo el fuerte avisa.
+##   · Topetazo (BUMP): pegado al héroe, se encoge un instante y embiste. Sin marca
+##     en el suelo; daño BUMP_DAMAGE del golpe; ventana de castigo corta.
+##   · Salto en plancha (WINDUP → LEAP): el fuerte, con marca; ventana larga.
 
-enum State { IDLE, CHASE, WINDUP, LEAP, RECOVER, STAGGER, STUNNED }
+enum State { IDLE, CHASE, WINDUP, LEAP, RECOVER, STAGGER, STUNNED, BUMP }
 
 signal state_changed(state: State)
 
@@ -22,6 +27,13 @@ signal state_changed(state: State)
 @export var leap_reach_bonus: float = 1.0
 
 const PLAYER_LAYER := 2
+## Topetazo: a qué distancia lo intenta, cuánto tarda en encogerse y en embestir.
+const BUMP_RANGE := 1.7
+const BUMP_PREP := 0.22
+const BUMP_DASH := 0.16
+const BUMP_DAMAGE := 0.55
+const BUMP_COOLDOWN := 1.4
+const BUMP_RECOVER := 0.4
 
 var state: State = State.IDLE
 var state_time: float = 0.0
@@ -31,6 +43,11 @@ var hop_phase: float = 0.0
 var leap_progress: float = 0.0
 
 var _cooldown: float = 0.0
+var _bump_cooldown: float = 0.0
+var _bump_hit := false
+var _bump_dir := Vector3.FORWARD
+## Duración de la ventana de castigo en curso (salto o topetazo).
+var recover_duration: float = 0.5
 var _stun_time: float = 0.0
 var _leap_from: Vector3
 var _leap_to: Vector3
@@ -49,6 +66,7 @@ func setup(owner_enemy: Enemy) -> void:
 func physics_tick(delta: float) -> Vector3:
 	state_time += delta
 	_cooldown -= delta
+	_bump_cooldown -= delta
 	var data := enemy.data
 	var player := find_player()
 	match state:
@@ -62,6 +80,11 @@ func physics_tick(delta: float) -> Vector3:
 				return Vector3.ZERO
 			var to_player := _flat(player.global_position - enemy.global_position)
 			enemy.face(to_player, delta)
+			if to_player.length() <= BUMP_RANGE and _bump_cooldown <= 0.0:
+				_bump_dir = to_player.normalized()
+				_bump_hit = false
+				_set_state(State.BUMP)
+				return Vector3.ZERO
 			if to_player.length() <= data.attack_trigger_range and _cooldown <= 0.0:
 				_begin_windup(player)
 				return Vector3.ZERO
@@ -81,8 +104,21 @@ func physics_tick(delta: float) -> Vector3:
 				_impact()
 				return Vector3.ZERO
 			return (_leap_to - _leap_from) / data.attack_duration
+		State.BUMP:
+			if state_time < BUMP_PREP:
+				enemy.face(_bump_dir, delta, 16.0)
+				return Vector3.ZERO
+			if not _bump_hit and player and _distance_to(player) <= data.body_radius + 0.75:
+				_bump_hit = true
+				player.receive_hit(maxi(1, roundi(data.attack_damage * BUMP_DAMAGE)), enemy.global_position, data.attack_knockback * 0.6)
+			if state_time >= BUMP_PREP + BUMP_DASH:
+				_bump_cooldown = BUMP_COOLDOWN
+				recover_duration = BUMP_RECOVER
+				_set_state(State.RECOVER)
+				return Vector3.ZERO
+			return _bump_dir * data.move_speed * 3.4
 		State.RECOVER:
-			if state_time >= data.recover_time:
+			if state_time >= recover_duration:
 				_set_state(State.CHASE)
 			return Vector3.ZERO
 		State.STAGGER:
@@ -109,6 +145,10 @@ func on_hit() -> void:
 	# el jugador no puede anular la amenaza sólo atacando.
 	if state == State.CHASE or state == State.IDLE:
 		_set_state(State.STAGGER)
+
+
+func is_exposed() -> bool:
+	return state == State.RECOVER or state == State.STUNNED
 
 
 func on_death() -> void:
@@ -149,6 +189,7 @@ func _impact() -> void:
 	var player := find_player()
 	if player and _distance_to(player) <= data.impact_radius + 0.35:
 		player.receive_hit(data.attack_damage, enemy.global_position, data.attack_knockback)
+	recover_duration = data.recover_time
 	_set_state(State.RECOVER)
 
 

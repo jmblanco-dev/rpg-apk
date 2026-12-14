@@ -60,5 +60,5 @@ prerequisites = Array[StringName]([&"forest_call"])
 auto_start = false
 intro = Array[ExtResource("1_nm0ob")]([SubResource("Resource_xc3bc"), SubResource("Resource_tbbjf"), SubResource("Resource_voh1e")])
 outro = Array[ExtResource("1_nm0ob")]([SubResource("Resource_lli0m"), SubResource("Resource_tvl45")])
-reward_xp = 90
+reward_xp = 200
 reward_gold = 40

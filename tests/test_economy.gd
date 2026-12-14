@@ -113,3 +113,34 @@ func test_selling_only_from_bag() -> void:
 	assert_eq(hero.wallet.gold(), helm.sell_value())
 	assert_eq(hero.sell_item(hero.inventory.get_weapon()), 0, "lo puesto no se vende")
 	assert_true(hero.inventory.get_weapon() != null)
+
+
+# --- Incursión (prompt de combate) ---------------------------------------------------
+
+func test_raid_death_costs_30_percent_of_gains_only() -> void:
+	var hero := _hero()
+	var wallet := hero.wallet
+	wallet.add_gold(500)
+	wallet.add_material(&"iron_ore", 4)
+	RaidLedger.begin(hero.story, wallet)
+	assert_true(RaidLedger.is_active(hero.story))
+	wallet.add_gold(101)
+	wallet.add_material(&"iron_ore", 10)
+	wallet.add_material(&"slime_gel", 2)
+	var lost := RaidLedger.apply_death(hero.story, wallet)
+	assert_eq(lost.gold, 30, "30 % de 101, hacia abajo")
+	assert_eq(int(lost.materials.get(&"iron_ore", 0)), 3, "sólo de lo ganado en la incursión")
+	assert_false(lost.materials.has(&"slime_gel"), "30 % de 2 no llega a 1")
+	assert_eq(wallet.gold(), 571)
+	assert_eq(wallet.material(&"iron_ore"), 11)
+	RaidLedger.clear(hero.story)
+	assert_eq(RaidLedger.apply_death(hero.story, wallet).gold, 0, "sin incursión (Plaza, prólogo) no se pierde nada")
+
+
+func test_raid_start_is_kept_once_begun() -> void:
+	var hero := _hero()
+	hero.wallet.add_gold(50)
+	RaidLedger.begin(hero.story, hero.wallet)
+	hero.wallet.add_gold(50)
+	RaidLedger.begin(hero.story, hero.wallet)
+	assert_eq(RaidLedger.gains(hero.story, hero.wallet).gold, 50, "cambiar de mapa no reinicia la incursión")

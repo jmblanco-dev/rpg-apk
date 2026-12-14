@@ -58,7 +58,7 @@ func open_chest(chest_id: StringName) -> String:
 		return problem
 	last_result = ChestOpening.open(_progression, chest)
 	GameSession.save_now()
-	Sfx.play(Sfx.LEVEL_UP)
+	Sfx.play(Sfx.CHEST_OPEN)
 	_show_result(last_result)
 	_refresh()
 	return ""

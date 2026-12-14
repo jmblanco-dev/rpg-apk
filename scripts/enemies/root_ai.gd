@@ -149,6 +149,10 @@ func stun(duration: float) -> bool:
 	return true
 
 
+func is_exposed() -> bool:
+	return state == State.RECOVER or state == State.STUNNED
+
+
 func on_death() -> void:
 	_hide_markers()
 	for spikes in _spikes:

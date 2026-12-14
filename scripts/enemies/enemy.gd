@@ -22,6 +22,9 @@ var _pop_tween: Tween
 func _ready() -> void:
 	if data == null:
 		data = EnemyData.new()
+	var hero := get_tree().get_first_node_in_group(&"player") as Player
+	if hero:
+		data = EnemyScaling.apply(data, hero.level.level)
 	add_to_group(&"enemies")
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	health.setup(data.max_health)
@@ -54,7 +57,8 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 
 ## `family`: arma que golpea (elige el sonido). `skill_hit`: golpe de habilidad, con
 ## un destello blanco más largo y un rebote del cuerpo para que se distinga.
-func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false) -> void:
+## `number` (CombatFX.Hit): color del número; -1 = normal o crítico según `critical`.
+func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false, number: int = -1) -> void:
 	if _dead or not health.take_damage(amount, source_position):
 		return
 	PerfMonitor.mark(&"golpe")
@@ -63,8 +67,8 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	if brain.accepts_knockback() and away.length_squared() > 0.0001:
 		_knockback += away.normalized() * knockback_force * data.knockback_scale * (1.4 if critical else 1.0)
 	var hit_point := global_position + Vector3(0, data.bar_height * 0.55, 0) - away.normalized() * data.body_radius * 0.6
-	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical)
-	CombatFX.hit_sparks(hit_point, data.body_color.lightened(0.3), critical)
+	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical, Color.WHITE, number)
+	CombatFX.weapon_impact(hit_point, family, critical, data.body_color)
 	Sfx.play_weapon(Sfx.CRIT if critical else Sfx.HIT, family)
 	if model.has_method("flash"):
 		model.call("flash", Color(1, 1, 1, 1.0), 0.2 if skill_hit else 0.11)

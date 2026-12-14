@@ -17,5 +17,5 @@ title = "Hacia el Corazón"
 summary = "El portal ha recuperado la luz y lleva a la Plaza del Corazón."
 objectives = Array[ExtResource("2_npkpx")]([SubResource("Resource_xk77o")])
 prerequisites = Array[StringName]([&"prologue_root"])
-reward_xp = 20
+reward_xp = 50
 milestones = Array[StringName]([&"reach_plaza", &"map_charted"])

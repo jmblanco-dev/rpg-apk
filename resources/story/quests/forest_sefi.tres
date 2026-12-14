@@ -68,6 +68,6 @@ prerequisites = Array[StringName]([&"forest_call"])
 auto_start = false
 intro = Array[ExtResource("1_tb37b")]([SubResource("Resource_itdq3"), SubResource("Resource_ja6i6"), SubResource("Resource_uw4q6")])
 outro = Array[ExtResource("1_tb37b")]([SubResource("Resource_iuo80"), SubResource("Resource_voj76")])
-reward_xp = 90
+reward_xp = 200
 reward_gold = 80
 milestones = Array[StringName]([&"map_charted"])

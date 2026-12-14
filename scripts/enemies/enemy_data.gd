@@ -11,6 +11,8 @@ enum Rank { NORMAL, ELITE, BOSS }
 
 @export_group("Vida y cuerpo")
 @export var max_health: int = 40
+## Nivel del héroe para el que se ajustaron vida y daño (EnemyScaling).
+@export var base_level: int = 1
 @export var body_radius: float = 0.55
 ## Altura de la barra de vida sobre el suelo.
 @export var bar_height: float = 1.35

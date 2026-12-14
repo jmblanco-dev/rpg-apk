@@ -30,6 +30,12 @@ func on_death() -> void:
 	pass
 
 
+## Ventana de castigo: recuperándose de un ataque o aturdido. Los golpes que recibe
+## así cuentan "con ventaja" (número amarillo y algo más de daño, PlayerCombat).
+func is_exposed() -> bool:
+	return false
+
+
 ## Si es false, Enemy no aplica retroceso (p. ej. durante un salto).
 func accepts_knockback() -> bool:
 	return true

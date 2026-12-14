@@ -1,18 +1,19 @@
 class_name GuardPassive
 extends WeaponPassive
-## Guardia (espada y escudo): reduce el daño frontal mientras no atacas.
+## Guardia (espada y escudo): probabilidad de bloquear por completo un golpe que llega
+## por delante. Es el único bloqueo del juego: no hay bloqueo activo (prompt de combate).
+## Decisiones: funciona siempre, también atacando (es pasiva); sólo de frente
+## (`front_arc_degrees`); un golpe bloqueado no hace daño ni empuja.
 
-@export_range(0.0, 0.9) var reduction: float = 0.25
+@export_range(0.0, 0.9) var block_chance: float = 0.25
 ## Apertura del frente cubierto por el escudo, en grados.
-@export_range(30.0, 360.0) var front_arc_degrees: float = 120.0
+@export_range(30.0, 360.0) var front_arc_degrees: float = 150.0
 
 
-func incoming_multiplier(player: Player, source_position: Vector3) -> float:
-	if player.combat.is_attacking or player.skills.is_active():
-		return 1.0
+func block_chance_against(player: Player, source_position: Vector3) -> float:
 	if not is_frontal(player.global_position, player.facing, source_position, front_arc_degrees):
-		return 1.0
-	return 1.0 - reduction
+		return 0.0
+	return block_chance
 
 
 ## ¿`source` está delante de quien está en `position` mirando hacia `facing`?

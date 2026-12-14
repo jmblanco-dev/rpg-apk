@@ -43,6 +43,9 @@ var _arena: ArenaBuilder
 var _player: Player
 var _perf: PerfMonitor
 var _game_over: Control
+## Pantalla de derrota: qué se pierde y a dónde se vuelve (main.gd lo decide al morir).
+var _death_note: String = ""
+var _retry_text: String = "Reintentar"
 var _kills: int = 0
 var _poll_time: float = 0.0
 ## Por ranura: ¿estaba en enfriamiento el frame anterior? (para el destello de "lista").
@@ -487,6 +490,11 @@ func _on_player_died() -> void:
 	_build_game_over()
 
 
+func set_death_info(note: String, retry_text: String) -> void:
+	_death_note = note
+	_retry_text = retry_text
+
+
 func _build_game_over() -> void:
 	_game_over = Control.new()
 	_game_over.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -506,7 +514,11 @@ func _build_game_over() -> void:
 	var summary := UiStyle.make_label("Nivel %d  ·  %d enemigos derrotados" % [_player.level.level, _kills], 24, Color.WHITE, 9)
 	summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(summary)
-	var button := UiStyle.make_button("Reintentar", Color(1.0, 0.74, 0.2), Vector2(280, 84), 32)
+	if _death_note != "":
+		var note := UiStyle.make_label(_death_note, 22, Color(1.0, 0.8, 0.55), 8)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(note)
+	var button := UiStyle.make_button(_retry_text, Color(1.0, 0.74, 0.2), Vector2(360, 84), 32)
 	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	button.pressed.connect(func() -> void: restart_requested.emit())
 	box.add_child(button)

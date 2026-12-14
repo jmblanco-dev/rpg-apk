@@ -89,6 +89,27 @@ func test_guard_only_covers_the_front() -> void:
 	assert_false(GuardPassive.is_frontal(Vector3.ZERO, facing, Vector3(2, 0, 0), 120.0), "de lado no bloquea")
 
 
+func test_guard_blocks_by_chance_only_in_front() -> void:
+	var guard := catalog.find(&"knight_sword").passive as GuardPassive
+	assert_true(guard != null, "la espada y escudo lleva Guardia")
+	var player := Player.new()
+	player.facing = Vector3(0, 0, 1)
+	_near(guard.block_chance_against(player, Vector3(0, 0, 3)), guard.block_chance)
+	_near(guard.block_chance_against(player, Vector3(0, 0, -3)), 0.0)
+	assert_true(guard.block_chance > 0.0 and guard.block_chance < 1.0, "es probabilidad, no bloqueo seguro")
+	player.free()
+	var bow := catalog.find(&"hunter_bow").passive
+	_near(bow.block_chance_against(null, Vector3.ZERO), 0.0)
+
+
+func test_damage_number_kinds() -> void:
+	assert_eq(CombatFX.hit_kind(false, false, false), CombatFX.Hit.NORMAL)
+	assert_eq(CombatFX.hit_kind(false, false, true), CombatFX.Hit.ADVANTAGE)
+	assert_eq(CombatFX.hit_kind(false, true, true), CombatFX.Hit.ELEMENTAL, "elemental antes que ventaja")
+	assert_eq(CombatFX.hit_kind(true, true, true), CombatFX.Hit.CRITICAL, "manda el crítico")
+	assert_true(CombatFX.HIT_COLORS[CombatFX.Hit.CRITICAL].r > 0.9 and CombatFX.HIT_COLORS[CombatFX.Hit.CRITICAL].g < 0.4, "crítico en rojo")
+
+
 func test_momentum_stacks_and_resets() -> void:
 	var momentum := catalog.find(&"greatsword").passive as MomentumPassive
 	var combat := PlayerCombat.new()
@@ -159,3 +180,22 @@ func test_bow_scales_with_agility_and_rewards_distance() -> void:
 	var passive := bow.passive as DistancePassive
 	assert_true(passive != null, "Lejanía")
 	assert_true(is_equal_approx(1.0 + passive.max_bonus * clampf(inverse_lerp(passive.near, passive.far, 20.0), 0.0, 1.0), 1.0 + passive.max_bonus), "a lo lejos, el máximo")
+
+
+# --- Enemigos: escalado por zona (prompt de combate) ---------------------------------
+
+func test_enemy_scaling_is_soft_and_capped_by_zone() -> void:
+	var data := EnemyData.new()
+	data.max_health = 100
+	data.attack_damage = 20
+	data.base_level = 2
+	var old_zone := EnemyScaling.zone_levels
+	EnemyScaling.zone_levels = Vector2i.ZERO
+	assert_true(EnemyScaling.apply(data, 30) == data, "sin zona no escala")
+	EnemyScaling.zone_levels = Vector2i(2, 10)
+	var at_ten := EnemyScaling.apply(data, 10)
+	assert_eq(at_ten.max_health, 156, "+7 % de vida por nivel")
+	assert_eq(at_ten.attack_damage, 28, "+5 % de daño por nivel")
+	assert_eq(EnemyScaling.apply(data, 40).max_health, 156, "no pasa del tope de la zona")
+	assert_eq(data.max_health, 100, "los datos compartidos no se tocan")
+	EnemyScaling.zone_levels = old_zone

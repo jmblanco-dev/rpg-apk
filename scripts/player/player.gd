@@ -94,8 +94,13 @@ func _ready() -> void:
 	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: passives.notify(GearPassive.Trigger.SKILL))
 	combat.attack_started.connect(func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
 		Sfx.play_weapon(Sfx.SWING, weapon_family(), 2.0 if finisher else 0.0))
-	skills.skill_started.connect(func(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
-		Sfx.play(Sfx.SKILL)
+	skills.skill_started.connect(func(skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
+		# Sonido por arma (skill_<familia> / ulti_<familia>); la ulti sacude un poco la cámara.
+		if slot == PlayerSkill.Slot.MAIN:
+			Sfx.play_weapon(Sfx.ULTI, weapon_family())
+			CombatFX.shake(0.3)
+		else:
+			Sfx.play_weapon(Sfx.SKILL, weapon_family())
 		model.glow_weapon(skill.color, 0.4))
 	skills.skill_failed.connect(func(_reason: String, _slot: PlayerSkill.Slot) -> void: Sfx.play(Sfx.SKILL_FAIL))
 
@@ -464,6 +469,9 @@ func _regen_energy(delta: float) -> void:
 # --- Recibir daño ------------------------------------------------------------------
 
 ## Llamado por los ataques enemigos. Devuelve true si el golpe se aplicó.
+const MAX_HIT_FRACTION := 0.4
+
+
 func receive_hit(amount: int, source_position: Vector3, knockback_force: float) -> bool:
 	if health.is_dead:
 		return false
@@ -471,14 +479,14 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 		if dodge.is_active:
 			CombatFX.floating_text(global_position + Vector3(0, 1.8, 0), "¡Esquivado!", Color(0.55, 0.95, 1.0))
 		return false
-	var raw := amount
 	var passive := equipment.get_weapon_data().passive if equipment.get_weapon_data() else null
-	if passive:
-		var multiplier := passive.incoming_multiplier(self, source_position)
-		if multiplier < 1.0:
-			raw = maxi(1, roundi(amount * multiplier))
-			_show_block(source_position)
-	var final_damage := stats.incoming_damage(raw)
+	if passive and randf() < passive.block_chance_against(self, source_position):
+		_show_block(source_position)
+		health.grant_iframes(0.15)
+		return false
+	# Sin golpes de una sola vez (prompt de combate): un golpe no quita más de
+	# MAX_HIT_FRACTION de la vida máxima, ni el de un jefe.
+	var final_damage := mini(stats.incoming_damage(amount), ceili(get_max_health() * MAX_HIT_FRACTION))
 	if not health.take_damage(final_damage, source_position):
 		return false
 	var away := global_position - source_position
@@ -489,13 +497,13 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 	return true
 
 
-## Feedback de Guardia: chispas doradas en el escudo.
+## Feedback de Guardia (bloqueo completo): chispas doradas en el escudo.
 func _show_block(source_position: Vector3) -> void:
 	var toward := source_position - global_position
 	toward.y = 0.0
 	var at := global_position + Vector3(0, 0.9, 0) + toward.normalized() * 0.5
 	CombatFX.hit_sparks(at, Color(1.0, 0.85, 0.4), false)
-	CombatFX.floating_text(global_position + Vector3(0, 2.1, 0), "Bloqueo", Color(1.0, 0.85, 0.45))
+	CombatFX.floating_text(global_position + Vector3(0, 2.1, 0), "¡Bloqueado!", Color(0.75, 0.88, 1.0))
 	Sfx.play(Sfx.BLOCK)
 
 
@@ -517,6 +525,14 @@ func _on_died() -> void:
 	animator.play_death()
 	Sfx.play(Sfx.PLAYER_DIE)
 	died.emit()
+
+
+## Aguante y maná al máximo (descansar en una hoguera).
+func restore_resources() -> void:
+	stamina = get_max_stamina()
+	stamina_changed.emit(stamina, get_max_stamina())
+	energy = get_max_energy()
+	energy_changed.emit(energy, get_max_energy())
 
 
 func _on_leveled_up(_new_level: int, _rewards: LevelRewards) -> void:

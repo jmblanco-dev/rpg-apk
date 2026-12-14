@@ -571,3 +571,29 @@ monetización): ver `docs/PROGRESSION.md`.
 - **Luz por zona**: Plaza cálida, bosque y claro frescos y verdosos, santuario gris ceniza; niebla de
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
+
+## v0.48.0 — Sistema de combate (prompt 2)
+
+- **Números de daño por tipo**: blanco normal, amarillo con ventaja (enemigo en su ventana de
+  castigo o bonificación de la pasiva), azul elemental y rojo crítico, más grande y con rayo.
+- **Sensación**: *hitstop* de 0,05 a 0,1 s, sacudida sólo en críticos y ultis, partículas de impacto
+  propias de cada arma (chispas, polvo y astillas, motas mágicas).
+- **Guardia del escudo**: 25 % de probabilidad de bloquear del todo un golpe frontal. Es el único
+  bloqueo del juego y no hay bloqueo activo.
+- **Enemigos en campamentos fijos**: no aparecen sin parar. Vuelven al descansar en una hoguera, al
+  morir o al entrar desde la Plaza. Las hogueras encendidas sirven para **descansar** (cura y repone).
+- **Muerte**: se reaparece en la última hoguera (o en la Plaza) y se pierde el 30 % del oro y los
+  materiales de la incursión, nunca equipo.
+- **Cuatro enemigos nuevos en el bosque**:
+  - **Lobo de ceniza**: en manada; mordisco y zarpazo, y se abalanza con aviso.
+  - **Escarabajo acorazado**: cornada; caparazonazo y embestida con aviso.
+  - **Champiñón saltarín**: cabezazo, nube de esporas con aviso y se entierra.
+  - **Espectro de raíz**: sale del suelo; latigazo, raíces bajo el héroe con aviso, y se mueve
+    bajo tierra.
+- **Limos y hongos** tienen ahora un ataque rápido sin aviso; sólo los fuertes se marcan en el suelo.
+- **Escalado suave por zona** (+7 % vida y +5 % daño por nivel, con tope por zona). Ningún golpe
+  quita más del 40 % de la vida.
+- **Experiencia**: la región 1 lleva al nivel ~10–12.
+- **Afinación de armas**: seis opciones propias por estilo.
+- **Sonidos nuevos**: habilidad y ulti para cada arma, y apertura de cofre (antes usaba el de subir
+  de nivel).

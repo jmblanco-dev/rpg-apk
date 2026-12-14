@@ -54,7 +54,7 @@ Cada origen da una afinidad con un arma, sobre todo de **progresión**, no de po
 
 | Origen | Arma afín | Extra propuesto |
 |---|---|---|
-| Caballero | Espada y escudo | Guardia reduce un poco más el daño frontal |
+| Caballero | Espada y escudo | Guardia bloquea con algo más de probabilidad |
 | Bárbaro | Mandoble | Impulso dura algo más |
 | Pícara | Dagas dobles | Puñalada por la espalda algo más fuerte (la Sombra se unió a la Pícara en v0.37.0) |
 | Arcanista | Bastón arcano | Sobrecarga algo más grande |
@@ -76,6 +76,19 @@ Decisión abierta: si el origen se puede cambiar más adelante (y a qué coste).
   - Bastón: Esfera de Éter que se divide al terminar.
 - Se elige una variante por habilidad: es parte de la build, no una mejora fija.
 - Se guarda en el perfil por tipo de arma (independiente de la calidad o la fusión de cada arma).
+
+## 4b. Ritmo de niveles (v0.48, prompt de combate)
+
+- **Nivel máximo 80.** La experiencia sale de enemigos, misiones y jefes; la curva no cambia
+  (60 × n^1,5).
+- **La región 1** (prólogo, bosque y santuario) deja al héroe en el **nivel ~10–12**. La cuenta va
+  en `test_region_one_takes_the_hero_to_level_10_to_12`: todas las misiones, los cuatro jefes,
+  cada campamento una vez y cuatro pasadas más por el bosque. Las misiones y los jefes dan algo
+  más del doble que antes, y los enemigos del bosque, un 40–60 % más.
+- **Talentos**: 42 puntos en niveles clave, no en todos (cada 2 niveles, más 40 y 80).
+  **Atributos**: 3 por nivel. Ya cumplían el prompt.
+- **Muerte**: se pierde el 30 % del oro y de los materiales de la incursión (lo ganado desde que se
+  salió de la Plaza), nunca equipo. Se vuelve a la última hoguera o, si no hay, a la Plaza.
 
 ## 5. Atributos
 

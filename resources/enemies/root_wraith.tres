@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/root_wraith.tres" id="2_loot"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"root_wraith"
+display_name = "Espectro de raíz"
+max_health = 58
+base_level = 4
+body_radius = 0.55
+bar_height = 2.15
+knockback_scale = 0.5
+model_scale = 1.0
+move_speed = 2.4
+aggro_range = 12.0
+attack_damage = 15
+attack_trigger_range = 8.0
+attack_knockback = 7.0
+xp_reward = 38
+loot = ExtResource("2_loot")
+body_color = Color(0.42, 0.32, 0.22, 1)
+accent_color = Color(0.55, 1.0, 0.45, 1)

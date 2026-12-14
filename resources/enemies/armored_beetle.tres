@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/enemy_data.gd" id="1_data"]
+[ext_resource type="Resource" path="res://resources/economy/loot/armored_beetle.tres" id="2_loot"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"armored_beetle"
+display_name = "Escarabajo acorazado"
+max_health = 120
+base_level = 4
+body_radius = 0.85
+bar_height = 1.65
+knockback_scale = 0.3
+model_scale = 1.0
+move_speed = 1.7
+aggro_range = 11.0
+attack_damage = 18
+attack_trigger_range = 9.0
+attack_knockback = 9.0
+xp_reward = 55
+loot = ExtResource("2_loot")
+body_color = Color(0.55, 0.38, 0.2, 1)
+accent_color = Color(0.95, 0.75, 0.3, 1)

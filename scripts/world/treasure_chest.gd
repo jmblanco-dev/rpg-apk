@@ -49,7 +49,7 @@ func _on_interacted(player: Player) -> void:
 	interactable.enabled = false
 	var drop := roll()
 	player.progression.collect_loot(drop)
-	Sfx.play(Sfx.LEVEL_UP)
+	Sfx.play(Sfx.CHEST_OPEN)
 	CombatFX.burst(global_position + Vector3(0, 0.8, 0), Color(1.4, 1.1, 0.5), 18, 4.0, 0.12, 0.6, -6.0, 80.0)
 	opened.emit(drop)
 	var tween := create_tween()

@@ -118,7 +118,32 @@ la vista, rodea hasta recuperar la línea de visión. En `AIM` dibuja una línea
 (recortada en el primer obstáculo) y fija la dirección `aim_lock` s antes de disparar una
 `EnemyProjectile`, que se detiene en los obstáculos y se puede esquivar rodando.
 
-`EnemySpawner.spawn_weights` reparte la aparición entre `enemy_scenes` (ahora slime 2 : hongo 1).
+Desde v0.48 (prompt de combate) cada enemigo tiene 2–3 ataques y **sólo avisa el fuerte**:
+el limo añade un topetazo (`BUMP`) y el hongo un escupitajo (`SPIT`), ambos sin marca. Tras cada
+ataque hay una ventana de castigo (`RECOVER`); `EnemyBrain.is_exposed()` la expone para los golpes
+"con ventaja".
+
+`BeastAI` (`beast_ai.gd`) es la IA común de los enemigos nuevos de la región 1: Lobo de ceniza,
+Escarabajo acorazado, Champiñón saltarín y Espectro de raíz. Cada `kit` es una lista de ataques
+(`STRIKE`, `LEAP`, `SLAM`, `CHARGE`, `CLOUD`, `ERUPT`, `BURROW`) con alcance, tiempos, daño
+relativo y si avisa. `BeastModel` construye los cuatro modelos sin descargas y `BeastAnimator` los
+anima por estado. `PoisonCloud` y `RootSpikes` son los efectos de la nube y de las raíces.
+Datos y escenas salen de `tools/enemies/make_beasts.py`.
+
+**Campamentos fijos**: cada mapa da `ArenaBuilder.camp_layout()` (grupos con sitio fijo) y
+`EnemySpawner.spawn_camps()` los pone al cargar. Un grupo no reaparece al caer; vuelven todos al
+descansar en una hoguera (`respawn_camps`), al morir o al entrar desde la Plaza (la escena se
+recarga). Sin campamentos queda el modo antiguo de población continua; ya no lo usa ningún mapa
+jugable.
+
+**Escalado suave** (`EnemyScaling`): cada mapa tiene una franja de niveles (`main.ZONE_LEVELS`). El
+enemigo toma el nivel del héroe acotado a esa franja y gana un 7 % de vida y un 5 % de daño por nivel
+sobre `EnemyData.base_level`. Ningún golpe quita más del 40 % de la vida máxima del héroe
+(`Player.MAX_HIT_FRACTION`).
+
+**Muerte e incursión** (`RaidLedger`): al salir de la Plaza se guarda una foto de la cartera. Al
+morir se pierde el 30 % del oro y de los materiales ganados desde entonces (nunca equipo ni gemas).
+Se reaparece en la última hoguera encendida o usada para descansar, o en la Plaza si no hay ninguna.
 
 `WorldQuery` (`scripts/combat/world_query.gd`) centraliza los rayos contra el mundo (capa 1,
 obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_sight()`.
@@ -137,8 +162,18 @@ obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_s
   enemigos dentro del arco del arma → el posicionamiento importa.
 - Mientras ataca, el jugador se mueve más lento (`WeaponData.attack_move_multiplier`) y la esquiva
   cancela el ataque y el combo. Así, atacar tiene coste y esquivar a tiempo es la decisión clave.
-- Retroalimentación: tajo visual, chispas, número de daño (crítico en grande), destello, retroceso,
-  *hitstop* (~45 ms × peso del arma) y sacudida de cámara.
+- Retroalimentación (v0.48):
+  - tajo visual y destello;
+  - partículas de impacto según el arma (`CombatFX.weapon_impact`);
+  - número de daño por tipo (`CombatFX.Hit`): blanco normal, amarillo con ventaja, azul elemental y
+    rojo crítico, más grande y con rayo;
+  - retroceso;
+  - *hitstop* acotado a 0,05–0,1 s según el peso del arma;
+  - sacudida de cámara sólo en críticos, ultis y golpes recibidos.
+- **Golpe con ventaja**: el enemigo está en su ventana de castigo (además recibe +15 % de daño) o la
+  pasiva del arma da ventaja (Puñalada por la espalda, Lejanía a partir de ~6 m).
+- **Bloqueo**: sólo pasivo. La Guardia del escudo tiene un 25 % de probabilidad de anular por
+  completo un golpe frontal; no hay bloqueo activo.
 
 ### Animación
 
@@ -247,6 +282,9 @@ a `catalog.tres`. La fusión no cambia. Detalles de combate en `docs/WEAPONS.md`
 | Partículas de ambiente que siguen a la vista (`AmbientDrift`) | Hojas, ceniza y brasas en un emisor pequeño sobre el punto que mira la cámara (`local_coords = false`), en lugar de cientos de partículas por todo el mapa. |
 | Oclusión de contacto falsa (`ToonMaterials.contact_shadow`) | Mancha difuminada en la base de árboles, rocas y columnas, todas en un MultiMesh: una llamada de dibujo. Giro y forma salen de la posición, no del generador del mapa (no cambia el reparto del decorado). |
 | Inercia del héroe (`PlayerAnimator._update_inertia`) | El modelo KayKit no tiene huesos de capa ni de pelo: el cuerpo entero (`Rig`) se inclina con un muelle amortiguado al acelerar, girar y frenar, y un único emisor suelta polvo al correr. |
+| Campamentos fijos en lugar de aparición continua (`EnemySpawner.camps`) | Prompt de combate: el mapa se lee y se puede limpiar; las hogueras son el ritmo (descansar repone todo). |
+| Una IA de datos para los enemigos nuevos (`BeastAI.kit_attacks`) | Cuatro enemigos con 2–3 ataques cada uno sin cuatro máquinas de estados distintas; un ataque nuevo es una línea de datos. |
+| Penalización de muerte por foto de la cartera (`RaidLedger`) | Cubre todo lo ganado (botín, cofres, recompensas) sin tocar cada fuente de oro, y dura entre mapas y al cerrar la app. |
 | Una sola luz direccional con sombras ortogonales; sin luces puntuales | Rendimiento en gama media. El brillo del cristal es emisión + glow. |
 | Partículas `CPUParticles3D` | Pocas partículas, coste predecible y compatible con todos los renderizadores. |
 | Detección de golpes por distancia/ángulo en lugar de `Area3D` | Pocos enemigos; más simple, determinista y fácil de testear. Revisar si hay > 30 enemigos. |

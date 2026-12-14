@@ -31,7 +31,15 @@ signal hit_dealt(enemy: Enemy, critical: bool, killed: bool)
 @export_range(0.05, 0.9) var impact_point: float = 0.32
 ## Fracción del ciclo durante la que el jugador está "atacando" (más lento).
 @export_range(0.1, 1.0) var swing_portion: float = 0.62
-@export var hitstop_duration: float = 0.045
+## Pausa al impactar, multiplicada por el peso del arma y acotada a HITSTOP_RANGE.
+@export var hitstop_duration: float = 0.06
+## Pausa entre 0,05 y 0,1 s (prompt de combate).
+const HITSTOP_RANGE := Vector2(0.05, 0.1)
+## Daño extra a un enemigo en su ventana de castigo (EnemyBrain.is_exposed).
+const EXPOSED_BONUS := 1.15
+## La pasiva cuenta como ventaja cuando su bonificación de daño llega a esto (Lejanía a
+## partir de ~6 m, no en cualquier disparo).
+const ADVANTAGE_PASSIVE := 1.15
 ## Segundos sin atacar tras los que el combo vuelve a empezar.
 @export var combo_reset_time: float = 1.3
 ## Metros extra sobre el alcance del arma para orientar el golpe hacia un enemigo.
@@ -289,8 +297,7 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 	if hits > 0:
 		# El peso del arma decide cuánto "se nota" el golpe: pausa y sacudida.
 		var weight := data.hit_weight * (1.6 if _finisher else 1.0)
-		CombatFX.hitstop(hitstop_duration * weight)
-		CombatFX.shake(clampf(0.22 * weight, 0.12, 0.6))
+		CombatFX.hitstop(clampf(hitstop_duration * weight, HITSTOP_RANGE.x, HITSTOP_RANGE.y))
 	return hits
 
 
@@ -315,9 +322,20 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	# Maestría: cada nivel del arma refuerza todas sus habilidades (CharacterProgression.skill_power).
 	if from_skill and _player.progression:
 		scale *= _player.progression.skill_power(weapon.data.style)
+	# Golpe con ventaja (número amarillo): enemigo en su ventana de castigo (recuperándose
+	# o aturdido), que además recibe EXPOSED_BONUS, o la pasiva del arma da ventaja aquí
+	# (Lejanía a distancia, Puñalada por la espalda…). Decisión del prompt de combate.
+	var exposed := enemy.brain.is_exposed()
+	if exposed:
+		scale *= EXPOSED_BONUS
+	var advantage := exposed or bonus_crit > 0.0 or (passive != null and passive.damage_against(self, enemy) >= ADVANTAGE_PASSIVE)
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
+	var number := CombatFX.hit_kind(critical, kind == CharacterStats.DamageKind.ELEMENTAL, advantage)
 	# Impacto (Fuerza según el arma): más empuje.
-	enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill)
+	enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill, number)
+	if critical:
+		# Sacudida leve en los críticos (los básicos normales no sacuden: prompt de combate).
+		CombatFX.shake(0.22)
 	enemy_hit.emit(enemy, enemy.health.is_dead)
 	hit_dealt.emit(enemy, critical, enemy.health.is_dead)
 	return damage

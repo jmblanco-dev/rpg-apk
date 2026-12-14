@@ -15,7 +15,7 @@ y cualquier héroe puede usar cualquier arma (sin clases):
 
 | Arma | Atributo | Ataque básico | Remate (3.er golpe) | Pasiva | Secundaria |
 |---|---|---|---|---|---|
-| **Espada y escudo** | Fuerza + Agilidad | 2,3 m · 150° · 1,6/s · 50 % de movilidad | **Estocada**: +0,8 m, 55°, ×1,7 y avance | **Guardia**: −25 % daño frontal mientras no atacas | **Embestida** (6 s): carga de 4,5 m que golpea (×1,2) y **aturde 1 s**. Interrumpe la preparación del salto de los slimes. Frente de energía y emblema de escudo al chocar (`ShieldBashFX`). |
+| **Espada y escudo** | Fuerza + Agilidad | 2,3 m · 150° · 1,6/s · 50 % de movilidad | **Estocada**: +0,8 m, 55°, ×1,7 y avance | **Guardia**: 25 % de probabilidad de bloquear por completo un golpe frontal (único bloqueo del juego, siempre pasivo) | **Embestida** (6 s): carga de 4,5 m que golpea (×1,2) y **aturde 1 s**. Interrumpe la preparación del salto de los slimes. Frente de energía y emblema de escudo al chocar (`ShieldBashFX`). |
 | **Mandoble** | Fuerza | 2,8 m · 200° · 0,9/s · 25 % de movilidad | **Torbellino**: giro de 360°, ×1,5 | **Impulso**: +8 % de daño por ataque que acierta (máx. 5). Se pierde al esquivar o tras 2,5 s sin acertar. | **Golpe sísmico** (8 s): se planta y golpea el suelo; cono de 6 m y 75°, ×2,2 y gran retroceso. Se ve como grietas incandescentes con picos de roca (`GroundFissureFX`). |
 | **Dagas dobles** | Agilidad | 1,6 m · 100° · 3,2/s · **sin penalización al moverte** | **Tajo cruzado**: 120°, ×1,6 | **Puñalada**: +50 % de crítico golpeando por la espalda | **Danza de sombras** (7 s): 3 acometidas invulnerables que atraviesan al enemigo más cercano (×1,3 por enemigo cruzado) y te dejan a su espalda. Recorrido morado y cortes en cruz (`ShadowDanceFX`). |
 | **Bastón arcano** | Espíritu | **Proyectil** de 7 m que explota (1,2 m) · daño **mágico** · 1,25/s | — (sin combo) | **Sobrecarga**: cada 4.º ataque libera una nova elemental de 3,5 m (×1,2) | **Esfera de Éter** (3 s, **30 de energía**): orbe lento que atraviesa y daña cada 0,3 s a todo lo que toca. Orbe con contorno, dos anillos que giran y brillitos detrás (`EtherOrbFX`). |
@@ -113,8 +113,8 @@ Todo golpe del héroe pasa por `PlayerCombat.deal_damage()` y termina en
 
 - El multiplicador lo ponen el remate (`AttackPattern.damage_multiplier`), la habilidad
   (`WeaponSkill.damage_multiplier`) y la pasiva (`WeaponPassive.damage_multiplier`, p. ej. Impulso).
-- La pasiva puede sumar probabilidad de crítico (`crit_bonus`, p. ej. Puñalada) y reducir el daño
-  recibido (`incoming_multiplier`, p. ej. Guardia).
+- La pasiva puede sumar probabilidad de crítico (`crit_bonus`, p. ej. Puñalada) y
+  bloquear golpes por probabilidad (`block_chance_against`, sólo la Guardia del escudo).
 - **Maná** (en el código, `energy`): máximo = 50 + 4 × T(INT); se regenera 6/s (`StatBlock.energy_regen`).
   El coste de una habilidad se multiplica por *Coste de maná* (utilidad) y su enfriamiento por
   *Enfriamiento* (Intelecto). Fórmulas completas en `docs/CHARACTER.md` §3.

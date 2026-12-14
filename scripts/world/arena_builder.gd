@@ -134,6 +134,12 @@ func training_dummy_points() -> Array[Vector3]:
 	return TRAINING_DUMMIES
 
 
+## Campamentos de enemigos del mapa: [{"at": Vector3, "members": [id, …]}].
+## Cada grupo tiene su sitio fijo (EnemySpawner). Vacío: sin enemigos de campamento.
+func camp_layout() -> Array:
+	return []
+
+
 ## Dónde aparece el héroe al entrar.
 func player_start() -> Vector3:
 	return Vector3.ZERO

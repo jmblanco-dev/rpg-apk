@@ -101,6 +101,17 @@ func player_start() -> Vector3:
 	return PORTAL_POSITION + Vector3(2.0, 0.0, 2.0)
 
 
+## Prólogo: grupos pequeños camino de la guarida (sin los nuevos tipos del bosque).
+func camp_layout() -> Array:
+	return [
+		{"at": Vector3(-1.5, 0, -6.5), "members": [&"slime", &"slime"]},
+		{"at": Vector3(-6.0, 0, 3.5), "members": [&"slime", &"spore"]},
+		{"at": Vector3(2.5, 0, 4.0), "members": [&"slime", &"slime", &"spore"]},
+		{"at": Vector3(8.5, 0, 7.5), "members": [&"spore", &"slime"]},
+		{"at": Vector3(-8.0, 0, 9.0), "members": [&"slime", &"slime"]},
+	]
+
+
 func secret_spots() -> Dictionary:
 	return {}
 

@@ -39,6 +39,6 @@ giver = &"rama"
 objectives = Array[ExtResource("2_o2afj")]([SubResource("Resource_4gvp7")])
 prerequisites = Array[StringName]([&"forest_sanctuary"])
 outro = Array[ExtResource("1_375x7")]([SubResource("Resource_u06yp"), SubResource("Resource_rdycp"), SubResource("Resource_alc2l"), SubResource("Resource_ln84d")])
-reward_xp = 300
+reward_xp = 700
 reward_gold = 150
 milestones = Array[StringName]([&"chapter1_done"])

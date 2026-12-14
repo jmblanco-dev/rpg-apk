@@ -68,11 +68,21 @@ func _process(delta: float) -> void:
 			squash = Vector3(1.0 - stretch * 0.4, 1.0 + stretch, 1.0 - stretch * 0.4)
 			tilt = lerpf(0.4, -0.3, t)
 		SlimeAI.State.RECOVER:
-			var t := clampf(_ai.state_time / _ai.enemy.data.recover_time, 0.0, 1.0)
+			var t := clampf(_ai.state_time / _ai.recover_duration, 0.0, 1.0)
 			var flatten := (1.0 - t) * 0.3
 			var wobble := sin(_time * 18.0) * 0.06 * (1.0 - t)
 			squash = Vector3(1.0 + flatten + wobble, 1.0 - flatten, 1.0 + flatten - wobble)
 			rig.rotation.y = sin(_time * 7.0) * 0.25 * (1.0 - t)
+		SlimeAI.State.BUMP:
+			# Se encoge hacia atrás y sale estirado hacia delante (sin marca en el suelo).
+			if _ai.state_time < SlimeAI.BUMP_PREP:
+				var k := _ai.state_time / SlimeAI.BUMP_PREP
+				squash = Vector3(1.0 + 0.2 * k, 1.0 - 0.22 * k, 1.0 + 0.2 * k)
+				tilt = -0.3 * k
+			else:
+				squash = Vector3(0.85, 1.05, 1.3)
+				tilt = 0.45
+				height = 0.15
 		SlimeAI.State.STAGGER:
 			squash = Vector3(1.15, 0.82, 1.15)
 		SlimeAI.State.STUNNED:

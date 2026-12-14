@@ -64,7 +64,7 @@ func set_tuning(index: int, stat: StringName) -> String:
 	if index < 0 or index >= tunings.size():
 		return "Esta pieza no tiene ese hueco."
 	if stat != &"":
-		if not GearTuning.is_allowed(slot(), stat):
+		if not GearTuning.allowed_for(self).has(stat):
 			return "Eso no se puede afinar en %s." % GearSlot.display_name(slot()).to_lower()
 		for i in tunings.size():
 			if i != index and tunings[i] == stat:
