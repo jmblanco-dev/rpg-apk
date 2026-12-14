@@ -88,7 +88,8 @@ func test_emulated_events_are_not_taps() -> void:
 ## Un objetivo largo no se corta: pasa a dos líneas (sin perder palabras) y la placa crece.
 func test_long_objective_wraps_instead_of_cutting() -> void:
 	var tracker := QuestTracker.new()
-	tracker.set_objective("Recupera las semillas", "0 / 3")
+	# Corto de verdad: en CI las fuentes miden algo más que en local.
+	tracker.set_objective("Ve a la aldea")
 	assert_eq((tracker.layout_lines()[0] as Array).size(), 1, "uno corto cabe en una línea")
 	var short_height := tracker.custom_minimum_size.y
 	var text := "Enciende las antorchas en el orden del mural del templo"
