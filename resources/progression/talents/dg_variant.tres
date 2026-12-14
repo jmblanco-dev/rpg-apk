@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_k5ka0"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_sgx57"]
+
+[resource]
+script = ExtResource("2_sgx57")
+id = &"dg_variant"
+display_name = "Danza eterna"
+description = "Variante: Cuatro acometidas en lugar de tres, cada una algo más débil. Tarda más en recargar."
+path = 2
+icon = &"rune"
+max_rank = 1
+unlocks_variant = &"dance_extra"
+required_path_points = 16

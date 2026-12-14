@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.0 — Misiones, progresión y botín (prompt 5)
+
+- **La maestría mejora, no desbloquea**: cada nivel da a las habilidades de su arma +5 % de daño
+  (ya lo hacía) y ahora también −3 % de recarga. Las cinco variantes de habilidad pasan al árbol
+  de talentos (un nodo de 1 punto por rama; la rama sigue costando 42). Quien tenía una variante
+  elegida conserva su nodo y recibe un punto de talento extra (guardado formato 9).
+- **Mapa**: el objetivo de una misión principal es una estrella; el de una secundaria, un rombo.
+- **Gemas**: sin cambios, sólo de logros, esquirlas y secretos (fuentes raras, 260 en total
+  hasta ahora). Test que lo vigila.
+- Panel de misiones, waypoint, nivel máximo 80 y región 1 → nivel 10–12 ya estaban (v0.48–v0.49).
+- **Pendiente, marcado en el código como `TODO(prompt 5, pendiente…)`** y sin implementar:
+  jefe semanal por zona, misiones diarias (pestaña y gemas), nodos mixtos de talentos, sets
+  de armadura avanzados, altar de portales entre regiones, gacha/tienda ampliada y curva fina
+  de XP y atributos por tramos.
+
 ## v0.49.0 — Región 1: Bosque sin color (prompt 4)
 
 Rehace el capítulo 1 desde cero (detalle en `docs/REGION1.md`).

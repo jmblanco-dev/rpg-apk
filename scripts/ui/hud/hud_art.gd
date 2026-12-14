@@ -19,6 +19,21 @@ static func diamond(canvas: CanvasItem, center: Vector2, half: float, color: Col
 		center + Vector2(0, -half), center + Vector2(half * 0.5, -half * 0.5), center, center + Vector2(-half * 0.5, -half * 0.5)]), Color(1, 1, 1, 0.35))
 
 
+## Estrella de cinco puntas con borde de tinta y brillo arriba (objetivo de misión principal).
+static func star(canvas: CanvasItem, center: Vector2, radius: float, color: Color = UiStyle.GOLD) -> void:
+	canvas.draw_colored_polygon(_star_points(center, radius + 3.2, 0.5), UiStyle.INK)
+	canvas.draw_colored_polygon(_star_points(center, radius, 0.46), color)
+	canvas.draw_colored_polygon(_star_points(center + Vector2(0, -radius * 0.18), radius * 0.42, 0.46), Color(1, 1, 1, 0.35))
+
+
+static func _star_points(center: Vector2, radius: float, inner: float) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	for i in 10:
+		var angle := -PI * 0.5 + i * PI / 5.0
+		points.append(center + Vector2(cos(angle), sin(angle)) * (radius if i % 2 == 0 else radius * inner))
+	return points
+
+
 ## Aro de oro con base de piedra y cuatro remaches (retrato, minimapa).
 static func gold_ring(canvas: CanvasItem, center: Vector2, radius: float, width: float = 7.0, studs: bool = true) -> void:
 	canvas.draw_arc(center + Vector2(0, 4), radius + width * 0.5 + 3.0, 0.0, TAU, 64, Color(UiStyle.INK, 0.4), width + 6.0, true)

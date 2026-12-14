@@ -162,3 +162,27 @@ func test_achievements_titles_and_shard_bonus() -> void:
 	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.1) < 0.6, "+10 % de vida máxima")
 	assert_true(&"r1_all_shards" in GemRewards.achievement_ids())
 	assert_true("Buscador de esquirlas" in GemRewards.earned_titles(hero), "y su título")
+
+
+## Prompt 5: gemas moderadas y sólo de fuentes raras (logros, esquirlas y secretos).
+## Si alguien añade una fuente grande, este total lo delata.
+func test_gem_supply_is_moderate() -> void:
+	var total := 0
+	for id: StringName in GemRewards.ACHIEVEMENTS:
+		total += int(GemRewards.ACHIEVEMENTS[id][1])
+	for id: StringName in GemRewards.SECRETS:
+		total += int(GemRewards.SECRETS[id][1])
+	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
+	assert_eq(total, 260, "logros 170 + esquirlas 60 + secretos 30")
+	var magic := ChestCatalog.get_default().find(&"magic")
+	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
+	for property in ["reward_gems", "gems"]:
+		assert_false(property in QuestData.new(), "las misiones no dan gemas")
+
+
+## Prompt 5: el objetivo de una principal es una estrella en el mapa; el de una
+## secundaria, un rombo de otro color.
+func test_main_and_side_objectives_look_different() -> void:
+	assert_true(MinimapMarker.KIND_COLORS[MinimapMarker.Kind.OBJECTIVE] != MinimapMarker.KIND_COLORS[MinimapMarker.Kind.SIDE_OBJECTIVE])
+	assert_eq(MinimapMarker.KIND_NAMES[MinimapMarker.Kind.OBJECTIVE], "Misión principal")
+	assert_eq(MinimapMarker.KIND_NAMES[MinimapMarker.Kind.SIDE_OBJECTIVE], "Misión secundaria")

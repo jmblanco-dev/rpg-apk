@@ -3,6 +3,12 @@ extends Control
 ## Misiones (menú → «Misiones»): pestañas Principales / Secundarias, las activas con
 ## sus pasos y las completadas. Una sola se sigue («Seguir»: HUD, waypoint y mapa).
 ## Pausa el juego. Sólo muestra lo que dice StoryProgress.
+##
+## Decisiones (prompt 5): cada tarjeta lleva nombre, descripción corta, objetivo y
+## recompensa; una sola misión se sigue a la vez (StoryProgress.tracked) y es la única
+## que guía el waypoint. La pestaña de diarias NO se muestra hasta que existan.
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): pestaña «Diarias»: pocas misiones al
+## día con gemas moderadas (GemRewards). Añadir Tab.DAILY y QuestData.Kind.DAILY.
 
 signal closed
 

@@ -43,3 +43,14 @@ func _enter_tree() -> void:
 
 func get_color() -> Color:
 	return KIND_COLORS.get(kind, Color.WHITE)
+
+
+## Icono por tipo (prompt 5, «icono según tipo de misión»): estrella para el objetivo de
+## una misión principal; rombo para todo lo demás (secundarias incluidas). El color
+## distingue además secundaria, fogata, cofre, esquirla…
+static func draw_icon(canvas: CanvasItem, center: Vector2, half: float, marker_kind: int) -> void:
+	var color: Color = KIND_COLORS.get(marker_kind, Color.WHITE)
+	if marker_kind == Kind.OBJECTIVE:
+		HudArt.star(canvas, center, half * 1.25, color)
+	else:
+		HudArt.diamond(canvas, center, half, color)

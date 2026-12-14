@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_ycfpy"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_kox1q"]
+
+[resource]
+script = ExtResource("2_kox1q")
+id = &"sw_variant"
+display_name = "Doble embestida"
+description = "Variante: Encadena una segunda carga que vuelve a apuntar al objetivo. Aturde menos (0,6 s) y tarda más en recargar."
+icon = &"rune"
+max_rank = 1
+unlocks_variant = &"bash_double"
+required_path_points = 16

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_20nd4"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_wm0op"]
+
+[resource]
+script = ExtResource("2_wm0op")
+id = &"bw_variant"
+display_name = "Andanada perforante"
+description = "Variante: Tres flechas perforantes en abanico en lugar de una; cada una hace algo menos de daño."
+path = 4
+icon = &"rune"
+max_rank = 1
+unlocks_variant = &"pierce_volley"
+required_path_points = 16

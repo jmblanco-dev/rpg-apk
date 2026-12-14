@@ -120,7 +120,7 @@ func _build() -> void:
 			kinds.append(marker.kind)
 	for kind: int in MinimapMarker.KIND_NAMES:
 		if kind in kinds:
-			column.add_child(_legend_row(MinimapMarker.KIND_NAMES[kind], MinimapMarker.KIND_COLORS[kind], true))
+			column.add_child(_legend_row(MinimapMarker.KIND_NAMES[kind], MinimapMarker.KIND_COLORS[kind], kind))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
@@ -146,14 +146,15 @@ static func place_name(arena: ArenaBuilder) -> String:
 	return "Plaza del Corazón"
 
 
-func _legend_row(text: String, color: Color, diamond: bool = false) -> Control:
+## `kind` = tipo de marcador (su icono); −1, un punto de color (tú, enemigos).
+func _legend_row(text: String, color: Color, kind: int = -1) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var swatch := Control.new()
 	swatch.custom_minimum_size = Vector2(22, 22)
 	swatch.draw.connect(func() -> void:
-		if diamond:
-			HudArt.diamond(swatch, Vector2(11, 11), 9.0, color)
+		if kind >= 0:
+			MinimapMarker.draw_icon(swatch, Vector2(11, 11), 8.0, kind)
 			return
 		swatch.draw_circle(Vector2(11, 11), 9.0, UiStyle.INK)
 		swatch.draw_circle(Vector2(11, 11), 6.5, color))
@@ -191,6 +192,6 @@ func _draw_map() -> void:
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
 		if marker and marker.is_visible_in_tree():
-			HudArt.diamond(_map, c + world_to_map(marker.global_position), 9.0, marker.get_color())
+			MinimapMarker.draw_icon(_map, c + world_to_map(marker.global_position), 9.0, marker.kind)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

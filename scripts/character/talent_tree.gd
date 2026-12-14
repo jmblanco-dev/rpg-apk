@@ -13,6 +13,8 @@ extends RefCounted
 ##   - Los modificadores de un nodo sólo valen con un arma de su rama, salvo los
 ##     generales (TalentData.general). Ver build_modifiers().
 ##   - Los nodos que piden atributos quedan inactivos si ya no se cumplen.
+##   - Desbloquear (habilidades y variantes) es SÓLO del árbol; la maestría mejora (prompt 5).
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos (híbridos entre dos ramas).
 
 signal changed
 
@@ -133,6 +135,14 @@ func reset() -> int:
 	profile.talents.clear()
 	changed.emit()
 	return refunded
+
+
+## ¿Hay un nodo aprendido y activo que abra esa variante de habilidad?
+func has_variant(variant_id: StringName) -> bool:
+	for talent in catalog.talents:
+		if talent and talent.unlocks_variant == variant_id and is_active(talent):
+			return true
+	return false
 
 
 ## ¿El talento está aprendido y activo (atributos cumplidos)?

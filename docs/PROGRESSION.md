@@ -68,6 +68,10 @@ Decisión abierta: si el origen se puede cambiar más adelante (y a qué coste).
 
 ## 4. Maestría de arma (primera versión hecha en TASK 005; detalle en `docs/WEAPONS.md`)
 
+> **Prompt 5 (diciembre de 2026):** la maestría **mejora, no desbloquea**: +5 % de daño y −3 % de
+> recarga por nivel a todas las habilidades de su arma. Las variantes de abajo las abre ahora un
+> nodo de talento de su rama. Lo que sigue es la propuesta original.
+
 - Cada **tipo de arma** tiene su propio nivel de maestría, que sube al golpear y matar con ella.
 - Los niveles desbloquean **variantes**, no solo números. Ejemplos:
   - Espada: Embestida que encadena una segunda carga.

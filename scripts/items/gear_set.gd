@@ -4,6 +4,8 @@ extends Resource
 ## puestas; sólo cuentan las Épicas o mejores (se pueden mezclar calidades). Cada
 ## conjunto tiene 6 piezas en 6 de las 7 ranuras de armadura y accesorios: el arma
 ## no cuenta y siempre queda una ranura libre para combinar.
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): sets de armadura avanzados
+## (más allá de los tres conjuntos actuales; p. ej. ligados a jefes o regiones).
 
 const THRESHOLDS: Array[int] = [2, 4, 6]
 const MIN_QUALITY := WeaponQuality.Grade.EPIC

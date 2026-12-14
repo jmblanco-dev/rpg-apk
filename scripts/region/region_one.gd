@@ -9,6 +9,8 @@ extends RefCounted
 ##   interiores con carga propia: la cueva y el templo (un piso por carga).
 ## - La cámara mira desde +X+Z: avanzar hacia -X-Z es «subir» por la pantalla. Lo alto
 ##   (cascada, templo, acantilados) va en los lados lejanos.
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): jefe semanal por zona (repetible una vez por
+## semana, con mejoras específicas de esa zona como recompensa).
 
 ## Lugares (StoryProgress.location()). El exterior reutiliza el id «forest».
 const FOREST := "forest"

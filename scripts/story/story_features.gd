@@ -45,7 +45,7 @@ const INFO := {
 	FORGE: ["Forja de Bram", "Bram ha encendido su forja: allí se mejora el equipo."],
 	TUNING: ["Afinación", "Una pieza Rara tiene huecos: Bram puede afinarlos a tu gusto."],
 	FUSION: ["Fusión", "Tres piezas de la misma ranura y calidad se funden en una mejor. Pregúntale a Bram."],
-	CODEX: ["Códice", "Dominas tu arma: en el Códice puedes cambiar cómo funcionan sus habilidades."],
+	CODEX: ["Códice", "Dominas tu arma: en el Códice ves cuánto mejora cada habilidad y eliges sus variantes."],
 	SETS: ["Conjuntos", "¡Una pieza de conjunto! Desde Épica, 2, 4 y 6 piezas dan bonificaciones."],
 	SHOP: ["Tienda", "¡Gemas! Se gastan en cofres en la Tienda del menú."],
 	QUICK_SELL: ["Venta rápida", "Llevas muchas cosas: la venta rápida vacía la mochila de lo que no usas."],

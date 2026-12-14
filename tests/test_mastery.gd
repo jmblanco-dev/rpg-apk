@@ -1,6 +1,7 @@
 extends "res://tests/test_case.gd"
-## Maestría de arma: curva, experiencia, desbloqueo y elección de variantes,
-## guardado y migración. (Usar las variantes en combate: smoke_main.gd.)
+## Maestría de arma: curva, experiencia, mejora de habilidades (prompt 5: mejora, no
+## desbloquea), variantes abiertas por talento, guardado y migración.
+## (Usar las variantes en combate: smoke_main.gd.)
 
 const GREAT := WeaponData.Style.GREATSWORD
 const STAFF := WeaponData.Style.STAFF
@@ -16,7 +17,8 @@ func test_curve_grows_and_stops_at_max() -> void:
 	assert_true(config.xp_to_next(2) > config.xp_to_next(1), "cada nivel pide más")
 	assert_eq(config.xp_to_next(config.max_level), 0, "en el máximo no hay siguiente")
 	for variant in config.variants:
-		assert_true(variant.required_level <= config.max_level, "%s se puede desbloquear" % variant.id)
+		var nodes: Array = (load(CharacterProgression.DEFAULT_CATALOG) as TalentCatalog).talents.filter(func(t: TalentData) -> bool: return t.unlocks_variant == variant.id)
+		assert_eq(nodes.size(), 1, "%s tiene su nodo de talento" % variant.id)
 
 
 func test_new_hero_starts_at_mastery_one_with_original_skills() -> void:
@@ -66,11 +68,24 @@ func test_max_level_caps_and_reports_full_progress() -> void:
 	assert_eq(hero.grant_mastery_xp(GREAT, 50.0), 0, "en el máximo no se gana más")
 
 
-func test_variant_locked_until_required_level() -> void:
+## Prompt 5: la maestría mejora todas las habilidades de su arma (+5 % de daño y −3 % de
+## recarga por nivel) y no abre nada, ni siquiera en el máximo.
+func test_mastery_improves_skills_but_unlocks_nothing() -> void:
 	var hero := _hero()
-	assert_eq(hero.select_skill_variant(GREAT, 0, &"slam_aftershock"), "Necesita maestría 3")
+	assert_eq(hero.skill_power(GREAT), 1.0)
+	assert_eq(hero.skill_cooldown(GREAT), 1.0)
+	_reach(hero, GREAT, hero.mastery.config.max_level)
+	assert_true(absf(hero.skill_power(GREAT) - 1.2) < 0.001, "nivel 5: +20 % de daño")
+	assert_true(absf(hero.skill_cooldown(GREAT) - 0.88) < 0.001, "nivel 5: −12 % de recarga")
+	assert_eq(hero.skill_power(STAFF), 1.0, "sólo su arma")
+	assert_false(hero.mastery.is_unlocked(hero.mastery.config.find_variant(&"slam_aftershock")), "la maestría no abre la variante")
+	assert_eq(hero.select_skill_variant(GREAT, 0, &"slam_aftershock"), "Se abre en la rama de talentos de mandoble")
+
+
+func test_variant_opens_with_its_talent() -> void:
+	var hero := _hero()
 	assert_eq(hero.select_skill_variant(GREAT, 0, &"orb_split"), "Esa variante no es de este arma")
-	_reach(hero, GREAT, 3)
+	_learn(hero, &"gs_variant")
 	var changes: Array = []
 	hero.skill_variant_changed.connect(func(style: WeaponData.Style, slot: int) -> void: changes.append([style, slot]))
 	assert_eq(hero.select_skill_variant(GREAT, 0, &"slam_aftershock"), "")
@@ -84,7 +99,7 @@ func test_variant_skill_copies_original_without_touching_it() -> void:
 	var hero := _hero()
 	var greatsword := WeaponCatalog.get_default().find(&"greatsword")
 	var base := greatsword.skill as SeismicSlamSkill
-	_reach(hero, GREAT, 3)
+	_learn(hero, &"gs_variant")
 	hero.select_skill_variant(GREAT, 0, &"slam_aftershock")
 	var skill := hero.mastery.resolve_skill(GREAT, 0, base) as SeismicSlamSkill
 	assert_true(skill != base)
@@ -111,6 +126,7 @@ func test_every_weapon_has_a_secondary_variant_with_valid_overrides() -> void:
 func test_mastery_survives_save_and_sanitizes_bad_data() -> void:
 	var hero := _hero()
 	_reach(hero, GREAT, 3)
+	_learn(hero, &"gs_variant")
 	hero.grant_mastery_xp(GREAT, 7.0)
 	hero.select_skill_variant(GREAT, 0, &"slam_aftershock")
 	var copy := CharacterProfile.from_dict(JSON.parse_string(JSON.stringify(hero.profile.to_dict())))
@@ -133,6 +149,26 @@ func test_schema_2_save_migrates_to_mastery_one() -> void:
 	assert_eq(migrated["profile"]["mastery"], {})
 	var hero := CharacterProgression.create(CharacterProfile.from_dict(migrated["profile"]))
 	assert_eq(hero.mastery.level(GREAT), 1)
+
+
+## Formato 9: quien tenía una variante elegida conserva su nodo de talento y un punto
+## extra para pagarlo; quien no, no recibe nada.
+func test_schema_8_variants_become_talents() -> void:
+	var document := {"schema": 8, "meta": {}, "profile": {"name": "Veterana", "level": 6, "talents": {"gs_p1": 2},
+		"mastery": {"greatsword": {"level": 3, "xp": 0, "variants": {"0": "slam_aftershock"}}, "staff": {"level": 4, "xp": 0}}}}
+	var migrated := SaveSystem.migrate(document)
+	assert_eq(migrated["profile"]["talents"], {"gs_p1": 2, "gs_variant": 1})
+	assert_eq(int(migrated["profile"]["bonus_talent_points"]), 1, "el nodo sale gratis")
+	var hero := CharacterProgression.create(CharacterProfile.from_dict(migrated["profile"]))
+	assert_eq(hero.talents.rank(&"gs_variant"), 1, "el talento sobrevive al saneado")
+	assert_eq(hero.mastery.selected_variant(GREAT, 0).id, &"slam_aftershock", "y la variante sigue elegida")
+	assert_eq(hero.talents.rank(&"st_variant"), 0, "sin variante elegida no hay regalo")
+
+
+## Aprende un nodo de talento sin pasar por sus requisitos (con su punto de regalo).
+func _learn(hero: CharacterProgression, id: StringName) -> void:
+	hero.profile.bonus_talent_points += 1
+	hero.profile.talents[String(id)] = 1
 
 
 func _reach(hero: CharacterProgression, style: WeaponData.Style, level: int) -> void:

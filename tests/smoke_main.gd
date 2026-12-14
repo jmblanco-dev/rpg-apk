@@ -160,7 +160,8 @@ func _try_unlocked_skills(player: Player, data: WeaponData) -> void:
 	player.clear_buffs()
 
 
-## Maestría: golpear da experiencia; en maestría 3 se elige y se usa la variante.
+## Maestría: golpear da experiencia y la maestría no abre la variante (prompt 5); con
+## su nodo de talento se elige y se usa.
 func _try_mastery(player: Player, data: WeaponData) -> void:
 	var mastery := player.progression.mastery
 	# Un golpe directo (sin esperar a que la cadencia lo permita) da experiencia.
@@ -181,6 +182,10 @@ func _try_mastery(player: Player, data: WeaponData) -> void:
 	while mastery.level(data.style) < 3:
 		player.progression.grant_mastery_xp(data.style, float(mastery.xp_to_next(data.style)))
 	var variant: SkillVariant = mastery.variants_for(data.style, PlayerSkill.Slot.SECONDARY)[0]
+	# (Las dagas ya aprendieron su nodo en la prueba del Códice.)
+	if not player.progression.talents.has_variant(variant.id):
+		_check(player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, variant.id) != "", "%s: la maestría no abre la variante" % data.display_name)
+	_learn_variant(player, data.style)
 	_check(player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, variant.id) == "", "%s: se elige %s" % [data.display_name, variant.display_name])
 	var skill := player.skills.get_skill(PlayerSkill.Slot.SECONDARY)
 	_check(skill.is_variant() and skill.display_name == variant.display_name, "%s: el botón usa la variante" % data.display_name)
@@ -194,6 +199,16 @@ func _try_mastery(player: Player, data: WeaponData) -> void:
 	await _use_skill(player, data, enemy, PlayerSkill.Slot.SECONDARY)
 	player.progression.select_skill_variant(data.style, PlayerSkill.Slot.SECONDARY, &"")
 	player.skills.reset()
+
+
+## Aprende el nodo de talento que abre la variante de ese arma (con su punto de regalo).
+func _learn_variant(player: Player, style: WeaponData.Style) -> void:
+	var talent: String = SaveSystem.VARIANT_TALENTS[WeaponMastery.style_key(style)]
+	if player.progression.talents.rank(StringName(talent)) > 0:
+		return
+	player.progression.profile.bonus_talent_points += 1
+	player.progression.profile.talents[talent] = 1
+	player.progression.talents.changed.emit()
 
 
 ## Joystick pegado (v0.48.1): al soltar vuelve a reposo en todas las direcciones, y
@@ -1237,9 +1252,15 @@ func _run() -> void:
 		player.progression.grant_mastery_xp(daggers, float(player.progression.mastery.xp_to_next(daggers)))
 	await process_frame
 	await process_frame
-	var unlocked := codex.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
-	_check(unlocked and not unlocked.disabled, "en maestría 3 la variante se puede elegir")
+	var still := codex.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
+	_check(still and still.disabled, "la maestría no abre la variante (prompt 5)")
 	_check(hud.banner.visible, "subir de maestría se anuncia en el HUD")
+	_learn_variant(player, daggers)
+	codex.show_section(CodexScreen.Section.WEAPONS)
+	await process_frame
+	await process_frame
+	var unlocked := codex.weapons_tab.find_child("Variant_dance_extra", true, false) as Button
+	_check(unlocked and not unlocked.disabled, "con su talento la variante se puede elegir")
 	if unlocked:
 		unlocked.pressed.emit()
 	await process_frame

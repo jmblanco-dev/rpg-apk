@@ -24,15 +24,15 @@ func setup(player: Player) -> void:
 	_player = player
 
 
-## La habilidad de esa ranura, ya con la variante de maestría elegida si la hay.
+## La habilidad de esa ranura, ya con la variante elegida si la hay (la abre su talento).
 func get_skill(slot: Slot = Slot.SECONDARY) -> WeaponSkill:
 	var data := _player.equipment.get_weapon_data()
 	if data == null:
 		return null
 	if _player.progression == null:
 		return data.get_skill(slot)
-	# La elegida en esa ranura para este arma (SkillLoadout). Las variantes de
-	# maestría sólo existen para las iniciales del arma.
+	# La elegida en esa ranura para este arma (SkillLoadout). Las variantes sólo
+	# existen para las iniciales del arma.
 	var chosen := _player.progression.loadout.resolve(data, slot)
 	if chosen != data.get_skill(slot):
 		return chosen
@@ -96,8 +96,10 @@ func try_use(slot: Slot = Slot.SECONDARY) -> bool:
 	_player.consume_energy(skill.get_energy_cost(_player.stats))
 	if skill.stamina_cost > 0.0:
 		_player.consume_stamina(skill.stamina_cost)
-	# Intelecto acorta los enfriamientos (Stat.COOLDOWN).
-	_cooldown_total[slot] = maxf(0.01, skill.cooldown * _player.stats.get_value(Stat.COOLDOWN))
+	# Intelecto acorta los enfriamientos (Stat.COOLDOWN) y la maestría del arma también
+	# (CharacterProgression.skill_cooldown, prompt 5).
+	var mastery_factor := _player.progression.skill_cooldown(_player.equipment.get_weapon_data().style) if _player.progression else 1.0
+	_cooldown_total[slot] = maxf(0.01, skill.cooldown * _player.stats.get_value(Stat.COOLDOWN) * mastery_factor)
 	_cooldown_left[slot] = _cooldown_total[slot]
 	_player.combat.cancel_attack()
 	action = skill.start(_player)

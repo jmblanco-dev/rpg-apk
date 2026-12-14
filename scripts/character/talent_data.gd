@@ -7,7 +7,10 @@ extends Resource
 ## (TalentCatalog.BRANCH_POINTS). Tipos de nodo:
 ##   - pasivo de arma: sus modificadores sólo valen con un arma de su rama equipada;
 ##   - general (`general`): vale con cualquier arma (las primeras filas, para híbridos);
-##   - de habilidad (`unlocks_skill`): desbloquea una habilidad de esa arma (SkillCatalog).
+##   - de habilidad (`unlocks_skill`): desbloquea una habilidad de esa arma (SkillCatalog);
+##   - de variante (`unlocks_variant`, prompt 5): abre la variante de la habilidad inicial
+##     del arma (MasteryConfig.variants). Antes la abría la maestría 3; ahora la maestría
+##     sólo mejora (daño y recarga) y desbloquear es cosa del árbol de talentos.
 ## Algunos pasivos piden puntos de atributo (`required_attributes`): sin ellos no
 ## se pueden aprender y, si se reinician los atributos, quedan inactivos.
 
@@ -31,6 +34,8 @@ enum Path { SWORD_SHIELD, GREATSWORD, DAGGERS, STAFF, BOW }
 @export var general: bool = false
 ## Habilidad que desbloquea (id de SkillCatalog); vacío si es un pasivo.
 @export var unlocks_skill: StringName = &""
+## Variante de habilidad que abre (id de SkillVariant); vacío si no abre ninguna.
+@export var unlocks_variant: StringName = &""
 
 @export_group("Requisitos")
 @export var required_level: int = 1
@@ -60,6 +65,10 @@ func is_skill_node() -> bool:
 	return unlocks_skill != &""
 
 
+func is_variant_node() -> bool:
+	return unlocks_variant != &""
+
+
 ## Vale con un arma de este tipo (WeaponData.Style) equipada.
 func applies_to(style: int) -> bool:
 	return general or int(path) == style
@@ -70,6 +79,10 @@ func describe_effect(rank: int = 1) -> String:
 	if is_skill_node():
 		var skill := SkillCatalog.get_default().find(unlocks_skill)
 		return "Desbloquea «%s»" % (skill.display_name if skill else String(unlocks_skill))
+	if is_variant_node():
+		var mastery := load(CharacterProgression.DEFAULT_MASTERY) as MasteryConfig
+		var variant := mastery.find_variant(unlocks_variant) if mastery else null
+		return "Abre la variante «%s»" % (variant.display_name if variant else String(unlocks_variant))
 	var parts: PackedStringArray = []
 	for modifier in modifiers_for_rank(maxi(1, rank)):
 		parts.append(modifier.describe())

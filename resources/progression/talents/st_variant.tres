@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_oyv7f"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_oh158"]
+
+[resource]
+script = ExtResource("2_oh158")
+id = &"st_variant"
+display_name = "Éter fragmentado"
+description = "Variante: Al terminar, el orbe estalla en tres fragmentos que salen en abanico. Gasta más maná (36)."
+path = 3
+icon = &"rune"
+max_rank = 1
+unlocks_variant = &"orb_split"
+required_path_points = 16

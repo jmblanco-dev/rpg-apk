@@ -5,6 +5,10 @@ extends Resource
 ##
 ## XP para pasar del nivel n al n+1 = redondear(xp_base × n ^ xp_exponent, a múltiplos de xp_rounding)
 ## Con 60 · n^1.5: 60, 170, 310, 480, 670 … 4 970 (nivel 19 → 20).
+## Nivel máximo 80 y la región 1 deja al héroe en el ~10–12 (test en
+## test_character_progression.gd). La curva es provisional: se afina jugando.
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): curva fina de experiencia por tramos de
+## nivel (p. ej. 1–12, 13–30, 31–80) en lugar de una sola fórmula.
 
 @export var max_level: int = 80
 

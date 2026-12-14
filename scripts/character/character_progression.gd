@@ -33,7 +33,11 @@ const SOURCE_EQUIPMENT := &"equipment"
 ## vida máxima; decisión del prompt 4).
 const SOURCE_REGIONS := &"regions"
 const SHARDS_HEALTH_BONUS := 0.10
+## Maestría de arma (prompt 5: MEJORA, no desbloquea): cada nivel por encima del 1 da a
+## todas las habilidades de esa arma +5 % de daño y −3 % de recarga (nivel 5: +20 % y −12 %).
+## Desbloquear habilidades y variantes es del árbol de talentos.
 const SKILL_POWER_PER_MASTERY := 0.05
+const SKILL_COOLDOWN_PER_MASTERY := 0.03
 
 var profile: CharacterProfile
 var config: ProgressionConfig
@@ -76,6 +80,8 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.talents.attribute_lookup = progression.stats.get_base_attribute
 	progression.mastery = WeaponMastery.new(character, mastery_config if mastery_config else load(DEFAULT_MASTERY) as MasteryConfig)
 	progression.mastery.sanitize()
+	var tree := progression.talents
+	progression.mastery.variant_unlock = func(variant: SkillVariant) -> bool: return tree.has_variant(variant.id)
 	# Afinidad de la clase: más experiencia de maestría con su arma (HeroOrigin).
 	progression.mastery.xp_multipliers = HeroOrigin.xp_multipliers(character.get_look())
 	progression.wallet = Wallet.new(character)
@@ -151,10 +157,16 @@ func select_skill(style: int, slot: int, id: StringName) -> String:
 	return loadout.select(style, slot, id)
 
 
-## Potencia de las habilidades de un arma por su maestría: +5 % por nivel desde el 1
-## (las variantes siguen aparte). Decisión v0.46.0.
+## Potencia de las habilidades de un arma por su maestría: +5 % por nivel desde el 1.
+## Decisión v0.46.0 (las variantes, desde el prompt 5, las abre el árbol de talentos).
 func skill_power(style: int) -> float:
 	return 1.0 + SKILL_POWER_PER_MASTERY * (mastery.level(style as WeaponData.Style) - 1)
+
+
+## Factor de recarga de las habilidades de un arma por su maestría: −3 % por nivel desde
+## el 1 (prompt 5). Se multiplica con Stat.COOLDOWN (Intelecto y talentos).
+func skill_cooldown(style: int) -> float:
+	return 1.0 - SKILL_COOLDOWN_PER_MASTERY * (mastery.level(style as WeaponData.Style) - 1)
 
 
 ## Quita lo de una ranura (a la mochila). "" si se hizo; si no, el motivo.

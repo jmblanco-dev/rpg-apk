@@ -8,6 +8,13 @@ extends RefCounted
 ## Algunos logros dan además un título (TITLES), que se elige en el códice.
 ## Se añadirán más logros y fuentes más adelante: basta con sumarlos aquí.
 ## Las ya cobradas se guardan en profile.gem_awards {id: true}.
+##
+## Decisión (prompt 5): las gemas son la moneda premium y sólo salen de fuentes raras
+## (logros, esquirlas y secretos, cada una una vez). Nunca de enemigos normales, cofres
+## del mundo ni misiones corrientes, y en cantidades moderadas: la región 1 da 230 y los
+## secretos de la arena 30 (los cofres de la tienda cuestan 10 / 30 / 80).
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): misiones diarias como tercera fuente
+## (pocas, gemas moderadas). Irían aquí como otra tabla, cobradas una vez por día.
 
 ## Logros: id → [nombre, gemas].
 const ACHIEVEMENTS := {

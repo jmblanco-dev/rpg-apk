@@ -8,11 +8,15 @@ extends SceneTree
 ## puede completar una. Forma de todas las ramas (umbral = puntos en la rama):
 ##    0: dos nodos GENERALES (valen con cualquier arma, 3 + 3) y un pasivo (5)
 ##    8: habilidad estándar, pasivo (5) y un general (2)
-##   16: pasivo que pide 30 del atributo principal (5) y pasivo (3)
+##   16: pasivo que pide 30 del atributo principal (5), variante de la habilidad
+##       inicial (1, prompt 5: antes la abría la maestría 3) y pasivo (2)
 ##   22: ulti nueva y pasivo (3)
 ##   28: tercera habilidad estándar y pasivo (5)
 ##   34: pasivo cumbre que pide 60 del atributo principal (5)
 ## Total: 11 + 8 + 8 + 4 + 6 + 5 = 42.
+##
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos de talentos
+## (híbridos entre dos ramas, p. ej. espada + bastón).
 
 const SKILLS_DIR := "res://resources/progression/skills/"
 const TALENTS_DIR := "res://resources/progression/talents/"
@@ -349,7 +353,8 @@ func _branch(style: int, prefix: String, primary: StringName, spec: Dictionary) 
 	_node(style, prefix, "p2", spec["p2"], 8, 1, 5)
 	_node(style, prefix, "g3", general[2], 8, 2, 2, true)
 	_node(style, prefix, "p3", spec["p3"], 16, 0, 5, false, {primary: 30})
-	_node(style, prefix, "p4", spec["p4"], 16, 2, 3)
+	_variant_node(style, prefix, 16, 1)
+	_node(style, prefix, "p4", spec["p4"], 16, 2, 2)
 	_skill_node(style, prefix, skills[1], 22, 1)
 	_node(style, prefix, "p5", spec["p5"], 22, 0, 3)
 	_skill_node(style, prefix, skills[2], 28, 2)
@@ -392,6 +397,27 @@ func _skill_node(style: int, prefix: String, skill_id: StringName, tier: int, co
 	talent.tree_column = column
 	talent.required_path_points = tier
 	talent.unlocks_skill = skill_id
+	_talents.append(talent)
+
+
+## La variante de la habilidad inicial del arma (MasteryConfig), como nodo de 1 punto.
+func _variant_node(style: int, prefix: String, tier: int, column: int) -> void:
+	var mastery := load(CharacterProgression.DEFAULT_MASTERY) as MasteryConfig
+	var variants := mastery.variants_for(style as WeaponData.Style, 0)
+	if variants.is_empty():
+		push_error("La rama %s no tiene variante" % prefix)
+		return
+	var variant := variants[0]
+	var talent := TalentData.new()
+	talent.id = StringName("%s_variant" % prefix)
+	talent.display_name = variant.display_name
+	talent.description = "Variante: " + variant.description
+	talent.icon = &"rune"
+	talent.path = style
+	talent.max_rank = 1
+	talent.tree_column = column
+	talent.required_path_points = tier
+	talent.unlocks_variant = variant.id
 	_talents.append(talent)
 
 

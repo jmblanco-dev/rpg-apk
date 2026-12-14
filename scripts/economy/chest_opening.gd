@@ -6,6 +6,8 @@ extends RefCounted
 ##   el resultado siguiente. Tras abrir, la semilla avanza y se guarda con el resto.
 ## - Garantía por cofre: tras varias aperturas sin una pieza alta, la siguiente la asegura.
 ## Perfil: profile.chests = {"seed": int, "pity": {id: aperturas sin pieza alta}}.
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): gacha/tienda ampliada (vitrinas,
+## rotaciones, más cofres). Nada de dinero real: sólo gemas ganadas jugando.
 
 const MATERIALS: Array[StringName] = [&"iron_ore", &"slime_gel", &"spore_dust"]
 const FRAGMENT := &"wild_fragment"

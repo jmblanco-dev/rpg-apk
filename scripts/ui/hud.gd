@@ -489,13 +489,8 @@ func _on_target_changed(target: Enemy) -> void:
 
 func _on_mastery_leveled_up(style: WeaponData.Style, level: int) -> void:
 	Sfx.play(Sfx.MASTERY_UP)
-	var unlocked: PackedStringArray = []
-	var mastery := _player.progression.mastery
-	for slot in [PlayerSkill.Slot.SECONDARY, PlayerSkill.Slot.MAIN]:
-		for variant in mastery.variants_for(style, slot):
-			if variant.required_level == level:
-				unlocked.append("nueva variante: " + variant.display_name)
-	var subtitle := "  ·  ".join(unlocked) if not unlocked.is_empty() else "Sigue luchando con ella"
+	# La maestría mejora, no desbloquea (prompt 5): el subtítulo dice cuánto.
+	var subtitle := "Habilidades: %s" % WeaponsTab.mastery_bonus_text(level)
 	banner.show_ribbon("¡Maestría %d · %s!" % [level, WeaponsTab.style_name(style)], subtitle, WeaponsTab.STYLE_COLORS.get(style, UiStyle.GOLD), 2.4)
 
 

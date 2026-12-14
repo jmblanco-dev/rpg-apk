@@ -1,7 +1,10 @@
 class_name WeaponMastery
 extends RefCounted
 ## Maestría por tipo de arma (espada y escudo, mandoble, dagas, bastón).
-## Sube al usar el arma y desbloquea variantes de sus habilidades.
+## Sube al usar el arma y MEJORA sus habilidades: +5 % de daño y −3 % de recarga por nivel
+## (CharacterProgression.skill_power / skill_cooldown). No desbloquea nada (prompt 5):
+## las variantes las abre el árbol de talentos (`variant_unlock`); aquí sólo se guarda
+## cuál está elegida.
 ## Guarda en CharacterProfile.mastery: {"greatsword": {"level": 2, "xp": 40,
 ## "variants": {"0": "slam_aftershock"}}}. No sabe nada de nodos.
 
@@ -22,6 +25,9 @@ var config: MasteryConfig
 ## Multiplicador de experiencia por tipo de arma (style → factor). Es el único
 ## punto para bonificaciones futuras (p. ej. +25 % con el arma afín del origen).
 var xp_multipliers: Dictionary = {}
+## (SkillVariant) -> bool: ¿está abierta esa variante? Lo pone CharacterProgression
+## (nodo de talento aprendido). Sin él, ninguna variante está abierta.
+var variant_unlock: Callable
 
 ## Fracciones de experiencia por golpe aún no sumadas (no se guardan).
 var _fraction: Dictionary = {}
@@ -101,7 +107,7 @@ func variants_for(style: WeaponData.Style, slot: int) -> Array[SkillVariant]:
 
 
 func is_unlocked(variant: SkillVariant) -> bool:
-	return variant != null and level(variant.style) >= variant.required_level
+	return variant != null and variant_unlock.is_valid() and bool(variant_unlock.call(variant))
 
 
 ## Variante elegida para esa ranura, o null (habilidad original).
@@ -120,7 +126,7 @@ func select_variant(style: WeaponData.Style, slot: int, id: StringName) -> Strin
 		if variant == null or variant.style != style or variant.slot != slot:
 			return "Esa variante no es de este arma"
 		if not is_unlocked(variant):
-			return "Necesita maestría %d" % variant.required_level
+			return "Se abre en la rama de talentos de %s" % TalentData.path_name(int(variant.style)).to_lower()
 	var selected := selected_variant(style, slot)
 	if (selected.id if selected else &"") == id:
 		return ""

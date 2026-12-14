@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_34bu7"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_aw7ln"]
+
+[resource]
+script = ExtResource("2_aw7ln")
+id = &"gs_variant"
+display_name = "Tierra quebrada"
+description = "Variante: La onda es más corta y empuja menos, pero el suelo sigue temblando 2,5 s y daña a lo que se queda encima."
+path = 1
+icon = &"rune"
+max_rank = 1
+unlocks_variant = &"slam_aftershock"
+required_path_points = 16

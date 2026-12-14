@@ -140,8 +140,10 @@ continua) y `LineSkill` (franja o rayo).
 | Bastón | Nova de escarcha · Destello | Rayo arcano |
 | Arco | Flecha helada · Retirada | Flecha estelar |
 
-**Maestría.** Las variantes siguen (sólo para la estándar inicial) y, además, cada nivel de maestría da
-**+5 % de daño a todas las habilidades** de esa arma (`CharacterProgression.skill_power`).
+**Maestría (prompt 5: mejora, no desbloquea).** Cada nivel de maestría da **+5 % de daño y −3 % de
+recarga a todas las habilidades** de esa arma (`CharacterProgression.skill_power` / `skill_cooldown`).
+Desbloquear es sólo del árbol: las habilidades y la variante de la estándar inicial (nodo de 1 punto
+en el umbral 16 de cada rama; el pasivo p4 pasa de 3 a 2 rangos para que la rama siga costando 42).
 
 **Cambio de arma.** Sólo **fuera de combate** (daño recibido en los últimos 5 s o un enemigo vivo a
 menos de 14 m): `CharacterProgression.in_combat`, que pone la escena.

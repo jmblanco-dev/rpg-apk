@@ -1,7 +1,8 @@
 class_name SkillVariant
 extends Resource
-## Variante de una habilidad que se desbloquea con la maestría de un tipo de
-## arma. No es una habilidad nueva: copia la habilidad original del arma
+## Variante de una habilidad de un tipo de arma. La abre su nodo de talento
+## (TalentData.unlocks_variant, prompt 5: la maestría mejora, no desbloquea).
+## No es una habilidad nueva: copia la habilidad original del arma
 ## equipada y cambia algunos de sus parámetros (`overrides`). Así vale para
 ## cualquier arma de ese tipo y la original no se toca.
 
@@ -10,8 +11,6 @@ extends Resource
 @export var style: WeaponData.Style = WeaponData.Style.SWORD_SHIELD
 ## Ranura de la habilidad que sustituye (PlayerSkill.Slot: 0 secundaria, 1 principal).
 @export var slot: int = 0
-## Nivel de maestría necesario.
-@export var required_level: int = 3
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 ## Propiedad de la habilidad → valor nuevo (p. ej. {"dashes": 4}).

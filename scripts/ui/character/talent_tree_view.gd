@@ -110,7 +110,8 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 	if talent.general:
 		draw_arc(center, NODE_RADIUS + 4.0, 0.0, TAU, 40, Color(GENERAL_COLOR, 0.9 if lit else 0.45), 3.0, true)
 	UiIcons.medallion(self, talent.icon, center, NODE_RADIUS, color, lit)
-	if talent.is_skill_node():
+	# Rombo dorado: el nodo desbloquea algo (habilidad o variante).
+	if talent.is_skill_node() or talent.is_variant_node():
 		var tip := center + Vector2(NODE_RADIUS * 0.75, -NODE_RADIUS * 0.75)
 		var diamond := PackedVector2Array([tip + Vector2(0, -9), tip + Vector2(9, 0), tip + Vector2(0, 9), tip + Vector2(-9, 0)])
 		draw_colored_polygon(diamond, UiStyle.INK)

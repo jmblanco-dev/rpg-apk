@@ -191,21 +191,22 @@ func _mastery_block(weapon: WeaponData, color: Color) -> Control:
 	var progress := "Nivel máximo" if mastery.is_max_level(weapon.style) else "%d / %d de experiencia para el nivel %d" % [mastery.xp(weapon.style), mastery.xp_to_next(weapon.style), current + 1]
 	box.add_child(UiStyle.make_label(progress, 12, Color(0.78, 0.78, 0.9), 4))
 	for row_level in range(1, mastery.config.max_level + 1):
-		box.add_child(_mastery_row(weapon, row_level, current, color))
+		box.add_child(_mastery_row(row_level, current, color))
 	return box
 
 
-## Una fila por nivel: el refuerzo de habilidades y la variante que abre (si abre alguna).
-func _mastery_row(weapon: WeaponData, row_level: int, current: int, color: Color) -> Control:
+## «+10 % daño · −6 % recarga» (o «base» en el nivel 1): lo que la maestría da a las
+## habilidades de su arma (CharacterProgression.skill_power / skill_cooldown).
+static func mastery_bonus_text(level: int) -> String:
+	var power := roundi(CharacterProgression.SKILL_POWER_PER_MASTERY * (level - 1) * 100.0)
+	var cooldown := roundi(CharacterProgression.SKILL_COOLDOWN_PER_MASTERY * (level - 1) * 100.0)
+	return "+%d %% daño · −%d %% recarga" % [power, cooldown] if level > 1 else "base"
+
+
+## Una fila por nivel: cuánto mejoran las habilidades (prompt 5: la maestría no abre nada).
+func _mastery_row(row_level: int, current: int, color: Color) -> Control:
 	var reached := row_level <= current
-	var power := roundi(CharacterProgression.SKILL_POWER_PER_MASTERY * (row_level - 1) * 100.0)
-	var text := "Nv %d · habilidades %s" % [row_level, "+%d %%" % power if power > 0 else "base"]
-	var details: PackedStringArray = []
-	for slot in [0, 1]:
-		for variant in _progression.mastery.variants_for(weapon.style, slot):
-			if variant.required_level == row_level:
-				text += " · abre «%s»" % variant.display_name
-				details.append(variant.description)
+	var text := "Nv %d · habilidades %s" % [row_level, mastery_bonus_text(row_level)]
 	var row := VBoxContainer.new()
 	row.name = "MasteryLevel_%d" % row_level
 	row.add_theme_constant_override("separation", 0)
@@ -214,10 +215,6 @@ func _mastery_row(weapon: WeaponData, row_level: int, current: int, color: Color
 	var line := UiStyle.make_label(("✓ " if reached else "· ") + text + ("  ◀ ahora" if row_level == current else ""), 12, tint, 4)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(line)
-	for detail in details:
-		var note := UiStyle.make_label(detail, 11, Color(0.74, 0.74, 0.88) if reached else Color(0.58, 0.58, 0.7), 3)
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		row.add_child(note)
 	return row
 
 
@@ -257,16 +254,17 @@ func _variant_picker(weapon: WeaponData, slot: int, base: WeaponSkill, variants:
 	row.add_theme_constant_override("separation", 6)
 	var options: Array = [[&"", base.display_name, true]]
 	for variant in variants:
-		options.append([variant.id, variant.display_name, mastery.is_unlocked(variant), variant.required_level])
+		options.append([variant.id, variant.display_name, mastery.is_unlocked(variant)])
 	for option: Array in options:
 		var id: StringName = option[0]
 		var active := (selected.id if selected else &"") == id
 		var unlocked: bool = option[2]
-		var text: String = ("Original" if id == &"" else option[1]) if unlocked else "Maestría %d" % option[3]
+		# Las cerradas salen apagadas, como las habilidades que faltan por desbloquear.
+		var text: String = "Original" if id == &"" else option[1]
 		var button := UiStyle.make_button(text, Color(0.3, 0.28, 0.42), Vector2(0, 32), 12)
 		button.name = "Variant_" + (String(id) if id != &"" else "original")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.tooltip_text = "" if id == &"" else String(option[1])
+		button.tooltip_text = "" if id == &"" else (String(option[1]) if unlocked else "Ábrela en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower())
 		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
 		button.disabled = active or not unlocked
 		button.pressed.connect(select_variant.bind(weapon.style, slot, id))

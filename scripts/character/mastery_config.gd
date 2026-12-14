@@ -1,7 +1,7 @@
 class_name MasteryConfig
 extends Resource
 ## Ajustes de la maestría de arma (docs/WEAPONS.md, «Maestría»). Todo el
-## equilibrio vive aquí: curva, experiencia por golpe y por baja, y variantes.
+## equilibrio vive aquí: curva, experiencia por golpe y por baja, y las variantes de habilidad.
 
 @export var max_level: int = 5
 ## Para pasar del nivel n al n+1 hace falta redondear_a_5(xp_base · n^xp_exponent).
@@ -13,7 +13,7 @@ extends Resource
 @export var xp_per_attack_second: float = 2.0
 ## Experiencia fija por cada enemigo derrotado con el arma.
 @export var xp_per_kill: int = 8
-## Variantes de habilidad que desbloquea la maestría.
+## Variantes de habilidad (las abre su nodo de talento, TalentData.unlocks_variant; prompt 5).
 @export var variants: Array[SkillVariant] = []
 
 

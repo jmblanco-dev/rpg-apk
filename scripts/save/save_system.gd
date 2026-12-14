@@ -17,7 +17,7 @@ extends RefCounted
 ##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
-const SCHEMA_VERSION := 8
+const SCHEMA_VERSION := 9
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -185,7 +185,7 @@ static func migrate(document: Dictionary) -> Dictionary:
 ## Ejemplo para un futuro formato 4:
 ##   3: _migrate_3_to_4  (p. ej. añadir "gold": 0 al perfil)
 static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5, 5: _migrate_5_to_6, 6: _migrate_6_to_7, 7: _migrate_7_to_8}
+	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5, 5: _migrate_5_to_6, 6: _migrate_6_to_7, 7: _migrate_7_to_8, 8: _migrate_8_to_9}
 
 
 ## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
@@ -262,5 +262,30 @@ static func _migrate_7_to_8(document: Dictionary) -> Dictionary:
 	var profile: Dictionary = document.get("profile", {})
 	if not profile.get("story") is Dictionary:
 		profile["story"] = {"legacy": true}
+	document["profile"] = profile
+	return document
+
+
+## Rama de talentos que abre la variante de cada tipo de arma (prompt 5).
+const VARIANT_TALENTS := {"sword_shield": "sw_variant", "greatsword": "gs_variant", "daggers": "dg_variant", "staff": "st_variant", "bow": "bw_variant"}
+
+
+## Formato 9 (prompt 5): las variantes de habilidad ya no las abre la maestría 3 sino un
+## nodo de talento. Quien tenía una elegida se queda su nodo aprendido y un punto de
+## talento extra para pagarlo: no pierde nada ni tiene que volver a invertir.
+static func _migrate_8_to_9(document: Dictionary) -> Dictionary:
+	var profile: Dictionary = document.get("profile", {})
+	var mastery: Variant = profile.get("mastery", {})
+	var talents: Variant = profile.get("talents", {})
+	if mastery is Dictionary and talents is Dictionary:
+		for key: String in VARIANT_TALENTS:
+			var entry: Variant = mastery.get(key, {})
+			if not entry is Dictionary or (entry.get("variants", {}) as Dictionary).is_empty():
+				continue
+			var talent: String = VARIANT_TALENTS[key]
+			if int(talents.get(talent, 0)) <= 0:
+				talents[talent] = 1
+				profile["bonus_talent_points"] = int(profile.get("bonus_talent_points", 0)) + 1
+		profile["talents"] = talents
 	document["profile"] = profile
 	return document

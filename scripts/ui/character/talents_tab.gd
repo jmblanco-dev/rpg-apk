@@ -257,7 +257,7 @@ func _detail_card(talent: TalentData, color: Color) -> Control:
 	names.add_theme_constant_override("separation", 0)
 	head.add_child(names)
 	names.add_child(UiStyle.make_label(talent.display_name, 24, Color.WHITE, 8))
-	var kind := "Habilidad" if talent.is_skill_node() else ("General · cualquier arma" if talent.general else "Sólo con " + TalentData.path_name(talent.path).to_lower())
+	var kind := "Habilidad" if talent.is_skill_node() else "Variante" if talent.is_variant_node() else ("General · cualquier arma" if talent.general else "Sólo con " + TalentData.path_name(talent.path).to_lower())
 	names.add_child(UiStyle.make_label("Rango %d / %d  ·  %s" % [rank, talent.max_rank, kind], 14, UiStyle.GOLD, 5))
 
 	var description := UiStyle.make_label(talent.description, 15, Color(0.82, 0.82, 0.94), 5)

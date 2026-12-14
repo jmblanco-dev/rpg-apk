@@ -289,7 +289,7 @@ frase de Lumo y un aviso.
 | Llegada a la Plaza del Corazón | Forja de Bram (sólo subir de nivel) |
 | Primera pieza Rara | Afinación |
 | Tres piezas de la misma ranura y calidad | Fusión |
-| Primer nivel 3 de maestría | Códice y variantes de habilidad |
+| Primer nivel 3 de maestría | Códice (las variantes de habilidad, desde el prompt 5, las abre el árbol de talentos) |
 | Primera pieza de conjunto | Panel de conjuntos |
 | Primeras gemas | Tienda de cofres |
 | Mochila con muchas piezas | Venta rápida y venta al recoger |

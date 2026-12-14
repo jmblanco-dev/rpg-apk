@@ -7,6 +7,7 @@ extends Resource
 ## Cuatro atributos: Fuerza (FUE), Agilidad (AGI), Intelecto (INT) y Vitalidad (VIT).
 ## Atributo base     = inicial + puntos asignados (3 por nivel, ProgressionConfig)
 ## Atributo efectivo = (base + Σ planos) × (1 + Σ %)                  (CharacterStats)
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): curva fina de atributos por tramos de nivel.
 ##
 ## Curva por tramos (rendimiento decreciente). Cada fórmula usa el valor del tramo
 ## T(x), no el atributo tal cual:

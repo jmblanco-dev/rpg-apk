@@ -76,7 +76,7 @@ func select(style: int, slot: int, id: StringName) -> String:
 	return ""
 
 
-## La habilidad que usa el jugador en la ranura con ese arma (sin variantes de maestría).
+## La habilidad que usa el jugador en la ranura con ese arma (sin variantes, que aplica WeaponMastery).
 func resolve(weapon: WeaponData, slot: int) -> WeaponSkill:
 	if weapon == null:
 		return null

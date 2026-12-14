@@ -72,8 +72,16 @@ maestría, de 1 a 5. Sube al usarla, sea cual sea el arma concreta de ese tipo:
 - **Derrotar** a un enemigo con ella: 8.
 - Para pasar de n a n+1: `60 · n^1,5` redondeado a 5 → 60, 170, 310, 480 (1.020 en total).
 
-En **maestría 3** cada arma desbloquea una **variante** de su habilidad secundaria. Se elige en la
-Códice (sección Armas): es parte de la build, no una mejora fija. Siempre se puede volver a la original.
+**La maestría mejora, no desbloquea (prompt 5).** Cada nivel por encima del 1 da a todas las
+habilidades de ese tipo de arma **+5 % de daño y −3 % de recarga** (nivel 5: +20 % y −12 %;
+`CharacterProgression.skill_power` / `skill_cooldown`). La recarga se multiplica con
+`Stat.COOLDOWN` (Intelecto y talentos).
+
+Cada arma tiene una **variante** de su habilidad secundaria. Desde el prompt 5 la abre un **nodo de
+talento** de 1 punto en su rama (umbral 16, centro; antes la abría la maestría 3). Se elige en el
+Códice (sección Armas): es parte de la build, no una mejora fija. Siempre se puede volver a la
+original. Las partidas que ya tenían una variante elegida reciben su nodo aprendido y un punto de
+talento extra (guardado formato 9).
 
 | Arma | Variante | Qué cambia |
 |---|---|---|
@@ -82,14 +90,15 @@ Códice (sección Armas): es parte de la build, no una mejora fija. Siempre se p
 | Dagas dobles | **Danza eterna** | 4 acometidas en vez de 3, al 110 %; recarga 8,5 s. |
 | Bastón arcano | **Éter fragmentado** | Al terminar, el orbe estalla en 3 fragmentos en abanico (55 %). Cuesta 36 de energía. |
 
-En el HUD, subir de maestría muestra una cinta («¡Maestría 3 · Mandoble!») y el botón de una
-habilidad con variante lleva un rombo dorado.
+En el HUD, subir de maestría muestra una cinta («¡Maestría 3 · Mandoble!» · «Habilidades: +10 % daño ·
+−6 % recarga») y el botón de una habilidad con variante lleva un rombo dorado.
 
 **Código.** `MasteryConfig` (`resources/progression/mastery.tres`) guarda la curva, la experiencia y
-las variantes. Cada `SkillVariant` indica tipo de arma, ranura, nivel necesario y `overrides`
+las variantes. Cada `SkillVariant` indica tipo de arma, ranura y `overrides`
 (propiedad → valor): `apply()` **copia** la habilidad del arma y cambia esas propiedades, así la
 original nunca se toca y la copia se reutiliza. `WeaponMastery` (dentro de `CharacterProgression`)
-lleva niveles, experiencia y elección; `PlayerSkill.get_skill()` devuelve ya la variante elegida.
+lleva niveles, experiencia y elección; si una variante está abierta lo dice el árbol
+(`TalentTree.has_variant`, nodo con `TalentData.unlocks_variant`); `PlayerSkill.get_skill()` devuelve ya la variante elegida.
 `Player` da la experiencia al recibir `PlayerCombat.enemy_hit`. Las variantes sólo añaden
 parámetros que por defecto no hacen nada (`charges`, `aftershock_*`, `split_*`; Danza eterna usa
 `dashes`), y las réplicas son un `LingeringField`.

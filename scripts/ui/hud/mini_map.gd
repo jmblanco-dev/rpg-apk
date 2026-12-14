@@ -170,7 +170,7 @@ func _draw_markers(center: Vector2) -> void:
 			if not marker.pin_to_edge:
 				continue
 			p = p.normalized() * (RADIUS - 8.0)
-		HudArt.diamond(self, center + p, 6.0, marker.get_color())
+		MinimapMarker.draw_icon(self, center + p, 6.0, marker.kind)
 
 
 func _draw_player(center: Vector2) -> void:
