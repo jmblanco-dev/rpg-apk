@@ -588,7 +588,12 @@ func _check_forest() -> void:
 	var panels := hud.get_children().filter(func(node: Node) -> bool: return node is TravelPanel)
 	_check(panels.size() == 1 and paused, "la fogata abre el panel de viaje")
 	if panels.size() == 1:
-		(panels[0] as TravelPanel).choose(&"rest")
+		var travel := panels[0] as TravelPanel
+		var spots := travel.destinations()
+		_check(travel.get_node_or_null(^"*/*/Map") != null or travel.find_child("Map", true, false) != null, "el viaje rápido se elige en un mapa")
+		_check(not travel.select(&"village") and travel.selected_id() == &"", "la fogata donde estás no se elige")
+		_check(&"plaza" in spots and travel.select(&"plaza") and travel.selected_id() == &"plaza", "desde el altar, la Plaza se elige en el mapa (%s)" % [spots])
+		travel.choose(&"rest")
 	await _frames(2)
 	_check(player.health.current == player.get_max_health(), "descansar cura del todo")
 	# Semillas (misión de las higueras, paso 1).
@@ -873,6 +878,8 @@ func _check_forge(main: Node, player: Player) -> void:
 	var back := player.global_position
 	player.global_position = arena.forge.global_position + Vector3(0.5, 0, 1.6)
 	_check(Interactable.find_nearest(player, self) == arena.forge, "junto al yunque se puede usar la forja")
+	_check(arena.bram_model != null and arena.bram_model.is_visible_in_tree() and arena.bram_model.global_position.distance_to(arena.forge.global_position) < 2.0, "Bram está en su forja, junto al yunque")
+	_check(arena.forge.prompt.contains("Bram"), "la forja se usa hablando con Bram («%s»)" % arena.forge.prompt)
 	arena.forge.interact(player)
 	await process_frame
 	var forge: ForgeScreen = null

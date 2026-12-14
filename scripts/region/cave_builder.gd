@@ -15,6 +15,9 @@ extends InteriorBuilder
 const CHASM := Rect2(-9.0, -20.0, 2.0, 40.0)
 const ROOT := Color(0.46, 0.36, 0.3)
 const GLOW := Color(0.45, 1.0, 0.75)
+const VINE_LEAF := Color(0.44, 0.68, 0.38)
+## Las raíces que se trepan, más claras que las del decorado: que se vean sobre la sima.
+const VINE_ROOT := Color(0.66, 0.46, 0.32)
 
 ## Raíces para trepar (abajo) y para bajar (arriba).
 var climb_up: Interactable
@@ -82,13 +85,75 @@ func _build_chasm() -> void:
 	add_child(mist)
 
 
+## Una raíz de `from` a `to`: tramos de tronco que siguen una curva (sale del suelo,
+## se arquea sobre la sima y sube a la pared), adelgazando, con hojas y lianas.
+func _vine(from: Vector3, to: Vector3, thickness: float, index: int) -> void:
+	var steps := 9
+	var points: Array[Vector3] = []
+	for i in steps + 1:
+		var t := float(i) / steps
+		var point := from.lerp(to, t)
+		point.y = lerpf(0.1, 1.05, t) + sin(PI * t) * (0.4 + 0.12 * index)
+		point.z += sin(t * TAU + index * 1.7) * 0.14
+		points.append(point)
+	for i in steps:
+		var a := points[i]
+		var b := points[i + 1]
+		var radius := lerpf(thickness, thickness * 0.55, float(i) / steps)
+		_segment(a, b, radius, _vary(VINE_ROOT, 0.05))
+		if i % 3 == 1:
+			_put(PropFactory.blob((i + index) % 4, 0.2), a, Vector3.ONE * radius * 1.6, _vary(VINE_ROOT.darkened(0.12), 0.04), _rng.randf() * TAU, false)
+		if i % 2 == 0:
+			var leaf := a.lerp(b, 0.5) + Vector3(0, radius * 0.8, (0.12 if i % 4 == 0 else -0.12))
+			_put(PropFactory.blob(i % 4, 0.05), leaf, Vector3(0.24, 0.09, 0.17), _vary(VINE_LEAF, 0.06), _rng.randf() * TAU, false, Vector3(0.3, 0, 0.2))
+		# Lianas que cuelgan sobre la sima.
+		if i >= 3 and i <= 6 and (i + index) % 2 == 0:
+			var hang := _rng.randf_range(0.5, 0.95)
+			_segment(a, a + Vector3(0.03, -hang, 0.04), 0.035, _vary(VINE_LEAF.darkened(0.15), 0.05), false)
+			_put(PropFactory.blob(0, 0.05), a + Vector3(0.03, -hang, 0.04), Vector3(0.07, 0.09, 0.07), _vary(VINE_LEAF, 0.06), 0.0, false)
+
+
+## Tramo de tronco entre dos puntos.
+func _segment(a: Vector3, b: Vector3, radius: float, color: Color, shadow: bool = true) -> void:
+	var axis := b - a
+	var up := axis.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.z) < 0.9 else Vector3.RIGHT).normalized()
+	# Base diestra (x × y = z): si no, las caras quedan del revés y la raíz sale negra.
+	var basis := Basis(side * radius, axis * 1.08, side.cross(up).normalized() * radius)
+	var mesh := _vine_mesh()
+	_batch.add(mesh, ToonMaterials.vertex_colored_sway(_sway_for(mesh), 0.25 if shadow else 0.0, shadow), Transform3D(basis, (a + b) * 0.5), color, shadow)
+
+
+## Tramo recto (sin estrechar, a diferencia de PropFactory.trunk): así los tramos
+## encadenados no dejan juntas a la vista y la raíz no parece una caña de bambú.
+static var _vine_cache: Mesh
+static func _vine_mesh() -> Mesh:
+	if _vine_cache == null:
+		var cylinder := CylinderMesh.new()
+		cylinder.top_radius = 1.0
+		cylinder.bottom_radius = 1.0
+		cylinder.height = 1.0
+		cylinder.radial_segments = 7
+		cylinder.rings = 1
+		_vine_cache = PropFactory.smooth(cylinder, 0.04, 23)
+	return _vine_cache
+
+
 func _build_climb() -> void:
-	# Raíces gruesas que cruzan la sima a la altura de las dos plataformas.
+	# Raíces que cruzan la sima (v0.50.3: antes eran tres cilindros rectos que parecían
+	# tuberías). Ahora salen del suelo de la galería baja como una maraña, se arquean
+	# sobre la sima y se clavan en la pared de la alta, cada vez más finas, con nudos,
+	# hojas y lianas colgando. Todo va al lote de mallas: no cuesta luces ni partículas.
 	var low := RegionOne.CAVE_CLIMB_LOW
 	var high := RegionOne.CAVE_CLIMB_HIGH
 	for k in 3:
-		var offset := Vector3(0, 0, -0.6 + k * 0.6)
-		_put(PropFactory.trunk(), (low + high) * 0.5 + offset + Vector3(0, 0.25 + k * 0.15, 0), Vector3(0.18, high.distance_to(low) + 0.6, 0.18), _vary(ROOT, 0.04), 0.0, true, Vector3(0, 0, PI * 0.5))
+		_vine(low + Vector3(0.3, 0, -0.55 + k * 0.55), high + Vector3(-0.2, 0, -0.45 + k * 0.45), 0.27 - k * 0.04, k)
+	# Cepellón de raíces a cada lado.
+	for end: Vector3 in [low + Vector3(0.5, 0, 0), high + Vector3(-0.4, 0, 0)]:
+		for i in 4:
+			var angle := TAU * i / 4.0 + 0.4
+			_put(PropFactory.blob(i % 4, 0.25), end + Vector3(cos(angle) * 0.45, 0.15, sin(angle) * 0.6), Vector3(0.42, 0.28, 0.36), _vary(VINE_ROOT.darkened(0.15), 0.05), angle)
+		_put(PropFactory.grass_tuft(), end + Vector3(0.2, 0, 0.7), Vector3.ONE * 1.1, _vary(VINE_LEAF, 0.05), 0.0, false)
 	climb_up = Interactable.new()
 	climb_up.name = "ClimbUp"
 	climb_up.prompt = "Trepar por las raíces"

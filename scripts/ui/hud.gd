@@ -112,9 +112,8 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	player.progression.story.changed.connect(refresh_features)
 	refresh_features()
 	_layout()
-	var hint := "Joystick para moverte · botón grande para atacar" if OS.has_feature("mobile") \
-		else "WASD mover · J atacar · ESPACIO rodar · E / Q habilidades · C ficha · ESC menú"
-	banner.show_text(hint, Color(1, 1, 1), 3.5, 24)
+	# Sin cartel de controles al entrar (se quitó en v0.50.3): tapaba el centro en cada
+	# carga y el primer diálogo del prólogo ya los explica.
 
 
 # --- API para el resto del juego --------------------------------------------------

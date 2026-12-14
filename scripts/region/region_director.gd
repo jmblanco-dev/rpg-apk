@@ -292,13 +292,15 @@ func _check_thorns(delta: float) -> void:
 ## (cada portal se enciende al recuperar el cristal de su región; docs/PENDING.md).
 func _use_campfire(_who: Player, id: StringName) -> void:
 	var options: Array[Dictionary] = [{"id": &"rest", "text": "Descansar", "detail": "Cura del todo. Los enemigos vuelven."}]
-	for other in state.discovered():
-		if state.can_travel(id, other):
-			var where := RegionOne.waypoint_location(other)
-			var detail := "Exterior" if where == RegionOne.FOREST else ("Cueva" if where == RegionOne.CAVE else "Templo · piso %d" % RegionOne.waypoint_floor(other))
-			options.append({"id": other, "text": RegionOne.waypoint_name(other), "detail": detail})
+	# Todas las fogatas van al mapa del panel (en su sitio del exterior; las de la cueva y
+	# el templo, en su entrada). Las no descubiertas salen como «?» y no se eligen.
+	for other: StringName in RegionOne.WAYPOINTS:
+		var where := RegionOne.waypoint_location(other)
+		var detail := "Exterior del bosque" if where == RegionOne.FOREST else ("Dentro de la cueva" if where == RegionOne.CAVE else "Templo · piso %d" % RegionOne.waypoint_floor(other))
+		options.append({"id": other, "text": RegionOne.waypoint_name(other), "detail": detail, "at": waypoint_map_point(other),
+			"here": other == id, "locked": other != id and not state.can_travel(id, other)})
 	if id == RegionOne.VILLAGE_WAYPOINT:
-		options.append({"id": &"plaza", "text": "Plaza del Corazón", "detail": "Volver a la base"})
+		options.append({"id": &"plaza", "text": "Plaza del Corazón", "detail": "Volver a la base por el portal", "at": RegionOne.PLAZA_PORTAL})
 	var title := ("Altar de portales" if id == RegionOne.VILLAGE_WAYPOINT else "Fogata") + " · " + RegionOne.waypoint_name(id)
 	var panel := hud.open_travel(title, options)
 	if panel == null:
@@ -317,6 +319,17 @@ func _use_campfire(_who: Player, id: StringName) -> void:
 			story.set_flag("r1_last_wp", String(choice))
 			var where := prepare_waypoint(story, choice)
 			main.travel(where)
+
+
+## Dónde sale una fogata en el mapa de viaje (coordenadas del exterior): las de dentro
+## de la cueva y del templo, en su puerta.
+static func waypoint_map_point(id: StringName) -> Vector3:
+	match RegionOne.waypoint_location(id):
+		RegionOne.CAVE:
+			return RegionOne.CAVE_DOOR
+		RegionOne.TEMPLE:
+			return RegionOne.TEMPLE_DOOR
+	return RegionOne.waypoint_position(id)
 
 
 func _rest(id: StringName) -> void:
@@ -349,10 +362,13 @@ func _blink(to: Vector3, text: String) -> void:
 	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(curtain)
 	add_child(layer)
+	# Hojas que se sueltan al agarrarte a las raíces y al llegar.
+	CombatFX.burst(player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.85, 0.45), 14, 2.6, 0.07, 0.7, -2.5, 160.0)
 	var tween := create_tween()
 	tween.tween_property(curtain, "color:a", 1.0, 0.3)
 	await tween.finished
 	player.global_position = to
+	CombatFX.burst(to + Vector3(0, 1.0, 0), Color(0.5, 0.85, 0.45), 10, 2.0, 0.07, 0.6, -2.5, 160.0)
 	player.velocity = Vector3.ZERO
 	main.camera.snap_to_target()
 	var back := create_tween()

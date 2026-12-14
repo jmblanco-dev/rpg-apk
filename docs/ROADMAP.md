@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.3 — Arranque directo a la pantalla de carga
+
+- El splash de Godot ya no es el icono: es el primer fotograma de la pantalla de carga
+  (la ilustración del portal en penumbra), generado por `tools/branding/render_icons.gd`.
+  Al abrir el juego se ve directamente la carga. No se toca `project.godot`.
+- Cambia la huella nativa (el splash va en el APK): esta versión pide instalar APK nuevo.
+- Sin cartel de controles en el centro al entrar a cada zona (el prólogo ya los explica).
+- Bram, por fin, en su forja: un tejón herrero junto al yunque (`BramModel`) que da
+  martillazos de vez en cuando. La forja se abre hablando con él («Hablar con Bram») y
+  lleva la «!» cuando una misión te manda con él.
+- Viaje rápido con mapa: la fogata abre el mapa de la región (con caminos y la
+  orientación de la cámara) y cada fogata es un pin; se toca y se pulsa «Viajar». Las de
+  la cueva y el templo están en su entrada; las no descubiertas salen como «?». El altar
+  de la aldea añade el portal a la Plaza (`TravelPanel`).
+- Bosque: tres caminos nuevos (este: aldea → cascada; sur: higuera → aldea; oeste:
+  cueva → templo).
+- Bordes de todos los mapas exteriores: hilera continua de rocas y matas justo tras el
+  muro invisible, un talud bajo y hierba oscura fuera (`ArenaBuilder._build_edge_wall`).
+  Antes llegabas al borde y parecía que se podía seguir.
+- Agua animada (`shaders/water.gdshader`, un material para todo): el estanque tiene ondas
+  que salen del centro, brillos y espuma en la orilla; el canal, corriente que avanza
+  hacia su compuerta; la cascada, hilos que caen y espuma abajo. Gris con la Penumbra,
+  azul al volver la vida, y el vaciado del estanque encoge también la espuma.
+- Raíces de la cueva: ya no son tres cilindros rectos. Salen del suelo como una maraña,
+  se arquean sobre la sima y se clavan en la pared, con nudos, hojas y lianas colgando.
+  Al trepar se sueltan hojas.
+
 ## v0.50.2 — El bosque gris se lee mejor
 
 - Caminos: con la Penumbra, la hierba se oscurece, el borde del camino se marca y el

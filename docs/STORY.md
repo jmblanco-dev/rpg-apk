@@ -59,7 +59,7 @@ juego, la Penumbra es la razón de los enemigos y de las zonas bloqueadas.
 | **Lumo** | Compañero | Una chispa del Corazón con forma de pequeño espíritu brillante. Flota junto al jugador, da pistas, comenta. Sustituye a un tutorial de texto. Se vuelve más grande y colorido con cada cristal. |
 | **Abuela Rama** | Guardiana del Bosque | Árbol-anciana que acoge al Viajero. Da la misión del prólogo y del capítulo 1. |
 | **Sefi** | Cartógrafa | Va dibujando el mapa del mundo; cada región que cartografía amplía el mapa del juego. Da misiones secundarias de exploración. |
-| **Bram** | Herrero | Su forja está en la Plaza del Corazón (§6.3): mejora, afinación, fusión y armas avanzadas. En el cap. 4 necesita fuego vivo de las Tierras Ardientes para mejorarla. |
+| **Bram** | Herrero (un tejón grandote, con delantal y gafas de forja) | Está junto a su yunque y se habla con él para usar la forja. Su forja está en la Plaza del Corazón (§6.3): mejora, afinación, fusión y armas avanzadas. En el cap. 4 necesita fuego vivo de las Tierras Ardientes para mejorarla. |
 | **Los Lumenari** | Antiguos guardianes de los cristales | Ausentes al principio. Se van descubriendo por murales y ecos. Clave de la revelación. |
 | **Noctra** | La voz de la Penumbra | Aparece como sombra que habla en cada jefe regional. No es malvada: es la Noche, a la que los Lumenari encerraron. |
 

@@ -451,6 +451,8 @@ func _refresh_world() -> void:
 		var objective := story.current_objective(quest)
 		if objective and objective.type == QuestObjective.Type.TALK and objective.target == &"forge":
 			talk = true
+	if arena.bram_model:
+		arena.bram_model.set_mark(talk)
 	for child in arena.forge.get_children():
 		if child is MinimapMarker:
 			child.kind = MinimapMarker.Kind.OBJECTIVE if talk else MinimapMarker.Kind.NPC

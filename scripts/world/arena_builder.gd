@@ -17,6 +17,12 @@ extends Node3D
 const GROUND_SHADER := preload("res://shaders/ground.gdshader")
 ## Píxeles de máscara del suelo por metro.
 const MASK_RESOLUTION := 3.0
+## Talud tras el borde del mapa (ver _ground_height): empieza, sube y cuánto.
+const EDGE_RISE_START := 0.2
+const EDGE_RISE_WIDTH := 3.0
+const EDGE_RISE := 0.9
+## Separación de la hilera de rocas y matas que cierra el borde.
+const EDGE_STEP := 1.3
 
 const GRASS_BLADE := Color(0.36, 0.64, 0.24)
 const STONE := Color(0.76, 0.75, 0.76)
@@ -53,6 +59,8 @@ const TRAINING_DUMMIES: Array[Vector3] = [Vector3(-9.6, 0, -4.4), Vector3(-8.2, 
 var obstacles: Array[Dictionary] = []
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
+## Bram junto a su yunque: hablar con él abre la forja.
+var bram_model: BramModel
 ## Piedra del desafío: empieza y termina el entrenamiento (lo conecta main.gd).
 ## Portal al Bosque (sólo en la Plaza; lo enciende y lo conecta main.gd).
 var forest_portal: PortalArch
@@ -197,11 +205,14 @@ func _build_ground() -> void:
 	_body.add_child(floor_shape)
 
 
+## Fuera del área jugable el terreno sube: un talud bajo justo tras el borde (v0.50.3,
+## para que se vea que por ahí no se pasa) y luego lomas suaves.
 func _ground_height(x: float, z: float) -> float:
-	var outside := maxf(absf(x), absf(z)) - (half_size + 3.0)
+	var outside := maxf(absf(x), absf(z)) - (half_size + EDGE_RISE_START)
 	if outside <= 0.0:
 		return 0.0
-	return clampf(outside / 10.0, 0.0, 1.0) * (0.6 + _noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
+	var bank := smoothstep(0.0, EDGE_RISE_WIDTH, outside) * EDGE_RISE
+	return bank + clampf((outside - EDGE_RISE_WIDTH) / 10.0, 0.0, 1.0) * (0.6 + _noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
 
 
 ## Hornea la máscara del suelo (camino, variación, manchas, exterior) que
@@ -217,7 +228,8 @@ func _ground_material() -> ShaderMaterial:
 			var x := -ground_extent + (px + 0.5) * step
 			var variation := _noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var patches := _noise.get_noise_2d(x * 2.2 + 100.0, z * 2.2) * 0.5 + 0.5
-			var outside := clampf((maxf(absf(x), absf(z)) - half_size) / 9.0, 0.0, 0.8)
+			# Fuera del borde la hierba se oscurece pronto: no parece suelo pisable.
+			var outside := clampf((maxf(absf(x), absf(z)) - half_size) / 3.5, 0.0, 0.85)
 			image.set_pixel(px, py, Color(_path_amount(x, z), variation, patches, outside))
 	var material := ShaderMaterial.new()
 	material.shader = GROUND_SHADER
@@ -474,9 +486,17 @@ func _build_forge() -> void:
 	_put(PropFactory.cone(), anvil + Vector3(0.52, 0.82, 0.13), Vector3(0.12, 0.3, 0.12), IRON.lightened(0.15), 0.25, true, Vector3(0, 0, -PI * 0.5))
 	_add_obstacle(furnace, 1.0)
 	_add_obstacle(anvil, 0.45, 1.0)
+	# Bram, de pie tras el yunque y de cara a la plaza: él es quien mejora el equipo.
+	bram_model = BramModel.new()
+	bram_model.name = "Bram"
+	bram_model.position = base + Vector3(1.55, 0, -0.45)
+	bram_model.rotation.y = PI * 0.25
+	bram_model.scale = Vector3.ONE * 1.15
+	add_child(bram_model)
+	_add_obstacle(bram_model.position, 0.55, 1.8)
 	forge = Interactable.new()
 	forge.name = "Forge"
-	forge.prompt = "Forja de Bram"
+	forge.prompt = "Hablar con Bram"
 	forge.kind = Interactable.Kind.FORGE
 	forge.radius = 2.6
 	forge.position = anvil
@@ -563,6 +583,7 @@ func _add_rock(position_: Vector3, size: float) -> void:
 
 
 func _build_border_decor() -> void:
+	_build_edge_wall()
 	var placed: Array[Vector2] = []
 	var attempts := int(1400 * decor_density)
 	var reach := half_size + 12.0
@@ -594,6 +615,37 @@ func _build_border_decor() -> void:
 			_add_bush(position_, _rng.randf_range(0.8, 1.4))
 		else:
 			_add_rock(position_, _rng.randf_range(0.5, 1.2))
+
+
+## Hilera continua justo tras el muro invisible (v0.50.3). Antes el borde sólo tenía
+## árboles y matas sueltos con huecos, y en los lados de la cámara (+X, +Z) sólo cosas
+## bajas: se llegaba al borde y parecía que se podía seguir. Ahora, a lo largo de los
+## cuatro lados, rocas y matas pegadas (sin huecos) sobre el talud; en los lados de la
+## cámara, rocas bajas que cierran sin tapar al héroe. Usa su propio estado de `_rng` y
+## lo devuelve: el resto del decorado sale igual que antes.
+func _build_edge_wall() -> void:
+	var saved := _rng.state
+	_rng.seed = layout_seed * 7919 + 17
+	var reach := half_size + 1.0
+	for side in 4:
+		# Hacia fuera y a lo largo del lado (x, z).
+		var normal: Vector2 = [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)][side]
+		var tangent := Vector2(normal.y, normal.x)
+		var along := -reach
+		while along <= reach:
+			var point := tangent * along + normal * (half_size + _rng.randf_range(0.5, 1.0))
+			var at := Vector3(point.x, _ground_height(point.x, point.y), point.y)
+			var near_camera := side < 2
+			if near_camera or _rng.randf() < 0.55:
+				_add_rock(at, _rng.randf_range(0.75, 1.1))
+			else:
+				_add_bush(at, _rng.randf_range(1.1, 1.5))
+			# Segunda fila, un poco más atrás y desplazada: tapa los huecos.
+			var back := point + normal * 1.4 + tangent * EDGE_STEP * 0.5
+			var back_at := Vector3(back.x, _ground_height(back.x, back.y), back.y)
+			_add_bush(back_at, _rng.randf_range(1.0, 1.4) if near_camera else _rng.randf_range(1.2, 1.7))
+			along += EDGE_STEP * _rng.randf_range(0.85, 1.1)
+	_rng.state = saved
 
 
 func _build_scatter() -> void:

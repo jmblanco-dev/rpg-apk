@@ -28,6 +28,10 @@ const HUT_ROOF := Color(0.5, 0.42, 0.4)
 const CLIFF := Color(0.55, 0.54, 0.58)
 const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
 const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
+## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
+const WATER_SHADER := preload("res://shaders/water.gdshader")
+enum Water { POOL, CHANNEL, FALL }
+static var _water_material: ShaderMaterial
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
 ## Caminos [inicio, fin] en XZ entre subzonas.
 const PATHS_R1: Array = [
@@ -43,6 +47,17 @@ const PATHS_R1: Array = [
 	[Vector2(-8, -8), Vector2(-23, -30)],
 	[Vector2(-3, -24), Vector2(-14, -27)],
 	[Vector2(8, -3), Vector2(16, -8)],
+	# v0.50.3: más caminos. Antes casi todo colgaba del Bosque marchito; ahora hay un
+	# camino del este (aldea → cascada), un rodeo por el sur (higuera → aldea) y otro
+	# del oeste (cueva → templo). No pasan por puzzles ni espinos.
+	[Vector2(22, 21), Vector2(30, 6)],
+	[Vector2(30, 6), Vector2(25, -10)],
+	[Vector2(25, -10), Vector2(19, -21)],
+	[Vector2(-20, 13), Vector2(-11, 27)],
+	[Vector2(-11, 27), Vector2(8, 28)],
+	[Vector2(8, 28), Vector2(17, 24)],
+	[Vector2(-31, -13), Vector2(-27, -25)],
+	[Vector2(-27, -25), Vector2(-23, -30)],
 ]
 
 ## Portal de vuelta a la Plaza (siempre encendido).
@@ -246,14 +261,18 @@ func open_hollow(animated: bool = true) -> void:
 		shape.disabled = true
 	for spill in _spills:
 		spill.emitting = false
-	var pool_material := _pond.material_override as StandardMaterial3D
+	var pond_tint: Color = _pond.get_instance_shader_parameter(&"tint")
 	if not animated:
 		_pond.scale = Vector3(0.15, 1, 0.15)
+		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * 0.15)
+		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, 0.35))
 		_curtain.scale.x = 0.25
 		return
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(_pond, "scale", Vector3(0.15, 1, 0.15), 2.4).set_trans(Tween.TRANS_QUAD)
-	tween.tween_property(pool_material, "albedo_color:a", 0.35, 2.4)
+	tween.tween_method(func(k: float) -> void:
+		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * lerpf(1.0, 0.15, k))
+		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, lerpf(pond_tint.a, 0.35, k))), 0.0, 1.0, 2.4)
 	tween.tween_property(_curtain, "scale:x", 0.25, 2.0).set_delay(0.6)
 	CombatFX.burst(RegionOne.WATERFALL + Vector3(0, 2.0, 1.0), Color(0.8, 1.2, 1.6), 30, 5.0, 0.12, 0.9, -4.0, 120.0)
 
@@ -445,7 +464,7 @@ func _build_waterfall() -> void:
 	var sheet := BoxMesh.new()
 	sheet.size = Vector3(4.6, 7.0, 0.3)
 	_curtain.mesh = sheet
-	_curtain.material_override = ToonMaterials.unshaded(WATER_GRAY, true).duplicate()
+	_set_water_kind(_curtain, Water.FALL)
 	_curtain.position = fall + Vector3(0, 3.5, 0.6)
 	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_curtain)
@@ -464,7 +483,9 @@ func _build_waterfall() -> void:
 	disc.height = 0.02
 	disc.radial_segments = 28
 	_pond.mesh = disc
-	_pond.material_override = ToonMaterials.unshaded(WATER_GRAY, true).duplicate()
+	_set_water_kind(_pond, Water.POOL)
+	_pond.set_instance_shader_parameter(&"origin", RegionOne.POOL)
+	_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS)
 	_pond.position = RegionOne.POOL + Vector3(0, 0.04, 0)
 	_pond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pond)
@@ -496,7 +517,8 @@ func _build_waterfall() -> void:
 		var strip := BoxMesh.new()
 		strip.size = Vector3(length, 0.05, 0.7)
 		water.mesh = strip
-		water.material_override = ToonMaterials.unshaded(WATER_GRAY, true)
+		_set_water_kind(water, Water.CHANNEL)
+		water.set_instance_shader_parameter(&"flow", Vector2(b.x - a.x, b.z - a.z).normalized())
 		water.position = mid + Vector3(0, 0.08, 0)
 		water.rotation.y = yaw - PI * 0.5
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -598,9 +620,20 @@ func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
 func _set_water(live: bool) -> void:
 	var color := WATER_LIVE if live else WATER_GRAY
 	for water in _channel_water:
-		water.material_override = ToonMaterials.unshaded(color, true)
-	(_curtain.material_override as StandardMaterial3D).albedo_color = color
-	(_pond.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, (_pond.material_override as StandardMaterial3D).albedo_color.a)
+		water.set_instance_shader_parameter(&"tint", color)
+	_curtain.set_instance_shader_parameter(&"tint", color)
+	var pond_alpha: float = (_pond.get_instance_shader_parameter(&"tint") as Color).a
+	_pond.set_instance_shader_parameter(&"tint", Color(color, pond_alpha))
+
+
+## Pone el agua animada (material compartido) a una pieza; el color va por instancia.
+func _set_water_kind(mesh: MeshInstance3D, kind: Water) -> void:
+	if _water_material == null:
+		_water_material = ShaderMaterial.new()
+		_water_material.shader = WATER_SHADER
+	mesh.material_override = _water_material
+	mesh.set_instance_shader_parameter(&"kind", int(kind))
+	mesh.set_instance_shader_parameter(&"tint", WATER_GRAY)
 
 
 func _build_cave_door() -> void:
