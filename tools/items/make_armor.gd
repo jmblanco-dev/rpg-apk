@@ -1,7 +1,15 @@
 extends SceneTree
-## Genera resources/items/armor/*.tres, el catálogo y los conjuntos. Ejecutar:
+## Genera o ACTUALIZA resources/items/armor/*.tres, el catálogo y los conjuntos. Ejecutar:
 ##   Godot --headless --path . -s res://tools/items/make_armor.gd
 ## Valores para calidad común y nivel 1; calidad y nivel los hacen crecer.
+##
+## No destruye nada (antes recreaba cada pieza y el catálogo desde cero):
+## - De las piezas de ITEMS sólo escribe lo que define aquí: nombre, ranura, texto,
+##   modificadores, `unique` y el icono (forma y material). Lo que se puso a mano en el
+##   .tres (`look`, `dye`, `growth_per_level`, `icon`) se conserva.
+## - El catálogo mantiene las piezas que no están en ITEMS (los trajes iniciales de cada
+##   clase: apprentice_*, squire_*, rogue_*, scout_*, hide_*, bear_hat) y su orden; las
+##   nuevas se añaden al final.
 
 const S := GearSlot.Slot
 const F := StatModifier.Op.FLAT
@@ -87,9 +95,11 @@ const SETS := [
 
 
 func _initialize() -> void:
-	var catalog := ArmorCatalog.new()
+	var existing := load(ArmorCatalog.DEFAULT_PATH) as ArmorCatalog if ResourceLoader.exists(ArmorCatalog.DEFAULT_PATH) else null
+	var generated := {}
 	for entry: Array in ITEMS:
-		var item := ArmorData.new()
+		var path := "res://resources/items/armor/%s.tres" % entry[0]
+		var item := load(path) as ArmorData if ResourceLoader.exists(path) else ArmorData.new()
 		item.id = StringName(entry[0])
 		item.display_name = entry[1]
 		item.slot = entry[2]
@@ -103,9 +113,18 @@ func _initialize() -> void:
 		if not look.is_empty():
 			item.icon_shape = look[0]
 			item.icon_material = ItemIcon.Fabric[look[1]]
-		var path := "res://resources/items/armor/%s.tres" % entry[0]
 		ResourceSaver.save(item, path)
-		catalog.items.append(load(path) as ArmorData)
+		generated[item.id] = load(path) as ArmorData
+	var catalog := ArmorCatalog.new()
+	var items: Array[ArmorData] = []
+	if existing:
+		for old: ArmorData in existing.items:
+			if old:
+				items.append(generated.get(old.id, old))
+				generated.erase(old.id)
+	for id: StringName in generated:
+		items.append(generated[id])
+	catalog.items = items
 	ResourceSaver.save(catalog, ArmorCatalog.DEFAULT_PATH)
 	print("armadura: %d piezas" % catalog.items.size())
 	var sets := GearSetCatalog.new()

@@ -289,7 +289,7 @@ func _check_thorns(delta: float) -> void:
 
 ## El altar de la aldea sólo lleva a la Plaza.
 ## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): altar de portales entre regiones
-## (viajar de una región a otra sin pasar por la Plaza).
+## (cada portal se enciende al recuperar el cristal de su región; docs/PENDING.md).
 func _use_campfire(_who: Player, id: StringName) -> void:
 	var options: Array[Dictionary] = [{"id": &"rest", "text": "Descansar", "detail": "Cura del todo. Los enemigos vuelven."}]
 	for other in state.discovered():

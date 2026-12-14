@@ -572,6 +572,15 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.1 — Textos que no se cortan
+
+- El objetivo de la misión pasa a dos líneas si no cabe (antes se cortaba).
+- Los nombres largos de los talentos encogen o se parten en dos líneas.
+- La distancia del waypoint va siempre más allá de la flecha, sin taparse con el héroe.
+- `tools/items/make_armor.gd` ya no borra el aspecto de las piezas ni quita del catálogo los
+  trajes iniciales de cada clase: sólo actualiza lo que define.
+- Sistemas pendientes guardados como referencia en `docs/PENDING.md` (prompt 6).
+
 ## v0.50.0 — Misiones, progresión y botín (prompt 5)
 
 - **La maestría mejora, no desbloquea**: cada nivel da a las habilidades de su arma +5 % de daño
@@ -585,7 +594,7 @@ monetización): ver `docs/PROGRESSION.md`.
 - **Pendiente, marcado en el código como `TODO(prompt 5, pendiente…)`** y sin implementar:
   jefe semanal por zona, misiones diarias (pestaña y gemas), nodos mixtos de talentos, sets
   de armadura avanzados, altar de portales entre regiones, gacha/tienda ampliada y curva fina
-  de XP y atributos por tramos.
+  de XP y atributos por tramos. Detalle (prompt 6) en `docs/PENDING.md`.
 
 ## v0.49.0 — Región 1: Bosque sin color (prompt 4)
 

@@ -10,6 +10,11 @@ const WIDTH := 280.0
 const HEADER_HEIGHT := 30.0
 const BODY_HEIGHT := 46.0
 const COLLAPSED_WIDTH := 150.0
+## Objetivos largos: pasan a dos líneas (y encogen hasta MIN_TEXT_SIZE si ni así caben),
+## y la placa crece LINE_HEIGHT. Antes se cortaban («Enciende las antorchas en or…»).
+const TEXT_SIZE := 17
+const MIN_TEXT_SIZE := 14
+const LINE_HEIGHT := 21.0
 
 var objective: String = ""
 var progress: String = ""
@@ -38,6 +43,7 @@ func set_progress(progress_text: String) -> void:
 	if progress_text == progress:
 		return
 	progress = progress_text
+	_resize()
 	_pop = 1.0
 	set_process(true)
 
@@ -55,8 +61,45 @@ func set_collapsed(value: bool) -> void:
 	toggled.emit(collapsed)
 
 
+## [líneas, tamaño de letra] del objetivo en el ancho que deja el progreso.
+func layout_lines() -> Array:
+	var font := UiStyle.font()
+	var room := _text_room()
+	for text_size in range(TEXT_SIZE, MIN_TEXT_SIZE - 1, -1):
+		var lines := _wrap(objective, room, text_size, font)
+		if lines.size() <= 2:
+			return [lines, text_size]
+	var last := _wrap(objective, room, MIN_TEXT_SIZE, font)
+	return [[last[0], " ".join(last.slice(1))], MIN_TEXT_SIZE]
+
+
+func _text_room() -> float:
+	var progress_width := 0.0
+	if progress != "":
+		progress_width = UiStyle.font().get_string_size(progress, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12.0
+	return WIDTH - 28.0 - progress_width
+
+
+static func _wrap(text: String, room: float, text_size: int, font: Font) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var line := ""
+	for word in text.split(" ", false):
+		var candidate := word if line == "" else line + " " + word
+		if line != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room:
+			lines.append(line)
+			line = word
+		else:
+			line = candidate
+	if line != "":
+		lines.append(line)
+	return lines
+
+
 func _resize() -> void:
-	var target := Vector2(COLLAPSED_WIDTH if collapsed else WIDTH, HEADER_HEIGHT + (0.0 if collapsed else BODY_HEIGHT))
+	var extra := 0.0
+	if not collapsed and objective != "" and (layout_lines()[0] as Array).size() > 1:
+		extra = LINE_HEIGHT
+	var target := Vector2(COLLAPSED_WIDTH if collapsed else WIDTH, HEADER_HEIGHT + (0.0 if collapsed else BODY_HEIGHT + extra))
 	custom_minimum_size = target
 	size = target
 	# Alineado a la derecha: crece hacia la izquierda.
@@ -92,13 +135,16 @@ func _draw() -> void:
 	draw_colored_polygon(arrow, UiStyle.GOLD)
 	if collapsed:
 		return
-	var font := UiStyle.font()
-	var body_width := size.x - 28.0
-	var progress_width := 0.0
-	if progress != "":
-		progress_width = font.get_string_size(progress, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x + 12.0
-	UiStyle.text(self, Vector2(14, HEADER_HEIGHT + 24), objective, 17, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, body_width - progress_width, 6)
+	var room := _text_room()
+	var progress_width := WIDTH - 28.0 - room
+	var layout := layout_lines()
+	var lines: Array = layout[0]
+	var text_size: int = layout[1]
+	var two := lines.size() > 1
+	var top := HEADER_HEIGHT + (22.0 if two else 24.0)
+	for i in lines.size():
+		UiStyle.text(self, Vector2(14, top + i * LINE_HEIGHT), lines[i], text_size, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, room, 6)
 	if progress != "":
 		var scale := 1.0 + 0.35 * _pop
 		var size_px := int(22 * scale)
-		UiStyle.text(self, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)
+		UiStyle.text(self, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26 + (LINE_HEIGHT * 0.5 if two else 0.0)), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)

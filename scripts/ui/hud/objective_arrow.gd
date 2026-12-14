@@ -45,4 +45,9 @@ func _draw() -> void:
 	draw_polyline(points + PackedVector2Array([points[0]]), Color(UiStyle.INK, 0.8), 2.5, true)
 	var offset := target - player.global_position
 	var meters := roundi(Vector2(offset.x, offset.z).length())
-	UiStyle.text(self, tip + direction * 34.0 + Vector2(-40, 8), "%d m" % meters, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 80.0, 6)
+	# La distancia va más allá de la punta, nunca entre la flecha y el héroe: el texto es
+	# más ancho que alto, así que a los lados se separa más.
+	var label := "%d m" % meters
+	var half_width := UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x * 0.5
+	var center := tip + direction * (20.0 + 8.0 + absf(direction.x) * half_width + absf(direction.y) * 11.0)
+	UiStyle.text(self, center + Vector2(-60, 7), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 6)

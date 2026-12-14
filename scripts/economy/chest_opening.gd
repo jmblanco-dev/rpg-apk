@@ -7,7 +7,8 @@ extends RefCounted
 ## - Garantía por cofre: tras varias aperturas sin una pieza alta, la siguiente la asegura.
 ## Perfil: profile.chests = {"seed": int, "pity": {id: aperturas sin pieza alta}}.
 ## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): gacha/tienda ampliada (vitrinas,
-## rotaciones, más cofres). Nada de dinero real: sólo gemas ganadas jugando.
+## rotaciones, más cofres). Sólo con gemas ganadas jugando: ningún poder puede venir del
+## pago, ni dinero real, anuncios o SDK de pago (docs/PENDING.md).
 
 const MATERIALS: Array[StringName] = [&"iron_ore", &"slime_gel", &"spore_dust"]
 const FRAGMENT := &"wild_fragment"

@@ -14,7 +14,8 @@ extends RefCounted
 ##     generales (TalentData.general). Ver build_modifiers().
 ##   - Los nodos que piden atributos quedan inactivos si ya no se cumplen.
 ##   - Desbloquear (habilidades y variantes) es SÓLO del árbol; la maestría mejora (prompt 5).
-## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos (híbridos entre dos ramas).
+## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos que piden puntos en DOS
+## atributos a la vez, para builds híbridas (docs/PENDING.md).
 
 signal changed
 

@@ -83,3 +83,21 @@ func test_emulated_events_are_not_taps() -> void:
 	touch.device = 0
 	touch.pressed = false
 	assert_false(UiStyle.is_press(touch), "soltar no es tocar")
+
+
+## Un objetivo largo no se corta: pasa a dos líneas (sin perder palabras) y la placa crece.
+func test_long_objective_wraps_instead_of_cutting() -> void:
+	var tracker := QuestTracker.new()
+	tracker.set_objective("Recupera las semillas", "0 / 3")
+	assert_eq((tracker.layout_lines()[0] as Array).size(), 1, "uno corto cabe en una línea")
+	var short_height := tracker.custom_minimum_size.y
+	var text := "Enciende las antorchas en el orden del mural del templo"
+	tracker.set_objective(text)
+	var layout := tracker.layout_lines()
+	var lines: Array = layout[0]
+	assert_eq(lines.size(), 2, "uno largo, dos líneas")
+	assert_eq(" ".join(lines), text, "sin perder palabras")
+	assert_true(tracker.custom_minimum_size.y > short_height, "la placa crece")
+	for line: String in lines:
+		assert_true(UiStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, layout[1]).x <= QuestTracker.WIDTH - 28.0, "cada línea cabe")
+	tracker.free()

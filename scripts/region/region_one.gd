@@ -10,7 +10,7 @@ extends RefCounted
 ## - La cámara mira desde +X+Z: avanzar hacia -X-Z es «subir» por la pantalla. Lo alto
 ##   (cascada, templo, acantilados) va en los lados lejanos.
 ## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): jefe semanal por zona (repetible una vez por
-## semana, con mejoras específicas de esa zona como recompensa).
+## semana, jefe difícil con mejoras específicas de esa zona como recompensa; docs/PENDING.md).
 
 ## Lugares (StoryProgress.location()). El exterior reutiliza el id «forest».
 const FOREST := "forest"

@@ -16,7 +16,8 @@ extends SceneTree
 ## Total: 11 + 8 + 8 + 4 + 6 + 5 = 42.
 ##
 ## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos de talentos
-## (híbridos entre dos ramas, p. ej. espada + bastón).
+## que piden puntos en DOS atributos (p. ej. Fuerza + Intelecto) para builds híbridas
+## (docs/PENDING.md; required_attributes ya admite varios).
 
 const SKILLS_DIR := "res://resources/progression/skills/"
 const TALENTS_DIR := "res://resources/progression/talents/"

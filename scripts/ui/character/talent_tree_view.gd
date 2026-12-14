@@ -10,6 +10,8 @@ signal talent_selected(id: StringName)
 
 const ROW_Y := [0.2, 0.5, 0.8]
 const NODE_RADIUS := 28.0
+## Ancho del nombre bajo el nodo (los nodos van a ~130 px unos de otros).
+const NAME_WIDTH := 124.0
 const GENERAL_COLOR := Color(0.5, 1.0, 0.55)
 
 var _progression: CharacterProgression
@@ -122,4 +124,18 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 	var pill := Rect2(center + Vector2(-24, NODE_RADIUS - 8), Vector2(48, 22))
 	draw_style_box(UiStyle.box(UiStyle.GOLD if rank > 0 else Color(0.22, 0.2, 0.32), 12, UiStyle.INK, 3), pill)
 	UiStyle.text(self, Vector2(pill.position.x, pill.position.y + 17), "%d/%d" % [rank, talent.max_rank], 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 5)
-	UiStyle.text(self, Vector2(center.x - 66, center.y + NODE_RADIUS + 32), talent.display_name, 13, Color.WHITE if lit else Color(0.68, 0.66, 0.78), HORIZONTAL_ALIGNMENT_CENTER, 132, 5)
+	# Nombres largos («Andanada perforante»): encogen hasta 11; si ni así caben, dos líneas.
+	var name_color := Color.WHITE if lit else Color(0.68, 0.66, 0.78)
+	var font := UiStyle.font()
+	var name_size := 13
+	while name_size > 11 and font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > NAME_WIDTH:
+		name_size -= 1
+	var name_y := center.y + NODE_RADIUS + 32
+	if font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x <= NAME_WIDTH or not " " in talent.display_name:
+		UiStyle.text(self, Vector2(center.x - NAME_WIDTH * 0.5, name_y), talent.display_name, name_size, name_color, HORIZONTAL_ALIGNMENT_CENTER, NAME_WIDTH, 5)
+	else:
+		var words := talent.display_name.split(" ")
+		var half := ceili(words.size() / 2.0)
+		for i in 2:
+			var part := " ".join(words.slice(0, half)) if i == 0 else " ".join(words.slice(half))
+			UiStyle.text(self, Vector2(center.x - NAME_WIDTH * 0.5, name_y + i * 13.0), part, 11, name_color, HORIZONTAL_ALIGNMENT_CENTER, NAME_WIDTH, 4)
