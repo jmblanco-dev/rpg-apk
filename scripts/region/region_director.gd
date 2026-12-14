@@ -51,7 +51,7 @@ var _push_key := Vector3i(-1, 0, 0)
 var _push_cooldown := 0.0
 var _heavy_hint := false
 var _zone_poll := 0.0
-var _blinking := false
+var _climbing := false
 var _at_base := false
 
 
@@ -75,6 +75,7 @@ func setup(main_node: Node) -> void:
 		RegionOne.TEMPLE:
 			_setup_temple()
 	_connect_campfires()
+	_start_ambience()
 	_place_shards()
 	_refresh_chests(false)
 	story.quest_started.connect(_on_quest_started)
@@ -166,8 +167,8 @@ func _setup_forest() -> void:
 func _setup_cave() -> void:
 	var cave := arena as CaveBuilder
 	cave.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:cave"))
-	cave.climb_up.interacted.connect(func(_who: Player) -> void: _blink(RegionOne.CAVE_CLIMB_HIGH + Vector3(-1.6, 0, 0), "Trepas por las raíces hasta la galería alta"))
-	cave.climb_down.interacted.connect(func(_who: Player) -> void: _blink(RegionOne.CAVE_CLIMB_LOW + Vector3(1.6, 0, 0), "Bajas por las raíces"))
+	cave.climb_up.interacted.connect(func(_who: Player) -> void: _climb(true, "Trepas por las raíces hasta la galería alta"))
+	cave.climb_down.interacted.connect(func(_who: Player) -> void: _climb(false, "Bajas por las raíces"))
 
 
 func _setup_temple() -> void:
@@ -220,7 +221,7 @@ func _connect_campfires() -> void:
 # --- Cada fotograma -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if player == null or player.health.is_dead or _blinking:
+	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()
 	_check_thorns(delta)
@@ -349,34 +350,93 @@ func _go(where: String, arrival: String) -> void:
 	main.travel(where)
 
 
-## Fundido corto y el héroe aparece en otro punto del mismo mapa (trepar raíces).
-func _blink(to: Vector3, text: String) -> void:
-	if _blinking:
+## Trepar por las raíces (v0.50.4: antes era un fundido a negro). El héroe sigue la
+## curva de la raíz central (CaveBuilder.vine_point): sube andando por ella, con un
+## balanceo a cada paso, y salta al otro lado. Mientras, no se controla ni choca.
+const CLIMB_SPEED := 2.4
+const CLIMB_STEP := 0.55
+
+
+func _climb(up: bool, text: String) -> void:
+	if _climbing or player.health.is_dead:
 		return
-	_blinking = true
-	var layer := CanvasLayer.new()
-	layer.layer = 40
-	var curtain := ColorRect.new()
-	curtain.color = Color(0.05, 0.04, 0.06, 0.0)
-	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(curtain)
-	add_child(layer)
-	# Hojas que se sueltan al agarrarte a las raíces y al llegar.
-	CombatFX.burst(player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.85, 0.45), 14, 2.6, 0.07, 0.7, -2.5, 160.0)
-	var tween := create_tween()
-	tween.tween_property(curtain, "color:a", 1.0, 0.3)
-	await tween.finished
-	player.global_position = to
-	CombatFX.burst(to + Vector3(0, 1.0, 0), Color(0.5, 0.85, 0.45), 10, 2.0, 0.07, 0.6, -2.5, 160.0)
-	player.velocity = Vector3.ZERO
-	main.camera.snap_to_target()
-	var back := create_tween()
-	back.tween_property(curtain, "color:a", 0.0, 0.35)
-	await back.finished
-	layer.queue_free()
-	_blinking = false
+	_climbing = true
+	var ends := CaveBuilder.climb_vine_ends()
+	var path: Array[Vector3] = [player.global_position * Vector3(1, 0, 1)]
+	var vine: Array[Vector3] = []
+	for i in 13:
+		vine.append(CaveBuilder.vine_point(ends[0], ends[1], i / 12.0, 1))
+	if not up:
+		vine.reverse()
+	path.append_array(vine)
+	path.append(RegionOne.CAVE_CLIMB_HIGH + Vector3(-1.6, 0, 0) if up else RegionOne.CAVE_CLIMB_LOW + Vector3(1.6, 0, 0))
+	var lengths: Array[float] = [0.0]
+	for i in range(1, path.size()):
+		lengths.append(lengths[i - 1] + path[i - 1].distance_to(path[i]))
+	var total: float = lengths[-1]
+	player.scripted = true
+	player.set_phasing(&"climb", true)
+	Sfx.play(Sfx.LEAVES)
+	CombatFX.burst(player.global_position + Vector3(0, 1.0, 0), Color(0.5, 0.85, 0.45), 12, 2.4, 0.07, 0.7, -2.5, 160.0)
+	var previous := player.global_position
+	var walked := 0.0
+	var rustle := 0.0
+	while walked < total and is_instance_valid(player) and not player.health.is_dead:
+		if get_tree().paused:
+			await get_tree().process_frame
+			continue
+		var delta := get_process_delta_time()
+		walked = minf(walked + CLIMB_SPEED * delta, total)
+		var at := _along(path, lengths, walked)
+		# Sobre la raíz (no dentro): el pie va por encima del tronco, y un balanceo por paso.
+		var on_vine := clampf(minf(walked - lengths[1], lengths[-2] - walked) / 0.4, 0.0, 1.0)
+		at.y += on_vine * (0.22 + absf(sin(walked / CLIMB_STEP * PI)) * 0.07)
+		var move := (at - previous) / maxf(delta, 0.001)
+		player.global_position = at
+		player.velocity = Vector3(move.x, 0, move.z)
+		if Vector2(move.x, move.z).length() > 0.1:
+			player.facing = Vector3(move.x, 0, move.z).normalized()
+		previous = at
+		rustle += CLIMB_SPEED * delta
+		if rustle > 1.6 and on_vine > 0.5:
+			rustle = 0.0
+			Sfx.play(Sfx.LEAVES, -6.0)
+			CombatFX.burst(at + Vector3(0, 0.3, 0), Color(0.5, 0.85, 0.45), 5, 1.4, 0.06, 0.6, -2.5, 160.0)
+		await get_tree().process_frame
+	if is_instance_valid(player):
+		player.global_position.y = 0.0
+		player.velocity = Vector3.ZERO
+		player.scripted = false
+		player.set_phasing(&"climb", false)
+		CombatFX.burst(player.global_position + Vector3(0, 0.6, 0), Color(0.5, 0.85, 0.45), 8, 2.0, 0.07, 0.6, -2.5, 160.0)
+	_climbing = false
 	hud.show_toast(text, Color(0.75, 0.9, 0.7), 1.6)
+
+
+## Sonido ambiente del lugar (Ambience): el bosque suena más vivo según despierta.
+var ambience: Ambience
+
+
+func _start_ambience() -> void:
+	ambience = Ambience.new()
+	ambience.life_source = func() -> Vector2:
+		var alive := place == RegionOne.FOREST and (arena as ForestBuilder).restored
+		return Vector2(_rama_vigor(), 1.0 if alive else 0.0)
+	add_child(ambience)
+	ambience.setup(place, player, RegionOne.WATERFALL if place == RegionOne.FOREST else Vector3.INF)
+
+
+## El punto a `distance` metros a lo largo de la polilínea.
+static func _along(path: Array[Vector3], lengths: Array[float], distance: float) -> Vector3:
+	for i in range(1, path.size()):
+		if distance <= lengths[i]:
+			var span := lengths[i] - lengths[i - 1]
+			return path[i - 1].lerp(path[i], (distance - lengths[i - 1]) / span if span > 0.0 else 1.0)
+	return path[-1]
+
+
+func is_climbing() -> bool:
+	return _climbing
 
 
 # --- Historia ------------------------------------------------------------------------

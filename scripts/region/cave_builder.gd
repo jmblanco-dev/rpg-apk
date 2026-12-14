@@ -91,11 +91,7 @@ func _vine(from: Vector3, to: Vector3, thickness: float, index: int) -> void:
 	var steps := 9
 	var points: Array[Vector3] = []
 	for i in steps + 1:
-		var t := float(i) / steps
-		var point := from.lerp(to, t)
-		point.y = lerpf(0.1, 1.05, t) + sin(PI * t) * (0.4 + 0.12 * index)
-		point.z += sin(t * TAU + index * 1.7) * 0.14
-		points.append(point)
+		points.append(vine_point(from, to, float(i) / steps, index))
 	for i in steps:
 		var a := points[i]
 		var b := points[i + 1]
@@ -111,6 +107,20 @@ func _vine(from: Vector3, to: Vector3, thickness: float, index: int) -> void:
 			var hang := _rng.randf_range(0.5, 0.95)
 			_segment(a, a + Vector3(0.03, -hang, 0.04), 0.035, _vary(VINE_LEAF.darkened(0.15), 0.05), false)
 			_put(PropFactory.blob(0, 0.05), a + Vector3(0.03, -hang, 0.04), Vector3(0.07, 0.09, 0.07), _vary(VINE_LEAF, 0.06), 0.0, false)
+
+
+## Punto de la raíz `index` en `t` (0 abajo, 1 arriba). El héroe trepa por la
+## misma curva (RegionDirector._climb), así que pisa la raíz que se ve.
+static func vine_point(from: Vector3, to: Vector3, t: float, index: int) -> Vector3:
+	var point := from.lerp(to, t)
+	point.y = lerpf(0.1, 1.05, t) + sin(PI * t) * (0.4 + 0.12 * index)
+	point.z += sin(t * TAU + index * 1.7) * 0.14
+	return point
+
+
+## Extremos de la raíz central (la que se trepa).
+static func climb_vine_ends() -> Array[Vector3]:
+	return [RegionOne.CAVE_CLIMB_LOW + Vector3(0.3, 0, 0), RegionOne.CAVE_CLIMB_HIGH + Vector3(-0.2, 0, 0)]
 
 
 ## Tramo de tronco entre dos puntos.

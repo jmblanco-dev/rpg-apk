@@ -572,6 +572,18 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.5 — Trepar de verdad y sonido ambiente
+
+- Raíces de la cueva: el héroe ya no aparece arriba tras un fundido a negro. Sube
+  andando por la raíz central (la misma curva que la dibuja, `CaveBuilder.vine_point`),
+  con un balanceo a cada paso, hojas que se sueltan y crujido de hojas, y baja igual.
+  Mientras trepa no se controla ni choca (`Player.scripted`).
+- Sonido ambiente (`Ambience`, sonidos de `tools/audio/gen_ambience.py`, bus de Efectos):
+  - Bosque gris: viento seco y apagado, algún graznido y crujido de madera. Al despertar
+    las higueras pasa poco a poco a brisa con hojas y pájaros.
+  - Cascada: agua en 3D junto al salto, más fuerte cuando el agua vuelve a la vida.
+  - Cueva: zumbido grave y gotas con eco. Templo: aire hueco, campanas lejanas y piedras.
+
 ## v0.50.4 — Registro de partida
 
 - `PlaytestLog` (scripts/session/playtest_log.gd): apunta en el móvil, junto a la

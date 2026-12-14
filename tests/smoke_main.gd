@@ -561,6 +561,8 @@ func _check_forest() -> void:
 		return
 	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
+	var forest_ambience := (forest_main.region as RegionDirector).ambience
+	_check(forest_ambience != null and forest_ambience.get_node_or_null(^"Bed_forest_grey") != null and forest_ambience.get_node_or_null(^"Water") != null, "el bosque suena: viento gris y la cascada")
 	var playtest := PlaytestLog.current
 	_check(playtest != null and playtest.data["zones"].has("Bosque") and playtest.play_seconds() > 0.5, "el registro de partida mide el Bosque")
 	if playtest:
@@ -658,8 +660,19 @@ func _check_forest() -> void:
 	_check(cave_main.region.objective_point() == Vector3.INF, "en interiores no hay waypoint")
 	caver.global_position = RegionOne.CAVE_CLIMB_LOW + Vector3(0.5, 0, 0)
 	cave.climb_up.interact(caver)
-	await _frames(60)
-	_check(CaveBuilder.is_upper(caver.global_position), "trepando raíces se sube a la galería alta")
+	await _frames(5)
+	var region_cave := cave_main.region as RegionDirector
+	_check(region_cave.is_climbing() and caver.scripted and caver.global_position.y > 0.05, "el héroe trepa por las raíces (sin fundido)")
+	for i in 600:
+		if not region_cave.is_climbing():
+			break
+		await process_frame
+	_check(CaveBuilder.is_upper(caver.global_position) and not caver.scripted and is_zero_approx(caver.global_position.y), "trepando raíces se sube a la galería alta")
+	var cave_ambience := region_cave.ambience
+	_check(cave_ambience != null and cave_ambience.place == RegionOne.CAVE and cave_ambience.bed_volume(&"cave") > Ambience.SILENT_DB, "la cueva tiene su sonido ambiente")
+	if cave_ambience:
+		cave_ambience.play_accent(&"drip")
+		_check(int(cave_ambience.played.get(&"drip", 0)) > 0, "en la cueva caen gotas")
 	_check(cave_main.region._seeds.has(&"seed_cave"), "la semilla de la cueva está arriba")
 	var cave_id := cave_main.get_instance_id()
 	caver.global_position = cave.exit_door.global_position + Vector3(1.2, 0, 1.2)

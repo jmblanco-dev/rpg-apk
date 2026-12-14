@@ -31,6 +31,8 @@ const PLAYER_DIE := &"player_die"
 const UI_TAP := &"ui_tap"
 const UI_OPEN := &"ui_open"
 const UI_CLOSE := &"ui_close"
+## Hojas que se agitan (trepar raíces).
+const LEAVES := &"leaves"
 const MUSIC_TITLE := &"music_title"
 const MUSIC_FIELD := &"music_field"
 

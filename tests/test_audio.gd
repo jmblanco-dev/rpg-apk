@@ -126,3 +126,34 @@ func test_blade_sounds_are_tuned_to_the_hit() -> void:
 	# El tajo llega a su máximo antes del golpe (espada: golpea a los 0,2 s).
 	assert_true(bank.find(&"swing").streams[0].get_length() < 0.3, "el tajo de espada es corto")
 	assert_true(bank.find(&"hit").volume_db > bank.find(&"swing").volume_db, "el golpe suena por encima del tajo")
+
+
+## Sonido ambiente (v0.50.4): los fondos se repiten sin corte y el bosque gris
+## suena distinto del vivo.
+func test_ambience_beds_loop() -> void:
+	for id in ["amb_forest_grey", "amb_forest_alive", "amb_water", "amb_cave", "amb_temple"]:
+		var looped := Ambience.stream(id, true) as AudioStreamWAV
+		assert_true(looped != null, "existe %s" % id)
+		if looped:
+			assert_eq(looped.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s en bucle" % id)
+			assert_true(looped.loop_end > looped.mix_rate * 7, "%s dura ~8 s" % id)
+	var once := Ambience.stream("amb_cave") as AudioStreamWAV
+	assert_true(once.loop_mode != AudioStreamWAV.LOOP_FORWARD, "la copia en bucle no cambia el original")
+	for group: StringName in Ambience.ACCENTS:
+		for file: String in Ambience.ACCENTS[group][0]:
+			assert_true(Ambience.stream(file) != null, "existe %s" % file)
+
+
+func test_ambience_follows_forest_life() -> void:
+	var ambience := Ambience.new()
+	ambience.place = RegionOne.FOREST
+	var birds := 0
+	ambience.life = 1.0
+	for i in 50:
+		if ambience._pick_accent()[0] == &"bird":
+			birds += 1
+	assert_eq(birds, 50, "bosque vivo: pájaros")
+	ambience.life = 0.0
+	for i in 50:
+		assert_true(ambience._pick_accent()[0] != &"bird", "bosque gris: sin pájaros")
+	ambience.free()

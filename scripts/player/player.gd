@@ -56,6 +56,9 @@ var _touch_attack_held: bool = false
 var _next_mastery_hit_msec: int = 0
 ## Campo de entrenamiento: los golpes no dan maestría (sólo se prueban combos y daño).
 var practice: bool = false
+## Movido por guion (trepar raíces): sin control, sin física y sin pegarse al suelo.
+## Quien lo mueve pone posición, `velocity` (para la animación) y `facing`.
+var scripted: bool = false
 
 
 func _ready() -> void:
@@ -299,6 +302,14 @@ func _physics_process(delta: float) -> void:
 		_move_velocity = _move_velocity.move_toward(Vector3.ZERO, 30.0 * delta)
 		velocity = _move_velocity
 		move_and_slide()
+		return
+	if scripted:
+		move_input = Vector3.ZERO
+		_move_velocity = Vector3.ZERO
+		_knockback = Vector3.ZERO
+		_dodge_requested = false
+		_skill_requested = -1
+		_update_facing(delta)
 		return
 	passives.tick(delta)
 	move_input = _read_move_input()
