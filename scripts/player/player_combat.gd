@@ -313,7 +313,8 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	var critical := _player.stats.roll_critical(randf(), bonus_crit)
 	var scale := multiplier * (passive.damage_multiplier(self) if passive else 1.0)
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
-	enemy.take_hit(damage, source_position, knockback, critical, weapon.data.family_id, from_skill)
+	# Impacto (Fuerza según el arma): más empuje.
+	enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill)
 	enemy_hit.emit(enemy, enemy.health.is_dead)
 	hit_dealt.emit(enemy, critical, enemy.health.is_dead)
 	return damage

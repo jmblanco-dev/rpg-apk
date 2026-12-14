@@ -17,6 +17,8 @@ enum DamageKind { PHYSICAL, MAGIC, ELEMENTAL }
 var base: StatBlock
 var rules: AttributeRules
 var level: int = 1
+## Tipo del arma equipada (WeaponData.Style): decide el escalado 80/20 (WeaponScaling).
+var weapon_style: int = WeaponData.Style.SWORD_SHIELD
 
 ## Puntos de atributo asignados por el jugador ({&"strength": n, …}).
 var _allocated: Dictionary = {}
@@ -32,6 +34,13 @@ func _init(base_stats: StatBlock, attribute_rules: AttributeRules, start_level: 
 	level = maxi(1, start_level)
 
 
+func set_weapon_style(style: int) -> void:
+	if style == weapon_style:
+		return
+	weapon_style = style
+	_invalidate()
+
+
 func set_level(value: int) -> void:
 	if value == level:
 		return
@@ -42,6 +51,7 @@ func set_level(value: int) -> void:
 ## Copia con otro reparto de atributos: vista previa de un reparto sin aplicarlo.
 func preview_with_allocated(points: Dictionary) -> CharacterStats:
 	var copy := CharacterStats.new(base, rules, level)
+	copy.weapon_style = weapon_style
 	copy._sources = _sources.duplicate()
 	copy._allocated = points.duplicate()
 	return copy
@@ -143,7 +153,7 @@ func _recompute() -> void:
 		_attribute_base[attribute] = attribute_base
 		attributes[attribute] = maxf(0.0, _apply(attribute, attribute_base, flat, percent))
 		_values[attribute] = attributes[attribute]
-	var derived := rules.derive(base, level, attributes)
+	var derived := rules.derive(base, level, attributes, weapon_style)
 	for stat: StringName in derived:
 		_values[stat] = rules.clamp_stat(stat, _apply(stat, derived[stat], flat, percent))
 

@@ -12,7 +12,7 @@ value = 10.0
 [resource]
 script = ExtResource("1_talent")
 id = &"mys_energy_well"
-display_name = "Pozo de energía"
+display_name = "Pozo de maná"
 description = "Un manantial de poder que nunca se agota."
 path = 2
 icon = &"drop"

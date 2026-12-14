@@ -90,7 +90,7 @@ class Action extends SkillAction:
 		var origin := player.global_position
 		for enemy in player.combat.enemies_in_radius(origin, leap.impact_radius):
 			player.combat.deal_damage(enemy, leap.damage_multiplier, leap.knockback, origin, -1, true)
-			enemy.stun(leap.stun_time)
+			enemy.stun(leap.stun_time * player.stats.get_value(Stat.IMPACT))
 		_clear_marker()
 		CombatFX.ground_slam(origin, leap.impact_radius)
 		JudgmentSealFX.spawn(origin, leap.impact_radius, leap.stun_time, leap.fx_color)

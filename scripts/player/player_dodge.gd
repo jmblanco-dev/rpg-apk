@@ -41,7 +41,8 @@ func try_dodge(input_direction: Vector3) -> bool:
 	is_active = true
 	_time_left = duration
 	_cooldown_left = duration + cooldown
-	_player.health.grant_iframes(invulnerability_time)
+	# Evasión (Agilidad): la invulnerabilidad dura un poco más que el giro.
+	_player.health.grant_iframes(invulnerability_time + (_player.stats.get_value(Stat.DODGE_GRACE) if _player.stats else 0.0))
 	_player.set_collision_mask_value(ENEMY_LAYER, false)
 	PerfMonitor.mark(&"esquiva")
 	dodge_started.emit(direction)

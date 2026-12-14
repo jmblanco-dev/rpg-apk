@@ -116,7 +116,7 @@ func test_level_rewards() -> void:
 	assert_eq(talent_points, [1, 1, 1])
 	assert_eq(attribute_points, [3, 3, 3])
 	assert_eq(progression.talents.points_available(), 3)
-	assert_eq(progression.attributes.points_available(), 9)
+	assert_eq(progression.attributes.points_available(), 12, "3 del nivel 1 + 3 por subida")
 	assert_eq(unlocked_all, [&"talents"])
 
 
@@ -130,7 +130,9 @@ func test_level_grows_health_and_defense_but_not_attributes() -> void:
 	for attribute in Stat.ATTRIBUTES:
 		assert_eq(stats.get_int(attribute), 5, "%s no sube solo" % attribute)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 165)
-	assert_eq(stats.get_int(Stat.DEFENSE), 6)
+	# 2 por nivel + Vitalidad y Fuerza iniciales (5 · 0,5 + 5 · 0,5 con espada y escudo).
+	stats.set_weapon_style(WeaponData.Style.SWORD_SHIELD)
+	assert_eq(stats.get_int(Stat.DEFENSE), 11)
 
 
 # --- Atributos ------------------------------------------------------------------------------
@@ -139,28 +141,29 @@ func test_attribute_points_can_be_concentrated() -> void:
 	progression.grant_xp(550)
 	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 9}), "")
 	var stats := progression.stats
+	stats.set_weapon_style(WeaponData.Style.SWORD_SHIELD)
 	assert_eq(stats.get_int(Stat.STRENGTH), 14)
 	assert_eq(stats.get_int(Stat.AGILITY), 5)
 	assert_eq(stats.get_base_attribute(Stat.STRENGTH), 14)
-	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.28, "14 FUE → +28 %")
-	assert_eq(progression.attributes.points_available(), 0)
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.0 + (0.8 * 14 + 0.2 * 5) * 0.02, "espada: 80 % de 14 FUE + 20 % de 5 VIT")
+	assert_eq(progression.attributes.points_available(), 3)
 
 
 func test_attribute_allocation_is_atomic() -> void:
 	progression.grant_xp(60)
-	assert_false(progression.allocate_attributes({Stat.STRENGTH: 2, Stat.SPIRIT: 2}).is_empty(), "4 > 3 puntos")
+	assert_false(progression.allocate_attributes({Stat.STRENGTH: 4, Stat.INTELLECT: 3}).is_empty(), "7 > 6 puntos")
 	assert_eq(progression.attributes.points_spent(), 0, "nada se aplica si el reparto no es válido")
 	assert_false(progression.allocate_attributes({Stat.STRENGTH: -1}).is_empty())
 	assert_false(progression.allocate_attributes({&"luck": 1}).is_empty())
-	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 1, Stat.AGILITY: 1, Stat.SPIRIT: 1}), "")
-	assert_eq(progression.stats.get_int(Stat.SPIRIT), 6)
+	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 1, Stat.AGILITY: 1, Stat.INTELLECT: 1}), "")
+	assert_eq(progression.stats.get_int(Stat.INTELLECT), 6)
 
 
 func test_attribute_reset_refunds_points() -> void:
 	progression.grant_xp(60)
 	progression.allocate_attributes({Stat.AGILITY: 3})
 	assert_eq(progression.reset_attributes(), 3)
-	assert_eq(progression.attributes.points_available(), 3)
+	assert_eq(progression.attributes.points_available(), 6)
 	assert_eq(progression.stats.get_int(Stat.AGILITY), 5)
 
 
@@ -177,7 +180,7 @@ func test_sanitize_drops_overspent_attributes() -> void:
 	profile.attributes = {"strength": 50, "luck": 3}
 	var hero := CharacterProgression.create(profile)
 	assert_true(profile.attributes.is_empty())
-	assert_eq(hero.attributes.points_available(), 3)
+	assert_eq(hero.attributes.points_available(), 6)
 
 
 # --- Talentos ---------------------------------------------------------------------------
@@ -274,10 +277,11 @@ func test_damage_formulas() -> void:
 
 func test_equipment_source_adds_to_attributes() -> void:
 	var stats := progression.stats
+	stats.set_weapon_style(WeaponData.Style.SWORD_SHIELD)
 	stats.set_source(&"equipment", [StatModifier.make(Stat.STRENGTH, 3.0)])
 	assert_eq(stats.get_int(Stat.STRENGTH), 8)
 	assert_eq(stats.get_base_attribute(Stat.STRENGTH), 5, "la base no incluye el equipo")
-	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.16, "la fuerza del equipo alimenta la misma fórmula")
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), 1.0 + (0.8 * 8 + 0.2 * 5) * 0.02, "la fuerza del equipo alimenta la misma fórmula")
 
 
 func test_caps_are_applied() -> void:
@@ -285,3 +289,90 @@ func test_caps_are_applied() -> void:
 	stats.set_source(&"test", [StatModifier.make(Stat.CRIT_CHANCE, 5.0), StatModifier.make(Stat.DAMAGE_TAKEN, -5.0)])
 	_near(stats.get_value(Stat.CRIT_CHANCE), stats.rules.max_crit_chance, "tope de crítico")
 	_near(stats.get_value(Stat.DAMAGE_TAKEN), stats.rules.min_damage_taken, "suelo de daño recibido")
+
+
+# --- Sistema de personaje (v0.46.0): 4 atributos, 80/20, tramos, nivel 80 ------------------
+
+func test_four_attributes_and_level_eighty() -> void:
+	assert_eq(Stat.ATTRIBUTES, [Stat.STRENGTH, Stat.AGILITY, Stat.INTELLECT, Stat.VITALITY] as Array[StringName])
+	assert_eq(progression.config.max_level, 80, "nivel máximo 80")
+	assert_eq(progression.config.attribute_points_per_level, 3)
+	progression.grant_xp(999999999)
+	assert_eq(progression.profile.level, 80)
+	assert_eq(progression.attributes.points_earned(), 240, "3 por nivel desde el 1: 240 al 80")
+
+
+func test_damage_is_always_eighty_twenty() -> void:
+	var rules := progression.stats.rules
+	var shares := {
+		WeaponData.Style.SWORD_SHIELD: [Stat.STRENGTH, Stat.VITALITY],
+		WeaponData.Style.GREATSWORD: [Stat.STRENGTH, Stat.AGILITY],
+		WeaponData.Style.DAGGERS: [Stat.AGILITY, Stat.STRENGTH],
+		WeaponData.Style.STAFF: [Stat.INTELLECT, Stat.VITALITY],
+	}
+	for style: int in shares:
+		var main: StringName = shares[style][0]
+		var second: StringName = shares[style][1]
+		assert_eq(WeaponScaling.primary(style), main)
+		assert_eq(WeaponScaling.secondary(style), second)
+		var base := {Stat.STRENGTH: 10.0, Stat.AGILITY: 10.0, Stat.INTELLECT: 10.0, Stat.VITALITY: 10.0}
+		var more_main := base.duplicate()
+		more_main[main] = 20.0
+		var more_second := base.duplicate()
+		more_second[second] = 20.0
+		var p0 := rules.weapon_power(style, base)
+		_near(rules.weapon_power(style, more_main) - p0, 8.0, "%d: +10 al principal → +8 de poder" % style)
+		_near(rules.weapon_power(style, more_second) - p0, 2.0, "%d: +10 al secundario → +2 (nunca un solo atributo)" % style)
+
+
+func test_staff_damage_is_magic_and_crit_follows_weapon() -> void:
+	var stats := progression.stats
+	progression.grant_xp(550)
+	assert_eq(progression.allocate_attributes({Stat.INTELLECT: 6}), "")
+	stats.set_weapon_style(WeaponData.Style.STAFF)
+	_near(stats.get_value(Stat.MAGIC_DAMAGE), 1.0 + (0.8 * 11 + 0.2 * 5) * 0.02, "bastón: 80 % INT + 20 % VIT")
+	var staff_crit := stats.get_value(Stat.CRIT_CHANCE)
+	stats.set_weapon_style(WeaponData.Style.DAGGERS)
+	assert_true(staff_crit > stats.get_value(Stat.CRIT_CHANCE), "con bastón el crítico sale del Intelecto")
+
+
+func test_tiers_reduce_returns() -> void:
+	var rules := progression.stats.rules
+	_near(rules.tiered(40.0), 40.0, "hasta 40, completo")
+	_near(rules.tiered(70.0), 40.0 + 30.0 * 0.7, "de 41 a 70, al 70 %")
+	_near(rules.tiered(100.0), 61.0 + 30.0 * 0.4, "desde 71, al 40 %")
+
+
+func test_vitality_and_strength_give_health() -> void:
+	var stats := progression.stats
+	var before := stats.get_value(Stat.MAX_HEALTH)
+	progression.grant_xp(60)
+	var leveled := stats.get_value(Stat.MAX_HEALTH)
+	assert_eq(progression.allocate_attributes({Stat.VITALITY: 2, Stat.STRENGTH: 1}), "")
+	_near(stats.get_value(Stat.MAX_HEALTH) - leveled, 2 * stats.rules.vit_health + stats.rules.str_health, "VIT da vida y FUE un poco (1/4)")
+	assert_true(stats.rules.str_health * 4.0 == stats.rules.vit_health, "la Fuerza da 1/4 de la vida de la Vitalidad")
+	assert_true(leveled > before)
+
+
+func test_weapon_dependent_effects() -> void:
+	var stats := progression.stats
+	progression.grant_xp(5000)
+	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 6, Stat.AGILITY: 6, Stat.INTELLECT: 6}), "")
+	stats.set_weapon_style(WeaponData.Style.SWORD_SHIELD)
+	assert_true(stats.get_value(Stat.IMPACT) > 1.0, "la espada gana impacto con la Fuerza")
+	assert_true(stats.get_value(Stat.HEALTH_REGEN) > 0.0, "y regeneración con la Vitalidad")
+	var sword_speed := stats.get_value(Stat.MOVE_SPEED)
+	stats.set_weapon_style(WeaponData.Style.DAGGERS)
+	_near(stats.get_value(Stat.IMPACT), 1.0, "las dagas no ganan impacto")
+	assert_true(stats.get_value(Stat.MOVE_SPEED) > sword_speed, "las dagas ganan movimiento con la Agilidad")
+	stats.set_weapon_style(WeaponData.Style.STAFF)
+	assert_true(stats.get_value(Stat.SPELL_COST) < 1.0 and stats.get_value(Stat.EFFECT_POWER) > 1.0, "el bastón gana utilidad y efectos")
+	assert_true(stats.get_value(Stat.COOLDOWN) < 1.0 and stats.get_value(Stat.DODGE_GRACE) > 0.0, "Intelecto y Agilidad valen con cualquier arma")
+
+
+func test_equipping_a_weapon_changes_the_scaling() -> void:
+	var inventory := progression.inventory
+	var staff := GearItem.create(&"arcane_staff")
+	inventory.add(staff)
+	assert_eq(progression.equip_item(staff), "")
+	assert_eq(progression.stats.weapon_style, WeaponData.Style.STAFF, "al equipar el bastón cambia el escalado")

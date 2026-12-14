@@ -16,7 +16,7 @@ extends Resource
 @export_group("Puntos de atributo")
 ## Nivel a partir del cual cada subida concede puntos de atributo.
 @export var attribute_points_from_level: int = 2
-## Puntos para repartir libremente entre Fuerza, Agilidad y Espíritu.
+## Puntos para repartir libremente entre Fuerza, Agilidad, Intelecto y Vitalidad.
 @export var attribute_points_per_level: int = 3
 
 @export_group("Puntos de talento")

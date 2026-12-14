@@ -52,7 +52,7 @@ style = 3
 slot = 0
 required_level = 3
 display_name = "Éter fragmentado"
-description = "Al terminar, el orbe estalla en tres fragmentos que salen en abanico. Gasta más energía (36)."
+description = "Al terminar, el orbe estalla en tres fragmentos que salen en abanico. Gasta más maná (36)."
 overrides = {
 "energy_cost": 36.0,
 "split_count": 3

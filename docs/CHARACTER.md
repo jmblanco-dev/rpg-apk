@@ -47,30 +47,48 @@ La escena consume: `Player` lee `CharacterStats` (vida, resistencia, regeneraci�
 **Experiencia.** Para pasar del nivel n al n+1 hace falta `redondear_a_5(60 · n^1.5)`: 60, 170, 310,
 480, 670… 1 895 (nivel 10)… 4 970 (nivel 19). El total acumulado hasta el nivel 20 es 40 275 XP.
 
-**Atributos.** Todos empiezan en 5 y **no suben solos**: cada nivel (desde el 2) da **3 puntos** que el
-jugador reparte libremente (`attribute_points_per_level`). Es el mismo presupuesto que antes
-(+1 a cada uno), pero ahora lo decide el jugador. Base = 5 + puntos asignados;
-efectivo = (base + planos) × (1 + %). En la ficha se preparan con +/− y se confirman con «Aplicar»,
-viendo antes cómo cambian las estadísticas. «Reiniciar» devuelve todos los puntos (gratis por ahora).
+**Atributos (v0.46.0).** Cuatro: **Fuerza, Agilidad, Intelecto y Vitalidad**. Todos empiezan en 5 y
+**no suben solos**: cada nivel, desde el 1, da **3 puntos** que reparte el jugador (240 al nivel 80, el
+máximo). Base = 5 + puntos asignados; efectivo = (base + planos) × (1 + %). En la ficha se preparan con
++/− y se confirman con «Aplicar», viendo antes cómo cambian las estadísticas; «Reiniciar» es gratis.
+No hay clases ni bonos por clase en las fórmulas (la clase sólo da equipo inicial y el +25 % de
+experiencia de maestría con su arma afín, que se mantiene por decisión de diseño).
 
-Riesgo de balance a vigilar: al poder concentrar, en el nivel 20 un héroe puede tener 62 en un
-atributo (antes 24). Daño físico ×2,24 con todo en Fuerza; crítico 35 % con todo en Agilidad. Los
-topes (`AttributeRules`) limitan crítico, velocidad de ataque y coste de esquiva.
+**Tramos.** Cada fórmula usa el valor del tramo `T(x)`: completo hasta 40, al 70 % de 41 a 70 y al
+40 % desde 71 (`T(70) = 61`, `T(245) = 131`). Se afina en `attribute_rules.tres`.
 
-| Estadística | Fórmula antes de modificadores | Límite final |
+**Escalado por arma (`WeaponScaling`).** El daño del arma es siempre **80 % de su atributo principal
++ 20 % del secundario**; el crítico y la precisión salen del atributo de crítico del arma:
+
+| Arma | Principal (80 %) | Secundario (20 %) | Crítico y precisión | Efectos «según arma» |
+|---|---|---|---|---|
+| Espada y escudo | Fuerza | Vitalidad | Fuerza | impacto, defensa, regeneración, algo de aguante |
+| Mandoble | Fuerza | Agilidad | Fuerza | impacto, aguante, algo de defensa |
+| Dagas dobles | Agilidad | Fuerza | Agilidad | movimiento, algo de aguante |
+| Bastón arcano | Intelecto | Vitalidad | Intelecto | efectos, utilidad, algo de regeneración |
+| Arco (pendiente) | Agilidad | Intelecto | Agilidad | movimiento, efectos |
+
+| Estadística | Fórmula antes de modificadores (T = tramo) | Límite final |
 |---|---|---|
-| Vida | 120 + 15·(nivel−1) | ≥ 1 |
-| Defensa | 0 + 2·(nivel−1) | reduce `DEF/(DEF+100)`, máx. 75 % |
-| Daño físico | 1 + 0,02·FUE | — |
-| Crítico | 10 % + 0,4 %·AGI | 50 % |
-| Daño crítico | ×1,8 | — |
-| Vel. de ataque | 1 + min(0,5 %·AGI, 40 %) | ×1,6 |
-| Coste de esquiva | 1 − min(0,5 %·AGI, 25 %) | ≥ ×0,5 |
-| Daño mágico | 1 + 0,02·ESP | — |
-| Energía | 50 + 4·ESP | — |
-| Potencia mágica | 1 + 0,01·ESP | — |
+| Daño del arma (físico o mágico) | 1 + 0,02 · (0,8 · T(principal) + 0,2 · T(secundario)) | — |
+| Daño mágico con arma física / físico con arma mágica | 1 + 0,02 · T(INT) / T(FUE) | — |
+| Vida | 82 + 15·(nivel−1) + 6·T(VIT) + 1,5·T(FUE) (la Fuerza da 1/4) | ≥ 1 |
+| Defensa | 2·(nivel−1) + 0,5·T(VIT) + 0,5·T(FUE)·peso | reduce `DEF/(DEF+100)`, máx. 75 % |
+| Resistencia / aguante | 100 + 0,6·T(VIT) / regeneración × (1 + 0,6 %·T(VIT)·peso) | — |
+| Regeneración de vida | 0,04·T(VIT)·peso por segundo, tras 5 s sin recibir daño | — |
+| Crítico / precisión (daño crítico) | 10 % + 0,4 %·T(crítico) / ×1,77 + 0,006·T(crítico) | 50 % / — |
+| Vel. de ataque | 1 + min(0,5 %·T(AGI), 40 %) | ×1,6 |
+| Evasión | coste de rodar 1 − min(0,5 %·T(AGI), 25 %); +min(0,002·T(AGI), 0,15) s de invulnerabilidad | ≥ ×0,5 |
+| Movimiento | velocidad × (1 + min(0,3 %·T(AGI)·peso, 15 %)) | — |
+| Impacto (empuje y aturdimiento) | 1 + 0,8 %·T(FUE)·peso | ×2 |
+| Maná / enfriamiento | 50 + 4·T(INT) / 1 − min(0,3 %·T(INT), 25 %) | — / ≥ ×0,6 |
+| Efectos / utilidad (coste de maná) | 1 + 1 %·T(INT)·peso / 1 − min(0,4 %·T(INT)·peso, 30 %) | — / ≥ ×0,5 |
 
-**Daño del héroe** = arma × daño físico × (daño crítico si hay crítico) + arma × daño rúnico × daño mágico × potencia.
+Decisiones tomadas: la evasión no es una probabilidad de que el golpe falle (el juego es de esquiva
+manual), sino rodar más barato y una invulnerabilidad algo más larga; la precisión es daño crítico.
+La vida base baja de 120 a 82 para que un héroe nuevo siga teniendo 120 con sus atributos iniciales.
+
+**Daño del héroe** = arma × daño del arma (80/20) × (daño crítico si hay crítico) + arma × daño rúnico × daño mágico × potencia.
 **Daño recibido** = bruto × (1 − mitigación por defensa) × multiplicador de daño recibido (mínimo ×0,4).
 
 **Puntos de talento.** 1 por nivel desde el 2 (19 al llegar al 20), más `bonus_talent_points`.

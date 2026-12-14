@@ -23,7 +23,7 @@ const ASCEND_COST := {WeaponQuality.Grade.EPIC: [12, 600], WeaponQuality.Grade.L
 ## Fabricar otra arma avanzada de una región ya liberada: [esencia, oro].
 const CRAFT_COST := [20, 800]
 ## Estadísticas «mágicas»: se afinan con Polvo de esporas; el resto, con Gel de limo.
-const MAGIC_STATS: Array[StringName] = [&"magic_damage", &"effect_power", &"spirit", &"max_energy"]
+const MAGIC_STATS: Array[StringName] = [&"magic_damage", &"effect_power", &"intellect", &"max_energy"]
 
 
 # --- Nivel -------------------------------------------------------------------

@@ -64,9 +64,9 @@ func test_damage_kinds_use_their_attribute() -> void:
 	var physical := stats.outgoing_damage(20, false)
 	var magic := stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC)
 	progression.profile.bonus_attribute_points = 3
-	assert_eq(progression.allocate_attributes({Stat.SPIRIT: 3}), "")
-	assert_eq(stats.outgoing_damage(20, false), physical, "el Espíritu no cambia el daño físico")
-	assert_true(stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC) > magic, "el Espíritu aumenta el daño mágico")
+	assert_eq(progression.allocate_attributes({Stat.INTELLECT: 3}), "")
+	assert_eq(stats.outgoing_damage(20, false), physical, "el Intelecto no cambia el daño físico")
+	assert_true(stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC) > magic, "el Intelecto aumenta el daño mágico")
 	var elemental := stats.outgoing_damage(20, false, CharacterStats.DamageKind.ELEMENTAL)
 	assert_true(elemental >= stats.outgoing_damage(20, false, CharacterStats.DamageKind.MAGIC), "lo elemental suma la potencia mágica")
 	assert_eq(stats.outgoing_damage(20, true, CharacterStats.DamageKind.MAGIC), roundi(20 * stats.get_value(Stat.MAGIC_DAMAGE) * stats.get_value(Stat.CRIT_DAMAGE)), "la magia también hace crítico")

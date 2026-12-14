@@ -32,7 +32,7 @@ script = ExtResource("4_c48sr")
 cast_time = 0.28
 orb = SubResource("Orb")
 display_name = "Esfera de Éter"
-description = "Gasta 30 de energía: un orbe lento atraviesa a los enemigos y daña a todo lo que toca."
+description = "Gasta 30 de maná: un orbe lento atraviesa a los enemigos y daña a todo lo que toca."
 icon = 3
 color = Color(0.72, 0.5, 1, 1)
 cooldown = 3.0
@@ -43,7 +43,7 @@ knockback = 1.0
 [sub_resource type="Resource" id="Ultimate"]
 script = ExtResource("5_yg51m")
 display_name = "Tormenta arcana"
-description = "Gasta 55 de energía: seis meteoros de Éter caen sobre los enemigos cercanos, uno tras otro."
+description = "Gasta 55 de maná: seis meteoros de Éter caen sobre los enemigos cercanos, uno tras otro."
 icon = 7
 color = Color(0.85, 0.45, 1, 1)
 cooldown = 16.0

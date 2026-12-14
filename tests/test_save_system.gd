@@ -127,7 +127,7 @@ func test_schema_1_save_gets_points_to_allocate() -> void:
 	var loaded := save.load_profile()
 	assert_eq(loaded.status, SaveSystem.Status.OK)
 	var hero := CharacterProgression.create(loaded.profile)
-	assert_eq(hero.attributes.points_available(), 12, "4 subidas × 3 puntos para repartir")
+	assert_eq(hero.attributes.points_available(), 15, "5 niveles × 3 puntos para repartir")
 
 
 func test_no_temp_file_left_behind() -> void:
@@ -154,7 +154,7 @@ func test_session_creates_saves_and_reloads() -> void:
 	assert_eq(hero.talents.rank(&"off_keen_eye"), 1)
 	assert_eq(hero.talents.points_available(), 2)
 	assert_eq(hero.stats.get_int(Stat.AGILITY), 9)
-	assert_eq(hero.attributes.points_available(), 3)
+	assert_eq(hero.attributes.points_available(), 6)
 	GameSession.use_storage(DIR)
 
 

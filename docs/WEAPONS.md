@@ -89,16 +89,17 @@ Todo golpe del héroe pasa por `PlayerCombat.deal_damage()` y termina en
 
 | Tipo | Fórmula | Quién lo usa |
 |---|---|---|
-| `PHYSICAL` | arma × daño físico (FUE) × crítico + daño rúnico | Espada, mandoble, dagas y sus habilidades |
-| `MAGIC` | arma × daño mágico (ESP) × crítico | Proyectil del bastón |
-| `ELEMENTAL` | arma × daño mágico × potencia mágica (ESP) × crítico | Nova de Sobrecarga, Esfera de Éter |
+| `PHYSICAL` | arma × daño físico (80/20 del arma, `WeaponScaling`) × crítico + daño rúnico | Espada, mandoble, dagas y sus habilidades |
+| `MAGIC` | arma × daño mágico (bastón: 80 % INT + 20 % VIT) × crítico | Proyectil del bastón |
+| `ELEMENTAL` | arma × daño mágico × efectos (INT, según el arma) × crítico | Nova de Sobrecarga, Esfera de Éter |
 
 - El multiplicador lo ponen el remate (`AttackPattern.damage_multiplier`), la habilidad
   (`WeaponSkill.damage_multiplier`) y la pasiva (`WeaponPassive.damage_multiplier`, p. ej. Impulso).
 - La pasiva puede sumar probabilidad de crítico (`crit_bonus`, p. ej. Puñalada) y reducir el daño
   recibido (`incoming_multiplier`, p. ej. Guardia).
-- **Energía**: máximo = 50 + 4 × ESP; se regenera 6/s (`StatBlock.energy_regen`). El coste de una
-  habilidad se multiplica por *Coste de hechizos*.
+- **Maná** (en el código, `energy`): máximo = 50 + 4 × T(INT); se regenera 6/s (`StatBlock.energy_regen`).
+  El coste de una habilidad se multiplica por *Coste de maná* (utilidad) y su enfriamiento por
+  *Enfriamiento* (Intelecto). Fórmulas completas en `docs/CHARACTER.md` §3.
 
 ## Código
 

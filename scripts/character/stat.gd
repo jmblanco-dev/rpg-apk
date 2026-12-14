@@ -3,8 +3,8 @@ extends RefCounted
 ## Identificadores de las estadísticas del héroe y cómo se muestran.
 ##
 ## Hay dos niveles:
-##   - Atributos principales (STRENGTH, AGILITY, SPIRIT): crecen con el nivel y
-##     reciben bonificaciones de talentos y equipo.
+##   - Atributos principales (STRENGTH, AGILITY, INTELLECT, VITALITY): los reparte
+##     el jugador (3 puntos por nivel) y reciben bonificaciones de talentos y equipo.
 ##   - Estadísticas derivadas: se calculan a partir del nivel, de los valores
 ##     base (StatBlock) y de los atributos efectivos (AttributeRules.derive).
 ## Los modificadores (StatModifier) pueden apuntar a cualquiera de ellas.
@@ -13,7 +13,8 @@ extends RefCounted
 # Atributos principales.
 const STRENGTH := &"strength"
 const AGILITY := &"agility"
-const SPIRIT := &"spirit"
+const INTELLECT := &"intellect"
+const VITALITY := &"vitality"
 
 # Supervivencia.
 const MAX_HEALTH := &"max_health"
@@ -26,6 +27,12 @@ const STAMINA_REGEN := &"stamina_regen"
 ## Multiplicador del coste de resistencia de la esquiva.
 const DODGE_COST := &"dodge_cost"
 const MOVE_SPEED := &"move_speed"
+## Vida por segundo fuera de combate (Vitalidad, según el arma).
+const HEALTH_REGEN := &"health_regen"
+## Segundos de invulnerabilidad extra al rodar (evasión, Agilidad).
+const DODGE_GRACE := &"dodge_grace"
+## Multiplicador de empuje y duración de aturdimientos (impacto, Fuerza según el arma).
+const IMPACT := &"impact"
 
 # Ofensiva física.
 ## Multiplicador del daño físico.
@@ -40,7 +47,10 @@ const ATTACK_SPEED := &"attack_speed"
 # Poder mágico.
 ## Multiplicador del daño mágico.
 const MAGIC_DAMAGE := &"magic_damage"
+## Maná (se sigue llamando «energy» en el código y en el guardado).
 const MAX_ENERGY := &"max_energy"
+## Multiplicador de los enfriamientos de las habilidades (Intelecto).
+const COOLDOWN := &"cooldown"
 ## Multiplicador de la potencia de efectos mágicos/elementales.
 const EFFECT_POWER := &"effect_power"
 ## Multiplicador del coste de energía de las habilidades mágicas.
@@ -48,7 +58,7 @@ const SPELL_COST := &"spell_cost"
 ## Fracción del daño del arma que se añade como daño mágico en cada golpe.
 const ON_HIT_MAGIC := &"on_hit_magic"
 
-const ATTRIBUTES: Array[StringName] = [STRENGTH, AGILITY, SPIRIT]
+const ATTRIBUTES: Array[StringName] = [STRENGTH, AGILITY, INTELLECT, VITALITY]
 
 enum Format { INTEGER, PERCENT, MULTIPLIER, DECIMAL }
 
@@ -56,7 +66,12 @@ enum Format { INTEGER, PERCENT, MULTIPLIER, DECIMAL }
 const INFO := {
 	&"strength": ["Fuerza", Format.INTEGER],
 	&"agility": ["Agilidad", Format.INTEGER],
-	&"spirit": ["Espíritu", Format.INTEGER],
+	&"intellect": ["Intelecto", Format.INTEGER],
+	&"vitality": ["Vitalidad", Format.INTEGER],
+	&"health_regen": ["Regeneración de vida", Format.DECIMAL],
+	&"dodge_grace": ["Evasión", Format.DECIMAL],
+	&"impact": ["Impacto", Format.MULTIPLIER],
+	&"cooldown": ["Enfriamiento", Format.MULTIPLIER],
 	&"max_health": ["Vida", Format.INTEGER],
 	&"defense": ["Defensa", Format.INTEGER],
 	&"damage_taken": ["Daño recibido", Format.MULTIPLIER],
@@ -69,9 +84,9 @@ const INFO := {
 	&"crit_damage": ["Daño crítico", Format.PERCENT],
 	&"attack_speed": ["Vel. de ataque", Format.MULTIPLIER],
 	&"magic_damage": ["Daño mágico", Format.MULTIPLIER],
-	&"max_energy": ["Energía", Format.INTEGER],
+	&"max_energy": ["Maná", Format.INTEGER],
 	&"effect_power": ["Potencia mágica", Format.MULTIPLIER],
-	&"spell_cost": ["Coste de hechizos", Format.MULTIPLIER],
+	&"spell_cost": ["Coste de maná", Format.MULTIPLIER],
 	&"on_hit_magic": ["Daño rúnico", Format.PERCENT],
 }
 

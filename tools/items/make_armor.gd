@@ -36,7 +36,7 @@ const ITEMS := [
 	["duelist_boots", "Botas del duelista", S.FEET, "Un paso adelante, siempre.", [["move_speed", 0.25], ["max_stamina", 4.0]]],
 	["duelist_band", "Sortija del duelista", S.RING, "Un sello de torneo con una muesca por victoria.", [["crit_chance", 0.03]]],
 	# Manto del eterista (magia). Sin guantes.
-	["ether_circlet", "Diadema del eterista", S.HEAD, "Un aro fino que zumba con el Éter.", [["max_energy", 10.0], ["spirit", 1.0]]],
+	["ether_circlet", "Diadema del eterista", S.HEAD, "Un aro fino que zumba con el Éter.", [["max_energy", 10.0], ["intellect", 1.0]]],
 	["ether_robe", "Túnica del eterista", S.CHEST, "Tela tejida con hilos de luz.", [["max_health", 12.0], ["magic_damage", 0.04]]],
 	["ether_leggings", "Calzas del eterista", S.LEGS, "Bordados que brillan al conjurar.", [["max_health", 8.0], ["max_energy", 8.0]]],
 	["ether_slippers", "Zapatillas del eterista", S.FEET, "Apenas tocan el suelo.", [["move_speed", 0.2], ["max_energy", 6.0]]],

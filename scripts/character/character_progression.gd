@@ -64,6 +64,7 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.wallet.changed.connect(progression._on_wallet_changed)
 	progression.inventory = HeroInventory.new(character)
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
+	progression._sync_weapon_style()
 	progression.inventory.changed.connect(progression._on_inventory_changed)
 	progression.inventory.slot_changed.connect(progression._on_slot_changed)
 	progression.story = StoryProgress.new(character)
@@ -312,7 +313,15 @@ func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) 
 
 func _on_slot_changed(slot: int) -> void:
 	if slot == GearSlot.Slot.WEAPON:
+		_sync_weapon_style()
 		weapon_changed.emit(StringName(profile.equipped_weapon))
+
+
+## El escalado 80/20 depende del tipo de arma puesta (WeaponScaling).
+func _sync_weapon_style() -> void:
+	var item := inventory.get_weapon()
+	if item and item.weapon:
+		stats.set_weapon_style(item.weapon.style)
 
 
 func _on_wallet_changed() -> void:

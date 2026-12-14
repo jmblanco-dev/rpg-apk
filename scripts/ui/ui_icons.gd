@@ -6,6 +6,8 @@ extends RefCounted
 const STRENGTH_COLOR := Color(1.0, 0.45, 0.32)
 const AGILITY_COLOR := Color(0.4, 0.9, 0.5)
 const SPIRIT_COLOR := Color(0.7, 0.5, 1.0)
+const INTELLECT_COLOR := SPIRIT_COLOR
+const VITALITY_COLOR := Color(1.0, 0.5, 0.62)
 
 const PATH_COLORS := {
 	TalentData.Path.OFFENSIVE: Color(1.0, 0.42, 0.32),
@@ -36,7 +38,9 @@ static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, col
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.75, 0.15) * s, c + Vector2(-0.15, 0.75) * s]), color, w)
 		&"agility":
 			_poly(canvas, [Vector2(0.15, -1.0), Vector2(-0.55, 0.12), Vector2(-0.02, 0.12), Vector2(-0.2, 1.0), Vector2(0.6, -0.2), Vector2(0.05, -0.2)], c, s, color)
-		&"spirit", &"orb":
+		&"vitality":
+			draw(canvas, &"heart", c, s, color)
+		&"spirit", &"intellect", &"orb":
 			canvas.draw_circle(c, s * 0.78, UiStyle.INK)
 			canvas.draw_circle(c, s * 0.6, color)
 			canvas.draw_circle(c + Vector2(-0.22, -0.22) * s, s * 0.18, Color(1, 1, 1, 0.9))

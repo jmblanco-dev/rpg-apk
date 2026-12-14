@@ -68,5 +68,5 @@ func describe(quality: int) -> String:
 		Effect.HEAL:
 			text += ", recuperas el %s %% de tu vida" % Stat.decimal_text(value(t) * 100.0)
 		Effect.ENERGY:
-			text += ", recuperas %s de energía" % Stat.decimal_text(value(t))
+			text += ", recuperas %s de maná" % Stat.decimal_text(value(t))
 	return text + ". Enfriamiento %s s." % Stat.decimal_text(cooldown(t))

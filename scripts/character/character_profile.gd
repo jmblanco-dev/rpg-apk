@@ -20,7 +20,7 @@ var face: String = ""
 var created_at: int = 0
 var level: int = 1
 var xp: int = 0
-## Puntos asignados por el jugador: "strength"/"agility"/"spirit" → puntos.
+## Puntos asignados por el jugador: "strength"/"agility"/"intellect"/"vitality" → puntos.
 var attributes: Dictionary = {}
 ## Puntos concedidos fuera de la subida de nivel (misiones, objetos…).
 var bonus_attribute_points: int = 0

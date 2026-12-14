@@ -143,6 +143,20 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
+## v0.46.0 — Sistema de personaje (1/4): cuatro atributos y daño 80/20
+
+- Cuatro atributos: **Fuerza, Agilidad, Intelecto** (antes Espíritu) y **Vitalidad** (nuevo). 3 puntos
+  por nivel desde el 1; **nivel máximo 80** (240 puntos). Reinicio gratis.
+- **Daño 80/20** por arma (`WeaponScaling`): espada y escudo FUE/VIT, mandoble FUE/AGI, dagas AGI/FUE,
+  bastón INT/VIT. El crítico y la precisión siguen al atributo de crítico del arma.
+- **Tramos**: completo hasta 40, al 70 % hasta 70 y al 40 % después.
+- Nuevos efectos: la Vitalidad da vida, defensa y resistencia (y regeneración o aguante según el
+  arma); la Fuerza, algo de vida e **impacto** (empuje y aturdimiento) con espada y mandoble; la
+  Agilidad, **evasión** (rodar más barato y más invulnerable) y movimiento con dagas; el Intelecto,
+  **maná** (antes «energía») y **enfriamientos** más cortos, y efectos y utilidad con el bastón.
+- La ficha muestra cuánto pesa cada atributo en el arma puesta.
+- Las partidas de prueba no se migran: los puntos de Espíritu se devuelven al cargar.
+
 ## v0.45.0 — Capítulo 1 (C3): el santuario, el Ciervo de Ceniza y el Cristal de Vida
 
 - Tras encender las tres hogueras se abre el **arco del santuario** al norte del bosque

@@ -109,7 +109,10 @@ func _on_damaged(_amount: int, _source: Vector3) -> void:
 	_wake()
 
 
-func _on_healed(_amount: int) -> void:
+func _on_healed(amount: int) -> void:
+	# La regeneración cura de punto en punto: sólo destella una curación de verdad.
+	if amount < 3:
+		return
 	_heal_flash = 1.0
 	_wake()
 

@@ -3,7 +3,7 @@ extends RefCounted
 ## Reparto de puntos de atributo. Lógica pura sobre el perfil, sin interfaz.
 ##
 ## Cada nivel concede ProgressionConfig.attribute_points_per_level puntos que el
-## jugador reparte libremente entre Fuerza, Agilidad y Espíritu. Así decide
+## jugador reparte libremente entre Fuerza, Agilidad, Intelecto y Vitalidad. Así decide
 ## hacia dónde crece el héroe, sin clases.
 ##
 ## Puntos disponibles = ganados por nivel + extra del perfil − asignados.

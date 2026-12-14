@@ -77,7 +77,7 @@ func check_use(slot: Slot = Slot.SECONDARY) -> String:
 	if _cooldown_left[slot] > 0.0:
 		return "En enfriamiento"
 	if _player.energy < skill.get_energy_cost(_player.stats):
-		return "Sin energía"
+		return "Sin maná"
 	if _player.stamina < skill.stamina_cost:
 		return "Sin resistencia"
 	return skill.can_start(_player)
@@ -92,7 +92,8 @@ func try_use(slot: Slot = Slot.SECONDARY) -> bool:
 	_player.consume_energy(skill.get_energy_cost(_player.stats))
 	if skill.stamina_cost > 0.0:
 		_player.consume_stamina(skill.stamina_cost)
-	_cooldown_total[slot] = maxf(0.01, skill.cooldown)
+	# Intelecto acorta los enfriamientos (Stat.COOLDOWN).
+	_cooldown_total[slot] = maxf(0.01, skill.cooldown * _player.stats.get_value(Stat.COOLDOWN))
 	_cooldown_left[slot] = _cooldown_total[slot]
 	_player.combat.cancel_attack()
 	action = skill.start(_player)

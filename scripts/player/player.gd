@@ -42,6 +42,9 @@ var facing: Vector3 = Vector3(0, 0, 1)
 var _move_velocity: Vector3 = Vector3.ZERO
 var _knockback: Vector3 = Vector3.ZERO
 var _stamina_regen_wait: float = 0.0
+## Segundos sin recibir daño que faltan para regenerar vida (Stat.HEALTH_REGEN).
+var _health_regen_wait: float = 0.0
+var _health_regen_carry: float = 0.0
 var _dodge_requested: bool = false
 ## Ranura de habilidad pedida (PlayerSkill.Slot) o -1.
 var _skill_requested: int = -1
@@ -265,6 +268,7 @@ func _physics_process(delta: float) -> void:
 	_update_facing(delta)
 	_regen_stamina(delta)
 	_regen_energy(delta)
+	_regen_health(delta)
 
 
 func _read_move_input() -> Vector3:
@@ -315,6 +319,25 @@ func consume_stamina(amount: float) -> bool:
 	_stamina_regen_wait = stats.base.stamina_regen_delay
 	stamina_changed.emit(stamina, get_max_stamina())
 	return true
+
+
+## Regeneración de vida fuera de combate: empieza tras HEALTH_REGEN_DELAY s sin daño.
+const HEALTH_REGEN_DELAY := 5.0
+
+
+func _regen_health(delta: float) -> void:
+	if _health_regen_wait > 0.0:
+		_health_regen_wait -= delta
+		return
+	var rate := stats.get_value(Stat.HEALTH_REGEN)
+	if rate <= 0.0 or health.current >= health.max_health:
+		_health_regen_carry = 0.0
+		return
+	_health_regen_carry += rate * delta
+	if _health_regen_carry >= 1.0:
+		var amount := floori(_health_regen_carry)
+		_health_regen_carry -= amount
+		health.heal(amount)
 
 
 func _regen_stamina(delta: float) -> void:
@@ -406,6 +429,7 @@ func _show_block(source_position: Vector3) -> void:
 
 
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
+	_health_regen_wait = HEALTH_REGEN_DELAY
 	passives.notify(GearPassive.Trigger.DAMAGED)
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)

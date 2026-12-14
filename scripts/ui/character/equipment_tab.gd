@@ -619,7 +619,7 @@ func _stats_text(item: GearItem, current: GearItem) -> String:
 		if current:
 			line += "  " + _delta_text(damage - current.weapon_damage(), "%d")
 		lines.append(line)
-		lines.append("%.1f ataques/s · %s" % [item.weapon.attacks_per_second, item.weapon.scaling_text])
+		lines.append("%.1f ataques/s · %s" % [item.weapon.attacks_per_second, WeaponScaling.describe(item.weapon.style)])
 		if current and current.weapon.style != item.weapon.style:
 			lines.append("[color=#%s]Cambia tu forma de combatir y tus habilidades.[/color]" % SAME.to_html(false))
 		_append_tunings(lines, item)

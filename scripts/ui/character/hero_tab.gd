@@ -5,14 +5,16 @@ extends HBoxContainer
 ## mostrando antes cómo cambiarán las estadísticas (vista previa).
 
 const ATTRIBUTE_TEXT := {
-	&"strength": "Potencia física: más daño con los ataques físicos.",
-	&"agility": "Velocidad y precisión: crítico, velocidad de ataque y esquiva.",
-	&"spirit": "Poder mágico: daño mágico, energía y potencia de efectos.",
+	&"strength": "Daño físico y algo de vida. Con espada o mandoble, también impacto y defensa.",
+	&"agility": "Velocidad de ataque y evasión al rodar. Con dagas, también movimiento.",
+	&"intellect": "Daño mágico, maná y enfriamientos. Con bastón, también efectos y utilidad.",
+	&"vitality": "Vida, defensa y resistencia. Con espada o bastón, regeneración; con mandoble, aguante.",
 }
 const ATTRIBUTE_COLORS := {
 	&"strength": UiIcons.STRENGTH_COLOR,
 	&"agility": UiIcons.AGILITY_COLOR,
-	&"spirit": UiIcons.SPIRIT_COLOR,
+	&"intellect": UiIcons.INTELLECT_COLOR,
+	&"vitality": UiIcons.VITALITY_COLOR,
 }
 const UP_COLOR := Color(0.5, 1.0, 0.45)
 
@@ -144,6 +146,8 @@ func _build_attributes(current: CharacterStats, preview: CharacterStats) -> Cont
 	var hint := "%d por repartir" % available if available > 0 else "+%d puntos cada nivel" % per_level
 	if not open:
 		hint = "Se abrirán más adelante"
+	# El daño del arma puesta sale de dos atributos (WeaponScaling).
+	title_row.add_child(UiStyle.make_label("Tu arma: " + WeaponScaling.describe(current.weapon_style) + "     ", 14, Color(0.8, 0.8, 0.93), 4))
 	title_row.add_child(UiStyle.make_label(hint, 15, UiStyle.GOLD if available > 0 else Color(0.7, 0.7, 0.85), 5))
 
 	for attribute in Stat.ATTRIBUTES:
@@ -174,7 +178,7 @@ func _attribute_row(attribute: StringName, current: CharacterStats, preview: Cha
 	var color: Color = ATTRIBUTE_COLORS[attribute]
 	var pending := int(_pending.get(attribute, 0))
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = 70
+	row.custom_minimum_size.y = 56
 	row.add_theme_constant_override("separation", 10)
 
 	var icon := Control.new()
@@ -187,7 +191,13 @@ func _attribute_row(attribute: StringName, current: CharacterStats, preview: Cha
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
 	texts.add_theme_constant_override("separation", 0)
 	row.add_child(texts)
-	texts.add_child(UiStyle.make_label(Stat.display_name(attribute), 21, color.lightened(0.25), 7))
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 10)
+	texts.add_child(name_row)
+	name_row.add_child(UiStyle.make_label(Stat.display_name(attribute), 20, color.lightened(0.25), 7))
+	var share := _weapon_share(attribute, current.weapon_style)
+	if not share.is_empty():
+		name_row.add_child(UiStyle.make_label(share, 13, UiStyle.GOLD, 4))
 	var description := UiStyle.make_label(ATTRIBUTE_TEXT[attribute], 13, Color(0.8, 0.8, 0.93), 4)
 	texts.add_child(description)
 	texts.add_child(UiStyle.make_label(_attribute_effect(attribute, preview), 13, UP_COLOR if pending > 0 else color.lightened(0.45), 4))
@@ -221,17 +231,30 @@ func _attribute_row(attribute: StringName, current: CharacterStats, preview: Cha
 
 func _attribute_effect(attribute: StringName, stats: CharacterStats) -> String:
 	var rules := stats.rules
-	var value := stats.get_value(attribute)
+	var t := rules.tiered(stats.get_value(attribute))
 	match attribute:
 		Stat.STRENGTH:
-			return "Daño físico +%s" % Stat.percent_text(value * rules.strength_physical_damage)
+			return "Vida +%d  ·  Impacto %s" % [roundi(t * rules.str_health), Stat.format_value(Stat.IMPACT, stats.get_value(Stat.IMPACT))]
 		Stat.AGILITY:
-			return "Crítico +%s  ·  Vel. ataque +%s  ·  Esquiva −%s coste" % [
-				Stat.percent_text(value * rules.agility_crit_chance),
-				Stat.percent_text(minf(value * rules.agility_attack_speed, rules.agility_attack_speed_cap)),
-				Stat.percent_text(minf(value * rules.agility_dodge_cost, rules.agility_dodge_cost_cap)),
+			return "Vel. ataque %s  ·  Esquiva −%s coste" % [
+				Stat.format_value(Stat.ATTACK_SPEED, stats.get_value(Stat.ATTACK_SPEED)),
+				Stat.percent_text(1.0 - stats.get_value(Stat.DODGE_COST)),
 			]
-	return "Daño mágico +%s  ·  Energía +%d" % [Stat.percent_text(value * rules.spirit_magic_damage), roundi(value * rules.spirit_energy)]
+		Stat.INTELLECT:
+			return "Maná %d  ·  Enfriamiento −%s" % [stats.get_int(Stat.MAX_ENERGY), Stat.percent_text(1.0 - stats.get_value(Stat.COOLDOWN))]
+	return "Vida +%d  ·  Defensa +%d" % [roundi(t * rules.vit_health), roundi(t * rules.vit_defense)]
+
+
+## «80 % de tu arma» / «20 % · crítico»: qué pesa este atributo en el arma puesta.
+func _weapon_share(attribute: StringName, style: int) -> String:
+	var parts: Array[String] = []
+	if WeaponScaling.primary(style) == attribute:
+		parts.append("%d %% del daño" % roundi(WeaponScaling.PRIMARY_SHARE * 100.0))
+	elif WeaponScaling.secondary(style) == attribute:
+		parts.append("%d %% del daño" % roundi(WeaponScaling.SECONDARY_SHARE * 100.0))
+	if WeaponScaling.crit_attribute(style) == attribute:
+		parts.append("crítico")
+	return "  ·  ".join(parts)
 
 
 # --- Estadísticas ------------------------------------------------------------------------
@@ -256,7 +279,7 @@ func _build_stats(current: CharacterStats, preview: CharacterStats) -> Control:
 		[&"shield", Stat.DEFENSE, Color(0.55, 0.75, 1.0)],
 		[&"crosshair", Stat.CRIT_CHANCE, Color(1.0, 0.6, 0.35)],
 		[&"sword", Stat.PHYSICAL_DAMAGE, UiIcons.STRENGTH_COLOR],
-		[&"orb", Stat.MAGIC_DAMAGE, UiIcons.SPIRIT_COLOR],
+		[&"orb", Stat.MAGIC_DAMAGE, UiIcons.INTELLECT_COLOR],
 		[&"agility", Stat.ATTACK_SPEED, UiIcons.AGILITY_COLOR],
 	]
 	for entry: Array in entries:
@@ -283,7 +306,7 @@ func _stat_detail(stat: StringName, stats: CharacterStats) -> String:
 		Stat.CRIT_CHANCE:
 			return "daño ×%s" % Stat.decimal_text(stats.get_value(Stat.CRIT_DAMAGE))
 		Stat.MAGIC_DAMAGE:
-			return "energía %d" % stats.get_int(Stat.MAX_ENERGY)
+			return "maná %d" % stats.get_int(Stat.MAX_ENERGY)
 	return ""
 
 

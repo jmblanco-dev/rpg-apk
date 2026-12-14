@@ -422,7 +422,7 @@ func _on_menu_section(section: StringName) -> void:
 
 func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:
 	(main_skill_button if slot == PlayerSkill.Slot.MAIN else skill_button).flash_denied()
-	if reason in ["Sin energía", "Sin objetivo"]:
+	if reason in ["Sin maná", "Sin objetivo"]:
 		banner.show_text(reason, UiStyle.ENERGY, 0.6, 30)
 
 

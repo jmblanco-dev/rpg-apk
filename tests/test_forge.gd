@@ -54,7 +54,7 @@ func test_fusion_keeps_base_tuning_and_best_level() -> void:
 	var hero := _hero()
 	_rich(hero)
 	var base := GearItem.create(&"iron_helm", G.UNCOMMON, "", 2)
-	base.set_tuning(0, &"spirit")
+	base.set_tuning(0, &"intellect")
 	var high := GearItem.create(&"iron_helm", G.UNCOMMON, "", 5)
 	high.set_tuning(0, &"defense")
 	var low := GearItem.create(&"iron_helm", G.UNCOMMON, "", 1)
@@ -65,7 +65,7 @@ func test_fusion_keeps_base_tuning_and_best_level() -> void:
 	assert_eq(GearForge.fuse(hero, base), "")
 	assert_eq(base.quality, G.RARE)
 	assert_eq(base.level, 5, "nivel más alto de las tres")
-	assert_eq(base.tunings, [&"spirit", &""] as Array[StringName], "afinación de la base y un hueco nuevo")
+	assert_eq(base.tunings, [&"intellect", &""] as Array[StringName], "afinación de la base y un hueco nuevo")
 	assert_false(hero.inventory.owns(high) or hero.inventory.owns(low), "las otras dos se consumen")
 	assert_eq(hero.wallet.gold(), gold - GearForge.FUSION_GOLD[G.UNCOMMON])
 

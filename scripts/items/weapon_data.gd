@@ -19,7 +19,7 @@ enum DamageType { PHYSICAL, MAGIC }
 @export_multiline var description: String = ""
 ## Estilo de combate: decide el modelo y las animaciones.
 @export var style: Style = Style.SWORD_SHIELD
-## Atributos que más la potencian (sólo texto para la interfaz).
+## Obsoleto: la interfaz usa WeaponScaling.describe(style) (80 % / 20 %).
 @export var scaling_text: String = "Fuerza"
 
 @export_group("Combate")

@@ -79,7 +79,11 @@ Decisión abierta: si el origen se puede cambiar más adelante (y a qué coste).
 
 ## 5. Atributos
 
-Se mantienen Fuerza, Agilidad y Espíritu, con tres cambios:
+> **Hecho en v0.46.0:** cuatro atributos (Fuerza, Agilidad, Intelecto, Vitalidad), daño 80/20 por
+> arma y tramos de rendimiento decreciente (ver `CHARACTER.md` §3). Siguen pendientes las ramas de
+> talentos por arma, las habilidades desbloqueables y los sets (versiones siguientes).
+
+Propuesta original (Fuerza, Agilidad y Espíritu, con tres cambios):
 
 1. **Rendimiento decreciente** en `AttributeRules`: a partir de ~30 en un atributo, cada punto
    rinde menos. Hoy se puede llegar a 62 en uno solo (daño físico ×2,24).

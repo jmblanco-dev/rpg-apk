@@ -9,7 +9,7 @@ extends Resource
 @export var path_descriptions: Dictionary = {
 	TalentData.Path.OFFENSIVE: "Daño, golpes críticos y agresividad.",
 	TalentData.Path.DEFENSIVE: "Vida, resistencia y supervivencia.",
-	TalentData.Path.MYSTIC: "Poder mágico, energía y efectos arcanos.",
+	TalentData.Path.MYSTIC: "Poder mágico, maná y efectos arcanos.",
 }
 ## Icono de cada rama (UiIcons).
 @export var path_icons: Dictionary = {

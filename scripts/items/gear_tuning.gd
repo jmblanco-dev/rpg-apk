@@ -9,18 +9,18 @@ const S := GearSlot.Slot
 ## Ranura → estadísticas que se pueden afinar en ella.
 const ALLOWED := {
 	S.WEAPON: [&"physical_damage", &"magic_damage", &"crit_chance", &"crit_damage"],
-	S.HEAD: [&"max_health", &"defense", &"spirit", &"max_energy"],
-	S.CHEST: [&"max_health", &"defense", &"damage_taken"],
+	S.HEAD: [&"max_health", &"defense", &"intellect", &"max_energy"],
+	S.CHEST: [&"max_health", &"defense", &"damage_taken", &"vitality"],
 	S.HANDS: [&"crit_chance", &"crit_damage", &"attack_speed", &"strength"],
-	S.LEGS: [&"max_health", &"defense", &"max_stamina"],
+	S.LEGS: [&"max_health", &"defense", &"max_stamina", &"vitality"],
 	S.FEET: [&"move_speed", &"agility", &"stamina_regen"],
-	S.NECK: [&"max_energy", &"magic_damage", &"effect_power", &"spirit"],
+	S.NECK: [&"max_energy", &"magic_damage", &"effect_power", &"intellect"],
 	S.RING: [&"crit_chance", &"crit_damage", &"physical_damage", &"agility"],
 }
 
 ## Valor de cada estadística en calidad Poco común (la primera con huecos).
 const BASE_VALUES := {
-	&"max_health": 12.0, &"defense": 3.0, &"spirit": 2.0, &"strength": 2.0, &"agility": 2.0,
+	&"max_health": 12.0, &"defense": 3.0, &"intellect": 2.0, &"strength": 2.0, &"agility": 2.0, &"vitality": 2.0,
 	&"max_energy": 8.0, &"damage_taken": -0.03, &"max_stamina": 8.0, &"move_speed": 0.15,
 	&"stamina_regen": 2.0, &"physical_damage": 0.04, &"magic_damage": 0.04, &"crit_chance": 0.02,
 	&"crit_damage": 0.08, &"attack_speed": 0.04, &"effect_power": 0.04,

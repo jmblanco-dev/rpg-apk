@@ -317,7 +317,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	await _frames(2)
 	_check(player.skills.get_cooldown_left(slot) > 0.0, "%s: se usa %s" % [data.display_name, skill.display_name])
 	if skill.energy_cost > 0.0:
-		_check(player.energy < energy_before - skill.energy_cost + 1.0, "%s: %s gasta energía" % [data.display_name, skill.display_name])
+		_check(player.energy < energy_before - skill.get_energy_cost(player.stats) + 1.0, "%s: %s gasta maná" % [data.display_name, skill.display_name])
 	if skill is ShieldBashSkill:
 		await _frames(8)
 		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
