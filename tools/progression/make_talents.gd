@@ -22,6 +22,7 @@ const SW := WeaponData.Style.SWORD_SHIELD
 const GS := WeaponData.Style.GREATSWORD
 const DG := WeaponData.Style.DAGGERS
 const ST := WeaponData.Style.STAFF
+const BW := WeaponData.Style.BOW
 const I := WeaponSkill.Icon
 
 var _skills: Array[WeaponSkill] = []
@@ -164,6 +165,37 @@ func _make_skills() -> void:
 	beam.energy_cost = 50.0
 	_clip(beam, &"Ranged_Magic_Spellcasting_Long", 0.3, 2.8)
 
+	# Arco: distancia, precisión y movilidad. No hay clips de arco en la biblioteca
+	# de animaciones: se usan los de disparar y lanzar (docs/CHARACTER.md).
+	var frost := _shot(&"bw_frost_arrow", BW, 0, "Flecha helada", "Una flecha de escarcha que estalla al impactar y congela a los enemigos un momento.", I.ARROW, Color(0.6, 0.9, 1.0), 8.0)
+	frost.damage_multiplier = 1.4
+	frost.knockback = 3.0
+	frost.elemental = true
+	frost.cast_time = 0.3
+	frost.projectile = _projectile(26.0, 12.0, 0.5, 0.26, Color(0.6, 0.9, 1.0), false)
+	frost.projectile.explosion_radius = 2.2
+	frost.projectile.stun_time = 1.4
+	frost.energy_cost = 15.0
+	_clip(frost, &"Ranged_Magic_Shoot", 0.3, 0.55)
+	var retreat := _dash(&"bw_retreat", BW, 0, "Retirada", "Saltas hacia atrás y dejas una trampa de espinas que daña a quien la pise.", I.DASH, Color(0.65, 0.9, 0.45), 9.0)
+	retreat.distance = -5.5
+	retreat.dash_time = 0.22
+	retreat.damage_multiplier = 0.0
+	retreat.trap_duration = 5.0
+	retreat.trap_radius = 2.2
+	retreat.trap_interval = 0.5
+	retreat.trap_multiplier = 0.5
+	retreat.buff_modifiers = [StatModifier.make(Stat.MOVE_SPEED, 0.2)]
+	retreat.buff_duration = 3.0
+	_clip(retreat, &"Dodge_Backward", 0.0, 0.45)
+	var star := _shot(&"bw_star_arrow", BW, 1, "Flecha estelar", "Una flecha enorme de luz que cruza el campo atravesándolo todo.", I.BEAM, Color(1.0, 0.9, 0.5), 18.0)
+	star.damage_multiplier = 4.5
+	star.knockback = 10.0
+	star.cast_time = 0.7
+	star.recover = 0.3
+	star.projectile = _projectile(20.0, 18.0, 1.3, 0.6, Color(1.0, 0.9, 0.5), true)
+	_clip(star, &"Ranged_Magic_Spellcasting", 0.7, 1.0)
+
 
 func _base(skill: WeaponSkill, id: StringName, style: int, slot: int, title: String, text: String, icon: int, color: Color, cooldown: float) -> void:
 	skill.id = id
@@ -288,6 +320,19 @@ func _make_branches() -> void:
 		"p6": ["Escudo de éter", "Más vida y menos daño recibido con el bastón.", &"shield", [[Stat.MAX_HEALTH, 0.02, P], [Stat.DAMAGE_TAKEN, -0.015, F]]],
 		"cap": ["Archimago", "Cumbre: magia devastadora.", &"rune", [[Stat.MAGIC_DAMAGE, 0.04, F], [Stat.CRIT_CHANCE, 0.01, F]]],
 		"skills": [&"st_frost_nova", &"st_arcane_beam", &"st_blink"],
+	})
+	_branch(BW, "bw", agi, {
+		"general": [["Pies ligeros", "+velocidad de movimiento con cualquier arma.", &"wind", [[Stat.MOVE_SPEED, 0.01, F]]],
+			["Puntería", "+daño crítico con cualquier arma.", &"crosshair", [[Stat.CRIT_DAMAGE, 0.03, F]]],
+			["Mente despierta", "+maná con cualquier arma.", &"drop", [[Stat.MAX_ENERGY, 6.0, F]]]],
+		"p1": ["Cuerda tensa", "El arco pega más.", &"sword", [[Stat.PHYSICAL_DAMAGE, 0.03, F]]],
+		"p2": ["Ojo de halcón", "Más probabilidad de crítico.", &"crosshair", [[Stat.CRIT_CHANCE, 0.015, F]]],
+		"p3": ["Disparo rápido", "Disparas mucho más rápido.", &"speed", [[Stat.ATTACK_SPEED, 0.03, F]]],
+		"p4": ["Puntas de hielo", "Más daño elemental y de efectos.", &"burst", [[Stat.EFFECT_POWER, 0.05, F]]],
+		"p5": ["Cazador", "Te mueves más deprisa.", &"wind", [[Stat.MOVE_SPEED, 0.015, F]]],
+		"p6": ["Flecha certera", "Los críticos hacen mucho más daño.", &"crit", [[Stat.CRIT_DAMAGE, 0.06, F]]],
+		"cap": ["Tirador de élite", "Cumbre: precisión letal.", &"rune", [[Stat.CRIT_CHANCE, 0.015, F], [Stat.PHYSICAL_DAMAGE, 0.03, F]]],
+		"skills": [&"bw_frost_arrow", &"bw_star_arrow", &"bw_retreat"],
 	})
 	var _unused := vit
 

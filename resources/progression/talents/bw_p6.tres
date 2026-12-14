@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7brtu"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_cf0ut"]
+
+[sub_resource type="Resource" id="Resource_kiapb"]
+script = ExtResource("1_7brtu")
+stat = &"crit_damage"
+value = 0.06
+
+[resource]
+script = ExtResource("2_cf0ut")
+id = &"bw_p6"
+display_name = "Flecha certera"
+description = "Los críticos hacen mucho más daño. Sólo con arco."
+path = 4
+icon = &"crit"
+tree_column = 0
+required_path_points = 28
+modifiers_per_rank = Array[ExtResource("1_7brtu")]([SubResource("Resource_kiapb")])

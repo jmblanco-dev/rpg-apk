@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7vesl"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_rkfme"]
+
+[sub_resource type="Resource" id="Resource_k2uql"]
+script = ExtResource("1_7vesl")
+stat = &"physical_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_rkfme")
+id = &"bw_p1"
+display_name = "Cuerda tensa"
+description = "El arco pega más. Sólo con arco."
+path = 4
+modifiers_per_rank = Array[ExtResource("1_7vesl")]([SubResource("Resource_k2uql")])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_d55jm"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_m72r8"]
+
+[resource]
+script = ExtResource("2_m72r8")
+id = &"bw_skill_frost_arrow"
+display_name = "Flecha helada"
+description = "Habilidad estándar: Una flecha de escarcha que estalla al impactar y congela a los enemigos un momento."
+path = 4
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+unlocks_skill = &"bw_frost_arrow"
+required_path_points = 8

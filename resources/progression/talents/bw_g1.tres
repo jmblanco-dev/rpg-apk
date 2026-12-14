@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_gvp5o"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_2gu36"]
+
+[sub_resource type="Resource" id="Resource_r2gpa"]
+script = ExtResource("1_gvp5o")
+stat = &"move_speed"
+value = 0.01
+
+[resource]
+script = ExtResource("2_2gu36")
+id = &"bw_g1"
+display_name = "Pies ligeros"
+description = "+velocidad de movimiento con cualquier arma."
+path = 4
+icon = &"wind"
+max_rank = 3
+tree_column = 0
+general = true
+modifiers_per_rank = Array[ExtResource("1_gvp5o")]([SubResource("Resource_r2gpa")])

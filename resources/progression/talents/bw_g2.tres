@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_twjg1"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_05vif"]
+
+[sub_resource type="Resource" id="Resource_hys36"]
+script = ExtResource("1_twjg1")
+stat = &"crit_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_05vif")
+id = &"bw_g2"
+display_name = "Puntería"
+description = "+daño crítico con cualquier arma."
+path = 4
+icon = &"crosshair"
+max_rank = 3
+tree_column = 2
+general = true
+modifiers_per_rank = Array[ExtResource("1_twjg1")]([SubResource("Resource_hys36")])

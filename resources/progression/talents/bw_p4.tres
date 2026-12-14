@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_73nry"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_4c4e1"]
+
+[sub_resource type="Resource" id="Resource_cpbne"]
+script = ExtResource("1_73nry")
+stat = &"effect_power"
+value = 0.05
+
+[resource]
+script = ExtResource("2_4c4e1")
+id = &"bw_p4"
+display_name = "Puntas de hielo"
+description = "Más daño elemental y de efectos. Sólo con arco."
+path = 4
+icon = &"burst"
+max_rank = 3
+tree_column = 2
+required_path_points = 16
+modifiers_per_rank = Array[ExtResource("1_73nry")]([SubResource("Resource_cpbne")])

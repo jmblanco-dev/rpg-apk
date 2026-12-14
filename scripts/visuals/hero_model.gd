@@ -151,6 +151,8 @@ func _glow_pivots() -> Array[Node3D]:
 	var pivots: Array[Node3D] = [sword]
 	if style == WeaponData.Style.DAGGERS:
 		pivots.append(offhand)
+	elif style == WeaponData.Style.BOW:
+		pivots = [offhand]
 	return pivots
 
 
@@ -450,6 +452,8 @@ func _build_weapon() -> void:
 		WeaponData.Style.STAFF:
 			_grip_r.rotation = STAFF_TILT
 			_build_staff()
+		WeaponData.Style.BOW:
+			_build_bow()
 		_:
 			_build_sword()
 			_build_shield()
@@ -507,6 +511,19 @@ func _build_staff() -> void:
 	_blade_parts.append(_part(sword, _sphere(0.13, 14), metal_color, Vector3(0, 1.04, 0)))
 
 
+## Arco en la mano izquierda: empuñadura, dos palas curvadas hacia delante y la cuerda.
+## Todo procedural (sin modelos descargados).
+func _build_bow() -> void:
+	var wood := weapon_accent
+	_part(offhand, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
+	for side in [-1.0, 1.0]:
+		# Dos tramos por pala para que se vea curva.
+		_blade_parts.append(_part(offhand, _capsule(0.03, 0.36), wood, Vector3(0.05, 0.24 * side, 0), Vector3.ONE, Vector3(0, 0, 0.32 * side)))
+		_blade_parts.append(_part(offhand, _capsule(0.025, 0.3), wood.lightened(0.1), Vector3(0.05, 0.5 * side, 0), Vector3.ONE, Vector3(0, 0, -0.35 * side)))
+		_part(offhand, _sphere(0.035, 8), gold_color, Vector3(-0.0, 0.64 * side, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
+	_part(offhand, _cylinder(0.006, 0.006, 1.26, 4), Color(0.95, 0.92, 0.82), Vector3(-0.02, 0, 0), Vector3.ONE, Vector3.ZERO, false)
+
+
 ## Tramos de hoja que dejan estela: [[pivote, base_local, punta_local], ...].
 func get_trail_segments() -> Array:
 	match style:
@@ -516,6 +533,8 @@ func get_trail_segments() -> Array:
 			return [[sword, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)], [offhand, Vector3(0, -0.12, 0), Vector3(0, -0.52, 0)]]
 		WeaponData.Style.STAFF:
 			return [[sword, Vector3(0, 0.85, 0), Vector3(0, 1.18, 0)]]
+		WeaponData.Style.BOW:
+			return []
 	return [[sword, Vector3(0, -0.2, 0), Vector3(0, -0.98, 0)]]
 
 

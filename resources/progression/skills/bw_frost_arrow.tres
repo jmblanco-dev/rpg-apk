@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ShotSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/projectile_data.gd" id="1_2sf2g"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shot_skill.gd" id="2_sjrgn"]
+
+[sub_resource type="Resource" id="Resource_x0rxk"]
+script = ExtResource("1_2sf2g")
+speed = 26.0
+max_distance = 12.0
+hit_radius = 0.5
+explosion_radius = 2.2
+tick_interval = 0.05
+size = 0.26
+color = Color(0.6, 0.9, 1, 1)
+elongated = true
+stun_time = 1.4
+
+[resource]
+script = ExtResource("2_sjrgn")
+projectile = SubResource("Resource_x0rxk")
+elemental = true
+id = &"bw_frost_arrow"
+style = 4
+display_name = "Flecha helada"
+description = "Una flecha de escarcha que estalla al impactar y congela a los enemigos un momento."
+icon = 10
+color = Color(0.6, 0.9, 1, 1)
+cooldown = 8.0
+energy_cost = 15.0
+damage_multiplier = 1.4
+knockback = 3.0
+clip = &"Ranged_Magic_Shoot"
+clip_contact = 0.3
+clip_total = 0.55

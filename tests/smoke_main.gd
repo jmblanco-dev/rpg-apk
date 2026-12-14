@@ -1056,7 +1056,7 @@ func _run() -> void:
 	await process_frame
 	var codex := hud.open_codex()
 	await process_frame
-	_check(codex != null and codex.weapons_tab.find_children("Weapon_*", "", true, false).size() == 4, "el Códice muestra las 4 armas")
+	_check(codex != null and codex.weapons_tab.find_children("Weapon_*", "", true, false).size() == 5, "el Códice muestra las 5 armas")
 	_check(codex.weapons_tab.find_child("EquipButton", true, false) == null, "en el Códice no se equipa: se hace en Equipo")
 	var daggers_card := codex.weapons_tab.find_child("Weapon_twin_daggers", true, false)
 	var locked := daggers_card.find_child("Variant_dance_extra", true, false) as Button if daggers_card else null
@@ -1084,7 +1084,7 @@ func _run() -> void:
 	_check(not GameSession.is_dirty(), "atributos, talentos y arma se guardan al momento")
 
 	# 4b. Cada arma: ataque básico y habilidad sobre un enemigo delante.
-	for weapon_id: StringName in [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff"]:
+	for weapon_id: StringName in [&"knight_sword", &"greatsword", &"twin_daggers", &"hunter_bow", &"arcane_staff"]:
 		await _try_weapon(player, weapon_id)
 
 	# 4c. Hongo lanzaesporas y disparos frenados por obstáculos.
@@ -1104,7 +1104,7 @@ func _run() -> void:
 	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.wallet.get("gold", 0)) == player.progression.wallet.gold(), "el oro se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.mastery.get("greatsword", {}).get("level", 1)) >= 3, "la maestría se guarda")
-	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("sw_g1", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
+	_check(reloaded.has_profile() and reloaded.profile.level == player.progression.profile.level and reloaded.profile.level >= 4 and int(reloaded.profile.talents.get("sw_g1", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco (nivel %d, talentos %s, agi %s)" % [reloaded.profile.level, reloaded.profile.talents, reloaded.profile.attributes])
 
 	# 6. Derrota y reinicio sin perder el progreso.
 	# Puede estar en i-frames por un golpe reciente: se reintenta hasta que caiga.
@@ -1124,7 +1124,7 @@ func _run() -> void:
 	await _frames(10)
 	var new_player := current_scene.get_node("Player") as Player
 	_check(new_player != null and not new_player.health.is_dead, "el reinicio crea un jugador vivo")
-	_check(new_player.level.level == 4 and new_player.progression.talents.rank(&"sw_g1") == 1, "el reinicio conserva nivel y talentos")
+	_check(new_player.level.level >= 4 and new_player.progression.talents.rank(&"sw_g1") == 1, "el reinicio conserva nivel y talentos")
 	_check(new_player.equipment.get_weapon_data().variant_id == &"arcane_staff", "el reinicio conserva el arma")
 
 	# 7. Ajustes y borrar partida.

@@ -58,6 +58,20 @@ overrides = {
 "split_count": 3
 }
 
+[sub_resource type="Resource" id="PierceVolley"]
+script = ExtResource("2_variant")
+id = &"pierce_volley"
+style = 4
+slot = 0
+required_level = 3
+display_name = "Andanada perforante"
+description = "Tres flechas perforantes en abanico en lugar de una; cada una hace algo menos de daño."
+overrides = {
+"count": 3,
+"damage_multiplier": 1.6,
+"spread_degrees": 24.0
+}
+
 [resource]
 script = ExtResource("1_cfg")
 max_level = 5
@@ -65,4 +79,4 @@ xp_base = 60.0
 xp_exponent = 1.5
 xp_per_attack_second = 2.0
 xp_per_kill = 8
-variants = Array[ExtResource("2_variant")]([SubResource("BashDouble"), SubResource("SlamAftershock"), SubResource("DanceExtra"), SubResource("OrbSplit")])
+variants = Array[ExtResource("2_variant")]([SubResource("BashDouble"), SubResource("SlamAftershock"), SubResource("DanceExtra"), SubResource("OrbSplit"), SubResource("PierceVolley")])

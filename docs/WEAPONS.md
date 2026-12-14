@@ -40,8 +40,19 @@ Sinergias buscadas:
 Más lento y suave que la antigua esquiva: 3,6 m en 0,44 s, con arranque firme y frenada progresiva,
 invulnerable durante todo el giro.
 
-El **arco** queda para la segunda tanda: reutiliza `MagicProjectile`/`ProjectileData` y añade apuntado
-a distancia y bonificación por lejanía.
+### Arco (v0.46.0)
+
+**Arco de cazador**: Agilidad 80 % · Intelecto 20 %, crítico por Agilidad. Flecha física de 10 m,
+1,6/s, 75 % de movilidad al disparar. Pasiva **Lejanía**: hasta +35 % de daño según la distancia (normal
+a 3 m o menos, máximo a 9 m). Estándar inicial **Disparo perforante** (6 s): flecha que atraviesa a
+todos en línea (×2,2); variante de maestría 3 **Andanada perforante** (tres flechas en abanico). Ulti
+inicial **Lluvia de flechas** (16 s): cae sobre el objetivo (×3,2 en 3,5 m) y aturde. Lo genera
+`tools/items/make_bow.gd`; el modelo es procedural (`HeroModel._build_bow`).
+
+La biblioteca de animaciones (KayKit) no trae clips de arco: se reutilizan los de disparar, alzar y
+rodar. Clips propios de arco necesitarían descargar otro paquete (pedir permiso antes).
+
+Las habilidades desbloqueables de cada arma (tres por arma) están en `docs/CHARACTER.md` §4.
 
 ## Maestría (TASK 005)
 

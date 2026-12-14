@@ -96,7 +96,11 @@ Propuesta original (Fuerza, Agilidad y Espíritu, con tres cambios):
 
 ## 6. Talentos
 
-Los 9 actuales son porcentajes que apenas se notan al jugar. Propuesta:
+> Hecho en v0.46.0 (sistema de personaje): una rama por arma con habilidades desbloqueables, nodos
+> generales y nodos con requisito de atributo; ver `docs/CHARACTER.md` §4. Lo de abajo queda como ideas
+> para nodos que cambien reglas.
+
+Los 9 de antes eran porcentajes que apenas se notaban al jugar. Propuesta:
 
 - Mantener algunos porcentajes como relleno entre nodos.
 - En cada camino, **nodos clave que cambian reglas**. Ejemplos:

@@ -9,6 +9,9 @@ extends WeaponSkill
 @export var radius: float = 3.0
 ## Distancia por delante del héroe a la que se centra (0: alrededor).
 @export var forward_offset: float = 0.0
+## Se centra en el objetivo si está a `target_range` m o menos (lluvia de flechas).
+@export var at_target: bool = false
+@export var target_range: float = 12.0
 @export var stun_time: float = 0.0
 ## Daño elemental (Intelecto, efectos) en lugar del del arma.
 @export var elemental: bool = false
@@ -45,6 +48,10 @@ class Action extends SkillAction:
 
 	func _release(burst: BurstSkill) -> void:
 		var center := player.global_position + direction * burst.forward_offset
+		var combat_target := player.combat.target
+		if burst.at_target and player.combat.has_valid_target() and TargetFinder.flat_distance(player.global_position, combat_target.global_position) <= burst.target_range:
+			center = combat_target.global_position
+			center.y = 0.0
 		var combat := player.combat
 		var kind := CharacterStats.DamageKind.ELEMENTAL if burst.elemental else -1
 		var hits := 0

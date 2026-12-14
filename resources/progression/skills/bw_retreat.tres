@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="DashSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_8pi13"]
+[ext_resource type="Script" path="res://scripts/combat/skills/dash_skill.gd" id="2_kt7ke"]
+
+[sub_resource type="Resource" id="Resource_d4qfy"]
+script = ExtResource("1_8pi13")
+stat = &"move_speed"
+value = 0.2
+
+[resource]
+script = ExtResource("2_kt7ke")
+distance = -5.5
+trap_duration = 5.0
+trap_radius = 2.2
+trap_multiplier = 0.5
+buff_modifiers = Array[ExtResource("1_8pi13")]([SubResource("Resource_d4qfy")])
+buff_duration = 3.0
+fx_color = Color(0.65, 0.9, 0.45, 1)
+id = &"bw_retreat"
+style = 4
+display_name = "Retirada"
+description = "Saltas hacia atrás y dejas una trampa de espinas que daña a quien la pise."
+icon = 9
+color = Color(0.65, 0.9, 0.45, 1)
+cooldown = 9.0
+damage_multiplier = 0.0
+clip = &"Dodge_Backward"
+clip_total = 0.45

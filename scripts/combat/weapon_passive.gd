@@ -14,6 +14,11 @@ func damage_multiplier(_combat: PlayerCombat) -> float:
 	return 1.0
 
 
+## Multiplicador del daño contra un enemigo concreto (p. ej. según la distancia).
+func damage_against(_combat: PlayerCombat, _enemy: Enemy) -> float:
+	return 1.0
+
+
 ## Probabilidad de crítico extra contra `enemy` desde `from_position`.
 func crit_bonus(_combat: PlayerCombat, _enemy: Enemy, _from_position: Vector3) -> float:
 	return 0.0

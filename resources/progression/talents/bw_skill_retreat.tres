@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5fca3"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_fyin7"]
+
+[resource]
+script = ExtResource("2_fyin7")
+id = &"bw_skill_retreat"
+display_name = "Retirada"
+description = "Habilidad estándar: Saltas hacia atrás y dejas una trampa de espinas que daña a quien la pise."
+path = 4
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+unlocks_skill = &"bw_retreat"
+required_path_points = 28

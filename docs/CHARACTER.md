@@ -99,22 +99,56 @@ Al tocar una se abre su árbol: cada fila es un umbral de puntos en esa rama (`r
 y la columna la da `tree_column`. Entre filas, una «puerta» muestra los puntos que faltan. El detalle
 del talento elegido tiene el efecto actual y el siguiente, y el botón «Aprender».
 
-## 4. Talentos iniciales
+## 4. Talentos, habilidades y sets (sistema de personaje, v0.46.0)
 
-| Camino | Talento | Rangos | Por rango | Requisito |
-|---|---|---|---|---|
-| Ofensivo | Filo afilado | 5 | +4 % daño físico | — |
-| | Ojo certero | 5 | +2 % crítico | — |
-| | Golpe brutal | 3 | +15 % daño crítico | 3 pts en Ofensivo |
-| Defensivo | Vigor | 5 | +5 % vida máx. | — |
-| | Piel de hierro | 5 | −3 % daño recibido | — |
-| | Segundo aliento | 3 | +10 % regeneración de resistencia, −5 % coste de esquiva | 3 pts en Defensivo |
-| Místico | Afinidad arcana | 5 | +4 % daño mágico | — |
-| | Pozo de energía | 5 | +10 energía | — |
-| | Hoja rúnica | 3 | +6 % del daño del arma como daño mágico por golpe | 3 pts en Místico |
+Sin clases: la clase sólo da el equipo inicial y la afinidad (+25 % de maestría con su arma).
 
-Añadir un talento: crear `resources/progression/talents/<id>.tres` (id, textos, camino, icono, rangos,
-requisitos, `modifiers_per_rank`) y añadirlo a `catalog.tres`. No hay que tocar código.
+**Ramas.** Una por arma (espada y escudo, mandoble, dagas, bastón y arco), todas de **42 puntos**:
+justo los que hay al nivel 80 (1 punto cada nivel par + 1 extra en el 40 y en el 80). Se pueden
+repartir entre ramas, pero **sólo se puede completar una** (`TalentTree.check_invest` lo impide).
+Las genera `tools/progression/make_talents.gd`. Forma de todas (umbral = puntos en la rama):
+
+| Umbral | Nodos |
+|---|---|
+| 0 | 2 **generales** (3 + 3) y un pasivo (5) |
+| 8 | **habilidad estándar**, pasivo (5) y un general (2) |
+| 16 | pasivo que pide **30 del atributo principal** (5) y pasivo (3) |
+| 22 | **ulti** y pasivo (3) |
+| 28 | tercera **habilidad estándar** y pasivo (5) |
+| 34 | pasivo cumbre que pide **60 del atributo principal** (5) |
+
+- Los pasivos de una rama **sólo valen con su arma** puesta; los **generales**, con cualquiera (para
+  híbridos: así los puntos fuera de tu rama aportan algo). `TalentTree.build_modifiers(style)`.
+- Un nodo que pide atributos se **apaga** si se reinician los atributos (y se enciende al volver a
+  tenerlos).
+- Gastar puntos nuevos, en cualquier sitio; **reiniciar** talentos o atributos (gratis), **sólo en la
+  Plaza del Corazón** (`CharacterProgression.at_base`).
+
+**Habilidades.** Cada arma tiene 3 estándar y 2 ultis: la estándar y la ulti iniciales del arma y tres
+más en su rama (`SkillCatalog`, `resources/progression/skills/`). Dos ranuras fijas: **estándar** y
+**ulti**, que no se intercambian. Sólo las del arma puesta; la elección se guarda por arma
+(`SkillLoadout`) y se cambia desde el nodo de talento o en Códice › Armas. Tipos de habilidad de datos:
+`BurstSkill` (estallido), `DashSkill` (desplazamiento), `ShotSkill` (proyectiles), `AuraSkill` (área
+continua) y `LineSkill` (franja o rayo).
+
+| Arma | Estándar (rama) | Ulti (rama) |
+|---|---|---|
+| Espada y escudo | Muro de escudo · Tajo giratorio | Bastión |
+| Mandoble | Tajo ascendente · Grito de guerra | Hendidura del titán |
+| Dagas | Abanico de cuchillas · Paso sombrío | Tormenta de cuchillas |
+| Bastón | Nova de escarcha · Destello | Rayo arcano |
+| Arco | Flecha helada · Retirada | Flecha estelar |
+
+**Maestría.** Las variantes siguen (sólo para la estándar inicial) y, además, cada nivel de maestría da
+**+5 % de daño a todas las habilidades** de esa arma (`CharacterProgression.skill_power`).
+
+**Cambio de arma.** Sólo **fuera de combate** (daño recibido en los últimos 5 s o un enemigo vivo a
+menos de 14 m): `CharacterProgression.in_combat`, que pone la escena.
+
+**Sets.** Hasta 5, con nombre libre (`HeroSets`, pestaña «Sets» de la ficha). Guardan atributos,
+talentos, las habilidades elegidas de cada arma, el arma y la armadura. Guardar, renombrar o borrar,
+en cualquier sitio; **cargar, sólo en la Plaza** y fuera de combate. Si falta una pieza (vendida o
+fundida), se avisa y se aplica lo demás.
 
 ## 5. Guardado
 

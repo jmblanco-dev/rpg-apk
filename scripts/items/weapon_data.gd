@@ -7,7 +7,7 @@ extends Resource
 ## Lo que diferencia a un arma (docs/WEAPONS.md): forma del ataque y remate
 ## del combo, movilidad al atacar, pasiva, habilidad y atributo que la potencia.
 
-enum Style { SWORD_SHIELD, GREATSWORD, DAGGERS, STAFF }
+enum Style { SWORD_SHIELD, GREATSWORD, DAGGERS, STAFF, BOW }
 enum DamageType { PHYSICAL, MAGIC }
 
 ## Identificador único de la variante. Es la clave que usa la fusión:

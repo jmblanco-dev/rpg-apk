@@ -10,6 +10,7 @@ const STYLE_COLORS := {
 	WeaponData.Style.GREATSWORD: Color(1.0, 0.55, 0.3),
 	WeaponData.Style.DAGGERS: Color(0.72, 0.48, 1.0),
 	WeaponData.Style.STAFF: Color(0.4, 0.85, 0.95),
+	WeaponData.Style.BOW: Color(0.95, 0.75, 0.3),
 }
 
 const STYLE_NAMES := {
@@ -17,6 +18,7 @@ const STYLE_NAMES := {
 	WeaponData.Style.GREATSWORD: "Mandoble",
 	WeaponData.Style.DAGGERS: "Dagas dobles",
 	WeaponData.Style.STAFF: "Bastón arcano",
+	WeaponData.Style.BOW: "Arco",
 }
 
 var _progression: CharacterProgression

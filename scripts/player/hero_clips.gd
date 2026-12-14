@@ -82,6 +82,9 @@ static func attacks(style: WeaponData.Style) -> Array[StringName]:
 			return [&"Melee_Dualwield_Attack_Slice", &"Melee_Dualwield_Attack_Chop"]
 		WeaponData.Style.STAFF:
 			return [&"Ranged_Magic_Shoot", &"Ranged_Magic_Spellcasting"]
+		WeaponData.Style.BOW:
+			# No hay clips de arco en la biblioteca (KayKit): se usa el de disparar.
+			return [&"Ranged_Magic_Shoot", &"Ranged_Magic_Shoot"]
 	return [&"Melee_1H_Attack_Slice_Diagonal", &"Melee_1H_Attack_Slice_Horizontal"]
 
 
@@ -91,7 +94,7 @@ static func finisher(style: WeaponData.Style) -> StringName:
 			return &"Melee_2H_Attack_Spin"
 		WeaponData.Style.DAGGERS:
 			return &"Melee_Dualwield_Attack_Stab"
-		WeaponData.Style.STAFF:
+		WeaponData.Style.STAFF, WeaponData.Style.BOW:
 			return &"Ranged_Magic_Shoot"
 	return &"Melee_1H_Attack_Chop"
 

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_664vo"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_8w8tk"]
+
+[resource]
+script = ExtResource("2_8w8tk")
+id = &"bw_skill_star_arrow"
+display_name = "Flecha estelar"
+description = "Ulti: Una flecha enorme de luz que cruza el campo atravesándolo todo."
+path = 4
+icon = &"rune"
+max_rank = 1
+unlocks_skill = &"bw_star_arrow"
+required_path_points = 22

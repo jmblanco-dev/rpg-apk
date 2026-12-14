@@ -14,6 +14,7 @@ const STYLE_KEYS := {
 	WeaponData.Style.GREATSWORD: "greatsword",
 	WeaponData.Style.DAGGERS: "daggers",
 	WeaponData.Style.STAFF: "staff",
+	WeaponData.Style.BOW: "bow",
 }
 
 var profile: CharacterProfile

@@ -123,6 +123,15 @@ static func weapon_glyph(canvas: CanvasItem, style: WeaponData.Style, c: Vector2
 		WeaponData.Style.DAGGERS:
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-14, 14) * k, c + Vector2(10, -12) * k]), color, 6.0 * k)
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(14, 14) * k, c + Vector2(-10, -12) * k]), color, 6.0 * k)
+		WeaponData.Style.BOW:
+			# Arco de lado, con cuerda y flecha.
+			canvas.draw_arc(c + Vector2(-8, 0) * k, 20.0 * k, -PI * 0.45, PI * 0.45, 16, UiStyle.INK, 10.0 * k, true)
+			canvas.draw_arc(c + Vector2(-8, 0) * k, 20.0 * k, -PI * 0.45, PI * 0.45, 16, color, 6.0 * k, true)
+			var top := c + Vector2(-8, 0) * k + Vector2.from_angle(-PI * 0.45) * 20.0 * k
+			var bottom := c + Vector2(-8, 0) * k + Vector2.from_angle(PI * 0.45) * 20.0 * k
+			canvas.draw_line(top, bottom, color, 2.5 * k, true)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-12, 0) * k, c + Vector2(20, 0) * k]), color, 4.5 * k)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(13, -6) * k, c + Vector2(20, 0) * k, c + Vector2(13, 6) * k]), color, 4.5 * k)
 		WeaponData.Style.STAFF:
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-10, 20) * k, c + Vector2(6, -8) * k]), color, 6.0 * k)
 			canvas.draw_circle(c + Vector2(9, -13) * k, 9.0 * k, UiStyle.INK)

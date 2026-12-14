@@ -16,8 +16,8 @@ func _near(a: float, b: float, message: String = "") -> void:
 
 # --- Catálogo ---------------------------------------------------------------------
 
-func test_catalog_has_four_complete_weapons() -> void:
-	assert_eq(catalog.weapons.size(), 8, "4 estándar y 4 avanzadas")
+func test_catalog_has_five_complete_weapons() -> void:
+	assert_eq(catalog.weapons.size(), 9, "5 estándar (con el arco) y 4 avanzadas")
 	assert_eq(catalog.weapons.filter(func(w: WeaponData) -> bool: return w.advanced).size(), 4)
 	var ids := {}
 	for weapon in catalog.weapons:
@@ -27,7 +27,7 @@ func test_catalog_has_four_complete_weapons() -> void:
 		assert_true(weapon.ultimate != null and weapon.ultimate.cooldown > weapon.skill.cooldown, "%s: la principal tarda más en recargar" % weapon.variant_id)
 		assert_true(weapon.get_skill(PlayerSkill.Slot.MAIN) == weapon.ultimate and weapon.get_skill(PlayerSkill.Slot.SECONDARY) == weapon.skill)
 		ids[weapon.variant_id] = true
-	assert_eq(ids.size(), 8, "ids únicos")
+	assert_eq(ids.size(), 9, "ids únicos")
 	assert_eq(catalog.get_fallback().variant_id, &"knight_sword")
 
 
@@ -148,3 +148,14 @@ func test_equipped_weapon_round_trip_and_old_saves() -> void:
 	var old := profile.to_dict()
 	old.erase("equipped_weapon")
 	assert_eq(CharacterProfile.from_dict(old).equipped_weapon, CharacterProfile.DEFAULT_WEAPON, "partidas antiguas usan la espada")
+
+
+func test_bow_scales_with_agility_and_rewards_distance() -> void:
+	var bow := catalog.find(&"hunter_bow")
+	assert_true(bow != null and bow.style == WeaponData.Style.BOW and bow.is_ranged(), "el arco dispara")
+	assert_eq(WeaponScaling.primary(WeaponData.Style.BOW), Stat.AGILITY)
+	assert_eq(WeaponScaling.secondary(WeaponData.Style.BOW), Stat.INTELLECT)
+	assert_eq(WeaponScaling.crit_attribute(WeaponData.Style.BOW), Stat.AGILITY)
+	var passive := bow.passive as DistancePassive
+	assert_true(passive != null, "Lejanía")
+	assert_true(is_equal_approx(1.0 + passive.max_bonus * clampf(inverse_lerp(passive.near, passive.far, 20.0), 0.0, 1.0), 1.0 + passive.max_bonus), "a lo lejos, el máximo")

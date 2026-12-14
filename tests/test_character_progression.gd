@@ -199,7 +199,7 @@ func test_talent_points_only_at_key_levels() -> void:
 	assert_eq(config.talent_points_at(40), 21, "punto extra en el 40")
 	assert_eq(config.talent_points_at(80), 42, "punto extra en el 80")
 	assert_eq(config.talent_points_at(80), TalentCatalog.BRANCH_POINTS, "al máximo, justo una rama")
-	for path in [TalentData.Path.SWORD_SHIELD, TalentData.Path.GREATSWORD, TalentData.Path.DAGGERS, TalentData.Path.STAFF]:
+	for path in TalentCatalog.PATHS:
 		assert_eq(progression.catalog.path_max_ranks(path), TalentCatalog.BRANCH_POINTS, "rama %d" % path)
 
 

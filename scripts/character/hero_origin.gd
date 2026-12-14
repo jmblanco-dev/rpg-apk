@@ -8,17 +8,16 @@ extends RefCounted
 
 const XP_BONUS := 0.25
 
-## look → arma afín. El Explorador tendrá el arco (todavía no existe).
+## look → arma afín.
 const AFFINITY := {
 	"knight": WeaponData.Style.SWORD_SHIELD,
 	"barbarian": WeaponData.Style.GREATSWORD,
 	"rogue": WeaponData.Style.DAGGERS,
 	"mage": WeaponData.Style.STAFF,
+	"ranger": WeaponData.Style.BOW,
 }
-## Clases cuya arma aún no está en el juego: look → nombre del arma.
-const PENDING := {
-	"ranger": "Arco",
-}
+## Clases cuya arma aún no está en el juego: look → nombre del arma (ahora, ninguna).
+const PENDING := {}
 
 
 static func has_affinity(look: String) -> bool:

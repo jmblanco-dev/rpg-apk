@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_yea5j"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_pt67k"]
+
+[sub_resource type="Resource" id="Resource_rtl0d"]
+script = ExtResource("1_yea5j")
+stat = &"attack_speed"
+value = 0.03
+
+[resource]
+script = ExtResource("2_pt67k")
+id = &"bw_p3"
+display_name = "Disparo rápido"
+description = "Disparas mucho más rápido. Sólo con arco."
+path = 4
+icon = &"speed"
+tree_column = 0
+required_path_points = 16
+required_attributes = {
+&"agility": 30
+}
+modifiers_per_rank = Array[ExtResource("1_yea5j")]([SubResource("Resource_rtl0d")])

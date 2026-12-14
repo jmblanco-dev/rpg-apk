@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ShotSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/projectile_data.gd" id="1_my626"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shot_skill.gd" id="2_fqr5c"]
+
+[sub_resource type="Resource" id="Resource_gf1sb"]
+script = ExtResource("1_my626")
+speed = 20.0
+max_distance = 18.0
+hit_radius = 1.3
+pierce = true
+tick_interval = 0.05
+size = 0.6
+color = Color(1, 0.9, 0.5, 1)
+elongated = true
+hit_once = true
+
+[resource]
+script = ExtResource("2_fqr5c")
+cast_time = 0.7
+recover = 0.3
+projectile = SubResource("Resource_gf1sb")
+id = &"bw_star_arrow"
+style = 4
+slot = 1
+display_name = "Flecha estelar"
+description = "Una flecha enorme de luz que cruza el campo atravesándolo todo."
+icon = 11
+color = Color(1, 0.9, 0.5, 1)
+cooldown = 18.0
+damage_multiplier = 4.5
+knockback = 10.0
+clip = &"Ranged_Magic_Spellcasting"
+clip_contact = 0.7
+clip_total = 1.0

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_tmy1q"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_d2uqq"]
+
+[sub_resource type="Resource" id="Resource_2e0yk"]
+script = ExtResource("1_tmy1q")
+stat = &"crit_chance"
+value = 0.015
+
+[resource]
+script = ExtResource("2_d2uqq")
+id = &"bw_p2"
+display_name = "Ojo de halcón"
+description = "Más probabilidad de crítico. Sólo con arco."
+path = 4
+icon = &"crosshair"
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_tmy1q")]([SubResource("Resource_2e0yk")])

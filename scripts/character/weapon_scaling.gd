@@ -34,7 +34,7 @@ const ATTRIBUTES := {
 	S.GREATSWORD: [Stat.STRENGTH, Stat.AGILITY, Stat.STRENGTH],
 	S.DAGGERS: [Stat.AGILITY, Stat.STRENGTH, Stat.AGILITY],
 	S.STAFF: [Stat.INTELLECT, Stat.VITALITY, Stat.INTELLECT],
-	# S.BOW: [Stat.AGILITY, Stat.INTELLECT, Stat.AGILITY],
+	S.BOW: [Stat.AGILITY, Stat.INTELLECT, Stat.AGILITY],
 }
 ## estilo → pesos de los efectos «según arma» (los que faltan valen 0).
 const WEIGHTS := {
@@ -46,7 +46,7 @@ const WEIGHTS := {
 	S.DAGGERS: {&"move": 1.0, &"endurance": 0.5},
 	# Mágico y control: efectos y utilidad.
 	S.STAFF: {&"effects": 1.0, &"utility": 1.0, &"regen": 0.5},
-	# S.BOW: {&"move": 0.5, &"effects": 0.5},
+	S.BOW: {&"move": 0.5, &"effects": 0.5},
 }
 
 

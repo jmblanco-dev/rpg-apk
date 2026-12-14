@@ -57,6 +57,11 @@ static func first_weapon(progression: CharacterProgression, region: StringName) 
 	for weapon in options:
 		if weapon.style == style:
 			return weapon
+	# Sin avanzada de su estilo (el arco aún no tiene): la del arma que lleva.
+	var worn_item := progression.inventory.get_weapon()
+	for weapon in options:
+		if worn_item and worn_item.weapon and weapon.style == worn_item.weapon.style:
+			return weapon
 	return options[0] if not options.is_empty() else null
 
 

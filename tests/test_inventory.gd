@@ -12,7 +12,7 @@ func _hero(look: String = "knight") -> CharacterProgression:
 func test_starting_kit_follows_class_affinity() -> void:
 	assert_eq(String(_hero("mage").inventory.get_weapon().id), "arcane_staff", "la Arcanista empieza con bastón")
 	assert_eq(String(_hero("barbarian").inventory.get_weapon().id), "greatsword")
-	assert_eq(String(_hero("ranger").inventory.get_weapon().id), "knight_sword", "sin arco, espada")
+	assert_eq(String(_hero("ranger").inventory.get_weapon().id), "hunter_bow", "el Explorador empieza con arco")
 	var hero := _hero()
 	for id: StringName in StarterKit.OUTFITS["knight"]:
 		var item := GearItem.create(id)

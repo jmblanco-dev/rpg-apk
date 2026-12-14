@@ -143,7 +143,7 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   (`GearTuning`). Se ven en el detalle del objeto; se rellenan en la forja (paso 3).
 - Las partidas de la v0.13.0 conservan todo («amulet» pasa a Collar) y reciben las piezas nuevas.
 
-## v0.46.0 — Sistema de personaje (1/4): cuatro atributos y daño 80/20
+## v0.46.0 — Sistema de personaje: atributos, ramas por arma, habilidades, sets y el arco
 
 - Cuatro atributos: **Fuerza, Agilidad, Intelecto** (antes Espíritu) y **Vitalidad** (nuevo). 3 puntos
   por nivel desde el 1; **nivel máximo 80** (240 puntos). Reinicio gratis.
@@ -156,6 +156,16 @@ Diseño completo acordado en `docs/EQUIPMENT.md` (sin estadísticas aleatorias: 
   **maná** (antes «energía») y **enfriamientos** más cortos, y efectos y utilidad con el bastón.
 - La ficha muestra cuánto pesa cada atributo en el arma puesta.
 - Las partidas de prueba no se migran: los puntos de Espíritu se devuelven al cargar.
+- **Ramas de talentos por arma** (42 puntos; al nivel 80 hay justo una): pasivos que sólo valen con su
+  arma, nodos generales para cualquier arma y nodos que piden atributos. Puntos sólo en niveles pares
+  (+1 en el 40 y el 80). Los talentos antiguos desaparecen (las partidas de prueba recuperan los puntos).
+- **15 habilidades nuevas**, tres por arma, que se desbloquean en su rama: 3 estándar y 2 ultis por arma.
+  Ranuras fijas estándar / ulti y elección por arma.
+- La maestría refuerza todas las habilidades de su arma (+5 % por nivel).
+- El arma sólo se cambia fuera de combate; reiniciar talentos o atributos y cargar sets, en la Plaza.
+- **Sets**: hasta 5 con nombre (atributos, talentos, habilidades, arma y armadura).
+- **El arco**: Arco de cazador con Lejanía, Disparo perforante y Lluvia de flechas, y su rama. El
+  Explorador ya tiene afinidad y empieza con él. Sin clips de arco propios (se reutilizan otros).
 
 ## v0.45.0 — Capítulo 1 (C3): el santuario, el Ciervo de Ceniza y el Cristal de Vida
 

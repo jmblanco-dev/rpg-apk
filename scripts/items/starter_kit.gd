@@ -25,12 +25,13 @@ const OUTFITS := {
 }
 
 
-## Clase → arma con la que empieza. El Explorador, hasta que exista el arco, con espada.
+## Clase → arma con la que empieza.
 const START_WEAPON := {
 	"knight": &"knight_sword",
 	"barbarian": &"greatsword",
 	"rogue": &"twin_daggers",
 	"mage": &"arcane_staff",
+	"ranger": &"hunter_bow",
 }
 
 
