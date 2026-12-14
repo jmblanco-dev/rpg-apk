@@ -572,6 +572,22 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.4 — Registro de partida
+
+- `PlaytestLog` (scripts/session/playtest_log.gd): apunta en el móvil, junto a la
+  partida (`playtest.json`), cómo va la partida real para afinar la región 1. No envía
+  nada a ningún sitio.
+  - Rendimiento por lugar (Bosque, Cueva, Templo · piso N): FPS medio y mínimo, % del
+    tiempo por debajo de 30 y tirones (> 40 ms) con su causa (`PerfMonitor.mark`). Los
+    3 s tras cargar un lugar no cuentan.
+  - Misiones: inicio, fin, duración, nivel al empezar y al acabar, muertes mientras.
+  - Niveles e hitos con su momento; muertes con lugar, posición, nivel y quién te golpeó.
+  - Fallos de puzzle (antorchas en mal orden, bloque atascado, palanca de reinicio).
+- Ajustes → «Registro de partida»: resumen legible, «Copiar» (al portapapeles, para
+  pegarlo en un mensaje) y «Vaciar» (empezar de cero antes de una prueba).
+- El test del brillo de cofres no llegaba a comprobar nada (en los tests unitarios
+  `_ready` no salta solo); ahora sí.
+
 ## v0.50.3 — Arranque directo a la pantalla de carga
 
 - El splash de Godot ya no es el icono: es el primer fotograma de la pantalla de carga

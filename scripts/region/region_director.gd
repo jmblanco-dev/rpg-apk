@@ -712,6 +712,7 @@ func _on_torch(_who: Player, index: int) -> void:
 			Sfx.play(Sfx.UI_TAP)
 		&"reset":
 			Sfx.play(Sfx.SKILL_FAIL)
+			PlaytestLog.note("puzzle antorchas", "orden equivocado")
 			hud.show_toast("Las llamas se apagan de golpe…", Color(0.75, 0.75, 0.85), 1.8)
 		&"solved":
 			_solve_temple(&"torches", &"puzzle_torches")
@@ -720,6 +721,7 @@ func _on_torch(_who: Player, index: int) -> void:
 
 func _on_block_reset(_who: Player) -> void:
 	block_puzzle.reset()
+	PlaytestLog.note("puzzle bloques", "palanca (reinicio)")
 	(arena as TempleBuilder).show_blocks(block_puzzle)
 	Sfx.play(Sfx.UI_TAP)
 
@@ -772,6 +774,7 @@ func _after_push() -> void:
 	if block_puzzle.is_solved():
 		_solve_temple(&"blocks", &"puzzle_blocks")
 	elif block_puzzle.is_stuck():
+		PlaytestLog.note("puzzle bloques", "bloque atascado")
 		hud.show_toast("Un bloque se ha atascado. La palanca los devuelve a su sitio.", Color(0.85, 0.8, 0.7), 2.4)
 
 

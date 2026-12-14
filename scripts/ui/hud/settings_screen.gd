@@ -22,6 +22,8 @@ var _hero_summary: String = ""
 var _controls: Dictionary = {}
 var _delete_row: Control
 var _confirm_row: Control
+var _log_view: Control
+var _log_label: Label
 
 
 func _init() -> void:
@@ -92,7 +94,10 @@ func switch_slot() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(InputSetup.MENU) or event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
-		close()
+		if _log_view:
+			close_log()
+		else:
+			close()
 
 
 # --- Construcción -------------------------------------------------------------------
@@ -181,9 +186,108 @@ func _build() -> void:
 	confirm.pressed.connect(confirm_delete)
 	_confirm_row.add_child(confirm)
 
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 16)
+	column.add_child(footer)
+	var log_button := UiStyle.make_button("Registro de partida", Color(0.55, 0.5, 0.85), Vector2(250, 52), 19)
+	log_button.name = "PlaytestLog"
+	log_button.pressed.connect(open_log)
+	footer.add_child(log_button)
 	var version := UiStyle.make_label("Brilloria v%s" % ProjectSettings.get_setting("application/config/version", ""), 15, Color(1, 1, 1, 0.5), 4)
 	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	column.add_child(version)
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	version.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(version)
+
+
+# --- Registro de partida ------------------------------------------------------------
+
+## Abre el resumen del registro (PlaytestLog): se lee aquí y se copia para pasarlo.
+func open_log() -> void:
+	Sfx.play(Sfx.UI_OPEN)
+	if PlaytestLog.current:
+		PlaytestLog.current.save()
+	if _log_view:
+		_log_view.queue_free()
+	_log_view = Control.new()
+	_log_view.name = "LogView"
+	_log_view.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_view.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_log_view)
+	var dim := ColorRect.new()
+	dim.color = Color(0.03, 0.02, 0.08, 0.75)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_log_view.add_child(dim)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.98), 26, 22))
+	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = 60
+	panel.offset_right = -60
+	panel.offset_top = 30
+	panel.offset_bottom = -30
+	_log_view.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	panel.add_child(column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 14)
+	column.add_child(header)
+	var title := UiStyle.make_label("Registro de partida", 30, UiStyle.GOLD, 9)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var copy := UiStyle.make_button("Copiar", Color(0.4, 0.75, 1.0), Vector2(150, 54), 21)
+	copy.name = "CopyLog"
+	copy.pressed.connect(copy_log)
+	header.add_child(copy)
+	var wipe := UiStyle.make_button("Vaciar", OFF_COLOR, Vector2(130, 54), 21)
+	wipe.name = "ClearLog"
+	wipe.pressed.connect(clear_log)
+	header.add_child(wipe)
+	var back := UiStyle.make_button("✕", Color(0.85, 0.36, 0.36), Vector2(64, 54), 24)
+	UiStyle.tighten_button(back)
+	back.name = "CloseLog"
+	back.pressed.connect(close_log)
+	header.add_child(back)
+	var note := UiStyle.make_label("Se guarda sólo en este móvil. «Copiar» lo pone en el portapapeles para pegarlo en un mensaje.", 15, Color(0.75, 0.74, 0.86), 4)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(note)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	column.add_child(scroll)
+	_log_label = UiStyle.make_label(log_text(), 16, Color(0.92, 0.92, 1.0), 3)
+	_log_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_log_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_log_label)
+
+
+func log_text() -> String:
+	return PlaytestLog.summary(PlaytestLog.current.data if PlaytestLog.current else PlaytestLog.load_data())
+
+
+func copy_log() -> void:
+	DisplayServer.clipboard_set(log_text())
+	Sfx.play(Sfx.UI_TAP)
+	var copy := _log_view.find_child("CopyLog", true, false) as Button
+	if copy:
+		copy.text = "¡Copiado!"
+
+
+## Empieza de cero (p. ej. antes de una prueba concreta).
+func clear_log() -> void:
+	PlaytestLog.clear()
+	if PlaytestLog.current:
+		PlaytestLog.current.data = {}
+		PlaytestLog.current.restart()
+	_log_label.text = log_text()
+	Sfx.play(Sfx.UI_TAP)
+
+
+func close_log() -> void:
+	Sfx.play(Sfx.UI_CLOSE)
+	if _log_view:
+		_log_view.queue_free()
+		_log_view = null
 
 
 func _grid(parent: Control) -> GridContainer:

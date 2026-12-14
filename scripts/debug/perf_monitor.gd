@@ -32,6 +32,13 @@ static func mark(tag: StringName) -> void:
 	_last_mark_at = Time.get_ticks_msec()
 
 
+## El último evento si fue hace poco (dentro de un fotograma de `frame_ms`), o «?».
+static func recent_mark(frame_ms: int) -> StringName:
+	if _last_mark != &"" and Time.get_ticks_msec() - _last_mark_at <= MARK_WINDOW_MS + frame_ms:
+		return _last_mark
+	return &"?"
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_TOP_LEFT)

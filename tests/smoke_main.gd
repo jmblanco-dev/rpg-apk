@@ -561,6 +561,11 @@ func _check_forest() -> void:
 		return
 	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
+	var playtest := PlaytestLog.current
+	_check(playtest != null and playtest.data["zones"].has("Bosque") and playtest.play_seconds() > 0.5, "el registro de partida mide el Bosque")
+	if playtest:
+		playtest.save()
+		_check(FileAccess.file_exists(PlaytestLog.path()) and PlaytestLog.summary(PlaytestLog.load_data()).contains("· Bosque"), "el registro se guarda en el móvil y se resume")
 	var forest := forest_main.arena as ForestBuilder
 	var region := forest_main.region as RegionDirector
 	var player := forest_main.get_node("Player") as Player
@@ -1346,6 +1351,11 @@ func _run() -> void:
 		(settings.get_control("damage_numbers") as Button).pressed.emit()
 		_check(not GameSettings.damage_numbers, "se pueden ocultar los números de daño")
 		(settings.get_control("damage_numbers") as Button).pressed.emit()
+		(settings.find_child("PlaytestLog", true, false) as Button).pressed.emit()
+		var log_view := settings.find_child("LogView", true, false)
+		_check(log_view != null and settings.log_text().length() > 20, "Ajustes enseña el registro de partida")
+		(settings.find_child("CopyLog", true, false) as Button).pressed.emit()
+		settings.close_log()
 		(settings.find_child("DeleteSave", true, false) as Button).pressed.emit()
 		_check(settings.is_confirming_delete() and GameSession.get_storage().has_save(), "el primer toque sólo pide confirmar")
 		(settings.find_child("CancelDelete", true, false) as Button).pressed.emit()

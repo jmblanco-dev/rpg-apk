@@ -152,6 +152,11 @@ func _ready() -> void:
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
 	player.died.connect(_on_player_died)
+	# Registro de partida (sólo en el móvil; Ajustes → Registro de partida).
+	if not practice:
+		var log := PlaytestLog.new()
+		add_child(log)
+		log.setup(player, _zone_label())
 	# Incursión: empieza al salir de la Plaza y se cierra al volver (RaidLedger).
 	if location == StoryProgress.PLAZA:
 		RaidLedger.clear(story)
@@ -583,6 +588,18 @@ func _give_loot(enemy: Enemy) -> void:
 	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng)
 	var kept := progression.collect_loot(drop)
 	hud.show_loot(drop, kept)
+
+
+## Nombre del lugar para el registro de partida: «Bosque», «Templo · piso 2»…
+func _zone_label() -> String:
+	if in_prologue:
+		return "Prólogo (claro)"
+	match location:
+		StoryProgress.PLAZA: return "Plaza"
+		RegionOne.FOREST: return "Bosque"
+		RegionOne.CAVE: return "Cueva"
+		RegionOne.TEMPLE: return "Templo · piso %d" % int($Arena.get("temple_floor"))
+	return location
 
 
 ## Al morir: se cobra la penalización de la incursión y se prepara la pantalla.

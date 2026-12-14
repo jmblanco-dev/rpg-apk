@@ -195,12 +195,23 @@ func test_usable_things_glint_until_spent() -> void:
 	var holder := Node3D.new()
 	Engine.get_main_loop().root.add_child(holder)
 	holder.add_child(chest)
+	# El árbol de los tests aún no está activo en _initialize: _ready no salta solo.
+	if not chest.is_node_ready():
+		chest.notification(Node.NOTIFICATION_READY)
+	assert_true(chest.interactable != null, "el cofre monta su punto de uso")
+	if chest.interactable == null:
+		holder.free()
+		return
+	if not chest.interactable.is_node_ready():
+		chest.interactable.notification(Node.NOTIFICATION_READY)
 	var glint := chest.interactable.get_node_or_null(^"Glint") as MeshInstance3D
 	assert_true(glint != null and glint.visible, "el cofre cerrado brilla")
 	chest.interactable.enabled = false
 	assert_false(glint.visible, "abierto, deja de brillar")
 	var plain := Interactable.new()
 	holder.add_child(plain)
+	if not plain.is_node_ready():
+		plain.notification(Node.NOTIFICATION_READY)
 	assert_true(plain.get_node_or_null(^"Glint") == null, "por defecto, sin brillo (personajes, puertas…)")
 	assert_eq(Interactable.make_glint(1.0).material_override, Interactable.make_glint(2.0).material_override, "un solo material compartido")
 	holder.queue_free()
