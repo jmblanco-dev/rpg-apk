@@ -1,0 +1,244 @@
+class_name RegionState
+extends RefCounted
+## Estado guardado de la región 1, sobre las banderas de la historia
+## (`profile.story.flags`, se guarda con el perfil). Sin nodos: lo usan main.gd, el HUD
+## y los tests. Claves:
+##   r1_wp_<id>         fogata descubierta
+##   r1_shard_<id>      esquirla recogida          r1_seen_<id>  esquirla vista (mapa)
+##   r1_chest_<id>      cofre abierto
+##   r1_seed_<id>       semilla recogida
+##   r1_fig_<i>         higuera restaurada
+##   r1_corrupt_<i>     foco de corrupción limpiado
+##   r1_puzzle_<id>     puzzle resuelto (sluice, torches, blocks, beam)
+##   r1_key             llave del piso 3 (la suelta el Rey Limo)
+##   r1_floor           piso del templo en el que se está (1–3)
+##   r1_arrive          fogata o puerta donde aparecer en la próxima carga
+##   tracked            misión seguida (QuestLog → «Seguir»)
+
+const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
+const TEMPLE_PUZZLES: Array[StringName] = [&"torches", &"blocks", &"beam"]
+
+var story: StoryProgress
+
+
+func _init(progress: StoryProgress) -> void:
+	story = progress
+
+
+func _is(key: String) -> bool:
+	return bool(story.flag(key, false))
+
+
+func _set_true(key: String) -> void:
+	story.set_flag(key, true)
+
+
+# --- Fogatas -----------------------------------------------------------------------------
+
+func is_discovered(waypoint: StringName) -> bool:
+	return _is("r1_wp_%s" % waypoint)
+
+
+## Devuelve true si no estaba descubierta.
+func discover(waypoint: StringName) -> bool:
+	if is_discovered(waypoint) or not RegionOne.WAYPOINTS.has(waypoint):
+		return false
+	_set_true("r1_wp_%s" % waypoint)
+	return true
+
+
+## Fogatas descubiertas, en el orden de RegionOne.WAYPOINTS.
+func discovered() -> Array[StringName]:
+	var result: Array[StringName] = []
+	for id: StringName in RegionOne.WAYPOINTS:
+		if is_discovered(id):
+			result.append(id)
+	return result
+
+
+## Traslado sólo entre puntos descubiertos (restricción del prompt).
+func can_travel(from: StringName, to: StringName) -> bool:
+	return from != to and is_discovered(from) and is_discovered(to)
+
+
+# --- Esquirlas -----------------------------------------------------------------------------
+
+func has_shard(id: StringName) -> bool:
+	return _is("r1_shard_%s" % id)
+
+
+func take_shard(id: StringName) -> bool:
+	if has_shard(id) or not RegionOne.SHARDS.has(id):
+		return false
+	_set_true("r1_shard_%s" % id)
+	_set_true("r1_seen_%s" % id)
+	return true
+
+
+func shard_count() -> int:
+	var total := 0
+	for id: StringName in RegionOne.SHARDS:
+		if has_shard(id):
+			total += 1
+	return total
+
+
+func all_shards() -> bool:
+	return shard_count() == RegionOne.SHARDS.size()
+
+
+func is_shard_seen(id: StringName) -> bool:
+	return _is("r1_seen_%s" % id)
+
+
+func see_shard(id: StringName) -> void:
+	if not is_shard_seen(id):
+		_set_true("r1_seen_%s" % id)
+
+
+# --- Cofres y semillas ------------------------------------------------------------------
+
+func is_chest_open(id: StringName) -> bool:
+	return _is("r1_chest_%s" % id)
+
+
+func open_chest(id: StringName) -> bool:
+	if is_chest_open(id) or not RegionOne.CHESTS.has(id):
+		return false
+	_set_true("r1_chest_%s" % id)
+	return true
+
+
+## ¿Está ya en el mundo? (Los de condición aparecen al cumplirse.)
+func chest_available(id: StringName) -> bool:
+	if not RegionOne.CHESTS.has(id) or is_chest_open(id):
+		return false
+	return condition_met(RegionOne.CHESTS[id][4])
+
+
+func condition_met(condition: StringName) -> bool:
+	match condition:
+		&"":
+			return true
+		&"all_shards":
+			return all_shards()
+		&"king":
+			return has_key()
+		&"stag":
+			return story.is_done(&"r1_heart") or _is("r1_stag_down")
+		&"fig_0", &"fig_1", &"fig_2":
+			return is_fig_restored(int(String(condition).right(1)))
+	return is_solved(condition)
+
+
+func has_seed(id: StringName) -> bool:
+	return _is("r1_seed_%s" % id)
+
+
+func take_seed(id: StringName) -> bool:
+	if has_seed(id) or not RegionOne.SEEDS.has(id):
+		return false
+	_set_true("r1_seed_%s" % id)
+	return true
+
+
+# --- Higueras y corrupción ---------------------------------------------------------------
+
+func is_fig_restored(index: int) -> bool:
+	return _is("r1_fig_%d" % index)
+
+
+func restore_fig(index: int) -> bool:
+	if index < 0 or index >= RegionOne.FIGS.size() or is_fig_restored(index):
+		return false
+	_set_true("r1_fig_%d" % index)
+	return true
+
+
+func figs_restored() -> int:
+	var total := 0
+	for i in RegionOne.FIGS.size():
+		if is_fig_restored(i):
+			total += 1
+	return total
+
+
+func is_corruption_cleansed(index: int) -> bool:
+	return _is("r1_corrupt_%d" % index)
+
+
+func cleanse(index: int) -> bool:
+	if is_corruption_cleansed(index):
+		return false
+	_set_true("r1_corrupt_%d" % index)
+	return true
+
+
+# --- Puzzles, llave y templo ------------------------------------------------------------
+
+func is_solved(puzzle: StringName) -> bool:
+	return _is("r1_puzzle_%s" % puzzle)
+
+
+func solve(puzzle: StringName) -> bool:
+	if is_solved(puzzle):
+		return false
+	_set_true("r1_puzzle_%s" % puzzle)
+	return true
+
+
+func temple_puzzles_solved() -> int:
+	var total := 0
+	for puzzle in TEMPLE_PUZZLES:
+		if is_solved(puzzle):
+			total += 1
+	return total
+
+
+func has_key() -> bool:
+	return _is("r1_key")
+
+
+func take_key() -> void:
+	_set_true("r1_key")
+
+
+func temple_floor() -> int:
+	return clampi(int(story.flag("r1_floor", 1)), 1, RegionOne.TEMPLE_FLOORS)
+
+
+func set_temple_floor(value: int) -> void:
+	story.set_flag("r1_floor", clampi(value, 1, RegionOne.TEMPLE_FLOORS))
+
+
+## Dónde aparecer en la próxima carga: una fogata (id) o una puerta ("door:<lugar>").
+func arrival() -> String:
+	return String(story.flag("r1_arrive", ""))
+
+
+func set_arrival(spot: String) -> void:
+	story.set_flag("r1_arrive", spot)
+
+
+func take_arrival() -> String:
+	var spot := arrival()
+	story.profile.story["flags"].erase("r1_arrive")
+	return spot
+
+
+# --- Partidas que ya terminaron el capítulo anterior ------------------------------------
+
+## Las partidas que acabaron el capítulo 1 anterior lo dan por terminado (decisión del
+## prompt 4): higueras restauradas, puzzles y jefe resueltos y la aldea descubierta.
+## Esquirlas, cofres y el resto de fogatas siguen por encontrar.
+func complete_story() -> void:
+	for i in RegionOne.FIGS.size():
+		restore_fig(i)
+		cleanse(i)
+	for id: StringName in RegionOne.SEEDS:
+		take_seed(id)
+	for puzzle in PUZZLES:
+		solve(puzzle)
+	take_key()
+	_set_true("r1_stag_down")
+	discover(RegionOne.VILLAGE_WAYPOINT)

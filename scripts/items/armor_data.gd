@@ -25,6 +25,8 @@ extends Resource
 @export_group("")
 ## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
 @export var growth_per_level: float = 0.08
+## Pieza única (región 1: los cofres legendarios): no sale en el botín ni en cofres al azar.
+@export var unique: bool = false
 
 
 ## Modificadores con la calidad y el nivel aplicados. Las estadísticas enteras (vida,

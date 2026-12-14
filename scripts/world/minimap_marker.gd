@@ -3,7 +3,10 @@ extends Node3D
 ## Marca algo en el minimapa (objetivo, punto de interés, personaje, enemigo
 ## importante). Se añade como hijo del objeto que se quiere señalar.
 
-enum Kind { OBJECTIVE, POINT_OF_INTEREST, NPC, IMPORTANT_ENEMY }
+## Por tipo (región 1, prompt 4): objetivo de la misión seguida (principal) y de una
+## secundaria, fogata de viaje, cofre y esquirla. Se añaden al final: las escenas
+## guardadas con un valor numérico siguen igual.
+enum Kind { OBJECTIVE, POINT_OF_INTEREST, NPC, IMPORTANT_ENEMY, SIDE_OBJECTIVE, WAYPOINT, CHEST, SHARD }
 
 const GROUP := &"minimap_markers"
 
@@ -12,6 +15,21 @@ const KIND_COLORS := {
 	Kind.POINT_OF_INTEREST: Color(0.4, 0.86, 1.0),
 	Kind.NPC: Color(0.5, 1.0, 0.55),
 	Kind.IMPORTANT_ENEMY: Color(1.0, 0.36, 0.32),
+	Kind.SIDE_OBJECTIVE: Color(0.72, 0.55, 1.0),
+	Kind.WAYPOINT: Color(1.0, 0.55, 0.25),
+	Kind.CHEST: Color(0.9, 0.7, 0.42),
+	Kind.SHARD: Color(1.0, 0.55, 0.85),
+}
+## Nombre en la leyenda del mapa grande.
+const KIND_NAMES := {
+	Kind.OBJECTIVE: "Misión principal",
+	Kind.SIDE_OBJECTIVE: "Misión secundaria",
+	Kind.POINT_OF_INTEREST: "Lugar de interés",
+	Kind.NPC: "Personaje",
+	Kind.WAYPOINT: "Fogata",
+	Kind.CHEST: "Cofre",
+	Kind.SHARD: "Esquirla",
+	Kind.IMPORTANT_ENEMY: "Jefe",
 }
 
 @export var kind: Kind = Kind.POINT_OF_INTEREST

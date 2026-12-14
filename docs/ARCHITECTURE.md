@@ -68,7 +68,12 @@ scripts/
   vfx/               # CombatFX: partículas, números de daño, tajos, hitstop, sacudida de cámara.
   visuals/           # ToonMaterials, HeroModel (KayKit) y modelos provisionales (SlimeModel,
                      #        MushroomModel) y WeaponTrail.
-  world/             # ArenaBuilder, PropFactory, MeshBatcher.
+  world/             # ArenaBuilder, PropFactory, MeshBatcher. ClearingBuilder (prólogo) y
+                     #        ForestBuilder (exterior de la región 1).
+  region/            # Región 1 (docs/REGION1.md): RegionOne (datos), RegionState (guardado),
+                     #        RegionPuzzles (lógica pura), RegionDirector (une mundo, historia
+                     #        y HUD), CaveBuilder y TempleBuilder (sobre InteriorBuilder) y sus
+                     #        piezas (fogata, higuera, cofre, esquirla, foco de Penumbra).
   boot/              # boot.gd: aplica el parche .pck antes de cargar el juego (sólo API del motor).
   update/            # UpdateChecker (parche o APK), UpdateDownloader (progreso + SHA-256),
                      #        UpdateStore (archivos en user://updates). Ver docs/RELEASES.md.

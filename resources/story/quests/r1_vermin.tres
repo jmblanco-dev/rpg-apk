@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_s2fnk"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_uay02"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_idm0u"]
+
+[sub_resource type="Resource" id="Resource_fi02k"]
+script = ExtResource("1_s2fnk")
+text = "Escarabajos y lobos de ceniza han hecho un nido bajo la higuera. ¡Fuera de ahí!"
+
+[sub_resource type="Resource" id="Resource_52wrk"]
+script = ExtResource("2_uay02")
+target = &"vermin"
+count = 6
+text = "Ahuyenta a las alimañas del nido"
+
+[sub_resource type="Resource" id="Resource_s3qh4"]
+script = ExtResource("1_s2fnk")
+text = "¡Se han ido! Las raíces están mordidas, pero vivas. Acércate a la higuera."
+
+[sub_resource type="Resource" id="Resource_yx8yx"]
+script = ExtResource("2_uay02")
+type = 2
+target = &"fig_1"
+text = "Despierta la segunda higuera"
+intro = Array[ExtResource("1_s2fnk")]([SubResource("Resource_s3qh4")])
+
+[sub_resource type="Resource" id="Resource_7ya2i"]
+script = ExtResource("1_s2fnk")
+text = "¡Otra más! El agua de la cascada ya no parece tan gris."
+
+[sub_resource type="Resource" id="Resource_xyef3"]
+script = ExtResource("1_s2fnk")
+text = "La última higuera está en el corazón del bosque marchito. Dicen que la Penumbra la tiene atrapada."
+
+[resource]
+script = ExtResource("3_idm0u")
+id = &"r1_vermin"
+chapter = 1
+kind = 1
+title = "Alimañas en las raíces"
+summary = "Un nido de alimañas roe la segunda higuera, junto a la cascada."
+giver = &"rama"
+objectives = Array[ExtResource("2_uay02")]([SubResource("Resource_52wrk"), SubResource("Resource_yx8yx")])
+prerequisites = Array[StringName]([&"r1_seeds"])
+intro = Array[ExtResource("1_s2fnk")]([SubResource("Resource_fi02k")])
+outro = Array[ExtResource("1_s2fnk")]([SubResource("Resource_7ya2i"), SubResource("Resource_xyef3")])
+reward_xp = 260
+reward_gold = 110

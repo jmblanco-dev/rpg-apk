@@ -6,10 +6,10 @@ extends Control
 
 signal closed
 
-enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES }
+enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES, ACHIEVEMENTS }
 const SECTION_TITLES := {
 	Section.WEAPONS: "Armas", Section.ADVANCED: "Avanzadas", Section.SETS: "Conjuntos",
-	Section.PASSIVES: "Pasivas", Section.ENEMIES: "Enemigos",
+	Section.PASSIVES: "Pasivas", Section.ENEMIES: "Enemigos", Section.ACHIEVEMENTS: "Logros",
 }
 const ENEMIES := [
 	"res://resources/enemies/slime.tres",
@@ -80,6 +80,8 @@ func show_section(new_section: Section) -> void:
 			_body.add_child(_scroll(_passives()))
 		Section.ENEMIES:
 			_body.add_child(_scroll(_enemies()))
+		Section.ACHIEVEMENTS:
+			_body.add_child(_scroll(_achievements()))
 	for child in _segments.get_children():
 		var button := child as Button
 		var active := button.name == "Section_%d" % section
@@ -257,6 +259,48 @@ func _passives() -> Control:
 		for grade in [WeaponQuality.Grade.EPIC, WeaponQuality.Grade.LEGENDARY, WeaponQuality.Grade.MYTHIC]:
 			lines.append("[color=#%s]%s:[/color] %s" % [_hex(WeaponQuality.color(grade).lightened(0.2)), WeaponQuality.display_name(grade), passive.describe(grade)])
 		grid.add_child(_entry(passive.display_name, item.display_name(), lines, passive.color, item))
+	return column
+
+
+## Logros (prompt 4): los cobrados y los que faltan, con sus gemas, y el título que se
+## lleva bajo el nombre (sólo los ganados; «Sin título» lo quita).
+func _achievements() -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.add_child(UiStyle.section_title("Título"))
+	var titles := HFlowContainer.new()
+	titles.name = "Titles"
+	titles.add_theme_constant_override("h_separation", 8)
+	titles.add_theme_constant_override("v_separation", 8)
+	column.add_child(titles)
+	var current := _progression.profile.title
+	var options: Array[String] = [""]
+	options.append_array(GemRewards.earned_titles(_progression))
+	for value in options:
+		var chosen := value == current
+		var button := UiStyle.make_button(("✓ " if chosen else "") + (value if value != "" else "Sin título"), UiStyle.GOLD.darkened(0.25) if chosen else Color(0.36, 0.5, 0.85), Vector2(200, 50), 18)
+		UiStyle.tighten_button(button)
+		button.name = "Title_%s" % (value if value != "" else "none")
+		button.pressed.connect(func() -> void:
+			if _progression.set_title(value):
+				Sfx.play(Sfx.UI_TAP)
+				GameSession.save_now()
+				show_section(Section.ACHIEVEMENTS))
+		titles.add_child(button)
+	if options.size() == 1:
+		column.add_child(UiStyle.make_label("Algunos logros dan un título. Aún no tienes ninguno.", 15, MUTED, 4))
+	var ids := GemRewards.achievement_ids()
+	var claimed := ids.filter(func(id: StringName) -> bool: return GemRewards.has_claimed(_progression, id)).size()
+	column.add_child(UiStyle.section_title("Logros (%d / %d)" % [claimed, ids.size()]))
+	var grid := _grid(2)
+	column.add_child(grid)
+	for id: StringName in ids:
+		var done := GemRewards.has_claimed(_progression, id)
+		var lines: PackedStringArray = ["[color=#%s]%d gemas[/color]" % [_hex(UiStyle.GOLD), GemRewards.gems_of(id)]]
+		if GemRewards.TITLES.has(id):
+			lines.append("Título: «%s»" % GemRewards.TITLES[id])
+		lines.append("✓ Conseguido" if done else "Pendiente")
+		grid.add_child(_entry(GemRewards.display_name(id), "", lines, Color(1.0, 0.8, 0.35) if done else Color(0.6, 0.62, 0.75), null, not done))
 	return column
 
 

@@ -48,6 +48,9 @@ var _death_note: String = ""
 var _retry_text: String = "Reintentar"
 var _kills: int = 0
 var _poll_time: float = 0.0
+## Waypoint de la misión seguida (región 1): de dónde sale el punto y la flecha.
+var waypoint_source: Callable
+var objective_arrow: ObjectiveArrow
 ## Por ranura: ¿estaba en enfriamiento el frame anterior? (para el destello de "lista").
 var _skill_was_cooling: Array[bool] = [false, false]
 
@@ -94,6 +97,13 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	player.progression.mastery_leveled_up.connect(_on_mastery_leveled_up)
 	player.died.connect(_on_player_died)
+	if objective_arrow == null:
+		objective_arrow = ObjectiveArrow.new()
+		objective_arrow.name = "ObjectiveArrow"
+		add_child(objective_arrow)
+		move_child(objective_arrow, 0)
+	objective_arrow.camera = camera
+	objective_arrow.player = player
 	if dialogue == null:
 		dialogue = DialogueBox.new()
 		dialogue.name = "Dialogue"
@@ -197,6 +207,16 @@ func open_quests() -> QuestLog:
 	add_child(log)
 	log.open(_player.progression.story)
 	return log
+
+
+## Panel de una fogata: descansar o viajar (pausa). null si no se puede abrir ahora.
+func open_travel(title: String, options: Array[Dictionary]) -> TravelPanel:
+	if not _can_open():
+		return null
+	var panel := TravelPanel.new()
+	add_child(panel)
+	panel.open(title, options)
+	return panel
 
 
 ## Conversación con retrato (pausa hasta leerla). Devuelve la señal de fin para `await`.
@@ -320,6 +340,8 @@ func _process(delta: float) -> void:
 	dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
 	_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
 	_update_skill_button(main_skill_button, PlayerSkill.Slot.MAIN)
+	if objective_arrow:
+		objective_arrow.target = waypoint_source.call() if waypoint_source.is_valid() else Vector3.INF
 	# Lo que no tiene señal se consulta unas pocas veces por segundo.
 	_poll_time += delta
 	if _poll_time >= 0.1:

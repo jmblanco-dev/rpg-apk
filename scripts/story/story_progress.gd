@@ -22,11 +22,16 @@ const PROLOGUE_END := &"prologue_portal"
 const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_root", &"prologue_portal"]
 ## Cadena de prueba de la arena (v0.39.0), sustituida por el prólogo.
 const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
-## Lugares (la escena de juego se construye según `location()`).
+## Lugares (la escena de juego se construye según `location()`). La región 1 añade
+## la cueva y el templo (RegionOne). El santuario era el capítulo 1 anterior.
 const CLEARING := "clearing"
 const PLAZA := "plaza"
 const FOREST := "forest"
 const SANCTUARY := "sanctuary"
+## Misiones del capítulo 1 anterior (Bosque Esmeralda), rehecho en el prompt 4.
+const OLD_FOREST_QUESTS: Array[String] = ["forest_bonfires", "forest_pip", "forest_sefi", "forest_dance", "forest_sanctuary", "forest_bloom"]
+## Misiones de la historia del capítulo 1 nuevo (sin la de Sefi, que es exploración).
+const REGION_ONE_STORY: Array[String] = ["forest_call", "r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption", "r1_clues", "r1_temple", "r1_heart"]
 
 var profile: CharacterProfile
 var catalog: QuestCatalog
@@ -39,6 +44,7 @@ func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
 		if not profile.story.get(key) is Dictionary:
 			profile.story[key] = {}
 	_replace_arena_chain()
+	_replace_old_forest()
 
 
 ## Quien acabó la cadena de prueba de la arena ya no repite el prólogo; quien la
@@ -51,6 +57,27 @@ func _replace_arena_chain() -> void:
 		profile.story["active"].erase(old)
 
 
+## Capítulo 1 rehecho (prompt 4): quien lo había terminado lo da por terminado (con la
+## historia de la región hecha); quien iba a medias empieza la región nueva. El nivel,
+## el equipo y la cartera no se tocan.
+func _replace_old_forest() -> void:
+	var finished: bool = profile.story["done"].has("forest_bloom")
+	var touched := finished
+	for old in OLD_FOREST_QUESTS:
+		touched = touched or profile.story["active"].has(old) or profile.story["done"].has(old)
+		profile.story["active"].erase(old)
+		profile.story["done"].erase(old)
+	if not touched:
+		return
+	if finished:
+		for quest_id in REGION_ONE_STORY:
+			profile.story["active"].erase(quest_id)
+			profile.story["done"][quest_id] = true
+		RegionState.new(self).complete_story()
+	if String(flag("location", PLAZA)) == SANCTUARY:
+		profile.story["flags"]["location"] = FOREST
+
+
 ## Héroe nuevo que aún no ha salido del claro del portal.
 func in_prologue() -> bool:
 	return not is_legacy() and not is_done(PROLOGUE_END)
@@ -61,7 +88,7 @@ func location() -> String:
 	if in_prologue():
 		return CLEARING
 	var place := String(flag("location", PLAZA))
-	return place if place in [PLAZA, FOREST, SANCTUARY] else PLAZA
+	return place if place == PLAZA or RegionOne.is_location(place) else PLAZA
 
 
 func set_location(place: String) -> void:
@@ -176,13 +203,35 @@ func done_quests() -> Array[QuestData]:
 	return result
 
 
-## La que se sigue en el HUD: la primera principal activa; si no, la primera activa.
+## La que se sigue en el HUD: la que eligió el jugador («Seguir», una sola a la vez);
+## si no eligió ninguna o ya acabó, la primera principal activa; si no, la primera activa.
 func tracked() -> QuestData:
+	var chosen := catalog.find(StringName(str(flag("tracked", ""))))
+	if chosen and is_active(chosen.id):
+		return chosen
 	var active := active_quests()
 	for quest in active:
 		if quest.kind == QuestData.Kind.MAIN:
 			return quest
 	return active[0] if not active.is_empty() else null
+
+
+## Elige la misión que se sigue (QuestLog → «Seguir»). Sólo una activa.
+func set_tracked(quest_id: StringName) -> bool:
+	if not is_active(quest_id):
+		return false
+	set_flag("tracked", String(quest_id))
+	# El seguimiento del HUD escucha el progreso: así cambia al momento.
+	quest_progressed.emit(catalog.find(quest_id))
+	return true
+
+
+func main_quests(active: bool) -> Array[QuestData]:
+	return (active_quests() if active else done_quests()).filter(func(q: QuestData) -> bool: return q.kind == QuestData.Kind.MAIN)
+
+
+func side_quests(active: bool) -> Array[QuestData]:
+	return (active_quests() if active else done_quests()).filter(func(q: QuestData) -> bool: return q.kind != QuestData.Kind.MAIN)
 
 
 func step_of(quest: QuestData) -> int:

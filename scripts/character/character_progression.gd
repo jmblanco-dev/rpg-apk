@@ -29,6 +29,10 @@ const DEFAULT_MASTERY := "res://resources/progression/mastery.tres"
 
 const SOURCE_TALENTS := &"talents"
 const SOURCE_EQUIPMENT := &"equipment"
+## Mejoras permanentes ganadas en las regiones (región 1: todas las esquirlas, +10 % de
+## vida máxima; decisión del prompt 4).
+const SOURCE_REGIONS := &"regions"
+const SHARDS_HEALTH_BONUS := 0.10
 const SKILL_POWER_PER_MASTERY := 0.05
 
 var profile: CharacterProfile
@@ -78,6 +82,7 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.wallet.changed.connect(progression._on_wallet_changed)
 	progression.inventory = HeroInventory.new(character)
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
+	progression.refresh_region_bonus()
 	progression._sync_weapon_style()
 	progression.loadout = SkillLoadout.new(character, progression.talents)
 	progression.loadout.changed.connect(progression._on_loadout_changed)
@@ -330,6 +335,23 @@ func check_inventory_milestones() -> void:
 		var worn := inventory.equipped[slot] as GearItem
 		if worn and worn.quality >= WeaponQuality.Grade.RARE:
 			story.reach(&"first_rare")
+
+
+## +10 % de vida máxima si ya se reunieron todas las esquirlas de la región 1.
+func refresh_region_bonus() -> void:
+	if GemRewards.has_claimed(self, &"r1_all_shards"):
+		stats.set_source(SOURCE_REGIONS, [StatModifier.make(Stat.MAX_HEALTH, SHARDS_HEALTH_BONUS, StatModifier.Op.PERCENT)])
+	else:
+		stats.clear_source(SOURCE_REGIONS)
+
+
+## Elige el título que se ve bajo el nombre (sólo uno ganado; "" lo quita).
+func set_title(value: String) -> bool:
+	if value != "" and not value in GemRewards.earned_titles(self):
+		return false
+	profile.title = value
+	changed.emit()
+	return true
 
 
 func _on_quest_completed(quest: QuestData) -> void:

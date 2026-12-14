@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_4x8sw"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_vdk0v"]
+
+[sub_resource type="Resource" id="Resource_ruc4h"]
+script = ExtResource("1_4x8sw")
+stat = &"max_health"
+value = 26.0
+
+[sub_resource type="Resource" id="Resource_odlmt"]
+script = ExtResource("1_4x8sw")
+stat = &"defense"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_ifp3y"]
+script = ExtResource("1_4x8sw")
+stat = &"physical_damage"
+value = 0.04
+
+[resource]
+script = ExtResource("2_vdk0v")
+id = &"stag_pendant"
+display_name = "Colgante del Ciervo"
+slot = 6
+description = "Una astilla de asta de ceniza que aún guarda calor. Lo soltó el guardián del fragmento."
+modifiers = Array[ExtResource("1_4x8sw")]([SubResource("Resource_ruc4h"), SubResource("Resource_odlmt"), SubResource("Resource_ifp3y")])
+icon_shape = &"medallion"
+icon_material = 7
+unique = true

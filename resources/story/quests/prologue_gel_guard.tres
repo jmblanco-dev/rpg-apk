@@ -35,6 +35,6 @@ objectives = Array[ExtResource("2_kgua2")]([SubResource("Resource_uqyv8")])
 prerequisites = Array[StringName]([&"prologue_arrival"])
 intro = Array[ExtResource("1_tt36e")]([SubResource("Resource_tk6ii"), SubResource("Resource_gagfn")])
 outro = Array[ExtResource("1_tt36e")]([SubResource("Resource_pltyk"), SubResource("Resource_usybv")])
-reward_xp = 120
+reward_xp = 60
 reward_gold = 30
 milestones = Array[StringName]([&"prologue_subboss"])

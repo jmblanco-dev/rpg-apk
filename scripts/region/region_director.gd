@@ -1,0 +1,910 @@
+class_name RegionDirector
+extends Node
+## Lógica de la región 1 en juego (docs/REGION1.md). main.gd lo crea en el exterior, la
+## cueva y el templo y le pasa la escena; aquí se conecta lo que construyen
+## ForestBuilder / CaveBuilder / TempleBuilder con la historia, los puzzles, el botín y
+## el HUD. Todo lo que se guarda va por RegionState (banderas de la historia).
+##
+## Decisiones (prompt 4):
+## - Fogatas: se descubren solas al pasar a menos de RegionOne.DISCOVER_RADIUS; usarlas
+##   abre el panel de viaje (descansar o ir a otra descubierta; el altar de la aldea
+##   también lleva a la Plaza). Traslado sólo entre puntos descubiertos.
+## - Sin aparición constante de enemigos: campamentos fijos que vuelven al descansar.
+##   Los únicos extra son los de la historia (alimañas del nido, apagados de los focos
+##   de Penumbra) y los dos jefes, que despiertan al entrar en su sala.
+## - Puzzles sin objetos concretos: farol (antorchas), empujar o rodar (bloques), girar
+##   (discos, palancas). Su estado parcial no se guarda: al volver se empieza de nuevo.
+## - Waypoint en pantalla sólo en el exterior (en interiores se oculta, decisión del prompt).
+
+const VERMIN_MEMBERS: Array[StringName] = [&"beetle", &"wolf", &"beetle"]
+const THORN_DAMAGE := 6
+const THORN_PUSH := 7.0
+const PUSH_HOLD := 0.35
+const ZONE_POLL := 0.25
+const ACHIEVEMENT_COLOR := Color(1.0, 0.86, 0.45)
+const WAYPOINT_HIDE := 4.0
+
+var main: Node
+var arena: ArenaBuilder
+var player: Player
+var hud: Hud
+var spawner: EnemySpawner
+var story: StoryProgress
+var state: RegionState
+var place: String = RegionOne.FOREST
+var temple_floor := 0
+
+var torch_puzzle := RegionPuzzles.TorchPuzzle.new()
+var block_puzzle := RegionPuzzles.BlockPuzzle.new()
+var beam_puzzle := RegionPuzzles.BeamPuzzle.new()
+var sluice_puzzle := RegionPuzzles.SluicePuzzle.new()
+
+var _shards: Dictionary = {}
+var _seeds: Dictionary = {}
+var _chests: Dictionary = {}
+var _corruption: Dictionary = {}
+var _vermin: Array[Enemy] = []
+var _vermin_placed := false
+var _thorn_cooldown := 0.0
+var _push_time := 0.0
+var _push_key := Vector3i(-1, 0, 0)
+var _push_cooldown := 0.0
+var _heavy_hint := false
+var _zone_poll := 0.0
+var _blinking := false
+var _at_base := false
+
+
+## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
+func setup(main_node: Node) -> void:
+	main = main_node
+	arena = main.arena
+	player = main.player
+	hud = main.hud
+	spawner = main.spawner
+	story = main.story
+	state = RegionState.new(story)
+	place = main.location
+	temple_floor = state.temple_floor() if place == RegionOne.TEMPLE else 0
+	_restore_puzzles()
+	match place:
+		RegionOne.FOREST:
+			_setup_forest()
+		RegionOne.CAVE:
+			_setup_cave()
+		RegionOne.TEMPLE:
+			_setup_temple()
+	_connect_campfires()
+	_place_shards()
+	_refresh_chests(false)
+	story.quest_started.connect(_on_quest_started)
+	story.changed.connect(refresh)
+	refresh()
+
+
+## Dónde aparece el héroe en esta carga (fogata, puerta, escalera o el inicio).
+func arrival_point() -> Vector3:
+	var spot := state.take_arrival()
+	if RegionOne.WAYPOINTS.has(StringName(spot)) and RegionOne.waypoint_location(StringName(spot)) == place:
+		return RegionOne.waypoint_position(StringName(spot)) + Vector3(1.6, 0, 1.6)
+	match spot:
+		"door:cave":
+			return RegionOne.CAVE_DOOR + Vector3(2.6, 0, 0.8)
+		"door:temple":
+			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 3.4)
+		"stairs":
+			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
+	return arena.player_start()
+
+
+## Fogata donde reaparecer tras morir (la última usada o descubierta; &"" = ninguna).
+static func respawn_waypoint(progress: StoryProgress) -> StringName:
+	var id := StringName(str(progress.flag("r1_last_wp", "")))
+	return id if RegionOne.WAYPOINTS.has(id) and RegionState.new(progress).is_discovered(id) else &""
+
+
+## Prepara la próxima carga en una fogata (viaje o reaparición). Devuelve el lugar.
+static func prepare_waypoint(progress: StoryProgress, id: StringName) -> String:
+	var region := RegionState.new(progress)
+	region.set_arrival(String(id))
+	var where := RegionOne.waypoint_location(id)
+	if where == RegionOne.TEMPLE:
+		region.set_temple_floor(RegionOne.waypoint_floor(id))
+	return where
+
+
+# --- Montaje ------------------------------------------------------------------------
+
+func _restore_puzzles() -> void:
+	if state.is_solved(&"torches"):
+		torch_puzzle.solved = true
+	if state.is_solved(&"blocks"):
+		for i in block_puzzle.blocks.size():
+			block_puzzle.blocks[i] = RegionPuzzles.BlockPuzzle.PLATES[i]
+	if state.is_solved(&"beam"):
+		beam_puzzle.turns = [0, 1, 1, 0]
+	if state.is_solved(&"sluice"):
+		for i in sluice_puzzle.open.size():
+			sluice_puzzle.open[i] = true
+
+
+func _setup_forest() -> void:
+	var forest := arena as ForestBuilder
+	forest.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: main.travel(StoryProgress.PLAZA))
+	forest.rama.interacted.connect(_on_rama_talk)
+	forest.sefi.interacted.connect(_on_sefi_talk)
+	forest.set_stone.interacted.connect(func(_who: Player) -> void: hud.open_character_sheet(CharacterSheet.Tab.SETS))
+	forest.cave_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.CAVE, ""))
+	forest.temple_door.interactable.interacted.connect(func(_who: Player) -> void:
+		state.set_temple_floor(1)
+		_go(RegionOne.TEMPLE, ""))
+	for i in forest.figs.size():
+		if state.is_fig_restored(i):
+			forest.restore_fig(i, false)
+		forest.figs[i].interactable.interacted.connect(_on_fig.bind(i))
+	forest.rama_model.set_vigor(_rama_vigor(), false)
+	if _temple_open():
+		forest.open_temple(false)
+	forest.show_sluice(sluice_puzzle, false)
+	if sluice_puzzle.is_solved():
+		forest.open_hollow(false)
+	for i in forest.levers.size():
+		forest.levers[i].interacted.connect(_on_lever.bind(i))
+	for i in RegionOne.CORRUPTION.size():
+		if state.is_corruption_cleansed(i):
+			continue
+		var node := CorruptionNode.new()
+		node.index = i
+		arena.add_child(node)
+		node.global_position = RegionOne.CORRUPTION[i]
+		node.cleansed.connect(_on_cleansed)
+		_corruption[i] = node
+	if story.is_done(&"r1_heart"):
+		forest.restore_forest(false)
+
+
+func _setup_cave() -> void:
+	var cave := arena as CaveBuilder
+	cave.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:cave"))
+	cave.climb_up.interacted.connect(func(_who: Player) -> void: _blink(RegionOne.CAVE_CLIMB_HIGH + Vector3(-1.6, 0, 0), "Trepas por las raíces hasta la galería alta"))
+	cave.climb_down.interacted.connect(func(_who: Player) -> void: _blink(RegionOne.CAVE_CLIMB_LOW + Vector3(1.6, 0, 0), "Bajas por las raíces"))
+
+
+func _setup_temple() -> void:
+	var temple := arena as TempleBuilder
+	if temple_floor == 1:
+		temple.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:temple"))
+	else:
+		temple.exit_door.interactable.interacted.connect(func(_who: Player) -> void:
+			state.set_temple_floor(temple_floor - 1)
+			_go(RegionOne.TEMPLE, "stairs"))
+	if temple.stairs_up:
+		temple.stairs_up.interacted.connect(func(_who: Player) -> void:
+			state.set_temple_floor(temple_floor + 1)
+			_go(RegionOne.TEMPLE, ""))
+	match temple_floor:
+		1:
+			for i in temple.torches.size():
+				temple.torches[i].interacted.connect(_on_torch.bind(i))
+			temple.show_torches(torch_puzzle)
+			if torch_puzzle.solved:
+				temple.open_seal(false)
+				temple.light_stairs(false)
+		2:
+			temple.reset_lever.interacted.connect(_on_block_reset)
+			temple.show_blocks(block_puzzle, false)
+			if block_puzzle.is_solved():
+				temple.open_seal(false)
+			if state.has_key():
+				temple.light_stairs(false)
+		3:
+			for i in temple.discs.size():
+				temple.discs[i].interacted.connect(_on_disc.bind(i))
+			temple.show_beam(beam_puzzle)
+			if beam_puzzle.is_solved():
+				temple.open_seal(false)
+			temple.crystal.interacted.connect(_on_crystal)
+			if story.is_done(&"r1_temple"):
+				temple.take_crystal()
+
+
+func _connect_campfires() -> void:
+	var fires: Dictionary = arena.get("campfires") if arena.get("campfires") != null else {}
+	for id: StringName in fires:
+		var fire: RegionCampfire = fires[id]
+		if state.is_discovered(id):
+			fire.light(false)
+		fire.interactable.interacted.connect(_use_campfire.bind(id))
+
+
+# --- Cada fotograma -----------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	if player == null or player.health.is_dead or _blinking:
+		return
+	_discover_campfires()
+	_check_thorns(delta)
+	if place == RegionOne.TEMPLE:
+		_check_boss_rooms()
+		if temple_floor == 2:
+			_check_blocks(delta)
+	_zone_poll -= delta
+	if _zone_poll <= 0.0:
+		_zone_poll = ZONE_POLL
+		if place == RegionOne.FOREST:
+			var at := player.global_position
+			if RegionOne.zone_at(at) == &"fig_glade":
+				story.notify(QuestObjective.Type.REACH, &"fig_glade")
+			var in_village := RegionOne.in_village(at)
+			if in_village != _at_base:
+				_at_base = in_village
+				# Cambio de sets y reinicio de talentos: en la aldea, como en la Plaza.
+				player.progression.at_base = in_village
+
+
+func _discover_campfires() -> void:
+	var fires: Dictionary = arena.get("campfires") if arena.get("campfires") != null else {}
+	for id: StringName in fires:
+		if state.is_discovered(id):
+			continue
+		var fire: RegionCampfire = fires[id]
+		var offset := fire.global_position - player.global_position
+		if Vector2(offset.x, offset.z).length() > RegionOne.DISCOVER_RADIUS:
+			continue
+		state.discover(id)
+		story.set_flag("r1_last_wp", String(id))
+		fire.light(true)
+		Sfx.play(Sfx.MASTERY_UP)
+		hud.show_toast("Fogata descubierta: %s" % RegionOne.waypoint_name(id), Color(1.0, 0.7, 0.35), 2.4)
+		story.notify(QuestObjective.Type.REACH, &"waypoint")
+		if state.discovered().size() == RegionOne.WAYPOINTS.size():
+			_claim(&"r1_explorer")
+		GameSession.save_now()
+
+
+## Espinas de Penumbra (zona de habilidad): andando hacen daño y empujan fuera; rodando
+## (o con una habilidad de desplazamiento) se cruzan sin tocarlas.
+func _check_thorns(delta: float) -> void:
+	_thorn_cooldown -= delta
+	if _thorn_cooldown > 0.0:
+		return
+	var zones: Array = arena.get("thorn_zones") if arena.get("thorn_zones") != null else []
+	for zone: Dictionary in zones:
+		var center: Vector3 = zone["center"]
+		var offset := player.global_position - center
+		if Vector2(offset.x, offset.z).length() > float(zone["radius"]):
+			continue
+		if player.dodge.is_active or player.is_phasing():
+			return
+		var back := center - Vector3(player.velocity.x, 0, player.velocity.z).normalized() * 2.0
+		player.receive_hit(THORN_DAMAGE, back, THORN_PUSH)
+		_thorn_cooldown = 0.6
+		if not story.has_seen("r1_thorns"):
+			story.mark_seen("r1_thorns")
+			hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡Ay, pinchan! Andando no pasamos… pero si cruzas rodando, ni nos rozan."))
+		return
+
+
+# --- Fogatas y viaje -------------------------------------------------------------------
+
+func _use_campfire(_who: Player, id: StringName) -> void:
+	var options: Array[Dictionary] = [{"id": &"rest", "text": "Descansar", "detail": "Cura del todo. Los enemigos vuelven."}]
+	for other in state.discovered():
+		if state.can_travel(id, other):
+			var where := RegionOne.waypoint_location(other)
+			var detail := "Exterior" if where == RegionOne.FOREST else ("Cueva" if where == RegionOne.CAVE else "Templo · piso %d" % RegionOne.waypoint_floor(other))
+			options.append({"id": other, "text": RegionOne.waypoint_name(other), "detail": detail})
+	if id == RegionOne.VILLAGE_WAYPOINT:
+		options.append({"id": &"plaza", "text": "Plaza del Corazón", "detail": "Volver a la base"})
+	var title := ("Altar de portales" if id == RegionOne.VILLAGE_WAYPOINT else "Fogata") + " · " + RegionOne.waypoint_name(id)
+	var panel := hud.open_travel(title, options)
+	if panel == null:
+		return
+	var choice: StringName = await panel.chosen
+	if not is_inside_tree():
+		return
+	match choice:
+		&"":
+			return
+		&"rest":
+			_rest(id)
+		&"plaza":
+			main.travel(StoryProgress.PLAZA)
+		_:
+			story.set_flag("r1_last_wp", String(choice))
+			var where := prepare_waypoint(story, choice)
+			main.travel(where)
+
+
+func _rest(id: StringName) -> void:
+	player.health.heal(player.get_max_health())
+	player.restore_resources()
+	spawner.respawn_camps()
+	story.set_flag("r1_last_wp", String(id))
+	CombatFX.burst(RegionOne.waypoint_position(id) + Vector3(0, 1.0, 0), Color(1.6, 1.0, 0.45), 18, 2.5, 0.1, 0.8, 1.5, 180.0)
+	Sfx.play(Sfx.MASTERY_UP)
+	hud.show_toast("Descansas junto a la fogata. Los enemigos han vuelto.", ACHIEVEMENT_COLOR, 2.4)
+	GameSession.save_now()
+
+
+## Cambio de lugar dentro de la región (puertas y escaleras).
+func _go(where: String, arrival: String) -> void:
+	state.set_arrival(arrival)
+	main.travel(where)
+
+
+## Fundido corto y el héroe aparece en otro punto del mismo mapa (trepar raíces).
+func _blink(to: Vector3, text: String) -> void:
+	if _blinking:
+		return
+	_blinking = true
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	var curtain := ColorRect.new()
+	curtain.color = Color(0.05, 0.04, 0.06, 0.0)
+	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(curtain)
+	add_child(layer)
+	var tween := create_tween()
+	tween.tween_property(curtain, "color:a", 1.0, 0.3)
+	await tween.finished
+	player.global_position = to
+	player.velocity = Vector3.ZERO
+	main.camera.snap_to_target()
+	var back := create_tween()
+	back.tween_property(curtain, "color:a", 0.0, 0.35)
+	await back.finished
+	layer.queue_free()
+	_blinking = false
+	hud.show_toast(text, Color(0.75, 0.9, 0.7), 1.6)
+
+
+# --- Historia ------------------------------------------------------------------------
+
+## Lo que depende del estado de la historia (se llama cada vez que cambia).
+func refresh() -> void:
+	if place == RegionOne.FOREST:
+		var forest := arena as ForestBuilder
+		forest.sefi_model.set_mark(story.can_start(story.catalog.find(&"r1_sefi")) or _objective_is(QuestObjective.Type.TALK, &"sefi"))
+		for i in forest.figs.size():
+			var target := StringName("fig_%d" % i)
+			var on := _objective_is(QuestObjective.Type.REACH, target)
+			forest.figs[i].interactable.enabled = on
+			forest.figs[i].interactable.prompt = "Despertar la higuera" if _fig_quest_waits(i) else "Tocar la higuera"
+			_mark(forest.figs[i], _objective_kind(QuestObjective.Type.REACH, target), true)
+		var cleansing := _objective_is(QuestObjective.Type.REACH, &"corruption")
+		for i: int in _corruption:
+			var node: CorruptionNode = _corruption[i]
+			if is_instance_valid(node):
+				node.interactable.enabled = cleansing
+				_mark(node, _objective_kind(QuestObjective.Type.REACH, &"corruption"))
+		_mark(forest.rama, _objective_kind(QuestObjective.Type.TALK, &"rama"), true, MinimapMarker.Kind.NPC)
+		_mark(forest.sefi, _objective_kind(QuestObjective.Type.TALK, &"sefi"), true, MinimapMarker.Kind.NPC)
+		if _temple_open() and not forest.temple_door.lit:
+			forest.open_temple(true)
+		_mark(forest.temple_door, _objective_kind(QuestObjective.Type.REACH, &"temple"), true, MinimapMarker.Kind.POINT_OF_INTEREST)
+		_mark(forest.cave_door, MinimapMarker.Kind.POINT_OF_INTEREST, true)
+		if _objective_is(QuestObjective.Type.KILL, &"vermin") and not _vermin_placed:
+			_place_vermin()
+	_place_seeds()
+	_refresh_chests(true)
+
+
+func _on_quest_started(quest: QuestData) -> void:
+	if quest.id == &"r1_sefi":
+		# Las fogatas descubiertas antes de aceptar también cuentan.
+		var found := state.discovered().size()
+		if found > 0:
+			story.notify(QuestObjective.Type.REACH, &"waypoint", found)
+	_catch_up()
+
+
+## Lo ya hecho antes de que la misión pidiera hacerlo (se avisa en orden).
+func _catch_up() -> void:
+	if story.is_active(&"r1_temple"):
+		if place == RegionOne.TEMPLE:
+			story.notify(QuestObjective.Type.REACH, &"temple")
+		if state.is_solved(&"torches"):
+			story.notify(QuestObjective.Type.REACH, &"puzzle_torches")
+		if state.is_solved(&"blocks"):
+			story.notify(QuestObjective.Type.REACH, &"puzzle_blocks")
+		if state.has_key():
+			story.notify(QuestObjective.Type.DEFEAT_BOSS, &"slime_king")
+		if state.is_solved(&"beam"):
+			story.notify(QuestObjective.Type.REACH, &"puzzle_beam")
+		if story.flag("r1_stag_down", false):
+			story.notify(QuestObjective.Type.DEFEAT_BOSS, &"ash_stag")
+
+
+## Llegar: «Ve a…» y lo ya hecho. (main.gd lo llama tras la pausa del principio.)
+func on_arrived() -> void:
+	if place == RegionOne.FOREST:
+		story.notify(QuestObjective.Type.REACH, &"forest")
+	_catch_up()
+
+
+func on_quest_completed(quest: QuestData) -> void:
+	match quest.id:
+		&"r1_seeds":
+			_wake_fig(0)
+		&"r1_vermin":
+			_wake_fig(1)
+		&"r1_corruption":
+			_wake_fig(2)
+		&"r1_clues":
+			if place == RegionOne.FOREST:
+				(arena as ForestBuilder).open_temple(true)
+		&"r1_heart":
+			if place == RegionOne.FOREST:
+				var forest := arena as ForestBuilder
+				forest.restore_forest()
+				forest.rama_model.set_vigor(1.0)
+
+
+## Tras el diálogo de cierre (main.gd): el templo devuelve al héroe a la aldea.
+func after_quest_completed(quest: QuestData) -> void:
+	if quest.id == &"r1_temple" and place == RegionOne.TEMPLE:
+		await get_tree().create_timer(2.0, false).timeout
+		if is_inside_tree():
+			state.discover(RegionOne.VILLAGE_WAYPOINT)
+			main.travel(prepare_waypoint(story, RegionOne.VILLAGE_WAYPOINT))
+
+
+func _wake_fig(index: int) -> void:
+	if not state.restore_fig(index):
+		return
+	if place == RegionOne.FOREST:
+		var forest := arena as ForestBuilder
+		forest.restore_fig(index)
+		forest.rama_model.set_vigor(_rama_vigor())
+	Sfx.play(Sfx.LEVEL_UP)
+	hud.show_toast("La higuera despierta: el color vuelve a su alrededor (%d/3)" % state.figs_restored(), Color(0.6, 1.0, 0.55), 2.8)
+	if state.figs_restored() == RegionOne.FIGS.size():
+		_claim(&"r1_figs")
+	GameSession.save_now()
+
+
+func _on_fig(_who: Player, index: int) -> void:
+	story.notify(QuestObjective.Type.REACH, StringName("fig_%d" % index))
+	GameSession.save_now()
+
+
+## ¿Está la misión de esa higuera en su último paso («Despierta…»)?
+func _fig_quest_waits(index: int) -> bool:
+	var quest_id: StringName = [&"r1_seeds", &"r1_vermin", &"r1_corruption"][index]
+	return story.is_active(quest_id) and _objective_is(QuestObjective.Type.REACH, StringName("fig_%d" % index))
+
+
+func _rama_vigor() -> float:
+	return 1.0 if story.is_done(&"r1_heart") else state.figs_restored() / 4.0
+
+
+## La historia secundaria abre el templo (restricción del prompt).
+func _temple_open() -> bool:
+	return story.is_done(&"r1_clues")
+
+
+func _on_rama_talk(_who: Player) -> void:
+	if story.notify(QuestObjective.Type.TALK, &"rama"):
+		return
+	var line := "Tres higueras sagradas sostienen este bosque. Mientras duerman, el gris seguirá avanzando."
+	if story.is_done(&"r1_heart"):
+		line = "Mira cómo brilla todo, pequeño farol. Este bosque te debe la vida."
+	elif story.is_done(&"r1_temple"):
+		line = "¿Lo has traído? Acércate, que lo sienta entre las raíces."
+	elif _temple_open():
+		line = "Fuego, piedra y luz: así se abren las puertas del templo. Lee lo que dejaron en sus muros."
+	elif state.figs_restored() > 0:
+		line = "Ya noto la savia en %d de las higueras. Sigue, que el templo escucha." % state.figs_restored()
+	hud.play_dialogue([DialogueLine.make(StorySpeakers.RAMA, line)] as Array[DialogueLine])
+
+
+func _on_sefi_talk(_who: Player) -> void:
+	if story.notify(QuestObjective.Type.TALK, &"sefi"):
+		return
+	if story.start(&"r1_sefi"):
+		return
+	var line := "Shh, estoy midiendo… Habla con la Abuela Rama, luego hablamos tú y yo."
+	if story.is_done(&"r1_sefi"):
+		line = _shard_hint()
+	elif story.is_active(&"r1_sefi"):
+		line = "Cada fogata que enciendas es un punto más en mi mapa. ¡Llevas %d!" % state.discovered().size()
+	hud.play_dialogue([DialogueLine.make(StorySpeakers.SEFI, line)] as Array[DialogueLine])
+
+
+## Sefi, con el mapa terminado, da pistas de esquirlas que faltan (sin decir dónde exacto).
+func _shard_hint() -> String:
+	var missing: Array[StringName] = []
+	for id: StringName in RegionOne.SHARDS:
+		if not state.has_shard(id):
+			missing.append(id)
+	if missing.is_empty():
+		return "¡Las doce esquirlas! Mi mapa ya no tiene secretos… ¿o sí?"
+	var id := missing[randi() % missing.size()]
+	var entry: Array = RegionOne.SHARDS[id]
+	var where := "el exterior"
+	if entry[0] == RegionOne.CAVE:
+		where = "la cueva de raíces"
+	elif entry[0] == RegionOne.TEMPLE:
+		where = "el piso %d del templo" % int(entry[1])
+	else:
+		var zone := RegionOne.zone_at(entry[2])
+		if zone != &"":
+			where = String(RegionOne.ZONES[zone][0]).to_lower()
+	return "En %s he visto un brillo rosado… «%s», lo llamo en mi mapa. Te faltan %d." % [where, entry[3], missing.size()]
+
+
+# --- Semillas, alimañas y corrupción ------------------------------------------------
+
+func _place_seeds() -> void:
+	var collecting := _objective_is(QuestObjective.Type.COLLECT, &"seed")
+	for id: StringName in RegionOne.here(RegionOne.SEEDS, place, temple_floor):
+		if _seeds.has(id) or state.has_seed(id) or not collecting:
+			continue
+		var seed := RegionPickup.new()
+		seed.setup(id, RegionPickup.Kind.SEED, true)
+		arena.add_child(seed)
+		seed.global_position = RegionOne.SEEDS[id][2]
+		seed.collected.connect(_on_seed)
+		_seeds[id] = seed
+
+
+func _on_seed(pickup: RegionPickup) -> void:
+	_seeds.erase(pickup.id)
+	if not state.take_seed(pickup.id):
+		return
+	Sfx.play(Sfx.UI_TAP)
+	story.notify(QuestObjective.Type.COLLECT, &"seed")
+	GameSession.save_now()
+
+
+func _place_vermin() -> void:
+	_vermin_placed = true
+	var quest := story.catalog.find(&"r1_vermin")
+	var left := RegionOne.VERMIN_COUNT - story.count_of(quest)
+	for k in left:
+		var angle := TAU * k / maxf(1.0, left)
+		var at := RegionOne.VERMIN_NEST + Vector3(cos(angle), 0, sin(angle)) * 2.4
+		var scene: PackedScene = spawner.camp_scenes.get(VERMIN_MEMBERS[k % VERMIN_MEMBERS.size()])
+		if scene:
+			_vermin.append(spawner.spawn_special(scene, 0.0, at, false))
+
+
+## Lo llama main.gd con cada baja (después de la historia y el botín).
+func on_enemy_killed(enemy: Enemy) -> void:
+	if enemy in _vermin:
+		_vermin.erase(enemy)
+		story.notify(QuestObjective.Type.KILL, &"vermin")
+	match enemy.data.id:
+		&"slime_king":
+			if place == RegionOne.TEMPLE and not state.has_key():
+				state.take_key()
+				(arena as TempleBuilder).light_stairs(true)
+				hud.show_toast("El Rey Limo suelta una llave de raíz: abre la escalera", ACHIEVEMENT_COLOR, 3.0)
+				_refresh_chests(true)
+		&"ash_stag":
+			if place == RegionOne.TEMPLE:
+				story.set_flag("r1_stag_down", true)
+				(arena as TempleBuilder).crystal.enabled = not story.is_done(&"r1_temple")
+				_refresh_chests(true)
+	GameSession.save_now()
+
+
+func _on_cleansed(node: CorruptionNode) -> void:
+	_corruption.erase(node.index)
+	if not state.cleanse(node.index):
+		return
+	Sfx.play(Sfx.MASTERY_UP)
+	story.notify(QuestObjective.Type.REACH, &"corruption")
+	# Dentro dormían dos apagados.
+	var scene: PackedScene = spawner.camp_scenes.get(&"wraith")
+	if scene:
+		for k in 2:
+			var angle := TAU * k / 2.0 + node.index
+			spawner.spawn_special(scene, 0.0, node.global_position + Vector3(cos(angle), 0, sin(angle)) * 2.2, true)
+	GameSession.save_now()
+
+
+# --- Esquirlas y cofres --------------------------------------------------------------
+
+func _place_shards() -> void:
+	for id: StringName in RegionOne.here(RegionOne.SHARDS, place, temple_floor):
+		if state.has_shard(id):
+			continue
+		var shard := RegionPickup.new()
+		shard.setup(id, RegionPickup.Kind.SHARD, state.is_shard_seen(id))
+		arena.add_child(shard)
+		shard.global_position = RegionOne.SHARDS[id][2]
+		shard.revealed.connect(func(pickup: RegionPickup) -> void:
+			state.see_shard(pickup.id)
+			hud.show_toast("Una esquirla brilla cerca", RegionPickup.SHARD_COLOR, 1.6))
+		shard.collected.connect(_on_shard)
+		_shards[id] = shard
+
+
+func _on_shard(pickup: RegionPickup) -> void:
+	_shards.erase(pickup.id)
+	if not state.take_shard(pickup.id):
+		return
+	var gems := GemRewards.claim(player.progression, pickup.id)
+	hud.show_achievement(GemRewards.display_name(pickup.id), gems)
+	hud.show_toast("Esquirla %d / %d" % [state.shard_count(), RegionOne.SHARDS.size()], RegionPickup.SHARD_COLOR, 2.0)
+	if state.all_shards():
+		_claim(&"r1_all_shards")
+		player.progression.refresh_region_bonus()
+		hud.show_toast("Las doce esquirlas: +10 % de vida máxima. Un cofre legendario espera en la aldea.", ACHIEVEMENT_COLOR, 3.4)
+		_refresh_chests(true)
+	GameSession.save_now()
+
+
+## Pone los cofres que ya tocan y aún no se han abierto (los de condición, al cumplirse).
+func _refresh_chests(animated: bool) -> void:
+	for id: StringName in RegionOne.here(RegionOne.CHESTS, place, temple_floor):
+		if _chests.has(id) or not state.chest_available(id):
+			continue
+		var chest := RegionChest.new()
+		chest.setup(id)
+		arena.add_child(chest)
+		chest.global_position = RegionOne.CHESTS[id][2]
+		chest.rotation.y = PI * 0.25
+		chest.opened.connect(_on_chest)
+		_chests[id] = chest
+		if animated and _ready_for_fx():
+			CombatFX.spawn_puff(chest.global_position)
+			CombatFX.shockwave(chest.global_position, RegionOne.CHEST_COLORS[chest.tier], 3.0, 0.5)
+
+
+func _ready_for_fx() -> bool:
+	return main.get("_world_ready") == true
+
+
+func _on_chest(chest: RegionChest, drop: LootRoll.Drop) -> void:
+	if not state.open_chest(chest.id):
+		return
+	var kept := player.progression.collect_loot(drop)
+	hud.show_loot(drop, kept)
+	hud.show_toast(RegionOne.CHEST_NAMES[chest.tier], RegionOne.CHEST_COLORS[chest.tier], 1.8)
+	GameSession.save_now()
+
+
+# --- Puzzles -----------------------------------------------------------------------
+
+func _on_lever(_who: Player, index: int) -> void:
+	var forest := arena as ForestBuilder
+	sluice_puzzle.pull(index)
+	Sfx.play(Sfx.UI_TAP)
+	forest.show_sluice(sluice_puzzle)
+	if sluice_puzzle.is_solved() and state.solve(&"sluice"):
+		forest.open_hollow(true)
+		Sfx.play(Sfx.LEVEL_UP)
+		hud.show_toast("El agua mueve el molino: la cascada se aparta", Color(0.6, 0.85, 1.0), 2.6)
+		_claim(&"r1_sluice")
+		_refresh_chests(true)
+		GameSession.save_now()
+
+
+func _on_torch(_who: Player, index: int) -> void:
+	var temple := arena as TempleBuilder
+	var result := torch_puzzle.light(index)
+	temple.show_torches(torch_puzzle, result == &"reset")
+	match result:
+		&"lit":
+			Sfx.play(Sfx.UI_TAP)
+		&"reset":
+			Sfx.play(Sfx.SKILL_FAIL)
+			hud.show_toast("Las llamas se apagan de golpe…", Color(0.75, 0.75, 0.85), 1.8)
+		&"solved":
+			_solve_temple(&"torches", &"puzzle_torches")
+			temple.light_stairs(true)
+
+
+func _on_block_reset(_who: Player) -> void:
+	block_puzzle.reset()
+	(arena as TempleBuilder).show_blocks(block_puzzle)
+	Sfx.play(Sfx.UI_TAP)
+
+
+## Empujar bloques: andando contra uno ligero un momento lo mueve una celda; rodando
+## contra él (o con una habilidad de desplazamiento) se mueve también el pesado.
+func _check_blocks(delta: float) -> void:
+	_push_cooldown -= delta
+	if block_puzzle.is_solved() or _push_cooldown > 0.0:
+		return
+	var velocity := Vector2(player.velocity.x, player.velocity.z)
+	if velocity.length() < 0.6:
+		_push_time = 0.0
+		return
+	var direction := Vector2i(signi(roundi(velocity.x)), 0) if absf(velocity.x) > absf(velocity.y) else Vector2i(0, signi(roundi(velocity.y)))
+	if direction == Vector2i.ZERO:
+		return
+	var at := Vector2(player.global_position.x, player.global_position.z)
+	var rolling := player.dodge.is_active or player.is_phasing()
+	for i in block_puzzle.blocks.size():
+		var center := TempleBuilder.block_cell_center(block_puzzle.blocks[i])
+		var offset := Vector2(center.x, center.z) - at
+		var along := offset.dot(Vector2(direction))
+		var across := absf(offset.dot(Vector2(direction.y, direction.x)))
+		if along <= 0.0 or along > 1.8 or across > 0.9:
+			continue
+		var key := Vector3i(i, direction.x, direction.y)
+		if key != _push_key:
+			_push_key = key
+			_push_time = 0.0
+		_push_time += delta
+		if not rolling and _push_time < PUSH_HOLD:
+			return
+		_push_time = 0.0
+		_push_cooldown = 0.35
+		if block_puzzle.push(i, direction, rolling):
+			_after_push()
+		elif block_puzzle.heavy[i] and not rolling and not _heavy_hint:
+			_heavy_hint = true
+			hud.show_toast("No se mueve andando… quizá con más impulso", Color(0.85, 0.8, 0.7), 2.2)
+		return
+	_push_time = 0.0
+
+
+func _after_push() -> void:
+	var temple := arena as TempleBuilder
+	temple.show_blocks(block_puzzle)
+	Sfx.play(Sfx.BLOCK)
+	CombatFX.shake(0.15)
+	if block_puzzle.is_solved():
+		_solve_temple(&"blocks", &"puzzle_blocks")
+	elif block_puzzle.is_stuck():
+		hud.show_toast("Un bloque se ha atascado. La palanca los devuelve a su sitio.", Color(0.85, 0.8, 0.7), 2.4)
+
+
+func _on_disc(_who: Player, index: int) -> void:
+	beam_puzzle.rotate(index)
+	(arena as TempleBuilder).show_beam(beam_puzzle)
+	Sfx.play(Sfx.UI_TAP)
+	if beam_puzzle.is_solved():
+		_solve_temple(&"beam", &"puzzle_beam")
+
+
+func _solve_temple(puzzle: StringName, target: StringName) -> void:
+	if not state.solve(puzzle):
+		return
+	(arena as TempleBuilder).open_seal(true)
+	Sfx.play(Sfx.LEVEL_UP)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.show_toast("¡Enigma resuelto! Las raíces se retiran.", Color(0.6, 1.0, 0.6), 2.4)
+	story.notify(QuestObjective.Type.REACH, target)
+	if state.temple_puzzles_solved() == RegionState.TEMPLE_PUZZLES.size():
+		_claim(&"r1_temple_puzzles")
+	_refresh_chests(true)
+	GameSession.save_now()
+
+
+## Los jefes despiertan al entrar en su sala (tras resolver el puzzle del piso).
+func _check_boss_rooms() -> void:
+	if main.boss and is_instance_valid(main.boss):
+		return
+	if not TempleBuilder.in_sealed_part(player.global_position, temple_floor):
+		return
+	if temple_floor == 2 and block_puzzle.is_solved() and not state.has_key():
+		main.spawn_boss(&"slime_king")
+	elif temple_floor == 3 and beam_puzzle.is_solved() and not story.flag("r1_stag_down", false):
+		main.spawn_boss(&"ash_stag")
+
+
+func _on_crystal(_who: Player) -> void:
+	(arena as TempleBuilder).take_crystal()
+	Sfx.play(Sfx.LEVEL_UP)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	story.notify(QuestObjective.Type.REACH, &"crystal")
+	GameSession.save_now()
+
+
+# --- Waypoint en pantalla -------------------------------------------------------------
+
+## Punto al que apunta la flecha del HUD para la misión seguida (Vector3.INF = ninguno).
+## Sólo en el exterior; si el objetivo está en un interior, apunta a su puerta. Se oculta
+## al llegar (a menos de WAYPOINT_HIDE).
+func objective_point() -> Vector3:
+	if place != RegionOne.FOREST or player == null:
+		return Vector3.INF
+	var quest := story.tracked()
+	var objective := story.current_objective(quest)
+	if objective == null:
+		return Vector3.INF
+	var point := _target_point(objective)
+	if point == Vector3.INF:
+		return point
+	var offset := point - player.global_position
+	return Vector3.INF if Vector2(offset.x, offset.z).length() < WAYPOINT_HIDE else point
+
+
+func _target_point(objective: QuestObjective) -> Vector3:
+	var target := objective.target
+	match target:
+		&"rama":
+			return RegionOne.RAMA
+		&"sefi":
+			return RegionOne.SEFI
+		&"fig_glade":
+			return RegionOne.ZONES[&"fig_glade"][1]
+		&"fig_0", &"fig_1", &"fig_2":
+			return RegionOne.FIGS[int(String(target).right(1))]
+		&"vermin":
+			return RegionOne.VERMIN_NEST
+		&"corruption":
+			return _nearest(RegionOne.CORRUPTION.filter(func(p: Vector3) -> bool: return not state.is_corruption_cleansed(RegionOne.CORRUPTION.find(p))))
+		&"seed":
+			var points: Array[Vector3] = []
+			for id: StringName in RegionOne.SEEDS:
+				if not state.has_seed(id):
+					points.append(RegionOne.SEEDS[id][2] if RegionOne.SEEDS[id][0] == RegionOne.FOREST else _door_of(RegionOne.SEEDS[id][0]))
+			return _nearest(points)
+		&"waypoint":
+			var points: Array[Vector3] = []
+			for id: StringName in RegionOne.WAYPOINTS:
+				if not state.is_discovered(id):
+					points.append(RegionOne.waypoint_position(id) if RegionOne.waypoint_location(id) == RegionOne.FOREST else _door_of(RegionOne.waypoint_location(id)))
+			return _nearest(points)
+		&"temple", &"puzzle_torches", &"puzzle_blocks", &"puzzle_beam", &"slime_king", &"ash_stag", &"crystal":
+			return RegionOne.TEMPLE_DOOR
+	return Vector3.INF
+
+
+func _door_of(where: String) -> Vector3:
+	return RegionOne.CAVE_DOOR if where == RegionOne.CAVE else RegionOne.TEMPLE_DOOR
+
+
+func _nearest(points: Array) -> Vector3:
+	var best := Vector3.INF
+	var best_distance := INF
+	for point: Vector3 in points:
+		var distance := point.distance_squared_to(player.global_position)
+		if distance < best_distance:
+			best = point
+			best_distance = distance
+	return best
+
+
+# --- Utilidades ------------------------------------------------------------------------
+
+func _objective_is(type: QuestObjective.Type, target: StringName) -> bool:
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective and objective.type == type and objective.target == target:
+			return true
+	return false
+
+
+## Tipo de marcador para un objetivo: el de la misión seguida (principal o secundaria) u
+## otra activa; -1 si ninguna lo pide.
+func _objective_kind(type: QuestObjective.Type, target: StringName) -> int:
+	var tracked := story.tracked()
+	var found := -1
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective == null or objective.type != type or objective.target != target:
+			continue
+		if quest == tracked:
+			return MinimapMarker.Kind.OBJECTIVE if quest.kind == QuestData.Kind.MAIN else MinimapMarker.Kind.SIDE_OBJECTIVE
+		found = MinimapMarker.Kind.SIDE_OBJECTIVE
+	return found
+
+
+## Pone el marcador de un nodo según `kind` (-1: el de reposo o se oculta).
+func _mark(node: Node, kind: int, always: bool = false, rest: MinimapMarker.Kind = MinimapMarker.Kind.POINT_OF_INTEREST) -> void:
+	var marker: MinimapMarker = null
+	for child in node.get_children():
+		if child is MinimapMarker:
+			marker = child
+	if marker == null:
+		marker = MinimapMarker.new()
+		node.add_child(marker)
+	var on := kind >= 0
+	marker.kind = kind as MinimapMarker.Kind if on else rest
+	marker.pin_to_edge = on and kind == MinimapMarker.Kind.OBJECTIVE
+	marker.visible = on or always
+
+
+func _claim(id: StringName) -> void:
+	var gems := GemRewards.claim(player.progression, id)
+	if gems > 0:
+		hud.show_achievement(GemRewards.display_name(id), gems)

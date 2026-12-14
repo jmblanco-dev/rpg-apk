@@ -572,6 +572,26 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.49.0 — Región 1: Bosque sin color (prompt 4)
+
+Rehace el capítulo 1 desde cero (detalle en `docs/REGION1.md`).
+
+- **Mapa semiabierto**: aldea de Rama (nueva base, con altar a la Plaza), bosque marchito,
+  cascada gris y claro de la higuera, más dos interiores: la cueva de raíces (dos niveles) y el
+  templo de tres pisos.
+- **Fogatas de viaje**: se descubren al pasar; desde una se descansa o se viaja a otra descubierta.
+- **Historia secundaria de las higueras** (5 misiones encadenadas): semillas, alimañas y focos de
+  Penumbra despiertan las tres higueras y abren el templo.
+- **Templo**: antorchas en el orden del mural, bloques sobre placas (el pesado, rodando) y espejos
+  de luz. Rey Limo (llave) y Ciervo de Ceniza (Cristal de Vida).
+- **12 esquirlas** (gemas cada una; todas: +10 % de vida máxima) y **cofres** común, raro, épico y
+  legendario. Tres piezas únicas legendarias.
+- **Misiones**: pestañas Principales y Secundarias y botón «Seguir». **Waypoint**: flecha con la
+  distancia hacia el objetivo seguido (no en interiores).
+- **Logros con título**: se elige en el códice y se ve en el panel del héroe.
+- Las partidas que habían terminado el capítulo anterior lo dan por hecho; las que iban a medias
+  empiezan la región. Pip, el reto de Lumo y el santuario desaparecen.
+
 ## v0.48.1 — Correcciones del capítulo 1 (prompt 3)
 
 - **Joystick pegado**: el héroe seguía andando (casi siempre hacia abajo) si se soltaba el dedo

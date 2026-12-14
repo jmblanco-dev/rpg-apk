@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_1xm2t"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_us8ce"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_1p54c"]
+
+[sub_resource type="Resource" id="Resource_1uy44"]
+script = ExtResource("1_1xm2t")
+text = "Las semillas brillan un poco: se ven al acercarse. Te las marco en el mapa en cuanto las veamos."
+
+[sub_resource type="Resource" id="Resource_qkfa2"]
+script = ExtResource("2_us8ce")
+type = 1
+target = &"seed"
+count = 3
+text = "Recupera las semillas de la higuera"
+
+[sub_resource type="Resource" id="Resource_0ocmj"]
+script = ExtResource("1_1xm2t")
+text = "¡Las tres! Laten calentitas. Vamos a devolvérselas a la higuera."
+
+[sub_resource type="Resource" id="Resource_p4hr4"]
+script = ExtResource("2_us8ce")
+type = 2
+target = &"fig_0"
+text = "Devuelve las semillas a la higuera del claro"
+intro = Array[ExtResource("1_1xm2t")]([SubResource("Resource_0ocmj")])
+
+[sub_resource type="Resource" id="Resource_saief"]
+script = ExtResource("1_1xm2t")
+text = "¡Mira! Las hojas se abren… y el color vuelve alrededor del claro."
+
+[sub_resource type="Resource" id="Resource_ee77n"]
+script = ExtResource("1_1xm2t")
+speaker = &"rama"
+text = "(Desde lejos se oye a la Abuela Rama suspirar de alivio.)"
+
+[sub_resource type="Resource" id="Resource_bsudg"]
+script = ExtResource("1_1xm2t")
+text = "La segunda higuera está junto a la cascada. Algo rasca sus raíces…"
+
+[resource]
+script = ExtResource("3_1p54c")
+id = &"r1_seeds"
+chapter = 1
+kind = 1
+title = "Semillas perdidas"
+summary = "Recupera las tres semillas de la higuera del claro: una en el bosque, otra junto a la cascada y otra en la cueva."
+giver = &"rama"
+objectives = Array[ExtResource("2_us8ce")]([SubResource("Resource_qkfa2"), SubResource("Resource_p4hr4")])
+prerequisites = Array[StringName]([&"r1_figs_call"])
+intro = Array[ExtResource("1_1xm2t")]([SubResource("Resource_1uy44")])
+outro = Array[ExtResource("1_1xm2t")]([SubResource("Resource_saief"), SubResource("Resource_ee77n"), SubResource("Resource_bsudg")])
+reward_xp = 220
+reward_gold = 90

@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_c1fj5"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_ccuxx"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_t7mkc"]
+
+[sub_resource type="Resource" id="Resource_dobty"]
+script = ExtResource("1_c1fj5")
+text = "Esos bultos violetas que laten son focos de Penumbra. Tu farol los quema… pero algo saldrá de ellos."
+
+[sub_resource type="Resource" id="Resource_phiqc"]
+script = ExtResource("2_ccuxx")
+type = 2
+target = &"corruption"
+count = 3
+text = "Limpia los focos de Penumbra"
+
+[sub_resource type="Resource" id="Resource_xxlmy"]
+script = ExtResource("1_c1fj5")
+text = "Ya no queda Penumbra alrededor. ¡Ahora sí, a despertarla!"
+
+[sub_resource type="Resource" id="Resource_7qyn6"]
+script = ExtResource("2_ccuxx")
+type = 2
+target = &"fig_2"
+text = "Despierta la tercera higuera"
+intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_xxlmy")])
+
+[sub_resource type="Resource" id="Resource_y0sxh"]
+script = ExtResource("1_c1fj5")
+text = "¡Las tres higueras despiertas! ¿Has oído eso? Como una puerta de piedra muy lejos…"
+
+[sub_resource type="Resource" id="Resource_8y2pu"]
+script = ExtResource("1_c1fj5")
+text = "Volvamos con la Abuela Rama."
+
+[resource]
+script = ExtResource("3_t7mkc")
+id = &"r1_corruption"
+chapter = 1
+kind = 1
+title = "Savia corrupta"
+summary = "Tres focos de Penumbra envenenan la tercera higuera, en el bosque marchito."
+giver = &"rama"
+objectives = Array[ExtResource("2_ccuxx")]([SubResource("Resource_phiqc"), SubResource("Resource_7qyn6")])
+prerequisites = Array[StringName]([&"r1_vermin"])
+intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_dobty")])
+outro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_y0sxh"), SubResource("Resource_8y2pu")])
+reward_xp = 300
+reward_gold = 120

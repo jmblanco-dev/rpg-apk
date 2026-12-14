@@ -1,0 +1,164 @@
+extends "res://tests/test_case.gd"
+## Región 1 · Bosque sin color (prompt 4, docs/REGION1.md): datos, estado guardado,
+## puzzles, cofres, esquirlas, logros, títulos y el +10 % de vida.
+
+
+func _hero() -> CharacterProgression:
+	return CharacterProgression.create(CharacterProfile.create("Prueba", CharacterProfile.Sex.MALE, "knight"))
+
+
+func _state() -> RegionState:
+	return RegionState.new(StoryProgress.new(CharacterProfile.new()))
+
+
+## Los datos están completos y sin solapes evidentes.
+func test_region_data_is_complete() -> void:
+	assert_eq(RegionOne.ZONES.size(), 6, "aldea, bosque, cascada, claro, cueva y templo")
+	assert_eq(RegionOne.WAYPOINTS.size(), 6, "una fogata por subzona")
+	assert_true(RegionOne.SHARDS.size() >= 10 and RegionOne.SHARDS.size() <= 12, "10-12 esquirlas")
+	var kinds := {}
+	for id: StringName in RegionOne.CHESTS:
+		kinds[RegionOne.CHESTS[id][3]] = true
+	assert_eq(kinds.size(), 4, "cuatro tipos de cofre")
+	for id: StringName in RegionOne.LEGENDARY_ITEMS:
+		var armor := ArmorCatalog.get_default().find(RegionOne.LEGENDARY_ITEMS[id])
+		assert_true(armor != null and armor.unique, "%s da una pieza única" % id)
+	for camp_key: String in RegionOne.CAMPS:
+		for camp: Dictionary in RegionOne.CAMPS[camp_key]:
+			for member: StringName in camp["members"]:
+				assert_true(member in [&"wolf", &"beetle", &"shroom", &"wraith"], "enemigos base del bosque")
+	assert_eq(RegionOne.zone_at(RegionOne.RAMA), &"village", "Rama vive en la aldea")
+	assert_eq(RegionOne.here(RegionOne.SHARDS, RegionOne.TEMPLE, 2), [&"shard_blocks"] as Array[StringName], "el templo filtra por piso")
+
+
+func test_unique_pieces_never_drop_at_random() -> void:
+	for id in LootRoll.all_gear_ids():
+		var armor := ArmorCatalog.get_default().find(id)
+		assert_false(armor != null and armor.unique, "%s no sale al azar" % id)
+
+
+## Fogatas: se descubren una vez y sólo se viaja entre descubiertas.
+func test_waypoints_and_travel() -> void:
+	var state := _state()
+	assert_false(state.can_travel(&"village", &"withered"), "sin descubrir no se viaja")
+	assert_true(state.discover(&"village"))
+	assert_false(state.discover(&"village"), "una sola vez")
+	assert_false(state.can_travel(&"village", &"withered"))
+	state.discover(&"withered")
+	assert_true(state.can_travel(&"village", &"withered"))
+	assert_false(state.can_travel(&"village", &"village"), "no a la misma")
+	assert_eq(state.discovered(), [&"village", &"withered"] as Array[StringName])
+	assert_eq(RegionDirector.prepare_waypoint(state.story, &"temple"), RegionOne.TEMPLE)
+	assert_eq(state.temple_floor(), 1, "la fogata del templo está en el piso 1")
+	assert_eq(state.take_arrival(), "temple", "se aparece en ella")
+	assert_eq(state.arrival(), "", "una sola vez")
+
+
+func test_chest_conditions() -> void:
+	var state := _state()
+	assert_true(state.chest_available(&"c_withered_1"), "los comunes están desde el principio")
+	assert_false(state.chest_available(&"e_torches"), "el épico de las antorchas espera al puzzle")
+	state.solve(&"torches")
+	assert_true(state.chest_available(&"e_torches"))
+	assert_false(state.chest_available(&"r_fig_1"))
+	state.restore_fig(0)
+	assert_true(state.chest_available(&"r_fig_1"), "despertar la higuera trae su cofre raro")
+	assert_false(state.chest_available(&"e_king"))
+	state.take_key()
+	assert_true(state.chest_available(&"e_king"), "la llave del Rey Limo")
+	assert_false(state.chest_available(&"l_shards"))
+	for id: StringName in RegionOne.SHARDS:
+		state.take_shard(id)
+	assert_true(state.all_shards() and state.chest_available(&"l_shards"), "todas las esquirlas: cofre legendario")
+	state.open_chest(&"l_shards")
+	assert_false(state.chest_available(&"l_shards"), "una sola vez")
+
+
+func test_chest_contents_by_tier() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 20:
+		var common := RegionChest.roll(RegionOne.Chest.COMMON, 5, rng)
+		assert_true(common.gold > 0 and common.gear.is_empty(), "común: oro y materiales")
+		var rare := RegionChest.roll(RegionOne.Chest.RARE, 5, rng)
+		assert_eq(rare.gear.size(), 1, "raro: una pieza")
+		assert_eq(rare.gear[0].quality, WeaponQuality.Grade.COMMON, "de calidad común")
+		var epic := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng)
+		var weapon_ok := epic.gear.size() == 1 and epic.gear[0].quality >= WeaponQuality.Grade.RARE
+		assert_true(weapon_ok or int(epic.materials.get(ChestOpening.FRAGMENT, 0)) > 0, "épico: arma rara/épica o fragmentos de mejora")
+	var legendary := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, &"stag_pendant")
+	assert_eq(legendary.gear[0].id, &"stag_pendant", "legendario: la pieza única")
+	assert_eq(legendary.gear[0].quality, WeaponQuality.Grade.LEGENDARY)
+
+
+func test_torch_puzzle_follows_the_mural() -> void:
+	var puzzle := RegionPuzzles.TorchPuzzle.new()
+	assert_eq(puzzle.ORDER, [1, 3, 0, 2] as Array[int], "hoja, gota, sol, piedra")
+	assert_eq(puzzle.light(1), &"lit")
+	assert_eq(puzzle.light(0), &"reset", "fallar apaga todas")
+	assert_false(puzzle.is_lit(1))
+	for i in [1, 3, 0]:
+		assert_eq(puzzle.light(i), &"lit")
+	assert_eq(puzzle.light(2), &"solved")
+	assert_eq(puzzle.light(2), &"none", "resuelto ya no cambia")
+
+
+func test_block_puzzle_needs_rolling_for_the_heavy_one() -> void:
+	var puzzle := RegionPuzzles.BlockPuzzle.new()
+	assert_false(puzzle.push(2, Vector2i.RIGHT, false), "el pesado no se mueve andando")
+	assert_true(puzzle.push(2, Vector2i.RIGHT, true), "rodando sí")
+	puzzle.reset()
+	# Una solución: los ligeros a (1,4) y (4,4); el pesado a (4,2).
+	for move: Array in [[0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false],
+			[1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false],
+			[2, Vector2i.UP, true], [2, Vector2i.RIGHT, true], [2, Vector2i.RIGHT, true]]:
+		assert_true(puzzle.push(move[0], move[1], move[2]), "empuje %s" % [move])
+	assert_true(puzzle.is_solved(), "las tres placas pisadas")
+	var stuck := RegionPuzzles.BlockPuzzle.new()
+	stuck.push(0, Vector2i.UP, false)
+	stuck.push(0, Vector2i.LEFT, false)
+	assert_true(stuck.is_stuck(), "un bloque en una esquina sin placa no tiene arreglo")
+	stuck.reset()
+	assert_false(stuck.is_stuck(), "la palanca lo devuelve todo")
+
+
+func test_beam_puzzle_reaches_the_receptor() -> void:
+	var puzzle := RegionPuzzles.BeamPuzzle.new()
+	assert_false(puzzle.is_solved(), "empieza sin resolver")
+	for i in [0, 3]:
+		puzzle.rotate(i)
+	for i in [1, 2]:
+		puzzle.rotate(i)
+	assert_eq(puzzle.turns, [0, 1, 1, 0] as Array[int])
+	assert_true(puzzle.is_solved(), "la luz llega al receptor")
+	assert_eq(puzzle.path()[-1], RegionPuzzles.BeamPuzzle.RECEPTOR)
+
+
+func test_sluice_levers_are_linked() -> void:
+	var puzzle := RegionPuzzles.SluicePuzzle.new()
+	assert_eq(puzzle.reach(), 0, "el agua no pasa de la primera")
+	puzzle.pull(2)
+	assert_false(puzzle.is_solved(), "una sola no basta")
+	puzzle.pull(2)
+	puzzle.pull(0)
+	puzzle.pull(1)
+	assert_true(puzzle.is_solved(), "palanca 1 y luego 2")
+
+
+## Logros de la región: gemas una vez, título elegible y +10 % de vida con las 12 esquirlas.
+func test_achievements_titles_and_shard_bonus() -> void:
+	var hero := _hero()
+	assert_false(hero.set_title("Amigo de las higueras"), "un título no ganado no se elige")
+	assert_eq(GemRewards.claim(hero, &"r1_figs"), 30)
+	assert_eq(GemRewards.claim(hero, &"r1_figs"), 0, "una sola vez")
+	assert_true(hero.set_title("Amigo de las higueras"))
+	assert_eq(CharacterProfile.from_dict(hero.profile.to_dict()).title, "Amigo de las higueras", "el título se guarda")
+	assert_true(hero.set_title(""), "se puede quitar")
+	assert_eq(GemRewards.claim(hero, &"shard_fig"), RegionOne.SHARD_GEMS, "cada esquirla es un logro con gemas")
+	assert_true(GemRewards.display_name(&"shard_fig").begins_with(GemRewards.SHARD_PREFIX))
+	var health := hero.stats.get_value(&"max_health")
+	GemRewards.claim(hero, &"r1_all_shards")
+	hero.refresh_region_bonus()
+	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.1) < 0.6, "+10 % de vida máxima")
+	assert_true(&"r1_all_shards" in GemRewards.achievement_ids())
+	assert_true("Buscador de esquirlas" in GemRewards.earned_titles(hero), "y su título")

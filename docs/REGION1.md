@@ -1,0 +1,110 @@
+# Región 1 — Bosque sin color (prompt 4, v0.49.0)
+
+Rehace desde cero el capítulo 1 (antes «Bosque Esmeralda»: tres hogueras grises, Pip, reto de
+Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no cambian.
+
+## Decisiones (respuestas del usuario, diciembre de 2026)
+
+| Tema | Decisión |
+|---|---|
+| Capítulo 1 anterior | Se rehace desde cero. Las partidas que ya lo terminaron lo dan por completado; las que iban a medias empiezan la región nueva (conservan nivel, equipo y cartera). |
+| Base | Aldea nueva dentro del bosque, junto a la Abuela Rama: fogata, cambio de sets, altar de portales y misiones. La Plaza sigue siendo el centro entre regiones. |
+| Mapa | Exterior continuo (aldea, bosque marchito, cascada gris, claro de la higuera) + interiores con su propia carga (cueva de raíces y templo). En los interiores no hay waypoint. |
+| Enemigos | Base: lobo de ceniza, escarabajo acorazado, champiñón saltarín y espectro de raíz. Subjefe: Rey Limo (suelta la llave del piso 3). Jefe: Ciervo de Ceniza, guardián del fragmento. El fragmento es el Cristal de Vida. |
+| Personajes | Abuela Rama (principal e higueras) y Sefi (mapa y pistas de esquirlas). Pip y el reto de Lumo desaparecen; Lumo sigue comentando. |
+| Mejora de las esquirlas | +10 % de vida máxima permanente. |
+| Bloques pesados | Se mueven rodando contra ellos (o con cualquier habilidad de desplazamiento): vale con cualquier arma. |
+| Títulos | Algunos logros dan un título; se elige en el códice y se ve bajo el nombre en el panel del héroe. |
+
+## Decisiones técnicas tomadas al implementar
+
+- **Verticalidad sin alturas reales.** Héroe y enemigos se mueven siempre a y = 0 (toda la IA y
+  la física lo suponen). La cueva tiene dos niveles en el mismo plano, separados por paredes:
+  la galería alta está rodeada de una sima (suelo decorativo muy por debajo, sin colisión que
+  pisar) y se sube y se baja trepando por raíces (fundido corto). Se lee como altura sin tocar
+  la física.
+- **El templo, un piso por carga.** Cada piso es una escena pequeña (`location = temple`,
+  bandera `temple_floor`). Subir es una escalera con fundido. Así cada piso cabe en memoria
+  de móvil y los puzzles no se estorban.
+- **Puzzles: lógica pura y separada del dibujo.** `TorchPuzzle`, `BlockPuzzle`, `BeamPuzzle` y
+  `SluicePuzzle` son `RefCounted` sin nodos, con tests. Los builders sólo los dibujan.
+- **Fogatas de viaje.** Una por subzona. Se encienden solas al acercarse la primera vez
+  (descubrir). Interactuar abre el panel: descansar (lo de siempre: cura y hace volver a los
+  campamentos) o viajar a otra fogata descubierta. El altar de la aldea lleva además a la Plaza.
+- **Misión seguida.** La elige el jugador con «Seguir» (bandera `tracked`). Si la seguida
+  acaba, se pasa a la primera principal activa.
+- **Waypoint.** Flecha en el borde del héroe con la distancia, hacia el paso de la misión
+  seguida. Si el paso está en otro lugar, señala la puerta que lleva allí. Se oculta a menos
+  de 4 m y en interiores.
+- **Esquirlas.** Doce. Cada una da 5 gemas y su propio logro pequeño («Esquirla: …»). Se ven
+  (y quedan marcadas en el mapa) al pasar a menos de 9 m.
+- **Cofres.** Fijos y de una vez. Común: oro y materiales. Raro: una pieza de equipo de calidad
+  común (literal del prompt) y oro. Épico: un arma de calidad rara o épica, o fragmentos de
+  mejora. Legendario: una pieza única de calidad legendaria, que sólo sale de ese cofre.
+- **Piezas únicas** (legendarias): Colgante del Ciervo (jefe), Anillo de las esquirlas (todas
+  las esquirlas) y Semilla eterna (el gran secreto de la cueva).
+- **Zonas de habilidad.** Franjas de espinas de Penumbra que hacen daño al andar; rodando no
+  (la voltereta ya es invulnerable). Llevan a esquirlas y a cofres escondidos.
+- **Color parcial.** Cada higuera restaurada abre un foco de color (el shader de Penumbra admite
+  4); el cristal, al volver, restaura todo.
+
+## Mapa
+
+| Lugar | Carga | Fogata | Nivel | Qué hay |
+|---|---|---|---|---|
+| Aldea de Rama | exterior | altar (viaje a la Plaza) | — | Rama, Sefi, piedra de sets, base |
+| Bosque marchito | exterior | sí | 2–9 | 3.ª higuera y los tres focos de Penumbra, franja de espinas |
+| Cascada gris | exterior | sí | 2–9 | 2.ª higuera, nido de alimañas, compuertas y molino |
+| Claro de la higuera | exterior | sí | 2–9 | 1.ª higuera, puerta del templo (sellada por raíces) |
+| Cueva de raíces | interior | sí | 5–10 | galería alta (se trepa por raíces), cámara honda tras espinas, gran secreto |
+| Templo del Bosque | interior, 3 pisos | piso 1 | 7–12 | puzzles, Rey Limo (piso 2), Ciervo de Ceniza (piso 3) |
+
+Los campamentos son fijos (`RegionOne.CAMPS`): no hay aparición constante. Vuelven al descansar
+en una fogata o al morir.
+
+## Misiones
+
+Principales: `forest_call` (llegar y hablar con Rama) → `r1_temple` → `r1_heart`.
+Secundarias encadenadas, la historia de las higueras (abre el templo):
+
+1. `r1_figs_call` — *Las higueras dormidas*: ir al claro y ver la primera higuera.
+2. `r1_seeds` — *Semillas perdidas*: tres semillas (bosque, cascada, cueva) → 1.ª higuera.
+3. `r1_vermin` — *Alimañas en las raíces*: seis alimañas del nido → 2.ª higuera.
+4. `r1_corruption` — *Savia corrupta*: quemar tres focos de Penumbra (cada uno suelta dos espectros) → 3.ª higuera.
+5. `r1_clues` — *Pistas del fragmento*: Rama explica el templo; se abre la puerta.
+
+Aparte, `r1_sefi` (*El mapa de Sefi*): encender fogatas. Sefi da pistas de las esquirlas que faltan.
+
+## Templo
+
+| Piso | Puzzle | Después |
+|---|---|---|
+| 1 | **Antorchas**: encenderlas en el orden del mural (hoja, gota, sol, piedra). Fallar las apaga. | Sala sellada (esquirla y cofre épico) y escalera |
+| 2 | **Placas**: tres bloques sobre tres placas en una rejilla 6×6 con pilares. El pesado sólo se mueve rodando contra él. Una palanca lo devuelve todo a su sitio. | Sala del Rey Limo: suelta la llave de la escalera y abre su cofre épico |
+| 3 | **Luz**: cuatro discos-espejo que se giran para llevar el rayo del tragaluz al receptor. Las raíces del suelo insinúan el camino. | Sala del corazón: Ciervo de Ceniza → Cristal de Vida y cofre legendario |
+
+Tomar el cristal devuelve a la aldea; entregarlo a Rama restaura el bosque y abre los portales.
+
+## Logros y títulos
+
+| Logro | Gemas | Título |
+|---|---|---|
+| Derrota al Rey Limo | 20 | — |
+| Derrota al Ciervo de Ceniza | 30 | Guardián del Bosque |
+| Restaura las tres higueras | 30 | Amigo de las higueras |
+| Reúne las 12 esquirlas | 40 (y +10 % de vida) | Buscador de esquirlas |
+| Resuelve los tres enigmas del templo | 25 | Descifrador |
+| Haz girar el molino de la cascada | 10 | — |
+| Enciende todas las fogatas | 15 | Caminante del bosque |
+| Cada esquirla | 5 | — |
+
+## Código
+
+- `scripts/region/region_one.gd`: todas las posiciones y tablas (zonas, fogatas, esquirlas, cofres, campamentos, niveles).
+- `scripts/region/region_state.gd`: lo guardado (banderas `r1_*` en `story.flags`).
+- `scripts/region/puzzles.gd`: lógica pura de los cuatro puzzles (con tests).
+- `scripts/region/region_director.gd`: une mundo, historia y HUD (lo crea `main.gd` en los tres lugares).
+- Builders: `scripts/world/forest_builder.gd` (exterior), `scripts/region/cave_builder.gd`, `scripts/region/temple_builder.gd` (sobre `interior_builder.gd`).
+- Piezas: `region_campfire.gd`, `fig_tree.gd`, `region_pickup.gd`, `region_chest.gd`, `corruption_node.gd`.
+- HUD: `objective_arrow.gd` (waypoint), `travel_panel.gd` (fogatas), pestañas y «Seguir» en `quest_log.gd`, leyenda en `world_map.gd`, logros y títulos en `codex_screen.gd`.
+- Tests: `tests/test_region.gd`, capítulo 1 en `tests/test_story.gd`, recorrido completo en `tests/smoke_main.gd`.

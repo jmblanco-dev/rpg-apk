@@ -85,7 +85,7 @@ contenido nuevo, no cerrándolo.
 | Etapa | Capítulo | Región | Gancho | Jefe | Final del capítulo |
 |---|---|---|---|---|---|
 | 1 | Prólogo: _La llegada_ | Claro del portal (Bosque) | El portal te deja en un claro gris; Lumo te encuentra | **Raíz Apagada** (tutorial de jefe) | Primera luz en el farol |
-| 1 | Cap. 1: _El bosque que no respira_ | Bosque Esmeralda | Los árboles se petrifican; la Abuela Rama se apaga | **Ciervo de Ceniza** | Cristal de Vida; el bosque florece |
+| 1 | Cap. 1: _El bosque sin color_ | Bosque Esmeralda (región 1, `docs/REGION1.md`) | Las higueras sagradas se duermen; la Abuela Rama se apaga | **Ciervo de Ceniza** (subjefe: Rey Limo) | Cristal de Vida; el bosque florece |
 | 2 | Cap. 2: _El sol que se enfría_ | Dunas Doradas | Una caravana atrapada en una tormenta gris | **Escarabajo Eclipse** | Cristal del Sol; oasis llenos |
 | 3 | Cap. 3: _Espejos rotos_ | Picos de Cristal | Los lagos no reflejan; aparece el primer mural Lumenari | **Golem Escarcha** | Cristal de Hielo; auroras |
 | 4 | Cap. 4: _La forja fría_ | Tierras Ardientes | Bram necesita fuego vivo para forjar | **Salamandra Cenicienta** | Cristal de Fuego; forja mejorada |
@@ -163,15 +163,18 @@ Cada región tiene tres estados: **apagada**, **en recuperación** (por cada hog
 - **Ecos Lumenari:** murales escondidos; leerlos todos cuenta la historia antigua (coleccionable con
   recompensa).
 
-### 8.2 Ejemplos del Bosque Esmeralda
+### 8.2 Ejemplos del Bosque Esmeralda (región 1, v0.49.0)
+
+Desde el prompt 4 el capítulo 1 sigue `docs/REGION1.md`. En lugar de «tres hogueras de color»,
+tres higueras sagradas: cada una despierta con una misión secundaria y las tres abren el templo.
 
 | Misión | Tipo | Objetivo | Recompensa |
 |---|---|---|---|
-| _Raíces sin savia_ | Principal | Limpiar 3 hogueras grises | Restauración parcial + XP |
-| _Las luciérnagas de Pip_ | Región | Recoger 6 luciérnagas apagadas y llevarlas al farol | Variante visual del farol |
-| _El atajo de Sefi_ | Región | Llegar al mirador y abrir el atajo | Zona del mapa + oro |
-| _Danza sin rasguños_ | Lumo | Usar Danza de dagas y derrotar a 3 enemigos sin recibir daño | XP de maestría |
-| _El primer mural_ | Eco | Encontrar el mural tras el brote-puente | Fragmento de historia |
+| _Semillas perdidas_ | Secundaria | Recuperar 3 semillas (bosque, cascada, cueva) | 1.ª higuera + XP |
+| _Alimañas en las raíces_ | Secundaria | Acabar con 6 alimañas del nido | 2.ª higuera + XP |
+| _Savia corrupta_ | Secundaria | Quemar 3 focos de Penumbra | 3.ª higuera + XP |
+| _El mapa de Sefi_ | Secundaria | Encender fogatas | Pistas de esquirlas + oro |
+| _El Templo del Bosque_ | Principal | Tres enigmas, Rey Limo y Ciervo de Ceniza | Cristal de Vida |
 
 ### 8.3 Formato de datos (data-driven)
 

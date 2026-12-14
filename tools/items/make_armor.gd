@@ -42,7 +42,13 @@ const ITEMS := [
 	["ether_slippers", "Zapatillas del eterista", S.FEET, "Apenas tocan el suelo.", [["move_speed", 0.2], ["max_energy", 6.0]]],
 	["ether_amulet", "Amuleto del eterista", S.NECK, "Un cristal de Éter puro.", [["magic_damage", 0.05], ["max_energy", 6.0]]],
 	["ether_ring", "Anillo del eterista", S.RING, "Late al ritmo de quien lo lleva.", [["effect_power", 0.04]]],
+	# Únicas de la región 1 (cofres legendarios, docs/REGION1.md): no salen al azar.
+	["stag_pendant", "Colgante del Ciervo", S.NECK, "Una astilla de asta de ceniza que aún guarda calor. Lo soltó el guardián del fragmento.", [["max_health", 26.0], ["defense", 3.0], ["physical_damage", 0.04]]],
+	["shard_ring", "Anillo de las esquirlas", S.RING, "Doce astillas de cristal engarzadas en un aro de raíz.", [["crit_chance", 0.03], ["max_energy", 8.0], ["effect_power", 0.04]]],
+	["eternal_seed", "Semilla eterna", S.NECK, "Una semilla de higuera que nunca se seca. Late despacio, como un corazón.", [["max_health", 20.0], ["stamina_regen", 3.0], ["magic_damage", 0.04]]],
 ]
+## Piezas únicas (no entran en el botín al azar).
+const UNIQUE := ["stag_pendant", "shard_ring", "eternal_seed"]
 
 ## Icono de cada pieza: [forma, material].
 const LOOKS := {
@@ -62,6 +68,8 @@ const LOOKS := {
 	"ether_circlet": [&"circlet", "ETHER"], "ether_robe": [&"robe", "ETHER"],
 	"ether_leggings": [&"leggings", "ETHER"], "ether_slippers": [&"slippers", "ETHER"],
 	"ether_amulet": [&"pendant", "ETHER"], "ether_ring": [&"gem_ring", "ETHER"],
+	"stag_pendant": [&"medallion", "EMBER"], "shard_ring": [&"gem_ring", "CRYSTAL"],
+	"eternal_seed": [&"pendant", "GOLD"],
 }
 
 ## [id, nombre, descripción, color, piezas, bonus 2, bonus 4, bonus 6]
@@ -90,6 +98,7 @@ func _initialize() -> void:
 		for pair: Array in entry[4]:
 			mods.append(StatModifier.make(StringName(pair[0]), pair[1], F))
 		item.modifiers = mods
+		item.unique = entry[0] in UNIQUE
 		var look: Array = LOOKS.get(entry[0], [])
 		if not look.is_empty():
 			item.icon_shape = look[0]

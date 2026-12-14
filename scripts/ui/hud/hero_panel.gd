@@ -11,6 +11,8 @@ const PORTRAIT_CENTER := Vector2(54, 54)
 const PORTRAIT_RADIUS := 40.0
 ## Anillo de experiencia, justo por fuera del aro dorado.
 const XP_RING_WIDTH := 6.0
+## Borde derecho del título (a la derecha del nombre, alineado con la barra de vida).
+const TITLE_RIGHT := 362.0
 
 var _player: Player
 var _portrait: HeroPortrait
@@ -90,7 +92,18 @@ func _draw() -> void:
 	var progression := _player.progression
 	# Placa detrás del nombre y de las barras (VitalsPanel).
 	HudArt.plate(self, Rect2(PORTRAIT_CENTER.x, 8, PANEL_SIZE.x - PORTRAIT_CENTER.x, 96), 16, 1.0)
-	UiStyle.text(self, Vector2(112, 31), progression.profile.display_name, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 200, 6)
+	# Título elegido (logros, prompt 4): a la derecha del nombre, más pequeño y dorado.
+	var title := progression.profile.title
+	var name_width := 200.0
+	if title != "":
+		# El título ocupa lo que deja el nombre (hasta el borde de la barra) y encoge si no cabe.
+		name_width = minf(UiStyle.font().get_string_size(progression.profile.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 130.0)
+		var room := TITLE_RIGHT - (112.0 + name_width + 12.0)
+		var size := 13
+		while size > 10 and UiStyle.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
+			size -= 1
+		UiStyle.text(self, Vector2(TITLE_RIGHT - room, 30), title, size, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, room, 4)
+	UiStyle.text(self, Vector2(112, 31), progression.profile.display_name, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, name_width + 2.0, 6)
 
 	# Retrato con aro dorado.
 	var pop := 1.0 + 0.12 * sin(_level_pop * PI)

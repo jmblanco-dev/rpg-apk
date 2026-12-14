@@ -3,14 +3,13 @@ extends SceneTree
 ##   Godot --headless --path . -s res://tools/story/make_quests.gd
 ## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, subjefe, Raíz Apagada y
 ## vuelta por el portal; después, Bram en la Plaza.
-## Capítulo 1 (fase C, §8.2): el Bosque Esmeralda, la Abuela Rama y las tres hogueras;
-## y las de región (Pip, Sefi) y el reto de Lumo (C2).
+## Capítulo 1 (prompt 4, docs/REGION1.md): el Bosque sin color. La historia secundaria
+## de las tres higueras abre el templo; el templo da el fragmento; Sefi, las fogatas.
 
 const O := QuestObjective.Type
 const L := StorySpeakers.LUMO
 const B := StorySpeakers.BRAM
 const R := StorySpeakers.RAMA
-const P := StorySpeakers.PIP
 const S := StorySpeakers.SEFI
 
 
@@ -101,78 +100,185 @@ func _initialize() -> void:
 	forge.reward_gold = 150
 	quests.append(forge)
 
-	# --- Capítulo 1: El bosque que no respira (Bosque Esmeralda) ---------------------
-	var call := _quest(&"forest_call", "El bosque que no respira", "El Bosque Esmeralda se apaga. La Abuela Rama necesita ayuda.", [
+	# --- Capítulo 1: Región 1, el Bosque sin color (prompt 4, docs/REGION1.md) --------
+	# Principal: llegar a la aldea → (historia secundaria de las higueras, que abre el
+	# templo) → el templo de tres pisos → devolver el fragmento a Rama.
+	var call := _quest(&"forest_call", "El bosque sin color", "El bosque de la Abuela Rama ha perdido el color y la vida.", [
 		_step(O.REACH, &"forest", 1, "Cruza el portal del bosque"),
-		_step(O.TALK, &"rama", 1, "Habla con la Abuela Rama", [
-			[L, "Qué silencio… Ni un pájaro. La Penumbra ha llegado hasta el corazón del bosque."],
-			[L, "¿Ves ese árbol enorme junto al camino? Es la Abuela Rama, la más vieja del bosque. ¡Vamos a saludarla!"],
+		_step(O.TALK, &"rama", 1, "Habla con la Abuela Rama en la aldea", [
+			[L, "Qué silencio… Ni un pájaro. Todo gris, hasta la hierba."],
+			[L, "Eso de ahí es una aldea. ¿Y ese árbol tan viejo? Es la Abuela Rama. ¡Vamos a saludarla!"],
 		]),
 	])
 	call.chapter = 1
 	call.giver = R
 	call.prerequisites = [&"arena_bram"] as Array[StringName]
 	call.intro = _lines([
-		[L, "¿Lo notas? El Corazón tiembla. El Bosque Esmeralda se está quedando sin color."],
+		[L, "¿Lo notas? El Corazón tiembla. El bosque de la Abuela Rama se está quedando sin color."],
 		[L, "Su portal acaba de encenderse en la Plaza: el arco verde. ¡Crucémoslo!"],
 	])
 	call.outro = _lines([
 		[R, "Ay… un farol encendido. Hacía tantas lunas que no veía una luz así…"],
-		[R, "La Penumbra ha ahogado tres hogueras del bosque. Sin ellas la savia no corre y mis hojas se apagan."],
-		[R, "Los apagados las guardan. Échalos, pequeño farol, y prende las hogueras con tu luz."],
+		[R, "Un fragmento del Corazón, el Cristal de Vida, dormía en el Templo del Bosque. La Penumbra lo ha encerrado allí."],
+		[R, "El templo sólo se abre para quien despierta a las tres higueras sagradas. Y las tres duermen grises."],
+		[L, "¡Pues las despertamos! Las fogatas grises del camino se encienden al pasar: luego podremos ir de una a otra."],
 	])
 	call.reward_xp = 60
 	call.reward_gold = 30
 	quests.append(call)
 
-	var bonfires := _quest(&"forest_bonfires", "Raíces sin savia", "Tres hogueras grises ahogan el bosque. Vence a su guardia y enciéndelas.", [
-		_step(O.REACH, &"bonfire", 3, "Enciende las hogueras grises"),
-	])
-	bonfires.chapter = 1
-	bonfires.giver = R
-	bonfires.prerequisites = [&"forest_call"] as Array[StringName]
-	bonfires.intro = _lines([
-		[L, "Las hogueras están marcadas en tu mapa. Cuando caiga su guardia, acércate y enciéndela."],
-	])
-	bonfires.outro = _lines([
-		[R, "¡Lo siento! La savia sube por mis raíces… mira, ¡mis hojas!"],
-		[R, "Pero el corazón del bosque sigue frío: el santuario del Cristal de Vida está más allá. Descansa, que pronto te necesitaré."],
-	])
-	bonfires.reward_xp = 220
-	bonfires.reward_gold = 120
-	quests.append(bonfires)
-
-	# --- Capítulo 1 · región y Lumo (C2) ------------------------------------------
-	var pip := _quest(&"forest_pip", "Las luciérnagas de Pip", "Las luciérnagas del bosque se han apagado. Pip quiere encender su farol con ellas.", [
-		_step(O.COLLECT, &"firefly", 6, "Recoge luciérnagas apagadas"),
-		_step(O.TALK, &"pip", 1, "Lleva las luciérnagas a Pip", [
-			[L, "¡Seis! Brillan un poquito al estar juntas. Vamos a llevárselas a Pip."],
+	# Historia secundaria (5 encadenadas): restaurar las higueras abre el templo.
+	var figs := _quest(&"r1_figs_call", "Las higueras dormidas", "Rama habla de tres higueras sagradas. La primera está en el claro del oeste.", [
+		_step(O.REACH, &"fig_glade", 1, "Ve al Claro de la higuera"),
+		_step(O.REACH, &"fig_0", 1, "Acércate a la higuera sagrada", [
+			[L, "Ahí está, en el centro del claro. Gris como la ceniza…"],
 		]),
 	])
-	pip.chapter = 1
-	pip.kind = QuestData.Kind.REGION
-	pip.giver = P
-	pip.auto_start = false
-	pip.prerequisites = [&"forest_call"] as Array[StringName]
-	pip.intro = _lines([
-		[P, "¡Hola, hola! Soy Pip. ¿Tú también eres una luz? ¡Qué suerte!"],
-		[P, "Mis luciérnagas se han apagado y se han perdido por el bosque. Sin ellas mi farol no brilla…"],
-		[P, "Son seis lucecitas grises que flotan. ¡Pasa cerca de ellas y te seguirán!"],
+	figs.chapter = 1
+	figs.kind = QuestData.Kind.REGION
+	figs.giver = R
+	figs.prerequisites = [&"forest_call"] as Array[StringName]
+	figs.intro = _lines([[R, "La primera higuera está en el claro del oeste. Ve a verla, pequeño farol."]])
+	figs.outro = _lines([
+		[L, "No tiene ni un higo… ni una semilla. Las alimañas se las han llevado por todo el bosque."],
+		[L, "Si le devolvemos sus semillas, despertará. ¡Las encontraremos!"],
 	])
-	pip.outro = _lines([
-		[P, "¡Mis luciérnagas! Mira cómo vuelven a brillar… ¡y mi farol!"],
-		[P, "Toma, unas cuantas quieren quedarse contigo. Te harán compañía."],
-	])
-	pip.reward_xp = 90
-	pip.reward_gold = 40
-	quests.append(pip)
+	figs.reward_xp = 60
+	figs.reward_gold = 30
+	quests.append(figs)
 
-	var sefi := _quest(&"forest_sefi", "El atajo de Sefi", "Sefi dibuja el mapa del bosque, pero la Penumbra le tapa el camino del oeste.", [
-		_step(O.REACH, &"lookout", 1, "Mira por el catalejo del mirador"),
-		_step(O.REACH, &"shortcut", 1, "Aparta las zarzas del atajo", [
-			[S, "(Desde el mirador se ve todo el bosque. Sefi lo apunta en su mapa sin parar.)"],
-			[L, "¡Mira! Al sur del mirador hay un atajo hasta el portal, pero lo cierran unas zarzas de Penumbra."],
-			[L, "Mi luz las quema. ¡Acércate y apartémoslas!"],
+	var seeds := _quest(&"r1_seeds", "Semillas perdidas", "Recupera las tres semillas de la higuera del claro: una en el bosque, otra junto a la cascada y otra en la cueva.", [
+		_step(O.COLLECT, &"seed", 3, "Recupera las semillas de la higuera"),
+		_step(O.REACH, &"fig_0", 1, "Devuelve las semillas a la higuera del claro", [
+			[L, "¡Las tres! Laten calentitas. Vamos a devolvérselas a la higuera."],
+		]),
+	])
+	seeds.chapter = 1
+	seeds.kind = QuestData.Kind.REGION
+	seeds.giver = R
+	seeds.prerequisites = [&"r1_figs_call"] as Array[StringName]
+	seeds.intro = _lines([[L, "Las semillas brillan un poco: se ven al acercarse. Te las marco en el mapa en cuanto las veamos."]])
+	seeds.outro = _lines([
+		[L, "¡Mira! Las hojas se abren… y el color vuelve alrededor del claro."],
+		[R, "(Desde lejos se oye a la Abuela Rama suspirar de alivio.)"],
+		[L, "La segunda higuera está junto a la cascada. Algo rasca sus raíces…"],
+	])
+	seeds.reward_xp = 220
+	seeds.reward_gold = 90
+	quests.append(seeds)
+
+	var vermin := _quest(&"r1_vermin", "Alimañas en las raíces", "Un nido de alimañas roe la segunda higuera, junto a la cascada.", [
+		_step(O.KILL, &"vermin", 6, "Ahuyenta a las alimañas del nido"),
+		_step(O.REACH, &"fig_1", 1, "Despierta la segunda higuera", [
+			[L, "¡Se han ido! Las raíces están mordidas, pero vivas. Acércate a la higuera."],
+		]),
+	])
+	vermin.chapter = 1
+	vermin.kind = QuestData.Kind.REGION
+	vermin.giver = R
+	vermin.prerequisites = [&"r1_seeds"] as Array[StringName]
+	vermin.intro = _lines([[L, "Escarabajos y lobos de ceniza han hecho un nido bajo la higuera. ¡Fuera de ahí!"]])
+	vermin.outro = _lines([
+		[L, "¡Otra más! El agua de la cascada ya no parece tan gris."],
+		[L, "La última higuera está en el corazón del bosque marchito. Dicen que la Penumbra la tiene atrapada."],
+	])
+	vermin.reward_xp = 260
+	vermin.reward_gold = 110
+	quests.append(vermin)
+
+	var corruption := _quest(&"r1_corruption", "Savia corrupta", "Tres focos de Penumbra envenenan la tercera higuera, en el bosque marchito.", [
+		_step(O.REACH, &"corruption", 3, "Limpia los focos de Penumbra"),
+		_step(O.REACH, &"fig_2", 1, "Despierta la tercera higuera", [
+			[L, "Ya no queda Penumbra alrededor. ¡Ahora sí, a despertarla!"],
+		]),
+	])
+	corruption.chapter = 1
+	corruption.kind = QuestData.Kind.REGION
+	corruption.giver = R
+	corruption.prerequisites = [&"r1_vermin"] as Array[StringName]
+	corruption.intro = _lines([[L, "Esos bultos violetas que laten son focos de Penumbra. Tu farol los quema… pero algo saldrá de ellos."]])
+	corruption.outro = _lines([
+		[L, "¡Las tres higueras despiertas! ¿Has oído eso? Como una puerta de piedra muy lejos…"],
+		[L, "Volvamos con la Abuela Rama."],
+	])
+	corruption.reward_xp = 300
+	corruption.reward_gold = 120
+	quests.append(corruption)
+
+	var clues := _quest(&"r1_clues", "Pistas del fragmento", "Las tres higueras han despertado. Rama sabe algo del templo.", [
+		_step(O.TALK, &"rama", 1, "Habla con la Abuela Rama"),
+	])
+	clues.chapter = 1
+	clues.kind = QuestData.Kind.REGION
+	clues.giver = R
+	clues.prerequisites = [&"r1_corruption"] as Array[StringName]
+	clues.outro = _lines([
+		[R, "Las siento a las tres… Mis raíces ya no tienen frío."],
+		[R, "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en el tercer piso."],
+		[R, "Los antiguos guardianes lo escondieron tras tres pruebas: fuego que cuenta una historia, piedra que hay que mover y luz que hay que guiar."],
+		[R, "Mirad bien las paredes. Ellos siempre dejaban dicho el camino… sin decirlo."],
+	])
+	clues.reward_xp = 120
+	clues.reward_gold = 60
+	quests.append(clues)
+
+	# Principal: el templo (sólo tras la historia secundaria).
+	var temple := _quest(&"r1_temple", "El Templo del Bosque", "El fragmento del Corazón duerme en lo alto del templo, tras tres pruebas.", [
+		_step(O.REACH, &"temple", 1, "Entra en el Templo del Bosque"),
+		_step(O.REACH, &"puzzle_torches", 1, "Enciende las antorchas en orden", [
+			[L, "Cuatro antorchas apagadas, cada una con un dibujo… y un mural en la pared."],
+		]),
+		_step(O.REACH, &"puzzle_blocks", 1, "Pon un bloque en cada placa", [
+			[L, "Placas en el suelo y bloques de piedra. Ese musgoso parece pesadísimo…"],
+		]),
+		_step(O.DEFEAT_BOSS, &"slime_king", 1, "Derrota al Rey Limo", [
+			[L, "¡La puerta se abre! Y detrás… algo enorme y pegajoso. ¡Lleva algo colgado!"],
+		]),
+		_step(O.REACH, &"puzzle_beam", 1, "Lleva la luz al receptor", [
+			[L, "La llave del Rey abre la escalera. Arriba: un rayo de sol y discos de piedra pulida."],
+		]),
+		_step(O.DEFEAT_BOSS, &"ash_stag", 1, "Derrota al Ciervo de Ceniza", [
+			[L, "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del fragmento."],
+			[L, "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."],
+		]),
+		_step(O.REACH, &"crystal", 1, "Toma el fragmento del Corazón", [
+			[L, "Se ha deshecho en ceniza… ¡y el Cristal de Vida ha despertado en el altar!"],
+		]),
+	])
+	temple.chapter = 1
+	temple.giver = R
+	temple.prerequisites = [&"r1_clues"] as Array[StringName]
+	temple.intro = _lines([[L, "¡El templo está abierto! Al norte, pasada la tercera higuera."]])
+	temple.outro = _lines([
+		[L, "¡Lo tienes! Late como un corazón pequeñito…"],
+		[L, "Vamos a llevárselo a la Abuela Rama. ¡Rápido!"],
+	])
+	temple.reward_xp = 600
+	temple.reward_gold = 260
+	quests.append(temple)
+
+	var heart := _quest(&"r1_heart", "El bosque florece", "El Cristal de Vida debe volver a la Abuela Rama.", [
+		_step(O.TALK, &"rama", 1, "Lleva el Cristal de Vida a la Abuela Rama"),
+	])
+	heart.chapter = 1
+	heart.giver = R
+	heart.prerequisites = [&"r1_temple"] as Array[StringName]
+	heart.outro = _lines([
+		[R, "Oh… oh. ¿Lo sientes? La savia corre por todas mis raíces a la vez."],
+		[R, "El bosque respira de nuevo, pequeño farol. Gracias."],
+		[L, "¡Y el Corazón brilla más! Mira: los portales de la Plaza despiertan. Hay más regiones grises esperando."],
+		[R, "Ve, ve. Y vuelve cuando quieras: aquí siempre habrá sombra fresca para ti."],
+	])
+	heart.reward_xp = 300
+	heart.reward_gold = 150
+	heart.milestones = [&"chapter1_done"] as Array[StringName]
+	quests.append(heart)
+
+	# Secundaria de Sefi: explorar (fogatas) y las esquirlas.
+	var sefi := _quest(&"r1_sefi", "El mapa de Sefi", "Sefi quiere dibujar el bosque entero. Enciende fogatas por la región.", [
+		_step(O.REACH, &"waypoint", 4, "Descubre fogatas de la región"),
+		_step(O.TALK, &"sefi", 1, "Vuelve con Sefi a la aldea", [
+			[L, "¡Cuatro fogatas! Sefi estará encantada."],
 		]),
 	])
 	sefi.chapter = 1
@@ -182,88 +288,17 @@ func _initialize() -> void:
 	sefi.prerequisites = [&"forest_call"] as Array[StringName]
 	sefi.intro = _lines([
 		[S, "Hum… ¿Un viajero con farol? Perfecto. Soy Sefi, cartógrafa."],
-		[S, "Estoy dibujando el bosque, pero la Penumbra lo cambia todo. Desde el mirador del oeste podría verlo entero."],
-		[S, "Allí dejé mi catalejo. ¿Echarías un vistazo por mí? Mis alas ya no están para tanto camino."],
+		[S, "La Penumbra lo cambia todo y mi mapa está en blanco. Cada fogata que enciendas me deja ver un trozo de bosque."],
+		[S, "Enciende cuatro y vuelve. Mis alas ya no están para tanto camino."],
 	])
 	sefi.outro = _lines([
-		[S, "¡Un atajo del mirador al portal! Ya lo tengo en el mapa."],
-		[S, "Toma una copia: toca el minimapa para ver el mapa grande. Cada región que dibuje, la tendrás tú también."],
+		[S, "¡Ya lo tengo casi entero! Y fíjate: brillos rosados en las cuatro esquinas del mapa."],
+		[S, "Son esquirlas del Corazón, doce por lo menos. Sólo se ven de cerca; cuando las veas, te las apunto en el mapa."],
+		[S, "Unas están a la vista, otras tras pruebas o en la cueva… y alguna detrás de espinas. Dicen que rodando no pinchan."],
 	])
-	sefi.reward_xp = 90
-	sefi.reward_gold = 80
-	sefi.milestones = [&"map_charted"] as Array[StringName]
+	sefi.reward_xp = 150
+	sefi.reward_gold = 90
 	quests.append(sefi)
-
-	var dance := _quest(&"forest_dance", "Danza sin rasguños", "Un reto de Lumo: usa el golpe fuerte de tu arma y vence sin que te toquen.", [
-		_step(O.USE_SKILL, &"main", 1, "Usa la habilidad principal de tu arma"),
-		_step(O.KILL, &"flawless", 3, "Derrota a 3 apagados sin recibir daño", [
-			[L, "¡Bien! Ahora lo difícil: tres apagados seguidos sin que te rocen. Si te tocan, vuelta a empezar."],
-		]),
-	])
-	dance.chapter = 1
-	dance.kind = QuestData.Kind.LUMO
-	dance.giver = L
-	dance.auto_start = false
-	dance.prerequisites = [&"forest_call"] as Array[StringName]
-	dance.intro = _lines([
-		[L, "¡Qué bien luchas! ¿Te atreves con un reto? Con las dagas lo llaman la Danza sin rasguños."],
-		[L, "Usa el golpe fuerte de tu arma, el botón grande con su icono."],
-	])
-	dance.outro = _lines([[L, "¡Ni un rasguño! Tu arma ha aprendido algo de ti."]])
-	dance.reward_xp = 70
-	dance.reward_mastery = 120
-	quests.append(dance)
-
-	# --- Capítulo 1 · santuario, Ciervo y final (C3) ---------------------------------
-	var sanctuary := _quest(&"forest_sanctuary", "El santuario dormido", "El Cristal de Vida duerme en un santuario apagado. Algo grande lo guarda.", [
-		_step(O.REACH, &"sanctuary", 1, "Entra en el santuario del bosque"),
-		_step(O.REACH, &"seal", 2, "Enciende los dos sellos del atrio", [
-			[L, "Unas raíces de Penumbra cierran el paso… y esos sellos de piedra están apagados."],
-			[L, "¡Seguro que se encienden con tu farol! Acércate a cada uno."],
-		]),
-		_step(O.DEFEAT_BOSS, &"slime_king", 1, "Derrota al Rey Limo", [
-			[L, "Las raíces se queman… ¡Cuidado! Algo enorme y pegajoso bloquea la sala."],
-		]),
-		_step(O.DEFEAT_BOSS, &"ash_stag", 1, "Derrota al Ciervo de Ceniza", [
-			[L, "Al fondo está el corazón del santuario. ¿Oyes eso? Cascos…"],
-			[L, "Es el Ciervo de Ceniza, el guardián del cristal. La Penumbra lo ha vuelto ceniza."],
-			[L, "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."],
-		]),
-		_step(O.REACH, &"crystal", 1, "Toma el Cristal de Vida", [
-			[L, "Se ha deshecho en ceniza… y mira: ¡el Cristal de Vida ha despertado en el altar!"],
-		]),
-	])
-	sanctuary.chapter = 1
-	sanctuary.giver = R
-	sanctuary.prerequisites = [&"forest_bonfires"] as Array[StringName]
-	sanctuary.intro = _lines([
-		[L, "¡La puerta del santuario se ha abierto! El arco de raíces, al norte del cruce."],
-		[L, "Allí duerme el Cristal de Vida. Si lo despertamos, el bosque entero recuperará su color."],
-	])
-	sanctuary.outro = _lines([
-		[L, "¡Lo tienes! Late como un corazón pequeñito…"],
-		[L, "Vamos a llevárselo a la Abuela Rama. ¡Rápido!"],
-	])
-	sanctuary.reward_xp = 400
-	sanctuary.reward_gold = 200
-	quests.append(sanctuary)
-
-	var bloom := _quest(&"forest_bloom", "El bosque florece", "El Cristal de Vida debe volver a la Abuela Rama.", [
-		_step(O.TALK, &"rama", 1, "Lleva el Cristal de Vida a la Abuela Rama"),
-	])
-	bloom.chapter = 1
-	bloom.giver = R
-	bloom.prerequisites = [&"forest_sanctuary"] as Array[StringName]
-	bloom.outro = _lines([
-		[R, "Oh… oh. ¿Lo sientes? La savia corre por todas mis raíces a la vez."],
-		[R, "El Bosque Esmeralda respira de nuevo, pequeño farol. Gracias."],
-		[L, "¡Y el Corazón brilla más! Mira: los portales de la Plaza despiertan. Hay más regiones grises esperando."],
-		[R, "Ve, ve. Y vuelve cuando quieras: aquí siempre habrá sombra fresca para ti."],
-	])
-	bloom.reward_xp = 300
-	bloom.reward_gold = 150
-	bloom.milestones = [&"chapter1_done"] as Array[StringName]
-	quests.append(bloom)
 
 	var catalog := QuestCatalog.new()
 	for quest in quests:

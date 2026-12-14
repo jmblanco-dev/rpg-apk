@@ -1,0 +1,107 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_87ax6"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_2sv1i"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_k07y4"]
+
+[sub_resource type="Resource" id="Resource_iae4p"]
+script = ExtResource("1_87ax6")
+text = "¡El templo está abierto! Al norte, pasada la tercera higuera."
+
+[sub_resource type="Resource" id="Resource_kcrao"]
+script = ExtResource("2_2sv1i")
+type = 2
+target = &"temple"
+text = "Entra en el Templo del Bosque"
+
+[sub_resource type="Resource" id="Resource_pn2gy"]
+script = ExtResource("1_87ax6")
+text = "Cuatro antorchas apagadas, cada una con un dibujo… y un mural en la pared."
+
+[sub_resource type="Resource" id="Resource_6p10y"]
+script = ExtResource("2_2sv1i")
+type = 2
+target = &"puzzle_torches"
+text = "Enciende las antorchas en orden"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_pn2gy")])
+
+[sub_resource type="Resource" id="Resource_yopcq"]
+script = ExtResource("1_87ax6")
+text = "Placas en el suelo y bloques de piedra. Ese musgoso parece pesadísimo…"
+
+[sub_resource type="Resource" id="Resource_vyr6m"]
+script = ExtResource("2_2sv1i")
+type = 2
+target = &"puzzle_blocks"
+text = "Pon un bloque en cada placa"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_yopcq")])
+
+[sub_resource type="Resource" id="Resource_68m1p"]
+script = ExtResource("1_87ax6")
+text = "¡La puerta se abre! Y detrás… algo enorme y pegajoso. ¡Lleva algo colgado!"
+
+[sub_resource type="Resource" id="Resource_cc2li"]
+script = ExtResource("2_2sv1i")
+type = 5
+target = &"slime_king"
+text = "Derrota al Rey Limo"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_68m1p")])
+
+[sub_resource type="Resource" id="Resource_lry8e"]
+script = ExtResource("1_87ax6")
+text = "La llave del Rey abre la escalera. Arriba: un rayo de sol y discos de piedra pulida."
+
+[sub_resource type="Resource" id="Resource_kxik5"]
+script = ExtResource("2_2sv1i")
+type = 2
+target = &"puzzle_beam"
+text = "Lleva la luz al receptor"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lry8e")])
+
+[sub_resource type="Resource" id="Resource_q34og"]
+script = ExtResource("1_87ax6")
+text = "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del fragmento."
+
+[sub_resource type="Resource" id="Resource_rimd5"]
+script = ExtResource("1_87ax6")
+text = "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."
+
+[sub_resource type="Resource" id="Resource_f3xvo"]
+script = ExtResource("2_2sv1i")
+type = 5
+target = &"ash_stag"
+text = "Derrota al Ciervo de Ceniza"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_q34og"), SubResource("Resource_rimd5")])
+
+[sub_resource type="Resource" id="Resource_lkjw7"]
+script = ExtResource("1_87ax6")
+text = "Se ha deshecho en ceniza… ¡y el Cristal de Vida ha despertado en el altar!"
+
+[sub_resource type="Resource" id="Resource_6m3wv"]
+script = ExtResource("2_2sv1i")
+type = 2
+target = &"crystal"
+text = "Toma el fragmento del Corazón"
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lkjw7")])
+
+[sub_resource type="Resource" id="Resource_2c08p"]
+script = ExtResource("1_87ax6")
+text = "¡Lo tienes! Late como un corazón pequeñito…"
+
+[sub_resource type="Resource" id="Resource_gsebq"]
+script = ExtResource("1_87ax6")
+text = "Vamos a llevárselo a la Abuela Rama. ¡Rápido!"
+
+[resource]
+script = ExtResource("3_k07y4")
+id = &"r1_temple"
+chapter = 1
+title = "El Templo del Bosque"
+summary = "El fragmento del Corazón duerme en lo alto del templo, tras tres pruebas."
+giver = &"rama"
+objectives = Array[ExtResource("2_2sv1i")]([SubResource("Resource_kcrao"), SubResource("Resource_6p10y"), SubResource("Resource_vyr6m"), SubResource("Resource_cc2li"), SubResource("Resource_kxik5"), SubResource("Resource_f3xvo"), SubResource("Resource_6m3wv")])
+prerequisites = Array[StringName]([&"r1_clues"])
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_iae4p")])
+outro = Array[ExtResource("1_87ax6")]([SubResource("Resource_2c08p"), SubResource("Resource_gsebq")])
+reward_xp = 600
+reward_gold = 260

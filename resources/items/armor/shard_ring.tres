@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5j1kr"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_338q0"]
+
+[sub_resource type="Resource" id="Resource_pcllx"]
+script = ExtResource("1_5j1kr")
+stat = &"crit_chance"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_g2mtl"]
+script = ExtResource("1_5j1kr")
+stat = &"max_energy"
+value = 8.0
+
+[sub_resource type="Resource" id="Resource_kyfpo"]
+script = ExtResource("1_5j1kr")
+stat = &"effect_power"
+value = 0.04
+
+[resource]
+script = ExtResource("2_338q0")
+id = &"shard_ring"
+display_name = "Anillo de las esquirlas"
+slot = 7
+description = "Doce astillas de cristal engarzadas en un aro de raíz."
+modifiers = Array[ExtResource("1_5j1kr")]([SubResource("Resource_pcllx"), SubResource("Resource_g2mtl"), SubResource("Resource_kyfpo")])
+icon_shape = &"gem_ring"
+icon_material = 8
+unique = true

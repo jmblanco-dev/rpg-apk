@@ -62,7 +62,8 @@ static func all_gear_ids() -> Array[StringName]:
 		if not weapon.advanced:
 			ids.append(weapon.variant_id)
 	for armor in ArmorCatalog.get_default().items:
-		ids.append(armor.id)
+		if not armor.unique:
+			ids.append(armor.id)
 	return ids
 
 

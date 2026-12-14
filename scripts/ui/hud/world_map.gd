@@ -10,8 +10,6 @@ signal closed
 const LEGEND := [
 	["Tú", Color.WHITE],
 	["Enemigo", Color(1.0, 0.36, 0.32)],
-	["Objetivo", Color(1.0, 0.82, 0.3)],
-	["Lugar de interés", Color(0.4, 0.75, 1.0)],
 ]
 
 var _player: Player
@@ -109,9 +107,20 @@ func _build() -> void:
 	close_button.name = "Close"
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
-	column.add_child(UiStyle.make_label("Arena de entrenamiento", 18, Color(0.85, 0.86, 0.96), 5))
+	var place := UiStyle.make_label(place_name(_arena), 18, Color(0.85, 0.86, 0.96), 5)
+	place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(place)
 	for entry: Array in LEGEND:
 		column.add_child(_legend_row(entry[0], entry[1]))
+	# Marcadores por tipo (prompt 4): sólo los que hay en este mapa.
+	var kinds: Array[int] = []
+	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
+		var marker := node as MinimapMarker
+		if marker and marker.is_visible_in_tree() and not marker.kind in kinds:
+			kinds.append(marker.kind)
+	for kind: int in MinimapMarker.KIND_NAMES:
+		if kind in kinds:
+			column.add_child(_legend_row(MinimapMarker.KIND_NAMES[kind], MinimapMarker.KIND_COLORS[kind], true))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
@@ -124,12 +133,28 @@ func _build() -> void:
 	_scale = (side * 0.5 - 18.0) / (half * sqrt(2.0))
 
 
-func _legend_row(text: String, color: Color) -> Control:
+## Nombre del lugar que se enseña (región y subzona o piso).
+static func place_name(arena: ArenaBuilder) -> String:
+	if arena is ForestBuilder:
+		return "Región 1 · Bosque sin color"
+	if arena is CaveBuilder:
+		return "Región 1 · Cueva de raíces"
+	if arena is TempleBuilder:
+		return "Región 1 · Templo del Bosque, piso %d" % (arena as TempleBuilder).temple_floor
+	if arena is ClearingBuilder:
+		return "Claro del portal"
+	return "Plaza del Corazón"
+
+
+func _legend_row(text: String, color: Color, diamond: bool = false) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var swatch := Control.new()
 	swatch.custom_minimum_size = Vector2(22, 22)
 	swatch.draw.connect(func() -> void:
+		if diamond:
+			HudArt.diamond(swatch, Vector2(11, 11), 9.0, color)
+			return
 		swatch.draw_circle(Vector2(11, 11), 9.0, UiStyle.INK)
 		swatch.draw_circle(Vector2(11, 11), 6.5, color))
 	row.add_child(swatch)
@@ -151,6 +176,12 @@ func _draw_map() -> void:
 		for obstacle: Dictionary in _arena.obstacles:
 			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
 			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
+	if _arena is ForestBuilder:
+		# Nombres de las subzonas sobre el mapa.
+		for id: StringName in RegionOne.ZONES:
+			var entry: Array = RegionOne.ZONES[id]
+			var at := c + world_to_map(entry[1])
+			UiStyle.text(_map, at + Vector2(-90, -14), entry[0], 15, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy and enemy.is_alive():

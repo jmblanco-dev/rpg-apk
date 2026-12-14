@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_fhxij"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_t7nwv"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_mc73e"]
+
+[sub_resource type="Resource" id="Resource_qcxiu"]
+script = ExtResource("2_t7nwv")
+type = 3
+target = &"rama"
+text = "Habla con la Abuela Rama"
+
+[sub_resource type="Resource" id="Resource_udjqs"]
+script = ExtResource("1_fhxij")
+speaker = &"rama"
+text = "Las siento a las tres… Mis raíces ya no tienen frío."
+
+[sub_resource type="Resource" id="Resource_n84p1"]
+script = ExtResource("1_fhxij")
+speaker = &"rama"
+text = "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en el tercer piso."
+
+[sub_resource type="Resource" id="Resource_kbop0"]
+script = ExtResource("1_fhxij")
+speaker = &"rama"
+text = "Los antiguos guardianes lo escondieron tras tres pruebas: fuego que cuenta una historia, piedra que hay que mover y luz que hay que guiar."
+
+[sub_resource type="Resource" id="Resource_pojv5"]
+script = ExtResource("1_fhxij")
+speaker = &"rama"
+text = "Mirad bien las paredes. Ellos siempre dejaban dicho el camino… sin decirlo."
+
+[resource]
+script = ExtResource("3_mc73e")
+id = &"r1_clues"
+chapter = 1
+kind = 1
+title = "Pistas del fragmento"
+summary = "Las tres higueras han despertado. Rama sabe algo del templo."
+giver = &"rama"
+objectives = Array[ExtResource("2_t7nwv")]([SubResource("Resource_qcxiu")])
+prerequisites = Array[StringName]([&"r1_corruption"])
+outro = Array[ExtResource("1_fhxij")]([SubResource("Resource_udjqs"), SubResource("Resource_n84p1"), SubResource("Resource_kbop0"), SubResource("Resource_pojv5")])
+reward_xp = 120
+reward_gold = 60

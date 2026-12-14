@@ -522,97 +522,128 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
 
 
-## Capítulo 1: de la Plaza al Bosque Esmeralda, una hoguera encendida y vuelta.
+## Región 1 · Bosque sin color (prompt 4): exterior, fogatas, semillas, espinas,
+## cascada, esquirlas, viaje, cueva y la puerta del templo.
 func _check_forest() -> void:
 	var main := current_scene
-	var old_id := main.get_instance_id()
-	main.travel(StoryProgress.FOREST)
-	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
-	_check(forest_main != null and forest_main.get("arena") is ForestBuilder, "el portal lleva al Bosque Esmeralda")
-	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
-		return
-	await _frames(5)
-	var forest := forest_main.arena as ForestBuilder
-	var player := forest_main.get_node("Player") as Player
-	var story := player.progression.story
-	var guards := 0
-	for list: Array in forest_main._guards:
-		guards += list.size()
-	_check(guards == 9 and forest.bonfires.size() == 3 and forest.exit_portal.lit, "el bosque tiene tres hogueras con su guardia y el portal de vuelta (%d guardias)" % guards)
-	_check(forest.rama != null and forest.rama.enabled, "se puede hablar con la Abuela Rama")
-	# La misión de las hogueras en curso (la prueba ya cerró todas las misiones).
-	story.profile.story["done"].erase("forest_bonfires")
-	story.profile.story["active"]["forest_bonfires"] = {"step": 0, "count": 0}
-	forest_main._refresh_bonfires()
-	_check(not forest.bonfires[1].enabled, "con guardia, la hoguera no se enciende")
-	for guard: Enemy in forest_main._guards[1].duplicate():
-		guard.take_hit(99999, guard.global_position + Vector3(1, 0, 0), 0.0, false)
-	await _frames(5)
-	forest_main.hud.dialogue.skip_all()
-	_check(forest.bonfires[1].enabled, "sin guardia, la hoguera se puede encender")
-	player.global_position = ForestBuilder.BONFIRES[1] + Vector3(1.8, 0, 1.8)
-	await _frames(2)
-	forest.bonfires[1].interact(player)
-	await _frames(2)
-	_check(forest.is_lit(1) and story.flag("forest_bonfire_1", false) and story.count_of(story.catalog.find(&"forest_bonfires")) == 1, "la hoguera se enciende, cuenta para la misión y se guarda")
-	forest_main.hud.dialogue.skip_all()
-	# C2: Pip y sus luciérnagas, el atajo de Sefi y el reto de Lumo.
-	for quest_id: String in ["forest_pip", "forest_sefi", "forest_dance"]:
+	var story: StoryProgress = main.story
+	# La región desde el principio de la historia secundaria (la prueba cerró todo).
+	for quest_id in StoryProgress.REGION_ONE_STORY + ["r1_sefi"]:
 		story.profile.story["done"].erase(quest_id)
 		story.profile.story["active"].erase(quest_id)
-	forest_main._refresh_world()
-	_check(forest.pip_model._mark.visible and forest.sefi_model._mark.visible, "Pip y Sefi tienen algo que contar (!)")
-	player.global_position = ForestBuilder.PIP_POSITION + Vector3(1.2, 0, 1.2)
-	await _frames(2)
-	forest.pip.interact(player)
+	story.profile.story["done"]["forest_call"] = true
+	for key: String in story.profile.story["flags"].keys():
+		if key.begins_with("r1_"):
+			story.profile.story["flags"].erase(key)
+	var old_id := main.get_instance_id()
+	main.travel(RegionOne.FOREST)
+	for i in 10:
+		main.hud.dialogue.skip_all()
+		await _frames(5)
+	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
+	_check(forest_main != null and forest_main.get("arena") is ForestBuilder and forest_main.get("region") != null, "el portal lleva al Bosque sin color")
+	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
+		return
+	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
-	_check(story.is_active(&"forest_pip") and forest.fireflies.all(func(f: ForestFirefly) -> bool: return f.active), "hablar con Pip empieza su misión y despierta las luciérnagas")
-	for at: Vector3 in ForestBuilder.FIREFLIES:
-		player.global_position = at
+	var forest := forest_main.arena as ForestBuilder
+	var region := forest_main.region as RegionDirector
+	var player := forest_main.get_node("Player") as Player
+	var hud := forest_main.hud as Hud
+	_check(forest.exit_portal.lit and forest.campfires.size() == 4 and forest.figs.size() == 3, "exterior: portal, cuatro fogatas y tres higueras")
+	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
+	_check(not forest.temple_door.lit, "el templo sigue sellado")
+	# Fogata: se descubre al pasar y se enciende.
+	player.global_position = RegionOne.waypoint_position(&"village") + Vector3(2.0, 0, 2.0)
+	await _frames(3)
+	hud.dialogue.skip_all()
+	_check(region.state.is_discovered(&"village") and (forest.campfires[&"village"] as RegionCampfire).lit, "la fogata de la aldea se descubre al pasar")
+	_check(player.progression.at_base, "en la aldea se cambian los sets")
+	# Waypoint: apunta al claro de la higuera.
+	var target := region.objective_point()
+	_check(target.distance_to(RegionOne.ZONES[&"fig_glade"][1]) < 0.1 and hud.objective_arrow.target == target, "el waypoint apunta al objetivo seguido")
+	# Panel de la fogata: descansar.
+	player.health.take_damage(10, player.global_position)
+	player.global_position = RegionOne.waypoint_position(&"village") + Vector3(1.6, 0, 1.6)
+	for i in 5:
+		hud.dialogue.skip_all()
 		await _frames(2)
-	forest_main.hud.dialogue.skip_all()
-	_check(story.current_objective(story.catalog.find(&"forest_pip")).target == &"pip" and story.flag("forest_firefly_0", false), "las seis luciérnagas se recogen al pasar y se guardan")
-	player.global_position = ForestBuilder.PIP_POSITION + Vector3(1.2, 0, 1.2)
+	(forest.campfires[&"village"] as RegionCampfire).interactable.interact(player)
 	await _frames(2)
-	forest.pip.interact(player)
+	var panels := hud.get_children().filter(func(node: Node) -> bool: return node is TravelPanel)
+	_check(panels.size() == 1 and paused, "la fogata abre el panel de viaje")
+	if panels.size() == 1:
+		(panels[0] as TravelPanel).choose(&"rest")
 	await _frames(2)
-	forest_main.hud.dialogue.skip_all()
-	_check(story.is_done(&"forest_pip") and player.get_node_or_null("FireflyCompanions") != null, "Pip recibe sus luciérnagas y unas acompañan al héroe")
-	player.global_position = ForestBuilder.SEFI_POSITION + Vector3(1.2, 0, 1.2)
+	_check(player.health.current == player.get_max_health(), "descansar cura del todo")
+	# Semillas (misión de las higueras, paso 1).
+	story.notify(QuestObjective.Type.REACH, &"fig_glade")
+	story.notify(QuestObjective.Type.REACH, &"fig_0")
 	await _frames(2)
-	forest.sefi.interact(player)
-	forest_main.hud.dialogue.skip_all()
-	_check(story.is_active(&"forest_sefi") and forest.lookout.enabled and not forest.shortcut.enabled, "Sefi manda al mirador")
-	player.global_position = ForestBuilder.LOOKOUT_POSITION + Vector3(0.4, 0, 0.6)
+	hud.dialogue.skip_all()
+	_check(story.is_active(&"r1_seeds") and region._seeds.size() == 2, "las semillas del exterior aparecen con su misión")
+	for id: StringName in region._seeds.keys():
+		player.global_position = RegionOne.SEEDS[id][2] + Vector3(0.8, 0, 0.8)
+		await _frames(2)
+		(region._seeds[id] as RegionPickup).interactable.interact(player)
+		await _frames(2)
+	hud.dialogue.skip_all()
+	_check(story.count_of(story.catalog.find(&"r1_seeds")) == 2, "se recogen y cuentan")
+	# Espinas: andando hacen daño.
+	var zone: Dictionary = forest.thorn_zones[0]
+	var before := player.health.current
+	player.global_position = zone["center"]
+	await _frames(3)
+	_check(player.health.current < before, "las espinas pinchan al andar")
+	hud.dialogue.skip_all()
+	# Cascada: palancas enlazadas.
+	player.global_position = RegionOne.SLUICE_GATES[0] + Vector3(1.6, 0, 2.2)
+	forest.levers[0].interacted.emit(player)
+	forest.levers[1].interacted.emit(player)
 	await _frames(2)
-	forest.lookout.interact(player)
-	forest_main.hud.dialogue.skip_all()
-	_check(forest.shortcut.enabled, "desde el mirador se ve el atajo")
-	player.global_position = ForestBuilder.SHORTCUT_GATE + Vector3(0.6, 0, 2.3)
-	await _frames(2)
-	forest.shortcut.interact(player)
-	await _frames(2)
-	forest_main.hud.dialogue.skip_all()
-	_check(story.is_done(&"forest_sefi") and forest.shortcut_open and story.flag("forest_shortcut", false), "las zarzas se apartan, Sefi completa el mapa y se guarda")
-	story.start(&"forest_dance")
-	forest_main.hud.dialogue.skip_all()
-	story.notify(QuestObjective.Type.USE_SKILL, &"main")
-	forest_main.hud.dialogue.skip_all()
-	story.notify(QuestObjective.Type.KILL, &"flawless")
-	forest_main._on_player_hurt(5, Vector3.ZERO)
-	var dance := story.catalog.find(&"forest_dance")
-	_check(story.count_of(dance) == 0, "en el reto de Lumo, recibir daño reinicia la cuenta")
-	var style := player.equipment.get_weapon_data().style
-	var mastery_before := player.progression.mastery.xp(style) + player.progression.mastery.level(style) * 100000
-	for i in 3:
-		story.notify(QuestObjective.Type.KILL, &"flawless")
-	await _frames(2)
-	forest_main.hud.dialogue.skip_all()
-	_check(story.is_done(&"forest_dance") and player.progression.mastery.xp(style) + player.progression.mastery.level(style) * 100000 > mastery_before, "tres bajas sin daño completan el reto y dan maestría")
+	_check(region.state.is_solved(&"sluice") and region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y aparece el cofre épico")
+	# Esquirla: se revela al acercarse y da gemas.
+	var gems := player.progression.wallet.gems()
+	player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(3.0, 0, 3.0)
+	await _frames(3)
+	var shard := region._shards.get(&"shard_stumps") as RegionPickup
+	_check(shard != null and shard.is_revealed and region.state.is_shard_seen(&"shard_stumps"), "la esquirla se revela al acercarse")
+	if shard:
+		player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(0.8, 0, 0.8)
+		await _frames(2)
+		shard.interactable.interact(player)
+		await _frames(2)
+	_check(region.state.has_shard(&"shard_stumps") and player.progression.wallet.gems() == gems + RegionOne.SHARD_GEMS, "recogerla da gemas (logro)")
+	# Cueva: puerta, fogata, raíces y vuelta.
+	player.global_position = RegionOne.CAVE_DOOR + Vector3(1.4, 0, 0.6)
 	var forest_id := forest_main.get_instance_id()
-	forest_main.travel(StoryProgress.PLAZA)
-	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != forest_id, 400)
-	_check(back != null and not (back.get("arena") is ClearingBuilder) and back.get("arena").forest_portal != null, "el portal del bosque devuelve a la Plaza")
+	forest.cave_door.interactable.interact(player)
+	for i in 10:
+		hud.dialogue.skip_all()
+		await _frames(5)
+	var cave_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != forest_id, 400)
+	_check(cave_main != null and cave_main.get("arena") is CaveBuilder, "la puerta lleva a la cueva de raíces")
+	if cave_main == null or not cave_main.get("arena") is CaveBuilder:
+		return
+	await _frames(10)
+	cave_main.hud.dialogue.skip_all()
+	var cave := cave_main.arena as CaveBuilder
+	var caver := cave_main.get_node("Player") as Player
+	_check(cave_main.region.state.is_discovered(&"cave"), "la fogata de la cueva se descubre al entrar")
+	_check(cave_main.region.objective_point() == Vector3.INF, "en interiores no hay waypoint")
+	caver.global_position = RegionOne.CAVE_CLIMB_LOW + Vector3(0.5, 0, 0)
+	cave.climb_up.interact(caver)
+	await _frames(60)
+	_check(CaveBuilder.is_upper(caver.global_position), "trepando raíces se sube a la galería alta")
+	_check(cave_main.region._seeds.has(&"seed_cave"), "la semilla de la cueva está arriba")
+	var cave_id := cave_main.get_instance_id()
+	caver.global_position = cave.exit_door.global_position + Vector3(1.2, 0, 1.2)
+	cave.exit_door.interactable.interact(caver)
+	for i in 10:
+		cave_main.hud.dialogue.skip_all()
+		await _frames(5)
+	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != cave_id, 400)
+	_check(back != null and back.get("arena") is ForestBuilder and (back.get_node("Player") as Player).global_position.distance_to(RegionOne.CAVE_DOOR) < 4.0, "al salir se aparece junto a la puerta de la cueva")
 	await _frames(5)
 
 
@@ -625,81 +656,128 @@ func _real_enemy() -> Enemy:
 	return null
 
 
-## Capítulo 1 (C3): santuario (sellos, Rey Limo, Ciervo de Ceniza, cristal) y el
-## bosque restaurado al llevar el cristal a Rama.
-func _check_sanctuary() -> void:
+## Región 1: la historia secundaria abre el templo; tres pisos con sus puzzles, el Rey
+## Limo (llave), el Ciervo de Ceniza y el Cristal de Vida, que vuelve a Rama.
+func _check_temple() -> void:
 	var main := current_scene
 	var story: StoryProgress = main.story
-	for quest_id: String in ["forest_sanctuary", "forest_bloom"]:
-		story.profile.story["done"].erase(quest_id)
-		story.profile.story["active"].erase(quest_id)
-	story.profile.story["done"]["forest_bonfires"] = true
-	story.start_available()
-	_check(story.is_active(&"forest_sanctuary"), "tras las hogueras empieza el santuario")
-	var old_id := main.get_instance_id()
-	main.travel(StoryProgress.SANCTUARY)
-	# (El viaje espera a que acabe el diálogo de la nueva misión.)
-	for i in 10:
-		main.hud.dialogue.skip_all()
-		await _frames(5)
-	var temple := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
-	_check(temple != null and temple.get("arena") is SanctuaryBuilder, "el arco lleva al santuario")
-	if temple == null or not temple.get("arena") is SanctuaryBuilder:
+	var region := main.region as RegionDirector
+	if region == null:
+		_check(false, "se vuelve de la cueva al bosque")
 		return
-	await _frames(100)
-	temple.hud.dialogue.skip_all()
-	var sanctuary := temple.arena as SanctuaryBuilder
-	var player := temple.get_node("Player") as Player
-	var quest := story.catalog.find(&"forest_sanctuary")
-	_check(story.step_of(quest) == 1 and sanctuary.seals[0].enabled and not sanctuary.is_door_open(0), "al entrar, los sellos esperan y la puerta sigue cerrada")
-	for i in 2:
-		player.global_position = SanctuaryBuilder.SEALS[i] + Vector3(1.2, 0, 1.2)
-		await _frames(2)
-		sanctuary.seals[i].interact(player)
-		temple.hud.dialogue.skip_all()
+	for quest_id in ["r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption"]:
+		story.profile.story["active"].erase(quest_id)
+		story.profile.story["done"][quest_id] = true
+	story.start_available()
+	story.notify(QuestObjective.Type.TALK, &"rama")
+	main.hud.dialogue.skip_all()
 	await _frames(2)
-	_check(sanctuary.is_door_open(0) and story.flag("sanctuary_seal_1", false), "los dos sellos abren la primera puerta")
-	player.global_position = SanctuaryBuilder.KING_HALL + Vector3(2.5, 0, 2.5)
+	main.hud.dialogue.skip_all()
+	_check(story.is_done(&"r1_clues") and story.is_active(&"r1_temple") and (main.arena as ForestBuilder).temple_door.lit, "las higueras y las pistas de Rama abren el templo")
+	var door := (main.arena as ForestBuilder).temple_door
+	(main.get_node("Player") as Player).global_position = door.global_position + Vector3(1.0, 0, 1.0)
+	var temple := await _travel_temple(main, func() -> void: door.interactable.interact(main.get_node("Player")))
+	if temple == null:
+		return
+	var quest := story.catalog.find(&"r1_temple")
+	_check(story.step_of(quest) == 1, "entrar en el templo cuenta para la misión")
+	# Piso 1: antorchas.
+	var builder := temple.arena as TempleBuilder
+	var player := temple.get_node("Player") as Player
+	player.global_position = RegionOne.TORCHES[0] + Vector3(1.0, 0, 1.0)
+	builder.torches[0].interacted.emit(player)
+	_check(not temple.region.torch_puzzle.is_lit(0), "el orden equivocado apaga las antorchas")
+	for i in RegionPuzzles.TorchPuzzle.new().ORDER:
+		builder.torches[i].interacted.emit(player)
+	await _frames(2)
+	temple.hud.dialogue.skip_all()
+	_check(builder.seal_open and story.step_of(quest) == 2 and builder.stairs_up.enabled, "el orden del mural abre la sala y la escalera")
+	# Piso 2: bloques, Rey Limo y llave.
+	temple = await _travel_temple(temple, func() -> void: builder.stairs_up.interact(temple.get_node("Player")), func() -> void: temple.get_node("Player").global_position = RegionOne.TEMPLE_STAIRS + Vector3(1.6, 0, 1.6))
+	if temple == null:
+		return
+	builder = temple.arena as TempleBuilder
+	player = temple.get_node("Player") as Player
+	_check(builder.temple_floor == 2 and not builder.stairs_up.enabled, "piso 2: la escalera espera la llave")
+	var blocks := temple.region.block_puzzle as RegionPuzzles.BlockPuzzle
+	_check(not blocks.push(2, Vector2i.UP, false), "el bloque pesado no se mueve andando")
+	for move: Array in [[0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [2, Vector2i.UP, true], [2, Vector2i.RIGHT, true], [2, Vector2i.RIGHT, true]]:
+		blocks.push(move[0], move[1], move[2])
+		temple.region._after_push()
+	await _frames(20)
+	temple.hud.dialogue.skip_all()
+	_check(builder.seal_open and story.step_of(quest) == 3, "tres bloques en las placas abren la sala del Rey")
+	player.global_position = RegionOne.KING_HALL + Vector3(2.0, 0, 2.0)
 	await _frames(5)
 	_check(temple.boss != null and temple.boss.data.id == &"slime_king", "el Rey Limo despierta al entrar en su sala")
 	if temple.boss:
 		temple.boss.take_hit(999999, temple.boss.global_position + Vector3(1, 0, 0), 0.0, false)
-	await _frames(5)
+	await _frames(10)
 	temple.hud.dialogue.skip_all()
-	_check(sanctuary.is_door_open(1), "al caer el Rey se abre la sala del Ciervo")
-	player.global_position = SanctuaryBuilder.HEART_ROOM + Vector3(4.5, 0, 4.5)
+	_check(temple.region.state.has_key() and builder.stairs_up.enabled and temple.region._chests.has(&"e_king"), "el Rey suelta la llave: escalera abierta y cofre épico")
+	# Piso 3: luz, Ciervo y cristal.
+	temple = await _travel_temple(temple, func() -> void: builder.stairs_up.interact(temple.get_node("Player")), func() -> void: temple.get_node("Player").global_position = RegionOne.TEMPLE_STAIRS + Vector3(1.6, 0, 1.6))
+	if temple == null:
+		return
+	builder = temple.arena as TempleBuilder
+	player = temple.get_node("Player") as Player
+	for i in builder.discs.size():
+		builder.discs[i].interacted.emit(player)
+	await _frames(2)
+	temple.hud.dialogue.skip_all()
+	_check(temple.region.beam_puzzle.is_solved() and builder.seal_open and story.step_of(quest) == 5, "la luz llega al receptor y abre la sala del corazón")
+	_check(story.flag("r1_puzzle_beam", false) and GemRewards.has_claimed(player.progression, &"r1_temple_puzzles"), "tres enigmas: logro")
+	player.global_position = RegionOne.HEART_ROOM + Vector3(3.0, 0, 3.0)
 	await _frames(5)
 	var stag: Enemy = temple.boss
-	_check(stag != null and stag.data.id == &"ash_stag" and stag.brain is StagAI, "el Ciervo de Ceniza despierta en el corazón")
+	_check(stag != null and stag.data.id == &"ash_stag", "el Ciervo de Ceniza despierta en el corazón")
 	if stag:
 		stag.take_hit(999999, stag.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(10)
 	temple.hud.dialogue.skip_all()
-	_check(sanctuary.crystal.enabled, "vencido el Ciervo aparece el Cristal de Vida")
-	player.global_position = SanctuaryBuilder.ALTAR + Vector3(2.0, 0, 2.0)
-	await _frames(2)
+	_check(builder.crystal.enabled and temple.region._chests.has(&"l_stag"), "vencido el Ciervo: el cristal y el cofre legendario")
+	player.global_position = RegionOne.ALTAR + Vector3(1.8, 0, 1.8)
 	var temple_id := temple.get_instance_id()
-	sanctuary.crystal.interact(player)
+	builder.crystal.interact(player)
 	temple.hud.dialogue.skip_all()
-	_check(story.is_done(&"forest_sanctuary") and story.is_active(&"forest_bloom"), "tomar el cristal completa el santuario")
+	_check(story.is_done(&"r1_temple") and story.is_active(&"r1_heart"), "tomar el cristal completa el templo")
 	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != temple_id, 600)
-	_check(forest_main != null and forest_main.get("arena") is ForestBuilder, "con el cristal se vuelve al bosque")
+	_check(forest_main != null and forest_main.get("arena") is ForestBuilder, "con el cristal se vuelve a la aldea")
 	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
 		return
 	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
 	var forest := forest_main.arena as ForestBuilder
 	var hero := forest_main.get_node("Player") as Player
-	hero.global_position = ForestBuilder.RAMA_POSITION + Vector3(1.0, 0, 2.6)
+	_check(RegionOne.in_village(hero.global_position), "se aparece en la aldea")
+	hero.global_position = RegionOne.RAMA + Vector3(0.6, 0, 1.8)
 	await _frames(2)
 	forest.rama.interact(hero)
 	await _frames(2)
 	forest_main.hud.dialogue.skip_all()
-	_check(story.is_done(&"forest_bloom") and forest.restored and story.is_unlocked(StoryFeatures.PORTALS), "Rama recibe el cristal: el bosque florece y se abren los portales")
+	_check(story.is_done(&"r1_heart") and forest.restored and story.is_unlocked(StoryFeatures.PORTALS), "Rama recibe el cristal: el bosque florece y se abren los portales")
 	var bloom_id := forest_main.get_instance_id()
 	forest_main.travel(StoryProgress.PLAZA)
 	await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != bloom_id, 400)
 	await _frames(5)
+
+
+## Cruza una puerta o escalera del templo y espera la escena nueva (o null).
+func _travel_temple(from: Node, cross: Callable, before: Callable = Callable()) -> Node:
+	if before.is_valid():
+		before.call()
+	var old_id := from.get_instance_id()
+	cross.call()
+	for i in 10:
+		from.hud.dialogue.skip_all()
+		await _frames(5)
+	var temple := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
+	_check(temple != null and temple.get("arena") is TempleBuilder, "se llega al templo (piso %d)" % (int(temple.arena.temple_floor) if temple and temple.get("arena") is TempleBuilder else 0))
+	if temple == null or not temple.get("arena") is TempleBuilder:
+		return null
+	await _frames(100)
+	temple.hud.dialogue.skip_all()
+	return temple
 
 
 func _check_boss(main: Node, player: Player) -> void:
@@ -1211,7 +1289,7 @@ func _run() -> void:
 	await _frames(120)
 	var found_retry := false
 	for button in hud.find_children("*", "Button", true, false):
-		found_retry = found_retry or (button as Button).text.strip_edges() in ["Reintentar", "Volver a la hoguera", "Volver a la Plaza"]
+		found_retry = found_retry or (button as Button).text.strip_edges() in ["Reintentar", "Volver a la fogata", "Volver a la Plaza"]
 	_check(found_retry, "aparece la pantalla de derrota con su botón de volver")
 	hud.restart_requested.emit()
 	await _frames(10)
@@ -1224,7 +1302,7 @@ func _run() -> void:
 	await _frames(30)
 	await _check_forest()
 	await _frames(30)
-	await _check_sanctuary()
+	await _check_temple()
 	await _frames(30)
 	var game_hud := current_scene.get_node("HUD") as Hud
 	var menu := game_hud.open_menu()

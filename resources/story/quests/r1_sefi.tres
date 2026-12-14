@@ -1,0 +1,69 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_n6hlk"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_rcu7e"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_akn53"]
+
+[sub_resource type="Resource" id="Resource_3sd0t"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "Hum… ¿Un viajero con farol? Perfecto. Soy Sefi, cartógrafa."
+
+[sub_resource type="Resource" id="Resource_h1s2j"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "La Penumbra lo cambia todo y mi mapa está en blanco. Cada fogata que enciendas me deja ver un trozo de bosque."
+
+[sub_resource type="Resource" id="Resource_l872m"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "Enciende cuatro y vuelve. Mis alas ya no están para tanto camino."
+
+[sub_resource type="Resource" id="Resource_gc4t3"]
+script = ExtResource("2_rcu7e")
+type = 2
+target = &"waypoint"
+count = 4
+text = "Descubre fogatas de la región"
+
+[sub_resource type="Resource" id="Resource_trwft"]
+script = ExtResource("1_n6hlk")
+text = "¡Cuatro fogatas! Sefi estará encantada."
+
+[sub_resource type="Resource" id="Resource_t847n"]
+script = ExtResource("2_rcu7e")
+type = 3
+target = &"sefi"
+text = "Vuelve con Sefi a la aldea"
+intro = Array[ExtResource("1_n6hlk")]([SubResource("Resource_trwft")])
+
+[sub_resource type="Resource" id="Resource_xcwmu"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "¡Ya lo tengo casi entero! Y fíjate: brillos rosados en las cuatro esquinas del mapa."
+
+[sub_resource type="Resource" id="Resource_si5n1"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "Son esquirlas del Corazón, doce por lo menos. Sólo se ven de cerca; cuando las veas, te las apunto en el mapa."
+
+[sub_resource type="Resource" id="Resource_6kccy"]
+script = ExtResource("1_n6hlk")
+speaker = &"sefi"
+text = "Unas están a la vista, otras tras pruebas o en la cueva… y alguna detrás de espinas. Dicen que rodando no pinchan."
+
+[resource]
+script = ExtResource("3_akn53")
+id = &"r1_sefi"
+chapter = 1
+kind = 1
+title = "El mapa de Sefi"
+summary = "Sefi quiere dibujar el bosque entero. Enciende fogatas por la región."
+giver = &"sefi"
+objectives = Array[ExtResource("2_rcu7e")]([SubResource("Resource_gc4t3"), SubResource("Resource_t847n")])
+prerequisites = Array[StringName]([&"forest_call"])
+auto_start = false
+intro = Array[ExtResource("1_n6hlk")]([SubResource("Resource_3sd0t"), SubResource("Resource_h1s2j"), SubResource("Resource_l872m")])
+outro = Array[ExtResource("1_n6hlk")]([SubResource("Resource_xcwmu"), SubResource("Resource_si5n1"), SubResource("Resource_6kccy")])
+reward_xp = 150
+reward_gold = 90

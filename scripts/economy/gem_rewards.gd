@@ -1,9 +1,11 @@
 class_name GemRewards
 extends RefCounted
 ## Las gemas sólo se ganan jugando (docs/EQUIPMENT.md §8), nunca se compran.
-## Por ahora salen de dos fuentes, cada recompensa una sola vez por personaje:
-## - Logros (de momento: vencer por primera vez a cada jefe).
+## Salen de dos fuentes, cada recompensa una sola vez por personaje:
+## - Logros: jefes, y los de la región 1 (docs/REGION1.md): historia secundaria, todas
+##   las esquirlas, los tres puzzles del templo, la cascada, las fogatas y cada esquirla.
 ## - Secretos descubiertos en el mundo (SecretSpot).
+## Algunos logros dan además un título (TITLES), que se elige en el códice.
 ## Se añadirán más logros y fuentes más adelante: basta con sumarlos aquí.
 ## Las ya cobradas se guardan en profile.gem_awards {id: true}.
 
@@ -11,6 +13,21 @@ extends RefCounted
 const ACHIEVEMENTS := {
 	&"boss_slime_king": ["Derrota al Rey Limo", 20],
 	&"boss_ash_stag": ["Derrota al Ciervo de Ceniza", 30],
+	&"r1_figs": ["Restaura las tres higueras sagradas", 30],
+	&"r1_all_shards": ["Reúne las 12 esquirlas del bosque", 40],
+	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
+	&"r1_sluice": ["Haz girar el molino de la cascada", 10],
+	&"r1_explorer": ["Enciende todas las fogatas del bosque", 15],
+}
+## Cada esquirla de la región 1 es un logro pequeño («Esquirla: …», RegionOne.SHARD_GEMS).
+const SHARD_PREFIX := "Esquirla: "
+## Logro → título que da (docs/REGION1.md: se elige en el códice).
+const TITLES := {
+	&"boss_ash_stag": "Guardián del Bosque",
+	&"r1_figs": "Amigo de las higueras",
+	&"r1_all_shards": "Buscador de esquirlas",
+	&"r1_temple_puzzles": "Descifrador",
+	&"r1_explorer": "Caminante del bosque",
 }
 ## Secretos: id → [nombre, gemas].
 const SECRETS := {
@@ -31,7 +48,7 @@ static func has_claimed(progression: CharacterProgression, id: StringName) -> bo
 ## Da las gemas de un logro o secreto la primera vez. Devuelve las gemas dadas (0 si ya
 ## se había cobrado o no existe).
 static func claim(progression: CharacterProgression, id: StringName) -> int:
-	var entry: Array = ACHIEVEMENTS.get(id, SECRETS.get(id, []))
+	var entry := _entry(id)
 	if entry.is_empty() or has_claimed(progression, id):
 		return 0
 	progression.profile.gem_awards[String(id)] = true
@@ -40,5 +57,40 @@ static func claim(progression: CharacterProgression, id: StringName) -> int:
 
 
 static func display_name(id: StringName) -> String:
-	var entry: Array = ACHIEVEMENTS.get(id, SECRETS.get(id, []))
+	var entry := _entry(id)
 	return entry[0] if not entry.is_empty() else String(id)
+
+
+## [nombre, gemas] de un logro, secreto o esquirla (vacío si no existe).
+static func _entry(id: StringName) -> Array:
+	if ACHIEVEMENTS.has(id):
+		return ACHIEVEMENTS[id]
+	if SECRETS.has(id):
+		return SECRETS[id]
+	if RegionOne.SHARDS.has(id):
+		return [SHARD_PREFIX + String(RegionOne.SHARDS[id][3]), RegionOne.SHARD_GEMS]
+	return []
+
+
+## Logros que se ven en el códice: los de ACHIEVEMENTS y una línea por esquirla.
+static func achievement_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for id: StringName in ACHIEVEMENTS:
+		ids.append(id)
+	for id: StringName in RegionOne.SHARDS:
+		ids.append(id)
+	return ids
+
+
+static func gems_of(id: StringName) -> int:
+	var entry := _entry(id)
+	return int(entry[1]) if not entry.is_empty() else 0
+
+
+## Títulos ganados por este héroe (en el orden de TITLES).
+static func earned_titles(progression: CharacterProgression) -> Array[String]:
+	var titles: Array[String] = []
+	for id: StringName in TITLES:
+		if has_claimed(progression, id):
+			titles.append(TITLES[id])
+	return titles

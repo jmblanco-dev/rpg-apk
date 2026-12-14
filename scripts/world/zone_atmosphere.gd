@@ -35,6 +35,20 @@ const ZONES := {
 		"contrast": 1.05, "saturation": 1.0, "brightness": 0.98,
 		"fog": Color(0.56, 0.62, 0.62), "fog_amount": 0.42,
 	},
+	## Región 1 · cueva de raíces: oscura y verdosa, con la luz de las setas.
+	RegionOne.CAVE: {
+		"sun": Color(0.6, 0.66, 0.72), "sun_energy": 0.32,
+		"ambient": Color(0.42, 0.5, 0.56), "ambient_energy": 0.62,
+		"contrast": 1.08, "saturation": 0.96, "brightness": 0.94,
+		"fog": Color(0.12, 0.14, 0.16), "fog_amount": 0.6,
+	},
+	## Región 1 · templo: piedra fría y luz de tragaluz.
+	RegionOne.TEMPLE: {
+		"sun": Color(0.95, 0.92, 0.82), "sun_energy": 0.5,
+		"ambient": Color(0.58, 0.62, 0.6), "ambient_energy": 0.6,
+		"contrast": 1.06, "saturation": 0.98, "brightness": 0.97,
+		"fog": Color(0.3, 0.33, 0.32), "fog_amount": 0.5,
+	},
 	StoryProgress.SANCTUARY: {
 		"sun": Color(1.0, 0.86, 0.74), "sun_energy": 0.6,
 		"ambient": Color(0.68, 0.65, 0.72), "ambient_energy": 0.6,

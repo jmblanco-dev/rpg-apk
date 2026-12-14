@@ -53,5 +53,5 @@ summary = "Un portal te ha dejado en un claro gris. Lumo te enseña a defenderte
 objectives = Array[ExtResource("2_45vfa")]([SubResource("Resource_y501w"), SubResource("Resource_wyee5")])
 intro = Array[ExtResource("1_lber7")]([SubResource("Resource_41tt5"), SubResource("Resource_prjmv"), SubResource("Resource_bt2vy")])
 outro = Array[ExtResource("1_lber7")]([SubResource("Resource_0k7y1")])
-reward_xp = 80
+reward_xp = 40
 reward_gold = 20

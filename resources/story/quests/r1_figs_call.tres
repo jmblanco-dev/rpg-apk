@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_sn25t"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_7ylcw"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_n8ipx"]
+
+[sub_resource type="Resource" id="Resource_w8oq0"]
+script = ExtResource("1_sn25t")
+speaker = &"rama"
+text = "La primera higuera está en el claro del oeste. Ve a verla, pequeño farol."
+
+[sub_resource type="Resource" id="Resource_50lq4"]
+script = ExtResource("2_7ylcw")
+type = 2
+target = &"fig_glade"
+text = "Ve al Claro de la higuera"
+
+[sub_resource type="Resource" id="Resource_1lsgi"]
+script = ExtResource("1_sn25t")
+text = "Ahí está, en el centro del claro. Gris como la ceniza…"
+
+[sub_resource type="Resource" id="Resource_odv4h"]
+script = ExtResource("2_7ylcw")
+type = 2
+target = &"fig_0"
+text = "Acércate a la higuera sagrada"
+intro = Array[ExtResource("1_sn25t")]([SubResource("Resource_1lsgi")])
+
+[sub_resource type="Resource" id="Resource_lv3ci"]
+script = ExtResource("1_sn25t")
+text = "No tiene ni un higo… ni una semilla. Las alimañas se las han llevado por todo el bosque."
+
+[sub_resource type="Resource" id="Resource_248ts"]
+script = ExtResource("1_sn25t")
+text = "Si le devolvemos sus semillas, despertará. ¡Las encontraremos!"
+
+[resource]
+script = ExtResource("3_n8ipx")
+id = &"r1_figs_call"
+chapter = 1
+kind = 1
+title = "Las higueras dormidas"
+summary = "Rama habla de tres higueras sagradas. La primera está en el claro del oeste."
+giver = &"rama"
+objectives = Array[ExtResource("2_7ylcw")]([SubResource("Resource_50lq4"), SubResource("Resource_odv4h")])
+prerequisites = Array[StringName]([&"forest_call"])
+intro = Array[ExtResource("1_sn25t")]([SubResource("Resource_w8oq0")])
+outro = Array[ExtResource("1_sn25t")]([SubResource("Resource_lv3ci"), SubResource("Resource_248ts")])
+reward_xp = 60
+reward_gold = 30

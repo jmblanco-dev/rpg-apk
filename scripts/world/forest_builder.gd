@@ -1,91 +1,93 @@
 class_name ForestBuilder
 extends ClearingBuilder
-## El Bosque Esmeralda (capítulo 1, docs/STORY.md §6.1 y §8.2), apagado por la
-## Penumbra. Más grande que el claro: se llega por un portal desde la Plaza (y
-## por él se vuelve), la Abuela Rama espera cerca de la entrada y tres hogueras
-## grises, cada una con su guardia de apagados, ahogan el bosque.
+## Región 1 — Bosque sin color, el exterior (prompt 4, docs/REGION1.md). Rehecho
+## desde cero: sustituye al Bosque Esmeralda de las tres hogueras.
 ##
-## Encender una hoguera (`light_bonfire`) devuelve el color a su zona en una onda
-## (un foco de `shaders/penumbra.gdshaderinc` por hoguera): la llama se vuelve
-## dorada, florece alrededor y salen luciérnagas. El resto del bosque sigue gris
-## hasta el santuario (fase C3).
+## Un mapa continuo con cuatro subzonas y dos puertas a interiores (RegionOne guarda
+## todas las posiciones):
+##   - Aldea de Rama (base): la Abuela Rama, Sefi, chozas, la piedra de los sets y el
+##     altar de portales (fogata que también lleva a la Plaza). Cerca del portal.
+##   - Bosque marchito (centro): arboledas secas, la tercera higuera y sus focos de
+##     Penumbra, y el recinto de espinas (se cruza rodando).
+##   - Cascada gris (norte): acantilado, cascada, estanque y el puzzle de las
+##     compuertas; al resolverlo el estanque se vacía y se abre el hueco tras la cascada.
+##   - Claro de la higuera (oeste): la primera higuera.
+##   - Puertas: la cueva de raíces (acantilado del oeste) y el templo (esquina del
+##     noroeste, sellado por raíces hasta despertar las tres higueras).
+## Lo alto (acantilados, cascada, templo) va en los lados lejanos (-X/-Z).
 ##
-## Fase C2: Pip (luciérnagas apagadas que devolverle) y Sefi (el mirador del
-## oeste y un atajo cerrado por zarzas de Penumbra hasta el portal).
+## Color: cada higuera despierta abre un foco de color (restore_spots 0–2); el cristal,
+## al volver, el cuarto y quita la Penumbra (restore_forest).
+## Lo que depende de la partida (esquirlas, cofres, semillas, focos, alimañas) lo pone
+## RegionDirector; aquí sólo se reserva su sitio para que no caiga decorado encima.
 
-const FOREST_HALF_SIZE := 24.0
-const ENTRY_POSITION := Vector3(-17.0, 0.0, -17.0)
-const RAMA_POSITION := Vector3(-9.5, 0.0, -14.0)
-const HUB := Vector3(0.0, 0.0, 0.0)
-const BONFIRES: Array[Vector3] = [Vector3(-14.0, 0.0, 9.0), Vector3(14.0, 0.0, -11.0), Vector3(11.0, 0.0, 13.0)]
-## Radio que recupera el color cada hoguera.
-const BONFIRE_REACH := 11.0
-const BONFIRE_TIME := 2.8
-const GLADE_RADIUS := 3.4
-const PIP_POSITION := Vector3(-2.3, 0.0, -1.6)
-const SEFI_POSITION := Vector3(1.4, 0.0, -2.6)
-const LOOKOUT_POSITION := Vector3(-19.5, 0.0, -2.0)
-## Zarzas que cierran el atajo del mirador al portal (las abre la misión de Sefi).
-const SHORTCUT_GATE := Vector3(-18.0, 0.0, -8.3)
-## Puerta del santuario del Cristal de Vida (fase C3), en el lado lejano.
-const SANCTUARY_GATE := Vector3(3.0, 0.0, -19.5)
-const FIREFLIES: Array[Vector3] = [Vector3(-6.5, 0, -17.5), Vector3(7.5, 0, -5.5), Vector3(-9.0, 0, 3.5), Vector3(4.5, 0, 8.5), Vector3(19.0, 0, 1.5), Vector3(-4.0, 0, 17.0)]
-const FOREST_PATHS: Array = [
-	[Vector2(-17, -17), Vector2(-9.5, -11.5)],
-	[Vector2(-14, 9), Vector2(-19.5, -2)],
-	[Vector2(-19.5, -2), Vector2(-16.5, -14.5)],
-	[Vector2(0, 0), Vector2(3.0, -17.8)],
-	[Vector2(-9.5, -11.5), Vector2(0, 0)],
-	[Vector2(0, 0), Vector2(-14, 9)],
-	[Vector2(0, 0), Vector2(14, -11)],
-	[Vector2(0, 0), Vector2(11, 13)],
-]
-const COLD_FLAME := Color(0.6, 0.52, 0.78, 0.8)
-const WARM_FLAME := Color(1.6, 1.05, 0.45, 0.9)
-## Color del velo del portal hacia la Plaza (la luz del Corazón).
+const GROUND_EXTENT := 54.0
+const FIG_TIME := 3.2
+const HUT_WALL := Color(0.66, 0.52, 0.38)
+const HUT_ROOF := Color(0.5, 0.42, 0.4)
+const CLIFF := Color(0.55, 0.54, 0.58)
+const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
+const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
+## Caminos [inicio, fin] en XZ entre subzonas.
+const PATHS_R1: Array = [
+	[Vector2(29, 27), Vector2(22, 21)],
+	[Vector2(22, 21), Vector2(4, 6)],
+	[Vector2(4, 6), Vector2(-20, 13)],
+	[Vector2(-20, 13), Vector2(-28, 7)],
+	[Vector2(-24, 10), Vector2(-31, -13)],
+	[Vector2(2, 3), Vector2(13, -22)],
+	[Vector2(13, -22), Vector2(19, -23)],
+	[Vector2(13, -22), Vector2(-2, -24)],
+	[Vector2(0, 0), Vector2(-8, -8)],
+	[Vector2(-8, -8), Vector2(-23, -30)],
+	[Vector2(-3, -24), Vector2(-14, -27)],
+	[Vector2(8, -3), Vector2(16, -8)],
+]
 
 ## Portal de vuelta a la Plaza (siempre encendido).
 var exit_portal: PortalArch
-## La Abuela Rama: se habla con ella.
 var rama: Interactable
 var rama_model: RamaModel
-## Una por hoguera: se encienden cuando cae su guardia (lo decide main.gd).
-var bonfires: Array[Interactable] = []
-var _lit: Array[bool] = [false, false, false]
-var _flames: Array[MeshInstance3D] = []
-var _flame_lights: Array[OmniLight3D] = []
-var _embers: Array[CPUParticles3D] = []
-var _bonfire_pools: Array[MeshInstance3D] = []
-var _bonfire_blooms: Array[Node3D] = []
-var _bloom_batches: Array[MeshBatcher] = []
-var _glades: Array[Vector3] = []
-## Vecinos: se habla con ellos (main.gd decide qué dicen).
-var pip: Interactable
-var pip_model: ForestNpcModel
 var sefi: Interactable
 var sefi_model: ForestNpcModel
-## Catalejo del mirador y zarzas del atajo (activos sólo cuando la misión los pide).
-var lookout: Interactable
-var shortcut: Interactable
-var shortcut_open := false
-var fireflies: Array[ForestFirefly] = []
-var _brambles: Node3D
-var _bramble_shapes: Array[CollisionShape3D] = []
+var set_stone: Interactable
+## Fogatas de este mapa {id: RegionCampfire} (las enciende RegionDirector).
+var campfires: Dictionary = {}
+var figs: Array[FigTree] = []
+var cave_door: PortalArch
+var temple_door: PortalArch
+var _temple_seal: Node3D
+var _temple_seal_shapes: Array[CollisionShape3D] = []
+## Puzzle de la cascada: una palanca por compuerta.
+var levers: Array[Interactable] = []
+var _lever_arms: Array[Node3D] = []
+var _gates: Array[Node3D] = []
+## Tramos de agua por los que corre el canal: [0] fuente→c1, [1] c1→c2, [2] c2→c3, [3] c3→rueda.
+var _channel_water: Array[MeshInstance3D] = []
+var _spills: Array[CPUParticles3D] = []
+var _wheel: Node3D
+var _wheel_spinning := false
+var _pond: MeshInstance3D
+var _pool_shape: CollisionShape3D
+var _curtain: MeshInstance3D
+var _curtain_shapes: Array[CollisionShape3D] = []
+var _hollow_open := false
 var _ambient_fireflies: CPUParticles3D
-## Arco del santuario: se enciende cuando la misión lo abre.
-var sanctuary_gate: PortalArch
+## Franjas de espinas (zona de habilidad): {"center": Vector3, "radius": float}.
+var thorn_zones: Array[Dictionary] = []
+var _reserved: Array[Vector3] = []
+var _glades: Array[Vector3] = []
 
 
 func build() -> void:
-	half_size = FOREST_HALF_SIZE
-	ground_extent = 66.0
-	layout_seed = 21
+	half_size = RegionOne.HALF_SIZE
+	ground_extent = GROUND_EXTENT
+	layout_seed = 31
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
-	_noise.frequency = 0.06
-	_glades = [HUB, ENTRY_POSITION + Vector3(2, 0, 2), RAMA_POSITION + Vector3(0, 0, 2.5), LOOKOUT_POSITION + Vector3(1.0, 0, 0.6), SANCTUARY_GATE + Vector3(0.8, 0, 2.2)]
-	_glades.append_array(BONFIRES)
+	_noise.frequency = 0.05
+	_collect_reserved()
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	_body.collision_layer = 1
@@ -94,131 +96,74 @@ func build() -> void:
 	_build_ground()
 	_build_bounds()
 	_build_exit()
-	_build_rama()
-	for i in BONFIRES.size():
-		_build_bonfire(i)
-	_build_neighbours()
-	_build_sanctuary_gate()
-	_build_lookout()
-	_build_shortcut()
-	_build_fireflies()
+	_build_village()
+	_build_campfires()
+	_build_figs()
+	_build_cliffs()
+	_build_waterfall()
+	_build_cave_door()
+	_build_temple_door()
+	_build_thorn_pocket()
+	_build_vermin_nest()
 	_build_groves()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
-	# (El claro las usa al restaurarse; en el bosque florece cada hoguera por su cuenta.)
 	_blooms = Node3D.new()
+	_blooms.name = "Blooms"
 	_blooms.visible = false
 	add_child(_blooms)
+	_bloom_batch.commit(_blooms)
 	_gloom = Node3D.new()
 	add_child(_gloom)
-	for i in BONFIRES.size():
-		var blooms := Node3D.new()
-		blooms.name = "Blooms%d" % i
-		blooms.visible = false
-		blooms.scale = Vector3(1, 0.02, 1)
-		add_child(blooms)
-		_bloom_batches[i].commit(blooms)
-		_bonfire_blooms.append(blooms)
 	_build_ash()
+	_ambient_fireflies = _make_particles(int(30 * decor_density), 5.0, Color(1.3, 1.45, 0.55), 0.06)
+	_ambient_fireflies.name = "LiveFireflies"
+	_ambient_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_ambient_fireflies.emission_box_extents = Vector3(half_size - 3.0, 0.8, half_size - 3.0)
+	_ambient_fireflies.position = Vector3(0, 1.4, 0)
+	_ambient_fireflies.gravity = Vector3(0, 0.05, 0)
+	_ambient_fireflies.emitting = false
+	add_child(_ambient_fireflies)
 
 
 func player_start() -> Vector3:
-	return ENTRY_POSITION + Vector3(2.4, 0.0, 2.4)
+	return RegionOne.ENTRY
 
 
-## Grupos fijos del bosque (además de la guardia de cada hoguera). Lejos de la
-## entrada, del centro con los vecinos y de la Abuela Rama.
 func camp_layout() -> Array:
-	# Los lobos van en manada; el escarabajo, solo o con poca compañía.
-	return [
-		{"at": Vector3(-6.0, 0, 7.0), "members": [&"slime", &"slime", &"spore"]},
-		{"at": Vector3(7.0, 0, 5.0), "members": [&"shroom", &"shroom", &"spore"]},
-		{"at": Vector3(-15.0, 0, -3.0), "members": [&"wolf", &"wolf", &"wolf"]},
-		{"at": Vector3(17.0, 0, 1.0), "members": [&"beetle", &"slime"]},
-		{"at": Vector3(3.0, 0, 17.0), "members": [&"wraith", &"shroom"]},
-		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf"]},
-		{"at": Vector3(-17.0, 0, 17.0), "members": [&"beetle"]},
-		{"at": Vector3(-3.0, 0, -9.0), "members": [&"slime", &"spore"]},
-		{"at": Vector3(19.0, 0, 18.0), "members": [&"wraith", &"wraith"]},
-	]
+	return RegionOne.camps_for(RegionOne.FOREST, 0)
+
+
+func secret_spots() -> Dictionary:
+	return {}
+
+
+func training_dummy_points() -> Array[Vector3]:
+	return []
 
 
 func boss_point(_boss_id: StringName) -> Vector3:
 	return Vector3.INF
 
 
-func is_lit(index: int) -> bool:
-	return _lit[index]
+# --- Color de la región -----------------------------------------------------------
 
-
-func lit_count() -> int:
-	return _lit.count(true)
-
-
-## La hoguera se puede encender (ha caído su guardia y la misión lo pide).
-## Encendida, siempre se puede usar para descansar.
-func set_bonfire_ready(index: int, can_light: bool) -> void:
-	bonfires[index].enabled = can_light or _lit[index]
-
-
-## El farol prende la hoguera: llama dorada y el color vuelve en una onda a su zona.
-## Sin animar (partida que se retoma): encendida al instante.
-func light_bonfire(index: int, animated: bool = true) -> void:
-	if _lit[index]:
+## La higuera despierta: el color vuelve a su alrededor (color parcial del bosque).
+func restore_fig(index: int, animated: bool = true) -> void:
+	if index < 0 or index >= figs.size() or figs[index].restored:
 		return
-	_lit[index] = true
-	# Encendida pasa a ser un punto de descanso (main.gd: _rest_at_bonfire).
-	bonfires[index].prompt = "Descansar"
-	bonfires[index].enabled = true
-	for child in bonfires[index].get_children():
-		if child is MinimapMarker:
-			child.queue_free()
-	var flame_material := _flames[index].material_override as StandardMaterial3D
-	_embers[index].emitting = true
-	_bonfire_blooms[index].visible = true
-	var center := BONFIRES[index]
+	figs[index].restore(animated)
+	var center := RegionOne.FIGS[index]
 	_spots[index] = Vector4(center.x, 0.0, center.z, 0.0)
-	if lit_count() == BONFIRES.size():
-		_ash.emitting = false
-		_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	if not animated:
-		flame_material.albedo_color = WARM_FLAME
-		_flame_lights[index].light_energy = 1.6
-		_bonfire_blooms[index].scale = Vector3.ONE
-		_bonfire_pools[index].visible = false
-		_set_spot_radius(index, BONFIRE_REACH)
+		_set_spot_radius(index, RegionOne.FIG_REACH)
 		return
-	var tween := create_tween().set_parallel(true)
-	tween.tween_property(flame_material, "albedo_color", WARM_FLAME, 0.6)
-	tween.tween_property(_flames[index], "scale", Vector3(0.5, 1.3, 0.5), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_flame_lights[index], "light_energy", 1.6, 0.8)
-	tween.tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, BONFIRE_REACH, BONFIRE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(_bonfire_blooms[index], "scale", Vector3.ONE, 1.2).set_delay(0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_bonfire_pools[index].material_override, "albedo_color:a", 0.0, 1.2)
-	CombatFX.burst(center + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 26, 4.5, 0.12, 0.8, 0.0, 180.0)
-	CombatFX.shockwave(center, Color(1.0, 0.86, 0.45, 0.9), 4.0, 0.5)
+	create_tween().tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, RegionOne.FIG_REACH, FIG_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
-## Se apartan las zarzas del atajo (se quema la Penumbra) y queda libre el paso.
-func open_shortcut(animated: bool = true) -> void:
-	if shortcut_open:
-		return
-	shortcut_open = true
-	shortcut.enabled = false
-	for shape in _bramble_shapes:
-		shape.disabled = true
-	if not animated:
-		_brambles.visible = false
-		return
-	CombatFX.burst(SHORTCUT_GATE + Vector3(0, 0.8, 0), Color(1.4, 1.2, 0.6), 22, 4.0, 0.1, 0.7, 0.0, 180.0)
-	var tween := create_tween()
-	tween.tween_property(_brambles, "scale", Vector3(1.2, 0.02, 1.2), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tween.tween_callback(func() -> void: _brambles.visible = false)
-
-
-## El Cristal de Vida vuelve al bosque: el color se extiende desde la Abuela Rama
-## hasta el último rincón y la Penumbra se va del todo (fin del capítulo 1).
+## El Cristal de Vida vuelve: el color se extiende desde la Abuela Rama a todo el mapa
+## y la Penumbra se va del todo (fin del capítulo).
 func restore_forest(animated: bool = true) -> void:
 	if restored:
 		return
@@ -226,33 +171,118 @@ func restore_forest(animated: bool = true) -> void:
 	_ash.emitting = false
 	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_ambient_fireflies.emitting = true
-	for blooms in _bonfire_blooms:
-		blooms.visible = true
-		blooms.scale = Vector3.ONE
-	_spots[3] = Vector4(RAMA_POSITION.x, 0.0, RAMA_POSITION.z, 0.0)
+	_blooms.visible = true
+	_set_water(true)
+	_spots[3] = Vector4(RegionOne.RAMA.x, 0.0, RegionOne.RAMA.z, 0.0)
 	if not animated:
 		_clear_penumbra()
 		return
 	var tween := create_tween()
-	tween.tween_method(func(radius: float) -> void: _set_spot_radius(3, radius), 0.0, 70.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_method(func(radius: float) -> void: _set_spot_radius(3, radius), 0.0, 130.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(_clear_penumbra)
-	CombatFX.burst(RAMA_POSITION + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
-	CombatFX.shockwave(RAMA_POSITION, Color(0.6, 1.0, 0.6, 0.9), 6.0, 0.6)
+	CombatFX.burst(RegionOne.RAMA + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
+	CombatFX.shockwave(RegionOne.RAMA, Color(0.6, 1.0, 0.6, 0.9), 6.0, 0.6)
 
 
 func _clear_penumbra() -> void:
-	# Sin Penumbra el sombreador se salta todo el cálculo.
 	for material in _tinted:
 		material.set_shader_parameter(&"penumbra", 0.0)
 
 
-## Vuelven las luciérnagas al bosque (misión de Pip completada).
-func bring_fireflies_back() -> void:
-	_ambient_fireflies.emitting = true
-	pip_model.light_lantern(false)
+# --- Templo y cascada -----------------------------------------------------------------
+
+## Las raíces que sellan el templo se retiran (historia secundaria terminada).
+func open_temple(animated: bool = true) -> void:
+	if temple_door.lit:
+		return
+	temple_door.light(animated)
+	for shape in _temple_seal_shapes:
+		shape.disabled = true
+	if not animated:
+		_temple_seal.visible = false
+		return
+	CombatFX.burst(RegionOne.TEMPLE_DOOR + Vector3(0, 1.4, 0), Color(0.8, 1.6, 0.7), 26, 4.0, 0.12, 0.8, 0.0, 180.0)
+	var tween := create_tween()
+	tween.tween_property(_temple_seal, "scale", Vector3(1.2, 0.02, 1.2), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void: _temple_seal.visible = false)
 
 
-# --- Trazado ------------------------------------------------------------------
+## Dibuja el agua del canal según el puzzle: corre hasta la primera compuerta cerrada y
+## allí se derrama. Las palancas muestran su posición.
+func show_sluice(puzzle: RegionPuzzles.SluicePuzzle, animated: bool = true) -> void:
+	var reach := puzzle.reach()
+	for i in _channel_water.size():
+		var on := i <= reach
+		var water := _channel_water[i]
+		if animated and on != water.visible:
+			water.visible = true
+			water.scale.x = 0.02 if on else 1.0
+			create_tween().tween_property(water, "scale:x", 1.0 if on else 0.02, 0.5).finished.connect(func() -> void: water.visible = on)
+		else:
+			water.visible = on
+	for i in _spills.size():
+		_spills[i].emitting = i == reach and not puzzle.is_solved()
+	for i in _gates.size():
+		var target := 1.1 if puzzle.open[i] else 0.0
+		if animated:
+			create_tween().tween_property(_gates[i], "position:y", target, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:
+			_gates[i].position.y = target
+	for i in _lever_arms.size():
+		_lever_arms[i].rotation.z = -0.6 if i < puzzle.LEVERS.size() and puzzle.open[puzzle.LEVERS[i][0]] else 0.6
+
+
+## El molino gira, el estanque se vacía y la cortina de agua se abre: se puede pasar al
+## hueco tras la cascada.
+func open_hollow(animated: bool = true) -> void:
+	if _hollow_open:
+		return
+	_hollow_open = true
+	_wheel_spinning = true
+	for lever in levers:
+		lever.enabled = false
+	_pool_shape.disabled = true
+	for shape in _curtain_shapes:
+		shape.disabled = true
+	for spill in _spills:
+		spill.emitting = false
+	var pool_material := _pond.material_override as StandardMaterial3D
+	if not animated:
+		_pond.scale = Vector3(0.15, 1, 0.15)
+		_curtain.scale.x = 0.25
+		return
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(_pond, "scale", Vector3(0.15, 1, 0.15), 2.4).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(pool_material, "albedo_color:a", 0.35, 2.4)
+	tween.tween_property(_curtain, "scale:x", 0.25, 2.0).set_delay(0.6)
+	CombatFX.burst(RegionOne.WATERFALL + Vector3(0, 2.0, 1.0), Color(0.8, 1.2, 1.6), 30, 5.0, 0.12, 0.9, -4.0, 120.0)
+
+
+func _process(delta: float) -> void:
+	if _wheel_spinning and _wheel:
+		_wheel.rotation.x += delta * 1.6
+
+
+# --- Trazado ------------------------------------------------------------------------
+
+func _collect_reserved() -> void:
+	_glades = []
+	for id: StringName in RegionOne.ZONES:
+		_glades.append(RegionOne.ZONES[id][1])
+	for id: StringName in RegionOne.WAYPOINTS:
+		if RegionOne.WAYPOINTS[id][0] == RegionOne.FOREST:
+			_glades.append(RegionOne.WAYPOINTS[id][1])
+	_glades.append_array(RegionOne.FIGS)
+	_reserved = []
+	for table: Dictionary in [RegionOne.SHARDS, RegionOne.CHESTS, RegionOne.SEEDS]:
+		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
+			_reserved.append(table[id][2])
+	_reserved.append_array(RegionOne.CORRUPTION)
+	_reserved.append_array(RegionOne.SLUICE_GATES)
+	_reserved.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR, RegionOne.THORN_POCKET, RegionOne.PLAZA_PORTAL])
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
+		_reserved.append(camp["at"])
+
 
 func _path_amount(x: float, z: float) -> float:
 	var point := Vector2(x, z)
@@ -260,202 +290,86 @@ func _path_amount(x: float, z: float) -> float:
 	var amount := 0.0
 	for glade in _glades:
 		amount = maxf(amount, 1.0 - smoothstep(GLADE_RADIUS - 0.4, GLADE_RADIUS + 0.6, point.distance_to(Vector2(glade.x, glade.z)) + wobble))
-	for path: Array in FOREST_PATHS:
+	for path: Array in PATHS_R1:
 		var closest := Geometry2D.get_closest_point_to_segment(point, path[0], path[1])
-		amount = maxf(amount, 1.0 - smoothstep(0.75, 1.4, point.distance_to(closest) + wobble))
+		amount = maxf(amount, 1.0 - smoothstep(0.8, 1.5, point.distance_to(closest) + wobble))
 	return amount
 
 
-# --- Elementos ------------------------------------------------------------------
+const GLADE_RADIUS := 3.4
+
+
+func _near_reserved(point: Vector3, distance: float) -> bool:
+	for spot in _reserved:
+		if Vector2(point.x - spot.x, point.z - spot.z).length() < distance:
+			return true
+	return false
+
+
+# --- Aldea ---------------------------------------------------------------------------
 
 func _build_exit() -> void:
 	exit_portal = PortalArch.new()
 	exit_portal.name = "ExitPortal"
-	exit_portal.position = ENTRY_POSITION
+	exit_portal.position = RegionOne.PLAZA_PORTAL
 	exit_portal.rotation.y = PI * 0.25
 	add_child(exit_portal)
 	exit_portal.setup("Volver a la Plaza", HEART_VEIL)
 	exit_portal.light(false)
-	_add_obstacle(ENTRY_POSITION, 1.2)
+	_add_obstacle(RegionOne.PLAZA_PORTAL, 1.2)
 
 
-func _build_rama() -> void:
+func _build_village() -> void:
 	rama_model = RamaModel.new()
 	rama_model.name = "Rama"
-	rama_model.position = RAMA_POSITION
+	rama_model.position = RegionOne.RAMA
 	rama_model.rotation.y = PI * 0.25
 	add_child(rama_model)
-	_add_obstacle(RAMA_POSITION, 1.3)
-	rama = Interactable.new()
-	rama.name = "RamaTalk"
-	rama.prompt = "Hablar con la Abuela Rama"
-	rama.kind = Interactable.Kind.TALK
-	rama.radius = 3.2
-	rama.position = RAMA_POSITION + Vector3(0.6, 0, 1.6)
-	add_child(rama)
-	var marker := MinimapMarker.new()
-	marker.kind = MinimapMarker.Kind.NPC
-	marker.pin_to_edge = false
-	rama.add_child(marker)
-
-
-## Hoguera gris: anillo de piedras, leños, llama fría y un charco de Penumbra.
-func _build_bonfire(index: int) -> void:
-	var base := BONFIRES[index]
-	for i in 8:
-		var angle := TAU * i / 8.0
-		_put(PropFactory.blob(i % 4, 0.2), base + Vector3(cos(angle), 0.12, sin(angle)) * Vector3(0.95, 1, 0.95), Vector3(0.28, 0.2, 0.26), _vary(STONE_DARK, 0.05), angle)
-	for i in 3:
-		var angle := TAU * i / 3.0 + 0.4
-		_put(PropFactory.trunk(), base + Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), _vary(DEAD_WOOD_DARK, 0.04), angle, true, Vector3(sin(angle) * 0.9, 0, -cos(angle) * 0.9))
-	var pool := MeshInstance3D.new()
-	pool.name = "BonfirePool%d" % index
-	var disc := CylinderMesh.new()
-	disc.top_radius = 2.4
-	disc.bottom_radius = 2.4
-	disc.height = 0.01
-	disc.radial_segments = 24
-	pool.mesh = disc
-	pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.4), true).duplicate()
-	pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pool.position = base + Vector3(0, 0.03, 0)
-	add_child(pool)
-	_bonfire_pools.append(pool)
-	var flame := MeshInstance3D.new()
-	flame.name = "Flame%d" % index
-	flame.mesh = PropFactory.cone(8)
-	flame.material_override = ToonMaterials.unshaded(COLD_FLAME, true, true).duplicate()
-	flame.scale = Vector3(0.4, 0.8, 0.4)
-	flame.position = base + Vector3(0, 0.55, 0)
-	flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(flame)
-	_flames.append(flame)
-	var light := OmniLight3D.new()
-	light.light_color = Color(1.0, 0.72, 0.38)
-	light.light_energy = 0.0
-	light.omni_range = 5.0
-	light.position = base + Vector3(0, 1.4, 0)
-	add_child(light)
-	_flame_lights.append(light)
-	var embers := _make_particles(14, 1.6, Color(1.6, 1.1, 0.5), 0.05)
-	embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	embers.emission_sphere_radius = 0.35
-	embers.position = base + Vector3(0, 0.9, 0)
-	embers.gravity = Vector3(0, 0.9, 0)
-	embers.emitting = false
-	add_child(embers)
-	_embers.append(embers)
-	_add_obstacle(base, 1.1)
-	var bonfire := Interactable.new()
-	bonfire.name = "Bonfire%d" % index
-	bonfire.prompt = "Encender la hoguera"
-	bonfire.kind = Interactable.Kind.GENERIC
-	bonfire.radius = 2.6
-	bonfire.enabled = false
-	bonfire.position = base
-	add_child(bonfire)
-	var marker := MinimapMarker.new()
-	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
-	bonfire.add_child(marker)
-	bonfires.append(bonfire)
-
-
-## Arboledas dentro del bosque, fuera de caminos y claros. Más densas en los lados
-## lejanos (-X/-Z); en los cercanos, árboles bajos y arbustos para no tapar al héroe.
-func _build_groves() -> void:
-	var limit := half_size - 1.5
-	var placed := 0
-	for attempt in 600:
-		if placed >= int(70 * decor_density):
-			break
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if _path_amount(point.x, point.z) > 0.05 or not is_free(point, 1.6):
-			continue
-		var near_side := point.x + point.z > 6.0
-		var size := _rng.randf_range(0.8, 1.15)
-		if near_side:
-			_add_bush(point, _rng.randf_range(0.9, 1.4))
-			_add_obstacle(point, 0.45)
-		elif _rng.randf() < 0.55:
-			_add_pine(point, size)
-			_add_obstacle(point, 0.45 * size)
-		else:
-			_add_round_tree(point, size)
-			_add_obstacle(point, 0.4 * size)
-		placed += 1
-
-
-func _build_scatter() -> void:
-	var limit := half_size - 0.6
-	for i in int(520 * decor_density):
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
-			continue
-		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)
-	for i in int(40 * decor_density):
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if not is_free(point, 0.5):
-			continue
-		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
-	# Flores y hierba alta alrededor de cada hoguera (aparecen al encenderla).
-	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
-	for index in BONFIRES.size():
-		var batch := MeshBatcher.new()
-		_bloom_batches.append(batch)
-		_target_batch = batch
-		var base := BONFIRES[index]
-		for cluster in int(14 * decor_density):
-			var angle := _rng.randf() * TAU
-			var center := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(1.8, BONFIRE_REACH - 2.5)
-			var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
-			for i in _rng.randi_range(3, 6):
-				var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
-				if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
-					continue
-				_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)
-		for i in int(26 * decor_density):
-			var angle := _rng.randf() * TAU
-			var point := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(1.5, BONFIRE_REACH - 1.5)
-			if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
-				continue
-			_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(1.0, 1.5), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
-		_target_batch = null
-
-
-# --- Fase C2: vecinos, mirador, atajo y luciérnagas -------------------------------
-
-func _build_neighbours() -> void:
-	pip_model = ForestNpcModel.new(ForestNpcModel.Who.PIP)
-	pip_model.name = "Pip"
-	pip_model.position = PIP_POSITION
-	pip_model.rotation.y = PI * 0.25
-	pip_model.scale = Vector3.ONE * 1.35
-	add_child(pip_model)
-	_add_obstacle(PIP_POSITION, 0.4, 1.0)
-	pip = _talk_spot("PipTalk", "Hablar con Pip", PIP_POSITION, 2.4)
+	_add_obstacle(RegionOne.RAMA, 1.3)
+	rama = _talk_spot("RamaTalk", "Hablar con la Abuela Rama", RegionOne.RAMA + Vector3(0.6, 0, 1.6), 3.2)
 	sefi_model = ForestNpcModel.new(ForestNpcModel.Who.SEFI)
 	sefi_model.name = "Sefi"
-	sefi_model.position = SEFI_POSITION
+	sefi_model.position = RegionOne.SEFI
 	sefi_model.rotation.y = PI * 0.25
 	add_child(sefi_model)
-	_add_obstacle(SEFI_POSITION, 0.5, 1.6)
-	sefi = _talk_spot("SefiTalk", "Hablar con Sefi", SEFI_POSITION, 2.4)
+	_add_obstacle(RegionOne.SEFI, 0.5, 1.6)
+	sefi = _talk_spot("SefiTalk", "Hablar con Sefi", RegionOne.SEFI, 2.4)
+	# Chozas bajas (la aldea está del lado de la cámara: nada alto).
+	for i in RegionOne.VILLAGE_HUTS.size():
+		_add_hut(RegionOne.VILLAGE_HUTS[i], 0.4 + i * 1.1)
+	# Piedra de los sets: un menhir con tres marcas.
+	var stone := RegionOne.SET_STONE
+	_put(PropFactory.prism_column(1), stone + Vector3(0, 0.7, 0), Vector3(0.5, 1.4, 0.4), _vary(STONE, 0.04), 0.3)
+	for k in 3:
+		_put(PropFactory.box(), stone + Vector3(0.16, 0.5 + k * 0.32, 0.18), Vector3(0.18, 0.06, 0.04), Color(0.95, 0.82, 0.4), 0.3, false)
+	_add_obstacle(stone, 0.5)
+	set_stone = Interactable.new()
+	set_stone.name = "SetStone"
+	set_stone.prompt = "Piedra de los sets"
+	set_stone.radius = 2.2
+	set_stone.position = stone
+	add_child(set_stone)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
+	marker.pin_to_edge = false
+	set_stone.add_child(marker)
+	# Vallas bajas y faroles apagados alrededor de la aldea.
+	var center: Vector3 = RegionOne.ZONES[&"village"][1]
+	for i in 10:
+		var angle := TAU * i / 10.0
+		var at := center + Vector3(cos(angle), 0, sin(angle)) * 8.6
+		if _path_amount(at.x, at.z) > 0.2 or _near_reserved(at, 2.0):
+			continue
+		_put(PropFactory.box(), at + Vector3(0, 0.35, 0), Vector3(0.1, 0.7, 0.1), _vary(DEAD_WOOD), angle)
+		_put(PropFactory.box(), at + Vector3(0, 0.55, 0), Vector3(0.06, 0.06, 1.2), _vary(DEAD_WOOD_DARK), -angle)
 
 
-## Arco de piedra cubierto de raíces: lleva al santuario (lo enciende main.gd).
-func _build_sanctuary_gate() -> void:
-	sanctuary_gate = PortalArch.new()
-	sanctuary_gate.name = "SanctuaryGate"
-	sanctuary_gate.position = SANCTUARY_GATE
-	sanctuary_gate.rotation.y = PI * 0.25
-	add_child(sanctuary_gate)
-	sanctuary_gate.setup("Entrar en el santuario", FOREST_VEIL)
-	_add_obstacle(SANCTUARY_GATE, 1.2)
-	# Raíces viejas a los lados del arco.
-	for side: float in [-1.0, 1.0]:
-		var at := SANCTUARY_GATE + Vector3(1, 0, -1).normalized() * side * 2.3
-		_put(PropFactory.blob(1, 0.2), at + Vector3(0, 0.5, 0), Vector3(0.9, 0.7, 0.8), _vary(DEAD_WOOD_DARK, 0.04))
-		_add_obstacle(at, 0.8)
+func _add_hut(at: Vector3, yaw: float) -> void:
+	_contact_shadow(at, 1.9)
+	_put(PropFactory.box(), at + Vector3(0, 0.75, 0), Vector3(2.4, 1.5, 2.0), _vary(HUT_WALL, 0.04), yaw)
+	_put(PropFactory.cone(4), at + Vector3(0, 2.0, 0), Vector3(2.2, 1.1, 1.9), _vary(HUT_ROOF, 0.04), yaw + PI * 0.25)
+	_put(PropFactory.box(), at + Vector3(sin(yaw) * 1.01, 0.55, cos(yaw) * 1.01), Vector3(0.6, 1.0, 0.05), Color(0.36, 0.27, 0.22), yaw, false)
+	_add_obstacle(at, 1.5, 2.2)
 
 
 func _talk_spot(node_name: String, prompt: String, at: Vector3, radius: float) -> Interactable:
@@ -473,115 +387,375 @@ func _talk_spot(node_name: String, prompt: String, at: Vector3, radius: float) -
 	return spot
 
 
-## Mirador del oeste: losas, barandilla de madera y el catalejo de Sefi.
-func _build_lookout() -> void:
-	var base := LOOKOUT_POSITION
-	for i in 7:
-		var angle := TAU * i / 7.0
-		_put(PropFactory.flagstone(), base + Vector3(cos(angle) * 1.3, 0.03, sin(angle) * 1.3), Vector3(0.7, 0.05, 0.7), _vary(STONE, 0.05), angle, false)
-	_put(PropFactory.flagstone(), base + Vector3(0, 0.04, 0), Vector3(0.9, 0.06, 0.9), _vary(STONE_DARK, 0.04), 0.3, false)
-	# Barandilla hacia el borde (lado -X).
-	for i in 5:
-		var angle := PI * 0.6 + PI * 0.8 * i / 4.0
-		_put(PropFactory.box(), base + Vector3(cos(angle) * 2.3, 0.45, sin(angle) * 2.3), Vector3(0.12, 0.9, 0.12), _vary(DEAD_WOOD))
-	for i in 4:
-		var a0 := PI * 0.6 + PI * 0.8 * i / 4.0
-		var a1 := PI * 0.6 + PI * 0.8 * (i + 1) / 4.0
-		var mid := (a0 + a1) * 0.5
-		_put(PropFactory.box(), base + Vector3(cos(mid) * 2.25, 0.8, sin(mid) * 2.25), Vector3(0.07, 0.07, 1.45), _vary(DEAD_WOOD_DARK), -mid)
-	_add_obstacle(base + Vector3(-2.3, 0, 0), 0.6, 1.2)
-	# Catalejo de latón sobre un trípode, mirando al bosque.
-	var scope := base + Vector3(-0.9, 0, -0.5)
-	for i in 3:
-		var angle := TAU * i / 3.0
-		_put(PropFactory.box(), scope + Vector3(cos(angle) * 0.22, 0.45, sin(angle) * 0.22), Vector3(0.05, 0.95, 0.05), DEAD_WOOD_DARK, angle, true, Vector3(sin(angle) * 0.22, 0, -cos(angle) * 0.22))
-	_put(PropFactory.trunk(), scope + Vector3(0, 1.02, 0), Vector3(0.13, 0.75, 0.13), Color(0.86, 0.66, 0.3), 0.0, true, Vector3(0, 0, 1.25))
-	_add_obstacle(scope, 0.35, 1.2)
-	lookout = Interactable.new()
-	lookout.name = "Lookout"
-	lookout.prompt = "Mirar por el catalejo"
-	lookout.kind = Interactable.Kind.GENERIC
-	lookout.radius = 2.4
-	lookout.enabled = false
-	lookout.position = scope
-	add_child(lookout)
-	var marker := MinimapMarker.new()
-	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
-	marker.pin_to_edge = false
-	lookout.add_child(marker)
+func _build_campfires() -> void:
+	for id: StringName in RegionOne.WAYPOINTS:
+		if RegionOne.waypoint_location(id) != RegionOne.FOREST:
+			continue
+		var fire := RegionCampfire.new()
+		fire.name = "Campfire_%s" % id
+		fire.setup(id, id == RegionOne.VILLAGE_WAYPOINT)
+		fire.position = RegionOne.waypoint_position(id)
+		add_child(fire)
+		campfires[id] = fire
+		_add_obstacle(fire.position, 1.1)
 
 
-## Zarzas de Penumbra (moradas, con espinas) y un tronco caído cruzando el atajo.
-func _build_shortcut() -> void:
-	_brambles = Node3D.new()
-	_brambles.name = "Brambles"
-	_brambles.position = SHORTCUT_GATE
-	add_child(_brambles)
-	# Perpendicular al atajo (que baja del mirador hacia el portal).
-	var along := Vector3(3.0, 0, -12.5).normalized()
-	var across := Vector3(-along.z, 0, along.x)
-	var thorn := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
-	var spike := ToonMaterials.toon(Color(0.58, 0.42, 0.72), 0.4)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	for i in 7:
-		var offset := across * (-1.8 + i * 0.6) + along * rng.randf_range(-0.3, 0.3)
-		var clump := _bramble_part(PropFactory.blob(i % 4, 0.25), offset + Vector3(0, 0.45, 0), Vector3(0.75, 0.9, 0.7) * rng.randf_range(0.85, 1.15), thorn)
-		clump.rotation.y = rng.randf() * TAU
+func _build_figs() -> void:
+	for i in RegionOne.FIGS.size():
+		var fig := FigTree.new()
+		fig.name = "Fig%d" % i
+		fig.index = i
+		fig.position = RegionOne.FIGS[i]
+		fig.rotation.y = PI * 0.25
+		add_child(fig)
+		figs.append(fig)
+		_add_obstacle(RegionOne.FIGS[i], 1.6)
+
+
+# --- Acantilados, cascada y puertas ------------------------------------------------
+
+## Acantilados en los bordes lejanos (norte y oeste): la cascada, la cueva y el templo
+## se apoyan en ellos.
+func _build_cliffs() -> void:
+	var limit := half_size + 0.6
+	for i in 34:
+		var x := -limit + i * (limit * 2.0 / 33.0)
+		if absf(x - RegionOne.WATERFALL.x) < 4.5:
+			continue
+		_add_cliff_rock(Vector3(x, 0, -limit - _rng.randf_range(0.0, 1.5)), _rng.randf_range(2.2, 3.4))
+	for i in 30:
+		var z := -limit + i * (limit * 1.6 / 29.0)
+		if absf(z - RegionOne.CAVE_DOOR.z) < 3.0:
+			continue
+		_add_cliff_rock(Vector3(-limit - _rng.randf_range(0.0, 1.5), 0, z), _rng.randf_range(2.0, 3.2))
+
+
+func _add_cliff_rock(at: Vector3, size: float) -> void:
+	_put(PropFactory.blob(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
+
+
+func _build_waterfall() -> void:
+	var fall := RegionOne.WATERFALL
+	# Acantilado de la cascada, más alto, con el salto de agua en medio.
+	for side: float in [-1.0, 1.0]:
 		for k in 3:
-			var tip := _bramble_part(PropFactory.cone(5), offset + Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(0.5, 1.0), rng.randf_range(-0.3, 0.3)), Vector3(0.06, 0.32, 0.06), spike)
-			tip.rotation = Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0))
-	var log_ := _bramble_part(PropFactory.trunk(), Vector3(0, 0.3, 0) - along * 0.4, Vector3(0.32, 3.8, 0.32), ToonMaterials.toon(DEAD_WOOD_DARK, 0.25, true))
-	# Tumbado a lo largo de `across`.
-	log_.rotation = Vector3(0, atan2(-across.z, across.x), PI * 0.5)
-	for i in 3:
-		var shape := CollisionShape3D.new()
-		var cylinder := CylinderShape3D.new()
-		cylinder.radius = 1.0
-		cylinder.height = 3.0
-		shape.shape = cylinder
-		shape.position = SHORTCUT_GATE + across * (i - 1) * 1.35 + Vector3(0, 1.5, 0)
-		_body.add_child(shape)
-		_bramble_shapes.append(shape)
-	obstacles.append({"position": SHORTCUT_GATE, "radius": 2.2})
-	shortcut = Interactable.new()
-	shortcut.name = "Shortcut"
-	shortcut.prompt = "Apartar las zarzas"
-	shortcut.kind = Interactable.Kind.GENERIC
-	shortcut.radius = 3.0
-	shortcut.enabled = false
-	shortcut.position = SHORTCUT_GATE
-	add_child(shortcut)
+			_add_cliff_rock(fall + Vector3(side * (3.0 + k * 1.6), 0, -1.6 - k * 0.3), 3.2 - k * 0.3)
+	_curtain = MeshInstance3D.new()
+	_curtain.name = "Waterfall"
+	var sheet := BoxMesh.new()
+	sheet.size = Vector3(4.6, 7.0, 0.3)
+	_curtain.mesh = sheet
+	_curtain.material_override = ToonMaterials.unshaded(WATER_GRAY, true).duplicate()
+	_curtain.position = fall + Vector3(0, 3.5, 0.6)
+	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_curtain)
+	var mist := _make_particles(int(18 * decor_density), 1.4, Color(0.85, 0.88, 0.95), 0.12)
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.emission_box_extents = Vector3(2.2, 0.2, 0.4)
+	mist.position = fall + Vector3(0, 0.4, 1.4)
+	mist.gravity = Vector3(0, 0.6, 0)
+	add_child(mist)
+	# Estanque (obstáculo hasta que se vacía) y cortina que cierra el hueco.
+	_pond = MeshInstance3D.new()
+	_pond.name = "Pool"
+	var disc := CylinderMesh.new()
+	disc.top_radius = RegionOne.POOL_RADIUS
+	disc.bottom_radius = RegionOne.POOL_RADIUS
+	disc.height = 0.02
+	disc.radial_segments = 28
+	_pond.mesh = disc
+	_pond.material_override = ToonMaterials.unshaded(WATER_GRAY, true).duplicate()
+	_pond.position = RegionOne.POOL + Vector3(0, 0.04, 0)
+	_pond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_pond)
+	for i in 12:
+		var angle := TAU * i / 12.0
+		_put(PropFactory.blob(i % 4, 0.2), RegionOne.POOL + Vector3(cos(angle), 0, sin(angle)) * (RegionOne.POOL_RADIUS + 0.3) + Vector3(0, 0.12, 0), Vector3(0.45, 0.25, 0.4), _vary(STONE_DARK, 0.04), angle)
+	_pool_shape = _collider(RegionOne.POOL, Vector3(RegionOne.POOL_RADIUS * 1.6, 2, RegionOne.POOL_RADIUS * 1.6))
+	# El hueco tras la cascada: rocas a los lados y la cortina por delante.
+	var hollow := RegionOne.FALL_HOLLOW
+	for side: float in [-1.0, 1.0]:
+		_add_cliff_rock(hollow + Vector3(side * 4.6, 0, 0.2), 1.6)
+		_collider(hollow + Vector3(side * 4.6, 0, 0.6), Vector3(1.6, 3, 2.6))
+	_curtain_shapes.append(_collider(hollow + Vector3(0, 0, 1.4), Vector3(8.0, 3, 0.6)))
+	# Canal de piedra: fuente (al pie del acantilado, al este) → 3 compuertas → rueda.
+	var source := Vector3(24.0, 0, -36.0)
+	var wheel_at := Vector3(4.0, 0, -27.0)
+	var order: Array[Vector3] = [source]
+	order.append_array(RegionOne.SLUICE_GATES)
+	order.append(wheel_at)
+	for i in order.size() - 1:
+		var a := order[i]
+		var b := order[i + 1]
+		var mid := (a + b) * 0.5
+		var length := a.distance_to(b)
+		var yaw := atan2(b.x - a.x, b.z - a.z)
+		# Lecho del canal con peces tallados en el último tramo (la pista).
+		_put(PropFactory.box(), mid + Vector3(0, 0.03, 0), Vector3(1.1, 0.06, length), _vary(STONE_DARK, 0.03), yaw, false)
+		var water := MeshInstance3D.new()
+		var strip := BoxMesh.new()
+		strip.size = Vector3(length, 0.05, 0.7)
+		water.mesh = strip
+		water.material_override = ToonMaterials.unshaded(WATER_GRAY, true)
+		water.position = mid + Vector3(0, 0.08, 0)
+		water.rotation.y = yaw - PI * 0.5
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(water)
+		_channel_water.append(water)
+		if i == order.size() - 2:
+			for k in 3:
+				var fish_at := a.lerp(b, 0.25 + 0.25 * k)
+				_put(PropFactory.cone(3), fish_at + Vector3(0.75, 0.08, 0), Vector3(0.18, 0.05, 0.32), Color(0.85, 0.78, 0.6), yaw, false)
+	# Compuertas (losas que suben y bajan), palancas y derrames.
+	var lever_offsets := [Vector3(1.6, 0, 1.0), Vector3(1.6, 0, 1.0), Vector3(1.6, 0, 1.0)]
+	for i in RegionOne.SLUICE_GATES.size():
+		var at := RegionOne.SLUICE_GATES[i]
+		var gate := Node3D.new()
+		gate.position = Vector3(0, 0, 0)
+		var holder := Node3D.new()
+		holder.position = at
+		add_child(holder)
+		holder.add_child(gate)
+		var slab := MeshInstance3D.new()
+		var slab_mesh := BoxMesh.new()
+		slab_mesh.size = Vector3(1.3, 0.9, 0.22)
+		slab.mesh = slab_mesh
+		slab.material_override = ToonMaterials.toon(STONE.darkened(0.1), 0.25, true)
+		slab.position = Vector3(0, 0.45, 0)
+		gate.add_child(slab)
+		for side: float in [-1.0, 1.0]:
+			_put(PropFactory.prism_column(i % 3), at + Vector3(side * 0.8, 0.8, 0), Vector3(0.22, 1.6, 0.22), _vary(STONE, 0.04))
+		_gates.append(gate)
+		var spill := _make_particles(16, 0.9, Color(0.8, 0.85, 0.95), 0.09)
+		spill.preprocess = 0.0
+		spill.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		spill.emission_box_extents = Vector3(0.6, 0.1, 0.2)
+		spill.position = at + Vector3(0, 0.5, 0)
+		spill.direction = Vector3(1, 1, 0)
+		spill.spread = 50.0
+		spill.gravity = Vector3(0, -6, 0)
+		spill.initial_velocity_min = 1.5
+		spill.initial_velocity_max = 2.5
+		spill.emitting = false
+		add_child(spill)
+		_spills.append(spill)
+		var lever_at: Vector3 = at + lever_offsets[i]
+		_put(PropFactory.blob(i % 4, 0.2), lever_at + Vector3(0, 0.25, 0), Vector3(0.4, 0.4, 0.4), _vary(STONE_DARK, 0.03))
+		var arm := Node3D.new()
+		arm.position = lever_at + Vector3(0, 0.5, 0)
+		add_child(arm)
+		var stick := MeshInstance3D.new()
+		stick.mesh = PropFactory.trunk()
+		stick.material_override = ToonMaterials.toon(DEAD_WOOD, 0.25, true)
+		stick.scale = Vector3(0.08, 1.0, 0.08)
+		stick.position = Vector3(0, 0.45, 0)
+		arm.add_child(stick)
+		_lever_arms.append(arm)
+		_add_obstacle(lever_at, 0.4, 1.2)
+		var lever := Interactable.new()
+		lever.name = "Lever%d" % i
+		lever.prompt = "Mover la palanca"
+		lever.radius = 1.9
+		lever.position = lever_at
+		add_child(lever)
+		levers.append(lever)
+	# Rueda del molino viejo.
+	_wheel = Node3D.new()
+	_wheel.position = wheel_at + Vector3(0, 1.2, 0)
+	_wheel.rotation.y = PI * 0.5
+	add_child(_wheel)
+	var wood := ToonMaterials.toon(DEAD_WOOD, 0.25, true)
+	var hub := MeshInstance3D.new()
+	hub.mesh = PropFactory.trunk()
+	hub.material_override = wood
+	hub.scale = Vector3(0.25, 0.7, 0.25)
+	hub.rotation.z = PI * 0.5
+	_wheel.add_child(hub)
+	for k in 6:
+		var paddle := MeshInstance3D.new()
+		var paddle_mesh := BoxMesh.new()
+		paddle_mesh.size = Vector3(0.5, 1.0, 0.12)
+		paddle.mesh = paddle_mesh
+		paddle.material_override = wood
+		var angle := TAU * k / 6.0
+		paddle.position = Vector3(0, sin(angle) * 0.75, cos(angle) * 0.75)
+		paddle.rotation.x = -angle
+		_wheel.add_child(paddle)
+	_add_obstacle(wheel_at, 1.2)
 
 
-func _bramble_part(mesh: Mesh, at: Vector3, scale_: Vector3, material: Material) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	instance.scale = scale_
-	_brambles.add_child(instance)
-	return instance
+func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	shape.position = center + Vector3(0, size.y * 0.5, 0)
+	_body.add_child(shape)
+	return shape
 
 
-## Seis luciérnagas apagadas repartidas por el bosque (se reservan su sitio) y un
-## enjambre de luciérnagas vivas que vuelve al terminar la misión de Pip.
-func _build_fireflies() -> void:
-	for i in FIREFLIES.size():
-		var firefly := ForestFirefly.new()
-		firefly.name = "Firefly%d" % i
-		firefly.index = i
-		firefly.position = FIREFLIES[i]
-		add_child(firefly)
-		fireflies.append(firefly)
-		obstacles.append({"position": FIREFLIES[i], "radius": 1.1})
-	_ambient_fireflies = _make_particles(28, 5.0, Color(1.3, 1.45, 0.55), 0.06)
-	_ambient_fireflies.name = "LiveFireflies"
-	_ambient_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_ambient_fireflies.emission_box_extents = Vector3(half_size - 3.0, 0.8, half_size - 3.0)
-	_ambient_fireflies.position = Vector3(0, 1.4, 0)
-	_ambient_fireflies.gravity = Vector3(0, 0.05, 0)
-	_ambient_fireflies.initial_velocity_min = 0.1
-	_ambient_fireflies.initial_velocity_max = 0.35
-	_ambient_fireflies.emitting = false
-	add_child(_ambient_fireflies)
+func _set_water(live: bool) -> void:
+	var color := WATER_LIVE if live else WATER_GRAY
+	for water in _channel_water:
+		water.material_override = ToonMaterials.unshaded(color, true)
+	(_curtain.material_override as StandardMaterial3D).albedo_color = color
+	(_pond.material_override as StandardMaterial3D).albedo_color = Color(color.r, color.g, color.b, (_pond.material_override as StandardMaterial3D).albedo_color.a)
+
+
+func _build_cave_door() -> void:
+	cave_door = PortalArch.new()
+	cave_door.name = "CaveDoor"
+	cave_door.position = RegionOne.CAVE_DOOR
+	cave_door.rotation.y = PI * 0.5
+	add_child(cave_door)
+	cave_door.setup("Entrar en la cueva", Color(0.55, 0.95, 0.6))
+	cave_door.light(false)
+	_add_obstacle(RegionOne.CAVE_DOOR, 1.2)
+	for side: float in [-1.0, 1.0]:
+		_add_cliff_rock(RegionOne.CAVE_DOOR + Vector3(-0.8, 0, side * 2.6), 2.4)
+
+
+## El templo: fachada de piedra con columnas y escalinata. Hasta despertar las tres
+## higueras lo cierra una maraña de raíces de Penumbra (con colisión).
+func _build_temple_door() -> void:
+	var door := RegionOne.TEMPLE_DOOR
+	for k in 3:
+		_put(PropFactory.box(), door + Vector3(0, 0.12 + k * 0.24, 1.6 - k * 0.5), Vector3(6.0 - k * 0.8, 0.24, 1.2), _vary(STONE, 0.03), 0.0, false)
+	_put(PropFactory.box(), door + Vector3(0, 2.6, -1.4), Vector3(9.0, 5.2, 1.6), _vary(STONE_DARK, 0.03))
+	_put(PropFactory.cone(4), door + Vector3(0, 6.0, -1.4), Vector3(6.2, 2.0, 1.6), _vary(STONE, 0.03), PI * 0.25)
+	for x: float in [-3.6, -1.9, 1.9, 3.6]:
+		_put(PropFactory.prism_column(int(x) % 3), door + Vector3(x, 1.8, -0.2), Vector3(0.36, 3.6, 0.36), _vary(STONE, 0.04))
+	_collider(door + Vector3(0, 0, -1.4), Vector3(9.0, 4, 1.6))
+	temple_door = PortalArch.new()
+	temple_door.name = "TempleDoor"
+	temple_door.position = door
+	add_child(temple_door)
+	temple_door.setup("Entrar en el templo", Color(0.55, 1.0, 0.65))
+	_add_obstacle(door, 1.2)
+	_temple_seal = Node3D.new()
+	_temple_seal.name = "RootSeal"
+	_temple_seal.position = door + Vector3(0, 0, 1.0)
+	add_child(_temple_seal)
+	var thorn := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
+	for i in 6:
+		var root := MeshInstance3D.new()
+		root.mesh = PropFactory.trunk()
+		root.material_override = thorn
+		root.scale = Vector3(0.22, 3.2, 0.22)
+		root.position = Vector3(-2.0 + i * 0.8, 1.4, 0)
+		root.rotation.z = 0.5 if i % 2 == 0 else -0.5
+		_temple_seal.add_child(root)
+	_temple_seal_shapes.append(_collider(door + Vector3(0, 0, 1.0), Vector3(5.0, 3, 1.0)))
+
+
+## Recinto de rocas con una sola entrada cubierta de espinas (zona de habilidad).
+func _build_thorn_pocket() -> void:
+	var center := RegionOne.THORN_POCKET
+	# Entrada mirando al camino que llega del bosque marchito.
+	var gap_angle := atan2(6.0, -9.0)
+	for i in 12:
+		var angle := TAU * i / 12.0
+		if absf(wrapf(angle - gap_angle, -PI, PI)) < 0.4:
+			continue
+		var at := center + Vector3(cos(angle), 0, sin(angle)) * 3.2
+		_put(PropFactory.blob(i % 4, 0.24), at + Vector3(0, 0.7, 0), Vector3(1.2, 1.4, 1.1), _vary(STONE_DARK, 0.05), angle)
+		_collider(at, Vector3(1.6, 2.5, 1.6))
+	var gap := center + Vector3(cos(gap_angle), 0, sin(gap_angle)) * 3.2
+	_add_thorns(gap, 1.4)
+
+
+## Espinas de Penumbra: hacen daño al andar entre ellas; rodando no (RegionDirector).
+func _add_thorns(at: Vector3, radius: float) -> void:
+	thorn_zones.append({"center": at, "radius": radius})
+	var spike := ToonMaterials.toon(Color(0.58, 0.42, 0.72), 0.4)
+	var clump := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
+	for i in 9:
+		var angle := TAU * i / 9.0
+		var spot := at + Vector3(cos(angle), 0, sin(angle)) * radius * 0.6 * (0.4 + 0.6 * float(i % 3) / 2.0)
+		var base := MeshInstance3D.new()
+		base.mesh = PropFactory.blob(i % 4, 0.25)
+		base.material_override = clump
+		base.scale = Vector3(0.35, 0.25, 0.35)
+		base.position = spot + Vector3(0, 0.12, 0)
+		add_child(base)
+		var tip := MeshInstance3D.new()
+		tip.mesh = PropFactory.cone(5)
+		tip.material_override = spike
+		tip.scale = Vector3(0.07, 0.5, 0.07)
+		tip.position = spot + Vector3(0, 0.4, 0)
+		tip.rotation = Vector3(sin(angle) * 0.4, 0, cos(angle) * 0.4)
+		add_child(tip)
+
+
+## Nido de alimañas bajo la segunda higuera: tierra removida y huesos.
+func _build_vermin_nest() -> void:
+	var nest := RegionOne.VERMIN_NEST
+	_put(PropFactory.blob(2, 0.3), nest + Vector3(0, 0.15, 0), Vector3(2.2, 0.35, 1.9), Color(0.42, 0.36, 0.3), 0.4, false)
+	for i in 5:
+		var angle := TAU * i / 5.0
+		_put(PropFactory.trunk(), nest + Vector3(cos(angle) * 1.3, 0.1, sin(angle) * 1.1), Vector3(0.06, 0.5, 0.06), Color(0.9, 0.88, 0.8), angle, false, Vector3(PI * 0.5, 0, 0))
+
+
+# --- Arboledas y suelo -------------------------------------------------------------
+
+## Arboledas: densas en los lados lejanos (-X/-Z); en los cercanos, arbustos.
+func _build_groves() -> void:
+	var limit := half_size - 2.0
+	var placed := 0
+	for attempt in 2400:
+		if placed >= int(240 * decor_density):
+			break
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.05 or not is_free(point, 1.6) or _near_reserved(point, 3.2):
+			continue
+		if RegionOne.in_village(point) or point.distance_to(RegionOne.POOL) < 7.0:
+			continue
+		var near_side := point.x + point.z > 30.0
+		var size := _rng.randf_range(0.85, 1.25)
+		if near_side:
+			_add_bush(point, _rng.randf_range(0.9, 1.4))
+			_add_obstacle(point, 0.45)
+		elif _rng.randf() < 0.55:
+			_add_pine(point, size)
+			_add_obstacle(point, 0.45 * size)
+		elif _rng.randf() < 0.3:
+			_add_stump(point, _rng.randf_range(0.8, 1.2))
+		else:
+			_add_round_tree(point, size)
+			_add_obstacle(point, 0.4 * size)
+		placed += 1
+	# Corro de tocones (una esquirla a la vista en medio).
+	var ring: Vector3 = RegionOne.SHARDS[&"shard_stumps"][2]
+	for i in 6:
+		var angle := TAU * i / 6.0
+		_add_stump(ring + Vector3(cos(angle), 0, sin(angle)) * 2.2, 0.8)
+
+
+func _build_scatter() -> void:
+	var limit := half_size - 0.6
+	for i in int(1100 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
+			continue
+		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)
+	for i in int(80 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if not is_free(point, 0.5) or _near_reserved(point, 1.5):
+			continue
+		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+	# Flores que aparecen con el color, alrededor de las higueras y en la aldea.
+	_target_batch = _bloom_batch
+	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
+	var centers: Array[Vector3] = RegionOne.FIGS.duplicate()
+	centers.append(RegionOne.ZONES[&"village"][1])
+	for base in centers:
+		for cluster in int(16 * decor_density):
+			var angle := _rng.randf() * TAU
+			var center := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(2.5, 9.0)
+			var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
+			for k in _rng.randi_range(3, 6):
+				var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+				if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
+					continue
+				_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)
+	_target_batch = null
