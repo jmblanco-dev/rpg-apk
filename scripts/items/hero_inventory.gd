@@ -65,6 +65,19 @@ func owns_id(item_id: StringName) -> bool:
 	return false
 
 
+## La pieza con ese identificador único (en la mochila o puesta), o null.
+func find_by_uid(item_uid: String) -> GearItem:
+	if item_uid.is_empty():
+		return null
+	for item in bag:
+		if item.uid == item_uid:
+			return item
+	for item: GearItem in equipped.values():
+		if item and item.uid == item_uid:
+			return item
+	return null
+
+
 func find_in_bag(item_id: StringName) -> GearItem:
 	var best: GearItem = null
 	for item in bag:

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_ko75h"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_k8iob"]
+
+[sub_resource type="Resource" id="Resource_a1ybo"]
+script = ExtResource("1_ko75h")
+stat = &"physical_damage"
+value = 0.015
+
+[resource]
+script = ExtResource("2_k8iob")
+id = &"gs_g1"
+display_name = "Músculo"
+description = "+daño físico con cualquier arma."
+path = 1
+max_rank = 3
+tree_column = 0
+general = true
+modifiers_per_rank = Array[ExtResource("1_ko75h")]([SubResource("Resource_a1ybo")])

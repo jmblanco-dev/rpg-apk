@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="LineSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skills/line_skill.gd" id="1_xjesc"]
+
+[resource]
+script = ExtResource("1_xjesc")
+windup = 0.8
+recover = 0.35
+length = 10.0
+width = 3.0
+stun_time = 1.2
+fx_color = Color(1, 0.45, 0.2, 1)
+id = &"gs_titan_cleave"
+style = 1
+slot = 1
+display_name = "Hendidura del titán"
+description = "Alzas el mandoble y partes el suelo en una larga grieta que destroza todo lo que hay en ella."
+icon = 1
+color = Color(1, 0.45, 0.2, 1)
+cooldown = 18.0
+damage_multiplier = 4.5
+knockback = 14.0
+clip = &"Melee_2H_Attack_Chop"
+clip_contact = 0.8
+clip_total = 1.15

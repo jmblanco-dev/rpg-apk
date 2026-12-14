@@ -48,6 +48,11 @@ var auto_sell_quality: int = -1
 ## Historia: hitos, misiones y diálogos vistos (lo gestiona StoryProgress).
 ## Las partidas anteriores a la historia llegan con {"legacy": true} (todo abierto).
 var story: Dictionary = {}
+## Habilidades elegidas por tipo de arma: {"<estilo>": {"0": id estándar, "1": id ulti}}.
+## Vacío = la inicial del arma (SkillLoadout).
+var skills: Dictionary = {}
+## Sets guardados (hasta 5): ver HeroSets.
+var sets: Array = []
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "", hero_face: String = "") -> CharacterProfile:
@@ -106,6 +111,8 @@ func to_dict() -> Dictionary:
 		"gem_awards": gem_awards.duplicate(),
 		"auto_sell_quality": auto_sell_quality,
 		"story": story.duplicate(true),
+		"skills": skills.duplicate(true),
+		"sets": sets.duplicate(true),
 	}
 
 
@@ -157,6 +164,14 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	var raw_wallet: Variant = data.get("wallet", {})
 	if raw_wallet is Dictionary:
 		profile.wallet = (raw_wallet as Dictionary).duplicate(true)
+	var raw_skills: Variant = data.get("skills", {})
+	if raw_skills is Dictionary:
+		profile.skills = (raw_skills as Dictionary).duplicate(true)
+	var raw_sets: Variant = data.get("sets", [])
+	if raw_sets is Array:
+		for entry: Variant in raw_sets:
+			if entry is Dictionary:
+				profile.sets.append((entry as Dictionary).duplicate(true))
 	var raw_talents: Variant = data.get("talents", {})
 	if raw_talents is Dictionary:
 		for key: Variant in raw_talents:

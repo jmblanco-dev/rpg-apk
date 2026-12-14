@@ -1,10 +1,17 @@
 class_name TalentsTab
 extends VBoxContainer
 ## Pestaña «Talentos». Dos vistas:
-##   - Resumen: las tres ramas (nombre, descripción y puntos asignados).
+##   - Resumen: una rama por arma (nombre, descripción y puntos asignados).
 ##   - Rama: al tocar una, su árbol (TalentTreeView) y el detalle del talento elegido.
+## Sólo las ramas de armas que existen (el arco llega con su arma).
 
-const PATHS: Array[TalentData.Path] = [TalentData.Path.OFFENSIVE, TalentData.Path.DEFENSIVE, TalentData.Path.MYSTIC]
+var PATHS: Array[int]:
+	get:
+		var result: Array[int] = []
+		for path in TalentCatalog.PATHS:
+			if not _progression.catalog.in_path(path).is_empty():
+				result.append(path)
+		return result
 
 var _progression: CharacterProgression
 ## -1 = resumen; si no, la rama abierta.
@@ -18,6 +25,7 @@ func setup(progression: CharacterProgression) -> void:
 	add_theme_constant_override("separation", 12)
 	_progression.talents_changed.connect(_queue_rebuild)
 	_progression.changed.connect(_queue_rebuild)
+	_progression.skills_changed.connect(func(_style: int) -> void: _queue_rebuild())
 	_rebuild()
 
 
@@ -30,7 +38,7 @@ func show_overview() -> void:
 	_queue_rebuild()
 
 
-func open_path(path: TalentData.Path) -> void:
+func open_path(path: int) -> void:
 	_path = path
 	_selected = &""
 	_queue_rebuild()
@@ -57,7 +65,7 @@ func _rebuild() -> void:
 	elif _path < 0:
 		_build_overview()
 	else:
-		_build_branch(_path as TalentData.Path)
+		_build_branch(_path)
 
 
 func _build_locked() -> void:
@@ -79,35 +87,40 @@ func _build_locked() -> void:
 func _build_overview() -> void:
 	var row := HBoxContainer.new()
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", 12)
 	add_child(row)
 	for path in PATHS:
 		row.add_child(_branch_card(path))
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 12)
 	add_child(footer)
-	var help := UiStyle.make_label("Combina libremente las tres ramas. Toca una para ver su árbol.", 15, Color(0.75, 0.77, 0.92), 5)
+	var help_text := "%d puntos libres · Sólo vale la rama del arma que llevas (y los nodos generales de todas). Sólo puedes completar una rama." % _progression.talents.points_available()
+	var help := UiStyle.make_label(help_text, 15, Color(0.75, 0.77, 0.92), 5)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	help.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer.add_child(help)
 	var reset := UiStyle.make_button("Reiniciar talentos", Color(0.4, 0.38, 0.55), Vector2(220, 48), 18)
-	reset.disabled = _progression.talents.points_spent() == 0
+	reset.disabled = _progression.talents.points_spent() == 0 or not _progression.at_base
+	if not _progression.at_base:
+		reset.text = "Reiniciar en la Plaza"
 	reset.pressed.connect(func() -> void: _progression.reset_talents())
 	footer.add_child(reset)
 
 
-func _branch_card(path: TalentData.Path) -> Control:
+func _branch_card(path: int) -> Control:
 	var color := UiIcons.path_color(path)
 	var catalog := _progression.catalog
 	var tree := _progression.talents
 	var points := tree.path_points(path)
+	var equipped := _progression.stats.weapon_style == path
 	var card := UiCard.new()
 	card.name = "Branch%d" % path
 	card.pressable = true
 	card.color = color.darkened(0.72).lerp(Color(0.17, 0.14, 0.29), 0.35)
-	card.accent = color.darkened(0.1) if points > 0 else Color.TRANSPARENT
-	card.radius = 26
-	card.padding = 18
+	card.accent = UiStyle.GOLD if equipped else (color.darkened(0.1) if points > 0 else Color.TRANSPARENT)
+	card.radius = 24
+	card.padding = 12
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.pressed.connect(open_path.bind(path))
 	var column := VBoxContainer.new()
@@ -116,22 +129,41 @@ func _branch_card(path: TalentData.Path) -> Control:
 	card.add_child(column)
 
 	var emblem := Control.new()
-	emblem.custom_minimum_size = Vector2(0, 130)
+	emblem.custom_minimum_size = Vector2(0, 104)
 	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var icon := catalog.path_icon(path)
 	emblem.draw.connect(func() -> void:
-		var center := Vector2(emblem.size.x * 0.5, 66)
+		var center := Vector2(emblem.size.x * 0.5, 54)
 		for i in 3:
-			emblem.draw_circle(center, 62.0 - i * 6.0, Color(color, 0.06 + i * 0.04))
-		UiIcons.medallion(emblem, icon, center, 44.0, color))
+			emblem.draw_circle(center, 50.0 - i * 5.0, Color(color, 0.06 + i * 0.04))
+		UiIcons.medallion(emblem, icon, center, 36.0, color))
 	column.add_child(emblem)
-	var title := UiStyle.make_label(TalentData.path_name(path), 32, color.lightened(0.25), 11)
+	var title := UiStyle.make_label(TalentData.path_name(path), 24, color.lightened(0.25), 9)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var description := UiStyle.make_label(catalog.path_description(path), 15, Color(0.82, 0.82, 0.94), 5)
+	var description := UiStyle.make_label(catalog.path_description(path), 14, Color(0.82, 0.82, 0.94), 5)
 	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
+	if equipped:
+		var tag := UiStyle.make_label("Tu arma", 15, UiStyle.GOLD, 5)
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(tag)
+	# Las habilidades que se desbloquean en la rama (las ya aprendidas, en blanco).
+	var skills := VBoxContainer.new()
+	skills.add_theme_constant_override("separation", 2)
+	skills.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 6
+	skills.add_child(gap)
+	for talent in catalog.in_path(path):
+		if not talent.is_skill_node():
+			continue
+		var learned := tree.rank(talent.id) > 0
+		var line := UiStyle.make_label(("Ulti · " if talent.icon == &"rune" else "") + talent.display_name, 14, Color.WHITE if learned else Color(0.62, 0.6, 0.74), 4)
+		line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		skills.add_child(line)
+	column.add_child(skills)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -143,8 +175,8 @@ func _branch_card(path: TalentData.Path) -> Control:
 	progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	progress.draw.connect(func() -> void:
 		var width := progress.size.x
-		UiStyle.text(progress, Vector2(0, 38), str(points), 44, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, width, 13)
-		UiStyle.text(progress, Vector2(0, 60), "puntos asignados", 14, Color(0.75, 0.75, 0.9), HORIZONTAL_ALIGNMENT_CENTER, width, 5)
+		UiStyle.text(progress, Vector2(0, 38), "%d/%d" % [points, max_ranks], 36, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, width, 11)
+		UiStyle.text(progress, Vector2(0, 60), "puntos", 14, Color(0.75, 0.75, 0.9), HORIZONTAL_ALIGNMENT_CENTER, width, 5)
 		var bar := Rect2(Vector2(width * 0.12, 74), Vector2(width * 0.76, 12))
 		UiStyle.bar(progress, bar, color, float(points) / maxf(1.0, max_ranks), -1.0, Color.WHITE, 3.0))
 	column.add_child(progress)
@@ -156,7 +188,7 @@ func _branch_card(path: TalentData.Path) -> Control:
 
 # --- Árbol de una rama ------------------------------------------------------------------------
 
-func _build_branch(path: TalentData.Path) -> void:
+func _build_branch(path: int) -> void:
 	var color := UiIcons.path_color(path)
 	var tree := _progression.talents
 	var talents := _progression.catalog.in_path(path)
@@ -225,15 +257,25 @@ func _detail_card(talent: TalentData, color: Color) -> Control:
 	names.add_theme_constant_override("separation", 0)
 	head.add_child(names)
 	names.add_child(UiStyle.make_label(talent.display_name, 24, Color.WHITE, 8))
-	names.add_child(UiStyle.make_label("Rango %d / %d" % [rank, talent.max_rank], 15, UiStyle.GOLD, 5))
+	var kind := "Habilidad" if talent.is_skill_node() else ("General · cualquier arma" if talent.general else "Sólo con " + TalentData.path_name(talent.path).to_lower())
+	names.add_child(UiStyle.make_label("Rango %d / %d  ·  %s" % [rank, talent.max_rank, kind], 14, UiStyle.GOLD, 5))
 
 	var description := UiStyle.make_label(talent.description, 15, Color(0.82, 0.82, 0.94), 5)
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
+	if not talent.required_attributes.is_empty():
+		var met := tree.meets_attributes(talent)
+		var requirement := UiStyle.make_label(talent.describe_requirements() + ("  ✓" if met else ""), 15, Color(0.5, 1.0, 0.45) if met else Color(1.0, 0.68, 0.45), 5)
+		requirement.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(requirement)
 	column.add_child(UiStyle.section_title("EFECTO", color.lightened(0.2)))
-	if rank > 0:
+	if talent.is_skill_node():
+		column.add_child(_effect_line("Efecto", talent.describe_effect(1), Color.WHITE))
+		if rank > 0:
+			column.add_child(_equip_skill_button(talent, color))
+	elif rank > 0:
 		column.add_child(_effect_line("Ahora", talent.describe_effect(rank), Color.WHITE))
-	if not maxed:
+	if not maxed and not talent.is_skill_node():
 		column.add_child(_effect_line("Siguiente" if rank > 0 else "Rango 1", talent.describe_effect(rank + 1), Color(0.5, 1.0, 0.45)))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -248,6 +290,21 @@ func _detail_card(talent: TalentData, color: Color) -> Control:
 	learn.pressed.connect(func() -> void: _progression.invest_talent(talent.id))
 	column.add_child(learn)
 	return card
+
+
+## Nodo de habilidad aprendido: ponerla en su ranura (o volver a la inicial del arma).
+## Se guarda por tipo de arma; se usa al llevar un arma de esa rama.
+func _equip_skill_button(talent: TalentData, color: Color) -> Control:
+	var skill := SkillCatalog.get_default().find(talent.unlocks_skill)
+	var slot_name := "ulti" if skill and skill.slot == 1 else "estándar"
+	var worn := skill != null and _progression.loadout.selected_id(talent.path, skill.slot) == skill.id
+	var text := ("En tu ranura %s  ·  quitar" if worn else "Ponerla en tu ranura %s") % slot_name
+	var button := UiStyle.make_button(text, color.darkened(0.25) if not worn else Color(0.4, 0.38, 0.55), Vector2(0, 46), 16)
+	button.name = "EquipSkill"
+	button.disabled = skill == null
+	button.pressed.connect(func() -> void:
+		_progression.select_skill(talent.path, skill.slot, SkillLoadout.INITIAL if worn else skill.id))
+	return button
 
 
 func _effect_line(prefix: String, effect: String, color: Color) -> Control:

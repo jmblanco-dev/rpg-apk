@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_628p0"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_o5wwm"]
+
+[resource]
+script = ExtResource("2_o5wwm")
+id = &"st_skill_frost_nova"
+display_name = "Nova de escarcha"
+description = "Habilidad estándar: Una explosión de hielo a tu alrededor que congela a los enemigos un momento."
+path = 3
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+unlocks_skill = &"st_frost_nova"
+required_path_points = 8

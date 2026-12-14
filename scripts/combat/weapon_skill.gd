@@ -5,8 +5,14 @@ extends Resource
 ## ejecución, y PlayerSkill lo avanza cada frame de física.
 
 ## Icono del botón (lo dibuja SkillButton).
-enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR }
+enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR, NOVA, DASH, ARROW, BEAM, ROAR, AURA }
 
+## Identificador de las habilidades desbloqueables (SkillCatalog). Vacío en las
+## iniciales de cada arma (WeaponData.skill / ultimate).
+@export var id: StringName = &""
+## Tipo de arma (WeaponData.Style) y ranura (0 estándar, 1 ulti) de las desbloqueables.
+@export var style: int = 0
+@export_range(0, 1) var slot: int = 0
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 @export var icon: Icon = Icon.SHIELD
@@ -18,6 +24,15 @@ enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR }
 ## Daño respecto al daño del arma.
 @export var damage_multiplier: float = 1.5
 @export var knockback: float = 8.0
+
+@export_group("Animación")
+## Clip del héroe (HeroClips). Vacío: lo decide HeroClips según la clase de la habilidad.
+@export var clip: StringName = &""
+## Segundos de juego en los que hace efecto (sincroniza el clip) y duración de la animación.
+@export var clip_contact: float = 0.0
+@export var clip_total: float = 0.6
+## > 0: repite el tramo del impacto cada `clip_period` segundos (habilidades largas).
+@export var clip_period: float = 0.0
 
 ## Si es una variante de maestría (SkillVariant), su id; vacío en la original.
 var variant_id: StringName = &""

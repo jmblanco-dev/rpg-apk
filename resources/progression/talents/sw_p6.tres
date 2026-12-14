@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_28xqb"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_gmkdi"]
+
+[sub_resource type="Resource" id="Resource_bubee"]
+script = ExtResource("1_28xqb")
+stat = &"max_health"
+op = 1
+value = 0.04
+
+[resource]
+script = ExtResource("2_gmkdi")
+id = &"sw_p6"
+display_name = "Muralla viviente"
+description = "Mucha más vida con espada y escudo. Sólo con espada y escudo."
+icon = &"heart"
+tree_column = 0
+required_path_points = 28
+modifiers_per_rank = Array[ExtResource("1_28xqb")]([SubResource("Resource_bubee")])

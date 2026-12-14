@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_3ocme"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_2mpty"]
+
+[resource]
+script = ExtResource("2_2mpty")
+id = &"sw_skill_spinning_slash"
+display_name = "Tajo giratorio"
+description = "Habilidad estándar: Un giro completo con la espada que golpea a todos los que te rodean."
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+unlocks_skill = &"sw_spinning_slash"
+required_path_points = 28

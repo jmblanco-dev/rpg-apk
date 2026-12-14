@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_se35m"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_0bgb3"]
+
+[sub_resource type="Resource" id="Resource_tfisq"]
+script = ExtResource("1_se35m")
+stat = &"physical_damage"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_dmjah"]
+script = ExtResource("1_se35m")
+stat = &"damage_taken"
+value = -0.015
+
+[resource]
+script = ExtResource("2_0bgb3")
+id = &"sw_cap"
+display_name = "Paladín"
+description = "Cumbre: más daño y menos daño recibido. Sólo con espada y escudo."
+icon = &"rune"
+required_path_points = 34
+required_attributes = {
+&"strength": 60
+}
+modifiers_per_rank = Array[ExtResource("1_se35m")]([SubResource("Resource_tfisq"), SubResource("Resource_dmjah")])

@@ -18,6 +18,8 @@ signal mastery_leveled_up(style: WeaponData.Style, level: int)
 signal equipment_changed
 ## Se ha elegido otra variante de habilidad.
 signal skill_variant_changed(style: WeaponData.Style, slot: int)
+## Se ha elegido otra habilidad para una ranura (o se cargó un set).
+signal skills_changed(style: int)
 
 const DEFAULT_CONFIG := "res://resources/progression/progression_config.tres"
 const DEFAULT_RULES := "res://resources/progression/attribute_rules.tres"
@@ -27,6 +29,7 @@ const DEFAULT_MASTERY := "res://resources/progression/mastery.tres"
 
 const SOURCE_TALENTS := &"talents"
 const SOURCE_EQUIPMENT := &"equipment"
+const SKILL_POWER_PER_MASTERY := 0.05
 
 var profile: CharacterProfile
 var config: ProgressionConfig
@@ -38,6 +41,17 @@ var stats: CharacterStats
 var mastery: WeaponMastery
 var inventory: HeroInventory
 var wallet: Wallet
+## Habilidad elegida en cada ranura con cada arma.
+var loadout: SkillLoadout
+## Sets guardados (atributos, talentos, habilidades y equipo).
+var sets: HeroSets
+## Lo pone la escena: el héroe está en la base principal (la Plaza del Corazón).
+## Reiniciar atributos o talentos y cargar un set sólo se puede aquí. Gastar puntos
+## nuevos, en cualquier sitio. (Decisión v0.46.0.)
+var at_base: bool = true
+## Lo pone la escena: hay combate (enemigos cerca o daño reciente). El arma sólo
+## se cambia fuera de combate.
+var in_combat: bool = false
 var story: StoryProgress
 
 
@@ -55,7 +69,7 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.attributes.sanitize()
 	progression.stats = CharacterStats.new(block, attribute_rules, character.level)
 	progression.stats.set_allocated(progression.attributes.allocated_all())
-	progression.stats.set_source(SOURCE_TALENTS, progression.talents.build_modifiers())
+	progression.talents.attribute_lookup = progression.stats.get_base_attribute
 	progression.mastery = WeaponMastery.new(character, mastery_config if mastery_config else load(DEFAULT_MASTERY) as MasteryConfig)
 	progression.mastery.sanitize()
 	# Afinidad de la clase: más experiencia de maestría con su arma (HeroOrigin).
@@ -65,6 +79,9 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.inventory = HeroInventory.new(character)
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
 	progression._sync_weapon_style()
+	progression.loadout = SkillLoadout.new(character, progression.talents)
+	progression.loadout.changed.connect(progression._on_loadout_changed)
+	progression.sets = HeroSets.new(progression)
 	progression.inventory.changed.connect(progression._on_inventory_changed)
 	progression.inventory.slot_changed.connect(progression._on_slot_changed)
 	progression.story = StoryProgress.new(character)
@@ -95,7 +112,10 @@ func invest_talent(id: StringName) -> String:
 	return problem
 
 
+## Reiniciar es gratis, pero sólo en la base. Devuelve los puntos devueltos (-1: no se puede aquí).
 func reset_talents() -> int:
+	if not at_base:
+		return -1
 	return talents.reset()
 
 
@@ -109,12 +129,27 @@ func allocate_attributes(changes: Dictionary) -> String:
 
 
 func reset_attributes() -> int:
+	if not at_base:
+		return -1
 	return attributes.reset()
 
 
 ## Equipa un objeto de la mochila. "" si se hizo; si no, el motivo.
 func equip_item(item: GearItem) -> String:
+	if item and item.is_weapon() and in_combat:
+		return "No puedes cambiar de arma en combate."
 	return inventory.equip(item)
+
+
+## Elige la habilidad de una ranura con un tipo de arma (SkillLoadout.INITIAL = la del arma).
+func select_skill(style: int, slot: int, id: StringName) -> String:
+	return loadout.select(style, slot, id)
+
+
+## Potencia de las habilidades de un arma por su maestría: +5 % por nivel desde el 1
+## (las variantes siguen aparte). Decisión v0.46.0.
+func skill_power(style: int) -> float:
+	return 1.0 + SKILL_POWER_PER_MASTERY * (mastery.level(style as WeaponData.Style) - 1)
 
 
 ## Quita lo de una ranura (a la mochila). "" si se hizo; si no, el motivo.
@@ -198,6 +233,8 @@ func sell_item(item: GearItem) -> int:
 func equip_weapon(weapon_id: StringName) -> bool:
 	if weapon_id == &"" or String(weapon_id) == profile.equipped_weapon:
 		return false
+	if in_combat:
+		return false
 	var item := inventory.find_in_bag(weapon_id)
 	return item != null and inventory.equip(item).is_empty()
 
@@ -239,12 +276,14 @@ func _on_leveled_up(new_level: int) -> void:
 
 func _on_attributes_changed() -> void:
 	stats.set_allocated(attributes.allocated_all())
+	# Los nodos que piden atributos pueden activarse o apagarse.
+	_refresh_talent_modifiers()
 	changed.emit()
 	attributes_changed.emit()
 
 
 func _on_talents_changed() -> void:
-	stats.set_source(SOURCE_TALENTS, talents.build_modifiers())
+	_refresh_talent_modifiers()
 	changed.emit()
 	talents_changed.emit()
 
@@ -322,6 +361,17 @@ func _sync_weapon_style() -> void:
 	var item := inventory.get_weapon()
 	if item and item.weapon:
 		stats.set_weapon_style(item.weapon.style)
+	_refresh_talent_modifiers()
+
+
+## Sólo los talentos de la rama del arma puesta (y los generales) dan sus bonificaciones.
+func _refresh_talent_modifiers() -> void:
+	stats.set_source(SOURCE_TALENTS, talents.build_modifiers(stats.weapon_style))
+
+
+func _on_loadout_changed(style: int) -> void:
+	changed.emit()
+	skills_changed.emit(style)
 
 
 func _on_wallet_changed() -> void:

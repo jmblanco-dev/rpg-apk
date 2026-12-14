@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_lt0pr"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_7mx3f"]
+
+[sub_resource type="Resource" id="Resource_t7fpm"]
+script = ExtResource("1_lt0pr")
+stat = &"spell_cost"
+value = -0.03
+
+[resource]
+script = ExtResource("2_7mx3f")
+id = &"st_p4"
+display_name = "Ahorro"
+description = "Los hechizos cuestan menos maná. Sólo con bastón."
+path = 3
+icon = &"drop"
+max_rank = 3
+tree_column = 2
+required_path_points = 16
+modifiers_per_rank = Array[ExtResource("1_lt0pr")]([SubResource("Resource_t7fpm")])

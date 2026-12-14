@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_xxvkp"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_emw4e"]
+
+[sub_resource type="Resource" id="Resource_3yo0y"]
+script = ExtResource("1_xxvkp")
+stat = &"max_health"
+op = 1
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_fsqv8"]
+script = ExtResource("1_xxvkp")
+stat = &"damage_taken"
+value = -0.015
+
+[resource]
+script = ExtResource("2_emw4e")
+id = &"st_p6"
+display_name = "Escudo de éter"
+description = "Más vida y menos daño recibido con el bastón. Sólo con bastón."
+path = 3
+icon = &"shield"
+tree_column = 0
+required_path_points = 28
+modifiers_per_rank = Array[ExtResource("1_xxvkp")]([SubResource("Resource_3yo0y"), SubResource("Resource_fsqv8")])

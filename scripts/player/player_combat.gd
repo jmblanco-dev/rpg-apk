@@ -312,6 +312,9 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	var bonus_crit := passive.crit_bonus(self, enemy, _player.global_position) if passive else 0.0
 	var critical := _player.stats.roll_critical(randf(), bonus_crit)
 	var scale := multiplier * (passive.damage_multiplier(self) if passive else 1.0)
+	# Maestría: cada nivel del arma refuerza todas sus habilidades (CharacterProgression.skill_power).
+	if from_skill and _player.progression:
+		scale *= _player.progression.skill_power(weapon.data.style)
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
 	# Impacto (Fuerza según el arma): más empuje.
 	enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill)

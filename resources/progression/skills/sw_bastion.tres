@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AuraSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_6w3io"]
+[ext_resource type="Script" path="res://scripts/combat/skills/aura_skill.gd" id="2_m1p8r"]
+
+[sub_resource type="Resource" id="Resource_bao6m"]
+script = ExtResource("1_6w3io")
+stat = &"damage_taken"
+value = -0.4
+
+[resource]
+script = ExtResource("2_m1p8r")
+duration = 5.0
+tick_interval = 0.5
+radius = 3.5
+move_multiplier = 0.85
+heal_per_tick = 0.02
+buff_modifiers = Array[ExtResource("1_6w3io")]([SubResource("Resource_bao6m")])
+fx_color = Color(0.45, 0.75, 1, 1)
+id = &"sw_bastion"
+slot = 1
+display_name = "Bastión"
+description = "Te vuelves una muralla: durante 5 s recibes mucho menos daño, te curas poco a poco y golpeas a los que se acercan."
+icon = 13
+color = Color(0.45, 0.75, 1, 1)
+cooldown = 20.0
+damage_multiplier = 0.45
+clip = &"Melee_Block_Attack"
+clip_total = 5.1
+clip_period = 1.0

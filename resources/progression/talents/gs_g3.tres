@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5d8rx"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_b88v5"]
+
+[sub_resource type="Resource" id="Resource_43tck"]
+script = ExtResource("1_5d8rx")
+stat = &"stamina_regen"
+value = 2.0
+
+[resource]
+script = ExtResource("2_b88v5")
+id = &"gs_g3"
+display_name = "Pulmones de hierro"
+description = "+recuperación de resistencia con cualquier arma."
+path = 1
+icon = &"wind"
+max_rank = 2
+tree_column = 2
+general = true
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_5d8rx")]([SubResource("Resource_43tck")])

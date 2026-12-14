@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_pytfc"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_uum1t"]
+
+[resource]
+script = ExtResource("2_uum1t")
+id = &"dg_skill_blade_fan"
+display_name = "Abanico de cuchillas"
+description = "Habilidad estándar: Lanzas cinco cuchillas en abanico que atraviesan a los enemigos."
+path = 2
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+unlocks_skill = &"dg_blade_fan"
+required_path_points = 8

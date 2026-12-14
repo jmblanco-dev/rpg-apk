@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="LineSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skills/line_skill.gd" id="1_ef4js"]
+
+[resource]
+script = ExtResource("1_ef4js")
+windup = 0.3
+length = 11.0
+width = 1.6
+ticks = 12
+elemental = true
+fx_color = Color(0.75, 0.5, 1, 1)
+id = &"st_arcane_beam"
+style = 3
+slot = 1
+display_name = "Rayo arcano"
+description = "Un rayo continuo de energía que atraviesa a todos los enemigos en línea durante más de dos segundos."
+icon = 11
+color = Color(0.75, 0.5, 1, 1)
+cooldown = 16.0
+energy_cost = 50.0
+damage_multiplier = 0.5
+knockback = 1.0
+clip = &"Ranged_Magic_Spellcasting_Long"
+clip_contact = 0.3
+clip_total = 2.8

@@ -156,6 +156,44 @@ func _draw_icon(c: Vector2, r: float, color: Color) -> void:
 			for i in 3:
 				var off := Vector2(-6 + i * 8, -6 - i * 2) * k
 				UiStyle.icon_line(self, PackedVector2Array([c + off + Vector2(-8, -14) * k, c + off]), color, 5.0 * k)
+		WeaponSkill.Icon.NOVA:
+			# Copo de escarcha: tres trazos cruzados con puntas.
+			for i in 3:
+				var dir := Vector2.RIGHT.rotated(PI * i / 3.0)
+				UiStyle.icon_line(self, PackedVector2Array([c - dir * 22.0 * k, c + dir * 22.0 * k]), color, 6.0 * k)
+				for end in [-1.0, 1.0]:
+					var tip: Vector2 = c + dir * 14.0 * k * end
+					UiStyle.icon_line(self, PackedVector2Array([tip + dir.rotated(PI * 0.75 * end) * 7.0 * k, tip, tip + dir.rotated(-PI * 0.75 * end) * 7.0 * k]), color, 4.0 * k)
+		WeaponSkill.Icon.DASH:
+			# Flecha rápida con líneas de velocidad.
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(4, -14) * k, c + Vector2(20, 0) * k, c + Vector2(4, 14) * k]), color, 7.0 * k)
+			for i in 3:
+				var y := -10.0 + i * 10.0
+				UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-24 + i * 4, y) * k, c + Vector2(8, y) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.ARROW:
+			# Flecha en diagonal.
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-20, 20) * k, c + Vector2(18, -18) * k]), color, 6.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(4, -18) * k, c + Vector2(18, -18) * k, c + Vector2(18, -4) * k]), color, 6.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-20, 8) * k, c + Vector2(-14, 14) * k, c + Vector2(-8, 20) * k]), color, 5.0 * k)
+		WeaponSkill.Icon.BEAM:
+			# Orbe pequeño que dispara un rayo.
+			draw_circle(c + Vector2(-16, 0) * k, 11.0 * k, UiStyle.INK)
+			draw_circle(c + Vector2(-16, 0) * k, 7.5 * k, color)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(-4, 0) * k, c + Vector2(26, 0) * k]), color, 8.0 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(2, -10) * k, c + Vector2(24, -10) * k]), color, 3.5 * k)
+			UiStyle.icon_line(self, PackedVector2Array([c + Vector2(2, 10) * k, c + Vector2(24, 10) * k]), color, 3.5 * k)
+		WeaponSkill.Icon.ROAR:
+			# Ondas de grito.
+			for i in 3:
+				var radius := (10.0 + i * 8.0) * k
+				draw_arc(c + Vector2(-14, 0) * k, radius, -0.8, 0.8, 12, UiStyle.INK, 9.0 * k, true)
+				draw_arc(c + Vector2(-14, 0) * k, radius, -0.8, 0.8, 12, color, 5.0 * k, true)
+		WeaponSkill.Icon.AURA:
+			# Escudo dentro de un anillo.
+			draw_arc(c, 24.0 * k, 0.0, TAU, 32, UiStyle.INK, 9.0 * k, true)
+			draw_arc(c, 24.0 * k, 0.0, TAU, 32, color, 5.0 * k, true)
+			var crest := PackedVector2Array([c + Vector2(-10, -12) * k, c + Vector2(10, -12) * k, c + Vector2(10, 2) * k, c + Vector2(0, 13) * k, c + Vector2(-10, 2) * k, c + Vector2(-10, -12) * k])
+			UiStyle.icon_line(self, crest, color, 6.0 * k)
 		_:
 			# Orbe con anillo.
 			draw_circle(c, 16.0 * k, UiStyle.INK)

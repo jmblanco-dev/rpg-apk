@@ -155,3 +155,4 @@ static func _activate(profile: CharacterProfile) -> void:
 	progression.equipment_changed.connect(save_now)
 	progression.mastery_leveled_up.connect(func(_style: WeaponData.Style, _level: int) -> void: save_now())
 	progression.skill_variant_changed.connect(func(_style: WeaponData.Style, _slot: int) -> void: save_now())
+	progression.skills_changed.connect(func(_style: int) -> void: save_now())

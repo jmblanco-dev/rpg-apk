@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_y3f7d"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_1psal"]
+
+[resource]
+script = ExtResource("2_1psal")
+id = &"gs_skill_war_cry"
+display_name = "Grito de guerra"
+description = "Habilidad estándar: Un rugido que aturde a los enemigos cercanos y te da más daño y velocidad de ataque durante 6 s."
+path = 1
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+unlocks_skill = &"gs_war_cry"
+required_path_points = 28

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7aolc"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_d1x22"]
+
+[sub_resource type="Resource" id="Resource_0jdea"]
+script = ExtResource("1_7aolc")
+stat = &"dodge_cost"
+value = -0.02
+
+[resource]
+script = ExtResource("2_d1x22")
+id = &"dg_g3"
+display_name = "Reflejos"
+description = "Rodar cuesta menos con cualquier arma."
+path = 2
+icon = &"agility"
+max_rank = 2
+tree_column = 2
+general = true
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_7aolc")]([SubResource("Resource_0jdea")])

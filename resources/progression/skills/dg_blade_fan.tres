@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ShotSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/projectile_data.gd" id="1_vf6fc"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shot_skill.gd" id="2_87uut"]
+
+[sub_resource type="Resource" id="Resource_8g0ir"]
+script = ExtResource("1_vf6fc")
+speed = 22.0
+max_distance = 9.0
+hit_radius = 0.6
+pierce = true
+tick_interval = 0.05
+size = 0.25
+color = Color(0.6, 1, 0.65, 1)
+elongated = true
+hit_once = true
+
+[resource]
+script = ExtResource("2_87uut")
+cast_time = 0.2
+projectile = SubResource("Resource_8g0ir")
+count = 5
+spread_degrees = 50.0
+id = &"dg_blade_fan"
+style = 2
+display_name = "Abanico de cuchillas"
+description = "Lanzas cinco cuchillas en abanico que atraviesan a los enemigos."
+icon = 2
+color = Color(0.55, 1, 0.6, 1)
+stamina_cost = 12.0
+damage_multiplier = 0.7
+knockback = 2.0
+clip = &"Throw"
+clip_contact = 0.2
+clip_total = 0.45

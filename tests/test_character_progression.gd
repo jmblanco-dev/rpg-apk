@@ -113,9 +113,9 @@ func test_level_rewards() -> void:
 		attribute_points.append(rewards.attribute_points)
 		unlocked_all.append_array(rewards.unlocked))
 	progression.grant_xp(550)
-	assert_eq(talent_points, [1, 1, 1])
+	assert_eq(talent_points, [1, 0, 1], "puntos de talento sólo en niveles pares")
 	assert_eq(attribute_points, [3, 3, 3])
-	assert_eq(progression.talents.points_available(), 3)
+	assert_eq(progression.talents.points_available(), 2)
 	assert_eq(progression.attributes.points_available(), 12, "3 del nivel 1 + 3 por subida")
 	assert_eq(unlocked_all, [&"talents"])
 
@@ -187,78 +187,225 @@ func test_sanitize_drops_overspent_attributes() -> void:
 
 func test_talents_locked_before_unlock_level() -> void:
 	progression.profile.bonus_talent_points = 5
-	assert_false(progression.talents.can_invest(&"off_sharpened_edge"))
-	assert_true(progression.invest_talent(&"off_sharpened_edge").contains("nivel"))
+	assert_false(progression.talents.can_invest(&"sw_p1"))
+	assert_true(progression.invest_talent(&"sw_p1").contains("nivel"))
 
 
-func test_invest_in_all_three_paths() -> void:
+func test_talent_points_only_at_key_levels() -> void:
+	assert_eq(config.talent_points_at(1), 0)
+	assert_eq(config.talent_points_at(2), 1)
+	assert_eq(config.talent_points_at(3), 1, "los niveles impares no dan")
+	assert_eq(config.talent_points_at(39), 19)
+	assert_eq(config.talent_points_at(40), 21, "punto extra en el 40")
+	assert_eq(config.talent_points_at(80), 42, "punto extra en el 80")
+	assert_eq(config.talent_points_at(80), TalentCatalog.BRANCH_POINTS, "al máximo, justo una rama")
+	for path in [TalentData.Path.SWORD_SHIELD, TalentData.Path.GREATSWORD, TalentData.Path.DAGGERS, TalentData.Path.STAFF]:
+		assert_eq(progression.catalog.path_max_ranks(path), TalentCatalog.BRANCH_POINTS, "rama %d" % path)
+
+
+func test_points_can_be_spread_across_branches() -> void:
 	progression.grant_xp(550)
-	assert_eq(progression.invest_talent(&"off_sharpened_edge"), "")
-	assert_eq(progression.invest_talent(&"def_vigor"), "")
-	assert_eq(progression.invest_talent(&"mys_arcane_affinity"), "")
+	assert_eq(progression.talents.points_available(), 2)
+	assert_eq(progression.invest_talent(&"sw_p1"), "")
+	assert_eq(progression.invest_talent(&"gs_p1"), "")
 	assert_eq(progression.talents.points_available(), 0)
-	assert_true(not progression.invest_talent(&"off_keen_eye").is_empty(), "sin puntos no se invierte")
+	assert_true(not progression.invest_talent(&"dg_p1").is_empty(), "sin puntos no se invierte")
 
 
-func test_talents_modify_stats() -> void:
-	progression.grant_xp(550)
+func test_only_the_equipped_weapon_branch_applies() -> void:
+	_at_level(30)
 	var stats := progression.stats
+	_equip(&"twin_daggers")
 	var physical := stats.get_value(Stat.PHYSICAL_DAMAGE)
-	var health := stats.get_value(Stat.MAX_HEALTH)
-	var taken := stats.get_value(Stat.DAMAGE_TAKEN)
-	progression.invest_talent(&"off_sharpened_edge")
-	progression.invest_talent(&"def_vigor")
-	progression.invest_talent(&"def_iron_skin")
-	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), physical + 0.04, "filo afilado")
-	_near(stats.get_value(Stat.MAX_HEALTH), health * 1.05, "vigor")
-	_near(stats.get_value(Stat.DAMAGE_TAKEN), taken - 0.03, "piel de hierro")
+	progression.invest_talent(&"sw_p1")
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), physical, "el pasivo de espada no vale con dagas")
+	progression.invest_talent(&"dg_p1")
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), physical + 0.03, "el de dagas sí")
+	_equip(&"knight_sword")
+	var sword_physical := stats.get_value(Stat.PHYSICAL_DAMAGE)
+	_equip(&"twin_daggers")
+	_near(stats.get_value(Stat.PHYSICAL_DAMAGE), physical + 0.03)
+	assert_true(sword_physical > 0.0)
 
 
-func test_path_requirement_without_completing_branch() -> void:
-	progression.profile.level = 10
-	assert_false(progression.talents.can_invest(&"off_brutal_strike"))
-	for i in 3:
-		progression.invest_talent(&"off_keen_eye")
-	assert_eq(progression.invest_talent(&"off_brutal_strike"), "")
-	# Los demás caminos siguen abiertos sin completar el ofensivo.
-	assert_eq(progression.invest_talent(&"mys_energy_well"), "")
+func test_general_nodes_work_with_any_weapon() -> void:
+	_at_level(30)
+	_equip(&"arcane_staff")
+	var health := progression.stats.get_value(Stat.MAX_HEALTH)
+	assert_true(progression.catalog.find(&"sw_g1").general)
+	assert_eq(progression.invest_talent(&"sw_g1"), "")
+	_near(progression.stats.get_value(Stat.MAX_HEALTH), health * 1.03, "vida de la rama de espada con el bastón")
+
+
+func test_branch_thresholds() -> void:
+	_at_level(30)
+	assert_true(progression.talents.check_invest(&"dg_skill_blade_fan").contains("8 puntos"))
+	for id in [&"dg_g1", &"dg_g1", &"dg_g1", &"dg_g2", &"dg_g2", &"dg_g2", &"dg_p1", &"dg_p1"]:
+		progression.invest_talent(id)
+	assert_eq(progression.invest_talent(&"dg_skill_blade_fan"), "")
+
+
+func test_attribute_requirement() -> void:
+	_at_level(60)
+	_fill(TalentData.Path.DAGGERS, 16)
+	assert_true(progression.talents.check_invest(&"dg_p3").contains("Agilidad"), "pide 30 de Agilidad")
+	assert_eq(progression.allocate_attributes({&"agility": 25}), "")
+	assert_eq(progression.invest_talent(&"dg_p3"), "")
+	_equip(&"twin_daggers")
+	var speed := progression.stats.get_value(Stat.ATTACK_SPEED)
+	progression.reset_attributes()
+	assert_true(progression.stats.get_value(Stat.ATTACK_SPEED) < speed, "sin los atributos, el nodo se apaga")
+
+
+func test_only_one_branch_can_be_completed() -> void:
+	_at_level(80)
+	progression.profile.bonus_talent_points = 60
+	progression.allocate_attributes({&"strength": 60, &"agility": 60})
+	_fill(TalentData.Path.SWORD_SHIELD, 999)
+	assert_true(progression.talents.is_path_complete(TalentData.Path.SWORD_SHIELD))
+	_fill(TalentData.Path.GREATSWORD, TalentCatalog.BRANCH_POINTS - 1)
+	var missing := &""
+	for talent in progression.catalog.in_path(TalentData.Path.GREATSWORD):
+		if progression.talents.rank(talent.id) < talent.max_rank:
+			missing = talent.id
+	assert_true(progression.invest_talent(missing).contains("dos"), "no se completa una segunda rama")
+	assert_false(progression.talents.is_path_complete(TalentData.Path.GREATSWORD))
 
 
 func test_max_rank_respected() -> void:
-	progression.profile.level = 20
+	_at_level(20)
 	for i in 7:
-		progression.invest_talent(&"off_keen_eye")
-	assert_eq(progression.talents.rank(&"off_keen_eye"), 5)
+		progression.invest_talent(&"dg_g1")
+	assert_eq(progression.talents.rank(&"dg_g1"), 3)
 
 
-func test_reset_refunds_all_points() -> void:
+func test_reset_is_free_but_only_at_base() -> void:
 	progression.grant_xp(550)
-	progression.invest_talent(&"def_vigor")
-	progression.invest_talent(&"def_vigor")
+	progression.invest_talent(&"sw_g1")
+	progression.invest_talent(&"sw_g1")
+	progression.at_base = false
+	assert_eq(progression.reset_talents(), -1, "fuera de la Plaza no se reinicia")
+	assert_eq(progression.reset_attributes(), -1)
+	assert_eq(progression.talents.points_available(), 0)
+	progression.at_base = true
 	var health_with := progression.stats.get_value(Stat.MAX_HEALTH)
 	assert_eq(progression.reset_talents(), 2)
-	assert_eq(progression.talents.points_available(), 3)
+	assert_eq(progression.talents.points_available(), 2)
 	assert_true(progression.stats.get_value(Stat.MAX_HEALTH) < health_with)
 
 
-func test_rune_blade_adds_magic_damage() -> void:
-	progression.profile.level = 10
-	var stats := progression.stats
-	stats.set_level(10)
-	var before := stats.outgoing_damage(20, false)
-	for i in 3:
-		progression.invest_talent(&"mys_arcane_affinity")
-	progression.invest_talent(&"mys_rune_blade")
-	assert_true(stats.outgoing_damage(20, false) > before, "hoja rúnica aumenta el daño del golpe")
+func test_skills_unlock_and_fill_their_slot() -> void:
+	_at_level(40)
+	var daggers := WeaponCatalog.get_default().find(&"twin_daggers")
+	var loadout := progression.loadout
+	assert_eq(loadout.options(daggers, 0).size(), 1, "al principio, sólo la inicial")
+	assert_true(not progression.select_skill(WeaponData.Style.DAGGERS, 0, &"dg_blade_fan").is_empty(), "bloqueada")
+	_fill(TalentData.Path.DAGGERS, 8)
+	assert_eq(progression.invest_talent(&"dg_skill_blade_fan"), "")
+	assert_eq(loadout.options(daggers, 0).size(), 2)
+	assert_true(progression.select_skill(WeaponData.Style.DAGGERS, 1, &"dg_blade_fan").contains("ranura"), "una estándar no va en la ulti")
+	assert_true(progression.select_skill(WeaponData.Style.STAFF, 0, &"dg_blade_fan").contains("otra arma"))
+	assert_eq(progression.select_skill(WeaponData.Style.DAGGERS, 0, &"dg_blade_fan"), "")
+	assert_eq(loadout.resolve(daggers, 0).id, &"dg_blade_fan")
+	assert_eq(loadout.resolve(daggers, 1), daggers.ultimate, "la ulti sigue siendo la inicial")
+	progression.reset_talents()
+	assert_eq(loadout.resolve(daggers, 0), daggers.skill, "sin el nodo vuelve la inicial")
+
+
+func test_every_weapon_has_three_standard_and_two_ultis() -> void:
+	var skills := SkillCatalog.get_default()
+	for weapon in WeaponCatalog.get_default().weapons:
+		if weapon.advanced:
+			continue
+		assert_eq(skills.for_slot(weapon.style, 0).size() + 1, 3, "%s estándar" % weapon.display_name)
+		assert_eq(skills.for_slot(weapon.style, 1).size() + 1, 2, "%s ultis" % weapon.display_name)
+	for skill in skills.skills:
+		var unlocked_by := 0
+		for talent in progression.catalog.talents:
+			if talent.unlocks_skill == skill.id:
+				unlocked_by += 1
+				assert_eq(int(talent.path), skill.style, "la habilidad está en la rama de su arma")
+		assert_eq(unlocked_by, 1, String(skill.id))
+
+
+func test_mastery_boosts_all_skills() -> void:
+	assert_eq(progression.skill_power(WeaponData.Style.DAGGERS), 1.0)
+	progression.grant_mastery_xp(WeaponData.Style.DAGGERS, 100000.0)
+	var level := progression.mastery.level(WeaponData.Style.DAGGERS)
+	_near(progression.skill_power(WeaponData.Style.DAGGERS), 1.0 + 0.05 * (level - 1))
+
+
+func test_weapon_change_only_out_of_combat() -> void:
+	var staff := GearItem.create(&"arcane_staff")
+	progression.inventory.add(staff)
+	progression.in_combat = true
+	assert_true(progression.equip_item(staff).contains("combate"))
+	assert_false(progression.equip_weapon(&"arcane_staff"))
+	progression.in_combat = false
+	assert_eq(progression.equip_item(staff), "")
 
 
 func test_sanitize_drops_unknown_and_overspent_talents() -> void:
 	var profile := CharacterProfile.create("Test", CharacterProfile.Sex.MALE)
 	profile.level = 3
-	profile.talents = {"talento_borrado": 2, "def_vigor": 99}
+	profile.talents = {"talento_borrado": 2, "sw_p1": 99}
 	var hero := CharacterProgression.create(profile)
 	assert_false(profile.talents.has("talento_borrado"))
 	assert_true(hero.talents.points_available() >= 0)
+
+
+# --- Sets -----------------------------------------------------------------------------
+
+func test_sets_save_and_load_only_at_base() -> void:
+	_at_level(30)
+	_equip(&"twin_daggers")
+	progression.allocate_attributes({&"agility": 10})
+	progression.invest_talent(&"dg_g1")
+	var sets := progression.sets
+	assert_eq(sets.save(-1, "  Asesina  "), 0)
+	assert_eq(sets.set_name(0), "Asesina")
+	progression.reset_attributes()
+	progression.reset_talents()
+	_equip(&"arcane_staff")
+	progression.at_base = false
+	assert_true(sets.load_set(0)[0].contains("Plaza"), "fuera de la Plaza no se carga")
+	assert_eq(progression.stats.weapon_style, WeaponData.Style.STAFF)
+	progression.at_base = true
+	assert_eq(sets.load_set(0).size(), 0)
+	assert_eq(progression.stats.weapon_style, WeaponData.Style.DAGGERS, "vuelve el arma")
+	assert_eq(progression.attributes.allocated(&"agility"), 10)
+	assert_eq(progression.talents.rank(&"dg_g1"), 1)
+	for i in 4:
+		sets.save(-1)
+	assert_eq(sets.count(), HeroSets.MAX_SETS)
+	assert_eq(sets.save(-1), -1, "como mucho cinco")
+	var data := progression.profile.to_dict()
+	assert_eq(CharacterProfile.from_dict(data).sets.size(), HeroSets.MAX_SETS, "se guardan")
+
+
+func _at_level(level: int) -> void:
+	progression.profile.level = level
+	progression.stats.set_level(level)
+
+
+func _equip(weapon_id: StringName) -> void:
+	var item := progression.inventory.find_in_bag(weapon_id)
+	var current := progression.inventory.get_weapon()
+	if current and current.id == weapon_id:
+		return
+	if item == null:
+		item = GearItem.create(weapon_id)
+		progression.inventory.add(item)
+	assert_eq(progression.equip_item(item), "")
+
+
+## Invierte en la rama, por orden de umbral, hasta llegar a `points` puntos en ella.
+func _fill(path: int, points: int) -> void:
+	var talents := progression.catalog.in_path(path)
+	talents.sort_custom(func(a: TalentData, b: TalentData) -> bool: return a.required_path_points < b.required_path_points)
+	for talent in talents:
+		while progression.talents.path_points(path) < points and progression.talents.can_invest(talent.id):
+			progression.talents.invest(talent.id)
 
 
 # --- Combate y equipo --------------------------------------------------------------------

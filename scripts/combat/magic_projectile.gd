@@ -31,6 +31,8 @@ var _shell: MeshInstance3D
 var _done: bool = false
 ## Primer frame: comprueba también el tramo desde el lanzador (por si nace dentro de una roca).
 var _launcher_position: Variant = null
+## Enemigos ya atravesados (ProjectileData.hit_once).
+var _pierced: Array[Enemy] = []
 
 static var _core_mesh: SphereMesh
 static var _materials: Dictionary = {}
@@ -68,6 +70,11 @@ func _ready() -> void:
 	_core = _make_sphere(Color(1, 1, 1), spec.size * 0.4)
 	_shell = _make_sphere(spec.color, spec.size)
 	_shell.transparency = 0.15
+	if spec.elongated:
+		# Flecha o cuchillo: un trazo estirado en la dirección del vuelo.
+		_core.scale = Vector3(spec.size * 0.22, spec.size * 0.22, spec.size * 2.4)
+		_shell.scale = Vector3(spec.size * 0.5, spec.size * 0.5, spec.size * 2.8)
+		look_at(global_position + direction, Vector3.UP)
 
 
 ## Atenúa el halo aditivo (0 = como siempre, 1 = invisible): para vestir el
@@ -128,7 +135,12 @@ func _physics_process(delta: float) -> void:
 		if _tick_left <= 0.0:
 			_tick_left = spec.tick_interval
 			for enemy in _combat.enemies_in_radius(_ground(), spec.hit_radius):
+				if spec.hit_once:
+					if enemy in _pierced:
+						continue
+					_pierced.append(enemy)
 				_combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind, from_skill)
+				_stun(enemy)
 		if _traveled >= spec.max_distance:
 			_fade()
 		return
@@ -136,13 +148,19 @@ func _physics_process(delta: float) -> void:
 		_explode()
 
 
+func _stun(enemy: Enemy) -> void:
+	if spec.stun_time > 0.0 and is_instance_valid(enemy) and enemy.is_alive():
+		enemy.stun(spec.stun_time * _combat.get_player().stats.get_value(Stat.IMPACT))
+
+
 func _ground() -> Vector3:
 	return Vector3(global_position.x, 0.0, global_position.z)
 
 
 func _animate(delta: float) -> void:
-	var pulse := 1.0 + 0.12 * sin(_traveled * 6.0)
-	_shell.scale = Vector3.ONE * spec.size * pulse
+	if not spec.elongated:
+		var pulse := 1.0 + 0.12 * sin(_traveled * 6.0)
+		_shell.scale = Vector3.ONE * spec.size * pulse
 	_trail -= delta
 	if trail_sparks and _trail <= 0.0:
 		_trail = 0.05 if spec.pierce else 0.035
@@ -157,6 +175,7 @@ func _explode() -> void:
 		# La explosión no atraviesa el obstáculo contra el que choca.
 		if WorldQuery.has_line_of_sight(self, center - direction * 0.3, enemy.global_position):
 			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind, from_skill)
+			_stun(enemy)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
 	ended.emit(center, direction)

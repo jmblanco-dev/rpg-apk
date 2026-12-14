@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_tpe6c"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_mfw1g"]
+
+[sub_resource type="Resource" id="Resource_660k3"]
+script = ExtResource("1_tpe6c")
+stat = &"crit_damage"
+value = 0.06
+
+[resource]
+script = ExtResource("2_mfw1g")
+id = &"gs_p2"
+display_name = "Golpe brutal"
+description = "Los críticos hacen más daño. Sólo con mandoble."
+path = 1
+icon = &"crit"
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_tpe6c")]([SubResource("Resource_660k3")])

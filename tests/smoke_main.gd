@@ -123,6 +123,37 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 		enemy = _enemy_in_front(player, 2.0)
 	await _use_skill(player, data, enemy, PlayerSkill.Slot.MAIN)
 	await _try_mastery(player, data)
+	await _try_unlocked_skills(player, data)
+
+
+## Habilidades de la rama de talentos: se desbloquean, se eligen y se usan una a una.
+func _try_unlocked_skills(player: Player, data: WeaponData) -> void:
+	var progression := player.progression
+	var saved_talents := progression.profile.talents.duplicate()
+	progression.profile.bonus_talent_points += 100
+	for talent in progression.catalog.in_path(data.style):
+		if talent.is_skill_node():
+			progression.profile.talents[String(talent.id)] = 1
+	progression.talents.changed.emit()
+	for skill in SkillCatalog.get_default().skills:
+		if skill.style != data.style:
+			continue
+		_check(progression.select_skill(data.style, skill.slot, skill.id) == "", "%s: se elige %s" % [data.display_name, skill.display_name])
+		_check(player.skills.get_skill(skill.slot) == skill, "%s: el botón usa %s" % [data.display_name, skill.display_name])
+		player.skills.reset()
+		await _frames(20)
+		var enemy := _enemy_in_front(player, 2.0)
+		if enemy == null:
+			await _frames(120)
+			enemy = _enemy_in_front(player, 2.0)
+		await _use_skill(player, data, enemy, skill.slot as PlayerSkill.Slot)
+		player.skills.reset()
+	for slot in 2:
+		progression.select_skill(data.style, slot, SkillLoadout.INITIAL)
+	progression.profile.talents = saved_talents
+	progression.profile.bonus_talent_points -= 100
+	progression.talents.changed.emit()
+	player.clear_buffs()
 
 
 ## Maestría: golpear da experiencia; en maestría 3 se elige y se usa la variante.
@@ -345,6 +376,11 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		seen["fissure"] = maxi(seen["fissure"], scene_nodes.filter(func(node: Node) -> bool: return node is GroundFissureFX).size())
 		for trail: WeaponTrail in player.animator.find_children("*", "WeaponTrail", true, false):
 			seen["boost"] = maxf(seen["boost"], trail.boost)
+		await physics_frame
+	# Las habilidades largas (Bastión, Tormenta de cuchillas) duran más que la observación.
+	for i in 300:
+		if not player.skills.is_active():
+			break
 		await physics_frame
 	if skill is ArcaneStormSkill:
 		_check(seen["storm"] == 1 and seen["comets"] >= 1, "Tormenta arcana: círculo de runas y cometas (%d, %d)" % [seen["storm"], seen["comets"]])
@@ -798,6 +834,9 @@ func _run() -> void:
 	await _frames(5)
 	_check(true, "tras crear el héroe se entra en el juego")
 	var player := main.get_node("Player") as Player
+	_check(player.progression.at_base == (main.location == StoryProgress.PLAZA), "reiniciar y cambiar de set sólo en la Plaza")
+	# El arma sólo se cambia fuera de combate; la prueba cambia de arma entre enemigos.
+	main.set("weapon_lock", false)
 	_check(player.progression.profile.display_name == "Lyra", "el jugador es el héroe creado")
 	_check(player.progression.profile.sex == CharacterProfile.Sex.FEMALE and player.progression.profile.get_face() == "raven" and HeroAppearance.for_profile(player.progression.profile).display_name == "Exploradora", "se guardan sexo y cara, y la clase va en femenino")
 	_check(player.progression.profile.look == "ranger", "el perfil guarda la clase elegida")
@@ -953,12 +992,12 @@ func _run() -> void:
 	await process_frame
 	_check(player.stats.get_int(Stat.AGILITY) == 9 and player.stats.get_value(Stat.ATTACK_SPEED) > speed_before, "la Agilidad sube y acelera el ataque")
 	sheet.show_tab(CharacterSheet.Tab.TALENTS)
-	sheet.talents_tab.open_path(TalentData.Path.DEFENSIVE)
+	sheet.talents_tab.open_path(TalentData.Path.SWORD_SHIELD)
 	await process_frame
 	await process_frame
-	_check(sheet.talents_tab.is_in_branch() and sheet.talents_tab.find_child("*", true, false) != null, "se abre el árbol de la rama defensiva")
+	_check(sheet.talents_tab.is_in_branch() and sheet.talents_tab.find_child("*", true, false) != null, "se abre el árbol de la rama de espada y escudo")
 	var max_before := player.health.max_health
-	_check(player.progression.invest_talent(&"def_vigor") == "", "se invierte un punto en Vigor")
+	_check(player.progression.invest_talent(&"sw_g1") == "", "se invierte un punto en Piel curtida (general)")
 	await process_frame
 	await process_frame
 	_check(player.health.max_health > max_before, "el talento aumenta la vida máxima del jugador")
@@ -1057,7 +1096,7 @@ func _run() -> void:
 	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.wallet.get("gold", 0)) == player.progression.wallet.gold(), "el oro se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.mastery.get("greatsword", {}).get("level", 1)) >= 3, "la maestría se guarda")
-	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("def_vigor", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
+	_check(reloaded.has_profile() and reloaded.profile.level == 4 and int(reloaded.profile.talents.get("sw_g1", 0)) == 1 and int(reloaded.profile.attributes.get("agility", 0)) == 4, "el progreso se recupera del disco")
 
 	# 6. Derrota y reinicio sin perder el progreso.
 	# Puede estar en i-frames por un golpe reciente: se reintenta hasta que caiga.
@@ -1077,7 +1116,7 @@ func _run() -> void:
 	await _frames(10)
 	var new_player := current_scene.get_node("Player") as Player
 	_check(new_player != null and not new_player.health.is_dead, "el reinicio crea un jugador vivo")
-	_check(new_player.level.level == 4 and new_player.progression.talents.rank(&"def_vigor") == 1, "el reinicio conserva nivel y talentos")
+	_check(new_player.level.level == 4 and new_player.progression.talents.rank(&"sw_g1") == 1, "el reinicio conserva nivel y talentos")
 	_check(new_player.equipment.get_weapon_data().variant_id == &"arcane_staff", "el reinicio conserva el arma")
 
 	# 7. Ajustes y borrar partida.

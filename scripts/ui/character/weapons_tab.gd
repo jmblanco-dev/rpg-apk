@@ -1,8 +1,9 @@
 class_name WeaponsTab
 extends VBoxContainer
 ## Sección «Armas» del Códice: el arsenal (WeaponCatalog) en tarjetas, con su
-## forma de ataque, pasiva, habilidades y maestría. Elegir la versión de una habilidad
-## sólo llama a CharacterProgression; el jugador y el guardado escuchan.
+## forma de ataque, pasiva, habilidades y maestría. Elegir la habilidad de cada ranura
+## (ESTÁNDAR / ULTI, entre la inicial y las desbloqueadas en su rama de talentos) o
+## la versión de la inicial sólo llama a CharacterProgression; el jugador y el guardado escuchan.
 
 const STYLE_COLORS := {
 	WeaponData.Style.SWORD_SHIELD: Color(0.4, 0.68, 1.0),
@@ -30,6 +31,8 @@ func setup(progression: CharacterProgression, catalog: WeaponCatalog = null) -> 
 	_progression.weapon_changed.connect(_on_weapon_changed)
 	_progression.skill_variant_changed.connect(_on_variant_changed)
 	_progression.mastery_leveled_up.connect(_on_variant_changed)
+	_progression.skills_changed.connect(func(_style: int) -> void: _on_weapon_changed(&""))
+	_progression.talents_changed.connect(_on_weapon_changed.bind(&""))
 	_rebuild()
 
 
@@ -40,6 +43,11 @@ static func style_name(style: WeaponData.Style) -> String:
 ## Elige variante desde la interfaz (también lo usan los tests). "" si se aplicó.
 func select_variant(style: WeaponData.Style, slot: int, variant_id: StringName) -> String:
 	return _progression.select_skill_variant(style, slot, variant_id)
+
+
+## Elige la habilidad de una ranura (SkillLoadout.INITIAL = la del arma). "" si se aplicó.
+func select_skill(style: int, slot: int, id: StringName) -> String:
+	return _progression.select_skill(style, slot, id)
 
 
 ## Equipa el ejemplar de la mochila (lo usan los tests; en el juego se hace en «Equipo»).
@@ -72,7 +80,8 @@ func _rebuild() -> void:
 	for weapon in _catalog.weapons:
 		if not weapon.advanced:
 			row.add_child(_weapon_card(weapon))
-	var help := UiStyle.make_label("Cada arma sube de maestría al usarla (anillo dorado). En maestría 3 desbloquea otra versión de su habilidad secundaria: elígela aquí. El arma se cambia en Equipo.", 14, Color(0.75, 0.77, 0.92), 5)
+	var help := UiStyle.make_label("Elige qué habilidad estándar y qué ulti llevas con cada arma: las nuevas se desbloquean en su rama de talentos. La maestría refuerza todas sus habilidades (+5 % por nivel) y en el nivel 3 abre otra versión de la estándar inicial. El arma se cambia en Equipo, fuera de combate.", 13, Color(0.75, 0.77, 0.92), 5)
+	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(help)
 
@@ -108,6 +117,7 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	var scaling := UiStyle.make_label(mastery_text + "  ·  " + WeaponScaling.describe(weapon.style) + ("  ·  Mágico" if weapon.is_magic() else ""), 13, UiStyle.GOLD, 4)
 	scaling.name = "Mastery"
 	scaling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	scaling.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(scaling)
 	var numbers := UiStyle.make_label(_attack_summary(weapon), 13, Color(0.85, 0.86, 0.96), 4)
 	numbers.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -115,16 +125,18 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	column.add_child(numbers)
 	if weapon.passive:
 		column.add_child(_feature("PASIVA · " + weapon.passive.display_name, weapon.passive.description, UiStyle.GOLD))
-	for entry: Array in [["SECUNDARIA", 0], ["PRINCIPAL", 1]]:
+	for entry: Array in [["ESTÁNDAR", 0], ["ULTI", 1]]:
 		var slot: int = entry[1]
 		var base := weapon.get_skill(slot)
 		if base == null:
 			continue
-		var skill := _progression.mastery.resolve_skill(weapon.style, slot, base)
+		var chosen := _progression.loadout.resolve(weapon, slot)
+		var skill := _progression.mastery.resolve_skill(weapon.style, slot, base) if chosen == base else chosen
 		var cooldown := "  (%s s)" % Stat.decimal_text(skill.cooldown)
 		column.add_child(_feature(entry[0] + " · " + skill.display_name + cooldown, skill.description, skill.color.lightened(0.2)))
+		column.add_child(_skill_picker(weapon, slot, base))
 		var variants := _progression.mastery.variants_for(weapon.style, slot)
-		if not variants.is_empty():
+		if not variants.is_empty() and chosen == base:
 			column.add_child(_variant_picker(weapon, slot, base, variants))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -137,6 +149,33 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(status)
 	return card
+
+
+## Selector de la habilidad de una ranura: la inicial y las de la rama. Las que
+## faltan por desbloquear salen apagadas con un candado.
+func _skill_picker(weapon: WeaponData, slot: int, base: WeaponSkill) -> Control:
+	var loadout := _progression.loadout
+	var selected := loadout.selected_id(weapon.style, slot)
+	var row := HBoxContainer.new()
+	row.name = "Skills_%d" % slot
+	row.add_theme_constant_override("separation", 4)
+	var options: Array = [[SkillLoadout.INITIAL, base.display_name]]
+	for skill in loadout.catalog.for_slot(weapon.style, slot):
+		options.append([skill.id, skill.display_name])
+	for option: Array in options:
+		var id: StringName = option[0]
+		var unlocked := loadout.is_unlocked(weapon.style, slot, id)
+		var active := selected == id
+		var button := UiStyle.make_button(String(option[1]), Color(0.3, 0.28, 0.42), Vector2(0, 32), 11)
+		button.name = "Skill_" + (String(id) if id != &"" else "initial")
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.clip_text = true
+		button.tooltip_text = String(option[1]) if unlocked else "Desbloquéala en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower()
+		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
+		button.disabled = active or not unlocked
+		button.pressed.connect(select_skill.bind(weapon.style, slot, id))
+		row.add_child(button)
+	return row
 
 
 ## Selector «Original / variante» de una ranura. Las bloqueadas dicen qué maestría piden.

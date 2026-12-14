@@ -74,6 +74,9 @@ var _world_ready := false
 var _restoring := false
 ## Plaza: todo es práctica. Los enemigos no dan experiencia, botín, oro ni maestría.
 var practice := false
+## Aplica la regla «el arma sólo se cambia fuera de combate». La prueba de humo la (estática: dura entre escenas)
+## quita para cambiar de arma entre enemigos.
+static var weapon_lock := true
 var _last_kill_position := Vector3.ZERO
 ## Dónde se juega (StoryProgress.CLEARING / PLAZA / FOREST).
 var location: String = StoryProgress.PLAZA
@@ -121,6 +124,8 @@ func _ready() -> void:
 		set_practice(true)
 		_place_dummies()
 	story = player.progression.story
+	# Sistema de personaje: reiniciar atributos y talentos y cargar sets, sólo en la Plaza.
+	player.progression.at_base = location == StoryProgress.PLAZA
 	if arena.forge:
 		arena.forge.interacted.connect(_on_forge_interacted)
 	if arena is ClearingBuilder and (arena as ClearingBuilder).portal:
@@ -174,6 +179,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	GameSession.flush_if_due()
+	# El arma sólo se cambia fuera de combate (en la Plaza, siempre: sólo hay muñecos).
+	player.progression.in_combat = weapon_lock and not practice and player.is_in_combat()
 	if arena is ForestBuilder:
 		_check_fireflies()
 	elif arena is SanctuaryBuilder:

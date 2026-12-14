@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7ci5f"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_48c26"]
+
+[resource]
+script = ExtResource("2_48c26")
+id = &"st_skill_blink"
+display_name = "Destello"
+description = "Habilidad estándar: Te teletransportas hacia delante: dañas a los enemigos que atraviesas y liberas una onda arcana al aparecer."
+path = 3
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+unlocks_skill = &"st_blink"
+required_path_points = 28

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_57rai"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_8gvkm"]
+
+[sub_resource type="Resource" id="Resource_uos7h"]
+script = ExtResource("1_57rai")
+stat = &"physical_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_8gvkm")
+id = &"sw_p1"
+display_name = "Filo de caballero"
+description = "Tus golpes con espada pegan más. Sólo con espada y escudo."
+modifiers_per_rank = Array[ExtResource("1_57rai")]([SubResource("Resource_uos7h")])

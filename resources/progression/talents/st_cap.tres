@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_d0ndv"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_axokv"]
+
+[sub_resource type="Resource" id="Resource_m1stv"]
+script = ExtResource("1_d0ndv")
+stat = &"magic_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_ogux7"]
+script = ExtResource("1_d0ndv")
+stat = &"crit_chance"
+value = 0.01
+
+[resource]
+script = ExtResource("2_axokv")
+id = &"st_cap"
+display_name = "Archimago"
+description = "Cumbre: magia devastadora. Sólo con bastón."
+path = 3
+icon = &"rune"
+required_path_points = 34
+required_attributes = {
+&"intellect": 60
+}
+modifiers_per_rank = Array[ExtResource("1_d0ndv")]([SubResource("Resource_m1stv"), SubResource("Resource_ogux7")])

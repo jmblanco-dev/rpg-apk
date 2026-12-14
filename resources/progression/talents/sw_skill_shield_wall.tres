@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_d4yx7"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_ohbql"]
+
+[resource]
+script = ExtResource("2_ohbql")
+id = &"sw_skill_shield_wall"
+display_name = "Muro de escudo"
+description = "Habilidad estándar: Planta el escudo: aturde a los que tienes delante y reduces el daño que recibes unos segundos."
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+unlocks_skill = &"sw_shield_wall"
+required_path_points = 8

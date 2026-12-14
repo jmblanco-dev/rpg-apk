@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_uwmtt"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_y6s1c"]
+
+[sub_resource type="Resource" id="Resource_h5hea"]
+script = ExtResource("1_uwmtt")
+stat = &"max_health"
+op = 1
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_4e3yw"]
+script = ExtResource("1_uwmtt")
+stat = &"defense"
+value = 1.5
+
+[resource]
+script = ExtResource("2_y6s1c")
+id = &"gs_p6"
+display_name = "Gigante"
+description = "Más vida y defensa con el mandoble. Sólo con mandoble."
+path = 1
+icon = &"shield"
+tree_column = 0
+required_path_points = 28
+modifiers_per_rank = Array[ExtResource("1_uwmtt")]([SubResource("Resource_h5hea"), SubResource("Resource_4e3yw")])

@@ -10,9 +10,11 @@ const INTELLECT_COLOR := SPIRIT_COLOR
 const VITALITY_COLOR := Color(1.0, 0.5, 0.62)
 
 const PATH_COLORS := {
-	TalentData.Path.OFFENSIVE: Color(1.0, 0.42, 0.32),
-	TalentData.Path.DEFENSIVE: Color(0.38, 0.72, 1.0),
-	TalentData.Path.MYSTIC: Color(0.74, 0.5, 1.0),
+	TalentData.Path.SWORD_SHIELD: Color(0.38, 0.72, 1.0),
+	TalentData.Path.GREATSWORD: Color(1.0, 0.42, 0.32),
+	TalentData.Path.DAGGERS: Color(0.45, 0.9, 0.5),
+	TalentData.Path.STAFF: Color(0.74, 0.5, 1.0),
+	TalentData.Path.BOW: Color(1.0, 0.78, 0.3),
 }
 
 

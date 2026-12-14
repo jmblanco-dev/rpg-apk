@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="DashSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_wy1ba"]
+[ext_resource type="Script" path="res://scripts/combat/skills/dash_skill.gd" id="2_b7fay"]
+
+[resource]
+script = ExtResource("2_b7fay")
+distance = 6.0
+dash_time = 0.12
+hit_along = true
+hit_radius = 1.4
+end_radius = 2.5
+elemental = true
+fx_color = Color(0.8, 0.6, 1, 1)
+id = &"st_blink"
+style = 3
+display_name = "Destello"
+description = "Te teletransportas hacia delante: dañas a los enemigos que atraviesas y liberas una onda arcana al aparecer."
+icon = 9
+color = Color(0.8, 0.6, 1, 1)
+energy_cost = 20.0
+damage_multiplier = 0.7
+clip = &"Ranged_Magic_Raise"
+clip_total = 0.4

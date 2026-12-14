@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0yqbu"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_7n2uv"]
+
+[sub_resource type="Resource" id="Resource_ylpnj"]
+script = ExtResource("1_0yqbu")
+stat = &"physical_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_e7vj1"]
+script = ExtResource("1_0yqbu")
+stat = &"crit_damage"
+value = 0.05
+
+[resource]
+script = ExtResource("2_7n2uv")
+id = &"gs_cap"
+display_name = "Rompemontañas"
+description = "Cumbre: tus golpes devastan. Sólo con mandoble."
+path = 1
+icon = &"rune"
+required_path_points = 34
+required_attributes = {
+&"strength": 60
+}
+modifiers_per_rank = Array[ExtResource("1_0yqbu")]([SubResource("Resource_ylpnj"), SubResource("Resource_e7vj1")])

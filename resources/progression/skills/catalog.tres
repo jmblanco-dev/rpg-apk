@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillCatalog" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_catalog.gd" id="1_likf6"]
+[ext_resource type="Script" path="res://scripts/combat/weapon_skill.gd" id="2_7l3ke"]
+[ext_resource type="Resource" path="res://resources/progression/skills/sw_shield_wall.tres" id="3_svi4c"]
+[ext_resource type="Resource" path="res://resources/progression/skills/sw_spinning_slash.tres" id="4_k5kwk"]
+[ext_resource type="Resource" path="res://resources/progression/skills/sw_bastion.tres" id="5_3xgcx"]
+[ext_resource type="Resource" path="res://resources/progression/skills/gs_rising_cleave.tres" id="6_11a14"]
+[ext_resource type="Resource" path="res://resources/progression/skills/gs_war_cry.tres" id="7_lyqh3"]
+[ext_resource type="Resource" path="res://resources/progression/skills/gs_titan_cleave.tres" id="8_qq5e8"]
+[ext_resource type="Resource" path="res://resources/progression/skills/dg_blade_fan.tres" id="9_d55dm"]
+[ext_resource type="Resource" path="res://resources/progression/skills/dg_shadow_step.tres" id="10_dv5v4"]
+[ext_resource type="Resource" path="res://resources/progression/skills/dg_blade_storm.tres" id="11_5lhne"]
+[ext_resource type="Resource" path="res://resources/progression/skills/st_frost_nova.tres" id="12_qdcc1"]
+[ext_resource type="Resource" path="res://resources/progression/skills/st_blink.tres" id="13_5cknj"]
+[ext_resource type="Resource" path="res://resources/progression/skills/st_arcane_beam.tres" id="14_rd8de"]
+
+[resource]
+script = ExtResource("1_likf6")
+skills = Array[ExtResource("2_7l3ke")]([ExtResource("3_svi4c"), ExtResource("4_k5kwk"), ExtResource("5_3xgcx"), ExtResource("6_11a14"), ExtResource("7_lyqh3"), ExtResource("8_qq5e8"), ExtResource("9_d55dm"), ExtResource("10_dv5v4"), ExtResource("11_5lhne"), ExtResource("12_qdcc1"), ExtResource("13_5cknj"), ExtResource("14_rd8de")])

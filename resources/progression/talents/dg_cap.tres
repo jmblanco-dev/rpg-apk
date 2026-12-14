@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_kdtck"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_x1spj"]
+
+[sub_resource type="Resource" id="Resource_i4bgu"]
+script = ExtResource("1_kdtck")
+stat = &"crit_chance"
+value = 0.015
+
+[sub_resource type="Resource" id="Resource_hpkvu"]
+script = ExtResource("1_kdtck")
+stat = &"crit_damage"
+value = 0.06
+
+[resource]
+script = ExtResource("2_x1spj")
+id = &"dg_cap"
+display_name = "Asesino"
+description = "Cumbre: críticos letales. Sólo con dagas."
+path = 2
+icon = &"rune"
+required_path_points = 34
+required_attributes = {
+&"agility": 60
+}
+modifiers_per_rank = Array[ExtResource("1_kdtck")]([SubResource("Resource_i4bgu"), SubResource("Resource_hpkvu")])

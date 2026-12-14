@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="AuraSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_sg8sl"]
+[ext_resource type="Script" path="res://scripts/combat/skills/aura_skill.gd" id="2_gplnt"]
+
+[resource]
+script = ExtResource("2_gplnt")
+duration = 4.0
+tick_interval = 0.2
+move_multiplier = 0.9
+fx_color = Color(0.5, 1, 0.55, 1)
+id = &"dg_blade_storm"
+style = 2
+slot = 1
+display_name = "Tormenta de cuchillas"
+description = "Durante 4 s giras entre cuchillas: golpes rapidísimos a todo lo que te rodea mientras te mueves."
+icon = 5
+color = Color(0.5, 1, 0.55, 1)
+cooldown = 18.0
+damage_multiplier = 0.35
+knockback = 1.0
+clip = &"Melee_Dualwield_Attack_Slice"
+clip_total = 4.1
+clip_period = 0.4

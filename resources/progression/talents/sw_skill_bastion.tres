@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_xhci6"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_3etyl"]
+
+[resource]
+script = ExtResource("2_3etyl")
+id = &"sw_skill_bastion"
+display_name = "Bastión"
+description = "Ulti: Te vuelves una muralla: durante 5 s recibes mucho menos daño, te curas poco a poco y golpeas a los que se acercan."
+icon = &"rune"
+max_rank = 1
+unlocks_skill = &"sw_bastion"
+required_path_points = 22

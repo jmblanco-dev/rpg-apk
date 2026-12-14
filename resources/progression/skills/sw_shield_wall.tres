@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="BurstSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_40584"]
+[ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="2_je86p"]
+
+[sub_resource type="Resource" id="Resource_0j0ks"]
+script = ExtResource("1_40584")
+stat = &"damage_taken"
+value = -0.35
+
+[resource]
+script = ExtResource("2_je86p")
+radius = 2.6
+forward_offset = 1.0
+stun_time = 0.9
+buff_modifiers = Array[ExtResource("1_40584")]([SubResource("Resource_0j0ks")])
+buff_duration = 5.0
+fx_color = Color(0.55, 0.8, 1, 1)
+id = &"sw_shield_wall"
+display_name = "Muro de escudo"
+description = "Planta el escudo: aturde a los que tienes delante y reduces el daño que recibes unos segundos."
+color = Color(0.55, 0.8, 1, 1)
+cooldown = 12.0
+stamina_cost = 15.0
+damage_multiplier = 0.6
+clip = &"Melee_Block_Attack"
+clip_contact = 0.25
+clip_total = 0.7

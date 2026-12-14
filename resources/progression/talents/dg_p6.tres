@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_h0q1a"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_6rkh8"]
+
+[sub_resource type="Resource" id="Resource_py4h0"]
+script = ExtResource("1_h0q1a")
+stat = &"move_speed"
+value = 0.015
+
+[sub_resource type="Resource" id="Resource_fgb11"]
+script = ExtResource("1_h0q1a")
+stat = &"dodge_cost"
+value = -0.02
+
+[resource]
+script = ExtResource("2_6rkh8")
+id = &"dg_p6"
+display_name = "Danzarín"
+description = "Te mueves más deprisa y ruedas más barato. Sólo con dagas."
+path = 2
+icon = &"wind"
+tree_column = 0
+required_path_points = 28
+modifiers_per_rank = Array[ExtResource("1_h0q1a")]([SubResource("Resource_py4h0"), SubResource("Resource_fgb11")])

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_xbv4u"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_0giqd"]
+
+[resource]
+script = ExtResource("2_0giqd")
+id = &"dg_skill_blade_storm"
+display_name = "Tormenta de cuchillas"
+description = "Ulti: Durante 4 s giras entre cuchillas: golpes rapidísimos a todo lo que te rodea mientras te mueves."
+path = 2
+icon = &"rune"
+max_rank = 1
+unlocks_skill = &"dg_blade_storm"
+required_path_points = 22

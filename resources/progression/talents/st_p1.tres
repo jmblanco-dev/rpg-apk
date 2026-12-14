@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_badyq"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_jgis1"]
+
+[sub_resource type="Resource" id="Resource_5ny4m"]
+script = ExtResource("1_badyq")
+stat = &"magic_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_jgis1")
+id = &"st_p1"
+display_name = "Afinidad arcana"
+description = "El bastón pega más. Sólo con bastón."
+path = 3
+icon = &"orb"
+modifiers_per_rank = Array[ExtResource("1_badyq")]([SubResource("Resource_5ny4m")])

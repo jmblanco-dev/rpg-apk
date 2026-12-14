@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_atjbr"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_yehi3"]
+
+[sub_resource type="Resource" id="Resource_xe8rw"]
+script = ExtResource("1_atjbr")
+stat = &"attack_speed"
+value = 0.02
+
+[resource]
+script = ExtResource("2_yehi3")
+id = &"gs_p4"
+display_name = "Impulso"
+description = "Atacas algo más rápido. Sólo con mandoble."
+path = 1
+icon = &"speed"
+max_rank = 3
+tree_column = 2
+required_path_points = 16
+modifiers_per_rank = Array[ExtResource("1_atjbr")]([SubResource("Resource_xe8rw")])

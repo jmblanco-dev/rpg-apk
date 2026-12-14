@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="LineSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skills/line_skill.gd" id="1_xxcfg"]
+
+[resource]
+script = ExtResource("1_xxcfg")
+windup = 0.35
+length = 5.0
+width = 2.4
+stun_time = 0.6
+fx_color = Color(1, 0.55, 0.3, 1)
+id = &"gs_rising_cleave"
+style = 1
+display_name = "Tajo ascendente"
+description = "Un tajo de abajo arriba que abre una franja delante de ti y deja aturdidos a los que alcanza."
+icon = 6
+color = Color(1, 0.55, 0.3, 1)
+cooldown = 7.0
+stamina_cost = 20.0
+damage_multiplier = 2.0
+clip = &"Melee_2H_Attack_Slice"
+clip_contact = 0.35
+clip_total = 0.65

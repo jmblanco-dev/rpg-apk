@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="BurstSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_vibtb"]
+[ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="2_gq8mu"]
+
+[sub_resource type="Resource" id="Resource_d5g71"]
+script = ExtResource("1_vibtb")
+stat = &"physical_damage"
+value = 0.25
+
+[sub_resource type="Resource" id="Resource_dnc4b"]
+script = ExtResource("1_vibtb")
+stat = &"attack_speed"
+value = 0.15
+
+[resource]
+script = ExtResource("2_gq8mu")
+cast_time = 0.3
+radius = 4.5
+stun_time = 1.0
+buff_modifiers = Array[ExtResource("1_vibtb")]([SubResource("Resource_d5g71"), SubResource("Resource_dnc4b")])
+buff_duration = 6.0
+fx_color = Color(1, 0.4, 0.25, 1)
+id = &"gs_war_cry"
+style = 1
+display_name = "Grito de guerra"
+description = "Un rugido que aturde a los enemigos cercanos y te da más daño y velocidad de ataque durante 6 s."
+icon = 12
+color = Color(1, 0.4, 0.25, 1)
+cooldown = 14.0
+damage_multiplier = 0.3
+knockback = 4.0
+clip = &"Melee_2H_Attack_Chop"
+clip_contact = 0.3

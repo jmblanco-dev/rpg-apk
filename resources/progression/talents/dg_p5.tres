@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5c8ow"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_kiejy"]
+
+[sub_resource type="Resource" id="Resource_h3l2f"]
+script = ExtResource("1_5c8ow")
+stat = &"crit_damage"
+value = 0.06
+
+[resource]
+script = ExtResource("2_kiejy")
+id = &"dg_p5"
+display_name = "Veneno de hoja"
+description = "Los críticos hacen más daño. Sólo con dagas."
+path = 2
+icon = &"crit"
+max_rank = 3
+tree_column = 0
+required_path_points = 22
+modifiers_per_rank = Array[ExtResource("1_5c8ow")]([SubResource("Resource_h3l2f")])

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_s086o"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_0ugsc"]
+
+[sub_resource type="Resource" id="Resource_7dt3g"]
+script = ExtResource("1_s086o")
+stat = &"cooldown"
+value = -0.02
+
+[resource]
+script = ExtResource("2_0ugsc")
+id = &"st_p5"
+display_name = "Fluir"
+description = "Enfriamientos más cortos. Sólo con bastón."
+path = 3
+icon = &"rune"
+max_rank = 3
+tree_column = 0
+required_path_points = 22
+modifiers_per_rank = Array[ExtResource("1_s086o")]([SubResource("Resource_7dt3g")])

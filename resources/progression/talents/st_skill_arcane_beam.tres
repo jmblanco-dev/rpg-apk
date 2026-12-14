@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_es8ig"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_3qnrw"]
+
+[resource]
+script = ExtResource("2_3qnrw")
+id = &"st_skill_arcane_beam"
+display_name = "Rayo arcano"
+description = "Ulti: Un rayo continuo de energía que atraviesa a todos los enemigos en línea durante más de dos segundos."
+path = 3
+icon = &"rune"
+max_rank = 1
+unlocks_skill = &"st_arcane_beam"
+required_path_points = 22

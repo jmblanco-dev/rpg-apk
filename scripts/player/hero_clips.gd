@@ -102,6 +102,9 @@ static func finisher(style: WeaponData.Style) -> StringName:
 ##   total      — segundos que dura la animación
 ##   period     — > 0: repite en bucle el tramo del impacto cada `period` segundos
 static func skill(skill_data: WeaponSkill) -> Dictionary:
+	# Habilidades de datos (las desbloqueables): su clip va en el recurso.
+	if skill_data.clip != &"":
+		return _spec(skill_data.clip, skill_data.clip_contact, skill_data.clip_total, skill_data.clip_period)
 	if skill_data is ShieldBashSkill:
 		var bash := skill_data as ShieldBashSkill
 		return _spec(&"Melee_Block_Attack", bash.duration * 0.6, bash.duration + 0.3)

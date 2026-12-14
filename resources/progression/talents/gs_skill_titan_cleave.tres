@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_sckos"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_ohonb"]
+
+[resource]
+script = ExtResource("2_ohonb")
+id = &"gs_skill_titan_cleave"
+display_name = "Hendidura del titán"
+description = "Ulti: Alzas el mandoble y partes el suelo en una larga grieta que destroza todo lo que hay en ella."
+path = 1
+icon = &"rune"
+max_rank = 1
+unlocks_skill = &"gs_titan_cleave"
+required_path_points = 22

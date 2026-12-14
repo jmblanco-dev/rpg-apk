@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BurstSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_gwnff"]
+[ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="2_bug18"]
+
+[resource]
+script = ExtResource("2_bug18")
+cast_time = 0.35
+radius = 4.5
+stun_time = 1.5
+elemental = true
+fx_color = Color(0.55, 0.85, 1, 1)
+id = &"st_frost_nova"
+style = 3
+display_name = "Nova de escarcha"
+description = "Una explosión de hielo a tu alrededor que congela a los enemigos un momento."
+icon = 8
+color = Color(0.55, 0.85, 1, 1)
+cooldown = 9.0
+energy_cost = 25.0
+damage_multiplier = 1.0
+knockback = 3.0
+clip = &"Ranged_Magic_Spellcasting"
+clip_contact = 0.35
+clip_total = 0.65

@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_i8b4d"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_bhjkx"]
+
+[sub_resource type="Resource" id="Resource_140kn"]
+script = ExtResource("1_i8b4d")
+stat = &"max_energy"
+value = 10.0
+
+[resource]
+script = ExtResource("2_bhjkx")
+id = &"st_p2"
+display_name = "Pozo de maná"
+description = "Más maná. Sólo con bastón."
+path = 3
+icon = &"drop"
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_i8b4d")]([SubResource("Resource_140kn")])

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_q8rht"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_no02u"]
+
+[sub_resource type="Resource" id="Resource_2p7eu"]
+script = ExtResource("1_q8rht")
+stat = &"max_health"
+op = 1
+value = 0.03
+
+[resource]
+script = ExtResource("2_no02u")
+id = &"gs_g2"
+display_name = "Piel curtida"
+description = "+vida con cualquier arma."
+path = 1
+icon = &"heart"
+max_rank = 3
+tree_column = 2
+general = true
+modifiers_per_rank = Array[ExtResource("1_q8rht")]([SubResource("Resource_2p7eu")])

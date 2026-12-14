@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BurstSkill" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_w0gjs"]
+[ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="2_oaaee"]
+
+[resource]
+script = ExtResource("2_oaaee")
+radius = 3.2
+slash_ring = true
+fx_color = Color(0.75, 0.9, 1, 1)
+id = &"sw_spinning_slash"
+display_name = "Tajo giratorio"
+description = "Un giro completo con la espada que golpea a todos los que te rodean."
+icon = 5
+color = Color(0.75, 0.9, 1, 1)
+cooldown = 7.0
+stamina_cost = 15.0
+knockback = 6.0
+clip = &"Melee_1H_Attack_Slice_Horizontal"
+clip_contact = 0.25
+clip_total = 0.55

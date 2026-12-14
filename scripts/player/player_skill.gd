@@ -29,10 +29,14 @@ func get_skill(slot: Slot = Slot.SECONDARY) -> WeaponSkill:
 	var data := _player.equipment.get_weapon_data()
 	if data == null:
 		return null
-	var base := data.get_skill(slot)
 	if _player.progression == null:
-		return base
-	return _player.progression.mastery.resolve_skill(data.style, slot, base)
+		return data.get_skill(slot)
+	# La elegida en esa ranura para este arma (SkillLoadout). Las variantes de
+	# maestría sólo existen para las iniciales del arma.
+	var chosen := _player.progression.loadout.resolve(data, slot)
+	if chosen != data.get_skill(slot):
+		return chosen
+	return _player.progression.mastery.resolve_skill(data.style, slot, chosen)
 
 
 func is_active() -> bool:

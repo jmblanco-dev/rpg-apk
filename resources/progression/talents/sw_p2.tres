@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_moxls"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_aagr3"]
+
+[sub_resource type="Resource" id="Resource_iqdwb"]
+script = ExtResource("1_moxls")
+stat = &"damage_taken"
+value = -0.02
+
+[resource]
+script = ExtResource("2_aagr3")
+id = &"sw_p2"
+display_name = "Escudo pesado"
+description = "El escudo para más daño. Sólo con espada y escudo."
+icon = &"shield"
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_moxls")]([SubResource("Resource_iqdwb")])

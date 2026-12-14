@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_e5dow"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_w5v7u"]
+
+[sub_resource type="Resource" id="Resource_ryfwy"]
+script = ExtResource("1_e5dow")
+stat = &"physical_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_w5v7u")
+id = &"gs_p1"
+display_name = "Filo pesado"
+description = "El mandoble pega más. Sólo con mandoble."
+path = 1
+modifiers_per_rank = Array[ExtResource("1_e5dow")]([SubResource("Resource_ryfwy")])

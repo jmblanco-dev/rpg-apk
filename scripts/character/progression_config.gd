@@ -6,7 +6,7 @@ extends Resource
 ## XP para pasar del nivel n al n+1 = redondear(xp_base × n ^ xp_exponent, a múltiplos de xp_rounding)
 ## Con 60 · n^1.5: 60, 170, 310, 480, 670 … 4 970 (nivel 19 → 20).
 
-@export var max_level: int = 50
+@export var max_level: int = 80
 
 @export_group("Curva de experiencia")
 @export var xp_base: float = 60.0
@@ -23,6 +23,8 @@ extends Resource
 ## Nivel a partir del cual cada subida concede puntos.
 @export var talent_points_from_level: int = 2
 @export var talent_points_per_level: int = 1
+## Sólo dan puntos los niveles múltiplos de este número (niveles clave). Con 2: los pares.
+@export var talent_point_level_step: int = 1
 ## Puntos extra en niveles concretos: {nivel: puntos}.
 @export var bonus_talent_points: Dictionary = {}
 
@@ -49,8 +51,10 @@ func attribute_points_at(level: int) -> int:
 ## Puntos de talento ganados en total al haber alcanzado `level`.
 func talent_points_at(level: int) -> int:
 	var total := 0
-	if level >= talent_points_from_level:
-		total += (level - talent_points_from_level + 1) * talent_points_per_level
+	var step := maxi(1, talent_point_level_step)
+	for at in range(talent_points_from_level, level + 1):
+		if at % step == 0:
+			total += talent_points_per_level
 	for at: int in bonus_talent_points:
 		if level >= at:
 			total += int(bonus_talent_points[at])

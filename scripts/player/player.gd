@@ -44,6 +44,8 @@ var _knockback: Vector3 = Vector3.ZERO
 var _stamina_regen_wait: float = 0.0
 ## Segundos sin recibir daño que faltan para regenerar vida (Stat.HEALTH_REGEN).
 var _health_regen_wait: float = 0.0
+## Efectos temporales de habilidades: id → [modificadores, segundos que quedan].
+var _buffs: Dictionary = {}
 var _health_regen_carry: float = 0.0
 var _dodge_requested: bool = false
 ## Ranura de habilidad pedida (PlayerSkill.Slot) o -1.
@@ -269,6 +271,7 @@ func _physics_process(delta: float) -> void:
 	_regen_stamina(delta)
 	_regen_energy(delta)
 	_regen_health(delta)
+	_tick_buffs(delta)
 
 
 func _read_move_input() -> Vector3:
@@ -319,6 +322,74 @@ func consume_stamina(amount: float) -> bool:
 	_stamina_regen_wait = stats.base.stamina_regen_delay
 	stamina_changed.emit(stamina, get_max_stamina())
 	return true
+
+
+# --- Efectos temporales --------------------------------------------------------------
+
+## Radio en el que un enemigo vivo cuenta como «en combate».
+const COMBAT_RADIUS := 14.0
+
+
+## En combate: daño recibido hace poco o algún enemigo vivo cerca. Lo usa la
+## progresión para no dejar cambiar de arma en mitad de una pelea.
+func is_in_combat() -> bool:
+	if health.is_dead:
+		return false
+	if _health_regen_wait > 0.0:
+		return true
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and enemy.is_alive() and TargetFinder.flat_distance(global_position, enemy.global_position) <= COMBAT_RADIUS:
+			return true
+	return false
+
+
+## Fuente de modificadores de CharacterStats para los efectos de habilidades.
+const SOURCE_BUFFS := &"buffs"
+
+
+## Aplica (o renueva) un efecto temporal de habilidad: p. ej. +25 % daño 6 s.
+func add_buff(id: StringName, modifiers: Array, duration: float) -> void:
+	if modifiers.is_empty() or duration <= 0.0:
+		return
+	_buffs[id] = [modifiers.duplicate(), duration]
+	_refresh_buffs()
+
+
+func has_buff(id: StringName) -> bool:
+	return _buffs.has(id)
+
+
+func clear_buffs() -> void:
+	if _buffs.is_empty():
+		return
+	_buffs.clear()
+	_refresh_buffs()
+
+
+func _tick_buffs(delta: float) -> void:
+	if _buffs.is_empty():
+		return
+	var expired := false
+	for id: StringName in _buffs.keys():
+		_buffs[id][1] -= delta
+		if _buffs[id][1] <= 0.0:
+			_buffs.erase(id)
+			expired = true
+	if expired:
+		_refresh_buffs()
+
+
+func _refresh_buffs() -> void:
+	if stats == null:
+		return
+	var all: Array = []
+	for entry: Array in _buffs.values():
+		all.append_array(entry[0])
+	if all.is_empty():
+		stats.clear_source(SOURCE_BUFFS)
+	else:
+		stats.set_source(SOURCE_BUFFS, all)
 
 
 ## Regeneración de vida fuera de combate: empieza tras HEALTH_REGEN_DELAY s sin daño.
@@ -439,6 +510,7 @@ func _on_damaged(amount: int, _source_position: Vector3) -> void:
 
 
 func _on_died() -> void:
+	clear_buffs()
 	passives.reset()
 	combat.cancel_attack()
 	skills.cancel()

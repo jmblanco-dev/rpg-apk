@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_x5qv7"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_xp8nc"]
+
+[sub_resource type="Resource" id="Resource_k6bst"]
+script = ExtResource("1_x5qv7")
+stat = &"attack_speed"
+value = 0.03
+
+[resource]
+script = ExtResource("2_xp8nc")
+id = &"dg_p3"
+display_name = "Frenesí"
+description = "Atacas mucho más rápido. Sólo con dagas."
+path = 2
+icon = &"speed"
+tree_column = 0
+required_path_points = 16
+required_attributes = {
+&"agility": 30
+}
+modifiers_per_rank = Array[ExtResource("1_x5qv7")]([SubResource("Resource_k6bst")])

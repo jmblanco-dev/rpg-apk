@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_x6uyd"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_xs4ib"]
+
+[sub_resource type="Resource" id="Resource_ho0ny"]
+script = ExtResource("1_x6uyd")
+stat = &"cooldown"
+value = -0.01
+
+[resource]
+script = ExtResource("2_xs4ib")
+id = &"st_g3"
+display_name = "Concentración"
+description = "Enfriamientos algo más cortos con cualquier arma."
+path = 3
+icon = &"rune"
+max_rank = 2
+tree_column = 2
+general = true
+required_path_points = 8
+modifiers_per_rank = Array[ExtResource("1_x6uyd")]([SubResource("Resource_ho0ny")])

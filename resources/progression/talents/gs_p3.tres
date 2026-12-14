@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_78rpy"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_4id26"]
+
+[sub_resource type="Resource" id="Resource_4p416"]
+script = ExtResource("1_78rpy")
+stat = &"impact"
+value = 0.08
+
+[resource]
+script = ExtResource("2_4id26")
+id = &"gs_p3"
+display_name = "Demoledor"
+description = "Mucho más empuje y aturdimiento. Sólo con mandoble."
+path = 1
+icon = &"burst"
+tree_column = 0
+required_path_points = 16
+required_attributes = {
+&"strength": 30
+}
+modifiers_per_rank = Array[ExtResource("1_78rpy")]([SubResource("Resource_4p416")])

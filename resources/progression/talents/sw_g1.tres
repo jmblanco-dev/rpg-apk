@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_tfutc"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_03wfo"]
+
+[sub_resource type="Resource" id="Resource_lvlkv"]
+script = ExtResource("1_tfutc")
+stat = &"max_health"
+op = 1
+value = 0.03
+
+[resource]
+script = ExtResource("2_03wfo")
+id = &"sw_g1"
+display_name = "Piel curtida"
+description = "+vida con cualquier arma."
+icon = &"heart"
+max_rank = 3
+tree_column = 0
+general = true
+modifiers_per_rank = Array[ExtResource("1_tfutc")]([SubResource("Resource_lvlkv")])

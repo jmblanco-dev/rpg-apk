@@ -15,3 +15,9 @@ extends Resource
 @export var tick_interval: float = 0.3
 @export var size: float = 0.22
 @export var color: Color = Color(0.6, 0.75, 1.0)
+## Forma alargada (flechas, cuchillos) en lugar de un orbe.
+@export var elongated: bool = false
+## Al atravesar, golpea una sola vez a cada enemigo (flechas) en lugar de cada `tick_interval`.
+@export var hit_once: bool = false
+## Aturde a los enemigos que daña (flecha helada).
+@export var stun_time: float = 0.0
