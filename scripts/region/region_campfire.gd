@@ -36,6 +36,8 @@ func _ready() -> void:
 	interactable.prompt = "Fogata: %s" % RegionOne.waypoint_name(id)
 	interactable.kind = Interactable.Kind.GENERIC
 	interactable.radius = 2.6
+	interactable.glint = true
+	interactable.glint_radius = 1.3
 	interactable.enabled = false
 	add_child(interactable)
 	marker = MinimapMarker.new()

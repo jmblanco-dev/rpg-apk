@@ -48,6 +48,8 @@ func _ready() -> void:
 	interactable.name = "Interact"
 	interactable.prompt = "Recoger esquirla" if kind == Kind.SHARD else "Recoger semilla"
 	interactable.radius = 1.9
+	interactable.glint = true
+	interactable.glint_radius = 0.7
 	add_child(interactable)
 	interactable.interacted.connect(_on_interacted)
 	marker = MinimapMarker.new()

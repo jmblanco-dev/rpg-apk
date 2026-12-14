@@ -45,6 +45,8 @@ func _ready() -> void:
 	interactable.name = "Interact"
 	interactable.prompt = "Quemar la Penumbra"
 	interactable.radius = 2.4
+	interactable.glint = true
+	interactable.glint_radius = 1.1
 	interactable.enabled = false
 	add_child(interactable)
 	interactable.interacted.connect(_on_interacted)

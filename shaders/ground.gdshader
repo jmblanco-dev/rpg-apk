@@ -40,7 +40,14 @@ void fragment() {
 	color = mix(color, path_color, inner);
 	if (penumbra > 0.0) {
 		vec3 glow = vec3(0.0);
-		color = apply_penumbra(color, world_position, glow);
+		float dim;
+		color = apply_penumbra_dim(color, world_position, glow, dim);
+		// En gris, hierba y camino tenían casi la misma luz y el camino se perdía:
+		// la hierba se oscurece, el borde del camino se marca y el centro guarda
+		// algo de su tono cálido (v0.50.2).
+		color *= mix(1.0, 0.8, dim * (1.0 - edge));
+		color = mix(color, color * 0.62, dim * edge * (1.0 - inner));
+		color = mix(color, path_color * 0.92, dim * inner * 0.32);
 		EMISSION = glow;
 	}
 	ALBEDO = color;

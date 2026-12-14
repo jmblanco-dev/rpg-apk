@@ -572,6 +572,17 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.2 — El bosque gris se lee mejor
+
+- Caminos: con la Penumbra, la hierba se oscurece, el borde del camino se marca y el
+  centro guarda algo de su tono cálido (`ground.gdshader`; `apply_penumbra_dim`).
+- Lo que se puede usar brilla: anillo dorado que late en el suelo bajo cofres, semillas,
+  esquirlas, higueras, hogueras, nodos de corrupción, palancas, antorchas, discos, raíces
+  de la cueva y el cristal (`Interactable.glint`). Se apaga al gastarse. Un solo
+  material compartido y el pulso en el shader: sin partículas ni coste de CPU.
+- Pisos 2 y 3 del templo: losas sueltas, columnas caídas, escombro y musgo (mismo lote
+  de mallas, sin luces).
+
 ## v0.50.1 — Textos que no se cortan
 
 - El objetivo de la misión pasa a dos líneas si no cabe (antes se cortaba).

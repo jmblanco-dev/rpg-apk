@@ -32,6 +32,7 @@ func _ready() -> void:
 	interactable.prompt = "Higuera sagrada"
 	interactable.kind = Interactable.Kind.GENERIC
 	interactable.radius = 3.4
+	interactable.glint = true
 	interactable.enabled = false
 	interactable.position = Vector3(0.8, 0, 1.6)
 	add_child(interactable)

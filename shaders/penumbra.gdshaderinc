@@ -6,7 +6,8 @@ uniform float penumbra = 0.0;
 uniform vec4 restore_spots[4];
 
 // Devuelve el color apagado según la distancia a los focos; añade el frente dorado a `glow`.
-vec3 apply_penumbra(vec3 color, vec3 world, inout vec3 glow) {
+// `dim` (0..1) dice cuánto se ha apagado ese punto (lo usa el suelo para el contraste).
+vec3 apply_penumbra_dim(vec3 color, vec3 world, inout vec3 glow, out float dim) {
 	float restored = 0.0;
 	float band = 0.0;
 	for (int i = 0; i < 4; i++) {
@@ -19,9 +20,14 @@ vec3 apply_penumbra(vec3 color, vec3 world, inout vec3 glow) {
 		// Frente de la onda: una franja dorada que avanza.
 		band = max(band, smoothstep(radius - 1.4, radius - 0.2, dist) * (1.0 - smoothstep(radius - 0.2, radius + 0.5, dist)));
 	}
-	float dim = penumbra * (1.0 - restored);
+	dim = penumbra * (1.0 - restored);
 	float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
 	vec3 ash = vec3(lum) * vec3(0.72, 0.71, 0.76);
 	glow += vec3(1.0, 0.78, 0.35) * band * penumbra * 0.9;
 	return mix(color, ash, dim * 0.88);
+}
+
+vec3 apply_penumbra(vec3 color, vec3 world, inout vec3 glow) {
+	float dim;
+	return apply_penumbra_dim(color, world, glow, dim);
 }

@@ -221,6 +221,7 @@ func _build_torches() -> void:
 		var spot := Interactable.new()
 		spot.name = "Torch%d" % i
 		spot.prompt = "Encender la antorcha"
+		spot.glint = true
 		spot.radius = 1.8
 		spot.position = at
 		add_child(spot)
@@ -308,6 +309,7 @@ func _build_blocks() -> void:
 	reset_lever = Interactable.new()
 	reset_lever.name = "BlockLever"
 	reset_lever.prompt = "Devolver los bloques"
+	reset_lever.glint = true
 	reset_lever.radius = 1.8
 	reset_lever.position = lever_at
 	add_child(reset_lever)
@@ -426,6 +428,8 @@ func _build_beam() -> void:
 		var spot := Interactable.new()
 		spot.name = "Disc%d" % i
 		spot.prompt = "Girar el disco"
+		spot.glint = true
+		spot.glint_radius = 1.35
 		spot.radius = 1.9
 		spot.position = at
 		add_child(spot)
@@ -499,6 +503,8 @@ func _build_altar() -> void:
 	crystal = Interactable.new()
 	crystal.name = "Crystal"
 	crystal.prompt = "Tomar el Cristal de Vida"
+	crystal.glint = true
+	crystal.glint_radius = 1.3
 	crystal.radius = 2.6
 	crystal.enabled = false
 	crystal.position = altar + Vector3(1.4, 0, 1.4)
@@ -514,6 +520,8 @@ func take_crystal() -> void:
 
 
 func _build_decor() -> void:
+	if _floor >= 2:
+		_build_ruins()
 	for i in int(40 * decor_density):
 		var at := Vector3(_rng.randf_range(-half_size + 1.5, half_size - 1.5), 0, _rng.randf_range(-half_size + 1.5, half_size - 1.5))
 		if not is_free(at, 1.2) or _busy(at):
@@ -522,6 +530,40 @@ func _build_decor() -> void:
 			_put(PropFactory.grass_tuft(), at, Vector3.ONE * _rng.randf_range(0.8, 1.3), _vary(MOSS_TEMPLE, 0.05), _rng.randf() * TAU, false)
 		else:
 			_put(PropFactory.blob(_rng.randi() % 4, 0.22), at + Vector3(0, 0.1, 0), Vector3(0.35, 0.22, 0.3), _vary(STONE_TEMPLE, 0.05), _rng.randf() * TAU, false)
+
+
+## Pisos 2 y 3: se veían como un suelo liso y vacío. Losas sueltas, columnas caídas,
+## montones de escombro y alfombras de musgo; todo va al mismo lote de mallas (sin
+## luces ni partículas) y respeta los puzzles, cofres y esquirlas (`_busy`). Las columnas
+## caídas sí estorban: llevan obstáculo para no atravesarlas.
+func _build_ruins() -> void:
+	var tries := int(70 * decor_density)
+	var fallen := 0
+	for i in tries:
+		var at := Vector3(_rng.randf_range(-half_size + 2.0, half_size - 2.0), 0, _rng.randf_range(-half_size + 2.0, half_size - 2.0))
+		if _busy(at) or not is_free(at, 1.6) or at.distance_to(RegionOne.TEMPLE_ARRIVAL) < 3.5:
+			continue
+		var roll := _rng.randf()
+		if roll < 0.12 and fallen < 4:
+			fallen += 1
+			var yaw := _rng.randf() * TAU
+			_put(PropFactory.prism_column(_rng.randi() % 3), at + Vector3(0, 0.32, 0), Vector3(0.55, 2.6, 0.55), _vary(STONE_TEMPLE.darkened(0.08), 0.04), yaw, true, Vector3(PI * 0.5, 0, 0))
+			_add_obstacle(at, 0.7, 0.8)
+		elif roll < 0.4:
+			# Montón de escombro: tres o cuatro piedras juntas.
+			for k in _rng.randi_range(3, 4):
+				var offset := Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.6, 0.6))
+				var size := _rng.randf_range(0.22, 0.42)
+				_put(PropFactory.blob(_rng.randi() % 4, 0.25), at + offset + Vector3(0, size * 0.45, 0), Vector3(size, size * 0.8, size), _vary(STONE_TEMPLE, 0.06), _rng.randf() * TAU, k == 0)
+		elif roll < 0.7:
+			# Losa suelta, algo levantada y torcida.
+			_put(PropFactory.flagstone(), at + Vector3(0, 0.05, 0), Vector3(_rng.randf_range(0.7, 1.1), 0.1, _rng.randf_range(0.6, 0.95)), _vary(STONE_TEMPLE.lightened(0.06), 0.05), _rng.randf() * TAU, false, Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08)))
+		else:
+			# Alfombra de musgo con matas.
+			_put(PropFactory.flagstone(), at + Vector3(0, 0.02, 0), Vector3(_rng.randf_range(1.0, 1.6), 0.04, _rng.randf_range(0.8, 1.3)), _vary(MOSS_TEMPLE.darkened(0.1), 0.05), _rng.randf() * TAU, false)
+			for k in 3:
+				var tuft := at + Vector3(_rng.randf_range(-0.7, 0.7), 0, _rng.randf_range(-0.6, 0.6))
+				_put(PropFactory.grass_tuft(), tuft, Vector3.ONE * _rng.randf_range(0.8, 1.2), _vary(MOSS_TEMPLE, 0.06), _rng.randf() * TAU, false)
 
 
 func _busy(at: Vector3) -> bool:

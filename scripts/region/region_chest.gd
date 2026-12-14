@@ -37,6 +37,8 @@ func _ready() -> void:
 	interactable.prompt = "Abrir: %s" % RegionOne.CHEST_NAMES[tier].to_lower()
 	interactable.kind = Interactable.Kind.CHEST
 	interactable.radius = 2.2
+	interactable.glint = true
+	interactable.glint_radius = 1.0
 	add_child(interactable)
 	interactable.interacted.connect(_on_interacted)
 	var marker := MinimapMarker.new()

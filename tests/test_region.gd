@@ -186,3 +186,21 @@ func test_main_and_side_objectives_look_different() -> void:
 	assert_true(MinimapMarker.KIND_COLORS[MinimapMarker.Kind.OBJECTIVE] != MinimapMarker.KIND_COLORS[MinimapMarker.Kind.SIDE_OBJECTIVE])
 	assert_eq(MinimapMarker.KIND_NAMES[MinimapMarker.Kind.OBJECTIVE], "Misión principal")
 	assert_eq(MinimapMarker.KIND_NAMES[MinimapMarker.Kind.SIDE_OBJECTIVE], "Misión secundaria")
+
+
+## Lo que se puede usar en la región brilla en el suelo, y el brillo se apaga al gastarse.
+func test_usable_things_glint_until_spent() -> void:
+	var chest := RegionChest.new()
+	chest.setup(RegionOne.CHESTS.keys()[0])
+	var holder := Node3D.new()
+	Engine.get_main_loop().root.add_child(holder)
+	holder.add_child(chest)
+	var glint := chest.interactable.get_node_or_null(^"Glint") as MeshInstance3D
+	assert_true(glint != null and glint.visible, "el cofre cerrado brilla")
+	chest.interactable.enabled = false
+	assert_false(glint.visible, "abierto, deja de brillar")
+	var plain := Interactable.new()
+	holder.add_child(plain)
+	assert_true(plain.get_node_or_null(^"Glint") == null, "por defecto, sin brillo (personajes, puertas…)")
+	assert_eq(Interactable.make_glint(1.0).material_override, Interactable.make_glint(2.0).material_override, "un solo material compartido")
+	holder.queue_free()

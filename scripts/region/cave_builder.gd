@@ -92,12 +92,14 @@ func _build_climb() -> void:
 	climb_up = Interactable.new()
 	climb_up.name = "ClimbUp"
 	climb_up.prompt = "Trepar por las raíces"
+	climb_up.glint = true
 	climb_up.radius = 2.0
 	climb_up.position = low
 	add_child(climb_up)
 	climb_down = Interactable.new()
 	climb_down.name = "ClimbDown"
 	climb_down.prompt = "Bajar por las raíces"
+	climb_down.glint = true
 	climb_down.radius = 2.0
 	climb_down.position = high
 	add_child(climb_down)

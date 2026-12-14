@@ -555,6 +555,7 @@ func _build_waterfall() -> void:
 		var lever := Interactable.new()
 		lever.name = "Lever%d" % i
 		lever.prompt = "Mover la palanca"
+		lever.glint = true
 		lever.radius = 1.9
 		lever.position = lever_at
 		add_child(lever)
