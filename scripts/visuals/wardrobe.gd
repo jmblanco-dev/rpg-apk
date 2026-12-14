@@ -107,87 +107,41 @@ static func outfit_of(ids: Array) -> Dictionary:
 	return result
 
 
-## Qué tapa lo que se lleva en la cabeza:
-## - NONE: nada (se ve la cara entera, con pelo y barba).
-## - HAIR: el pelo (capuchas, yelmos): sólo se ve la parte delantera de la cara, barba incluida.
-## - FACE: además la boca y la barbilla (máscaras): sólo se ven los ojos; la barba se quita
-##   mientras se lleve y vuelve al quitársela.
+## Qué tapa lo que se lleva en la cabeza (HeroModel enseña u oculta las piezas de
+## HairKit según esto; desde v0.48.1 ya no se recorta la cabeza por alturas):
+## - NONE: nada (sombreros: se ve el peinado).
+## - HAIR: el pelo (capuchas, yelmos, gorro de oso): se ven rostro, cejas y barba.
+## - FACE: además la boca y la barbilla (máscaras): sin barba mientras se lleve.
 enum Cover { NONE, HAIR, FACE }
 
 ## Aspecto de cabeza → qué tapa (lo que no está aquí no tapa nada).
+## El gorro de oso tapa el pelo (v0.48.1): se hizo para el Bárbaro, calvo, y cualquier
+## peinado lo atravesaba.
 const HEAD_COVER := {
 	&"hood": Cover.HAIR,
 	&"hood_mask": Cover.FACE,
 	&"knight_helm": Cover.HAIR,
 	&"knight_helm_open": Cover.HAIR,
+	&"bear_hat": Cover.HAIR,
 }
-## Altura (en el esqueleto compartido) bajo la que la máscara tapa la cara: justo bajo los ojos.
-const MASK_LINE := 1.5
+## Sombreros que sólo dejan ver algunos peinados: los demás lo atravesaban (v0.48.1).
+## El de mago se hizo para el pelo largo de la Maga.
+const HAT_HAIRSTYLES := {
+	&"wizard_hat": [&"long", &"shaved"],
+}
+## La máscara va un poco por delante del rostro (no se mete en la nariz).
+const MASK_FORWARD := 0.02
 
 
 static func head_cover(look: StringName) -> Cover:
 	return HEAD_COVER.get(look, Cover.HAIR if is_hood(look) else Cover.NONE)
 
 
-## La cara que se ve con ese aspecto en la cabeza (la original si no tapa nada).
-static func visible_face(source: Mesh, look: StringName) -> Mesh:
-	match head_cover(look):
-		Cover.HAIR:
-			return hooded_face(source)
-		Cover.FACE:
-			return masked_face(source)
-	return source
-
-
-## Cara bajo una máscara: sólo la franja de los ojos (sin boca, barbilla ni barba).
-static func masked_face(source: Mesh) -> ArrayMesh:
-	return _front_face(source, MASK_LINE, "masked")
-
-
-## Cara bajo una capucha: sólo la parte delantera y baja de la cabeza (ojos, nariz,
-## boca, barba); el pelo de arriba, de detrás y de los lados quedaría fuera de la tela.
-static func hooded_face(source: Mesh) -> ArrayMesh:
-	return _front_face(source, -INF, "hooded")
-
-
-static func _front_face(source: Mesh, bottom: float, tag: String) -> ArrayMesh:
-	var key := "%s|%d" % [tag, source.get_rid().get_id()]
-	if _parts.has(key):
-		return _parts[key]
-	var result := ArrayMesh.new()
-	var box := source.get_aabb()
-	var top := box.position.y + box.size.y * HOODED_FACE_TOP
-	for surface in source.get_surface_count():
-		var arrays := source.surface_get_arrays(surface)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-		var kept := PackedInt32Array()
-		for i in range(0, indices.size(), 3):
-			var a := indices[i]
-			var b := indices[i + 1]
-			var c := indices[i + 2]
-			var center := (vertices[a] + vertices[b] + vertices[c]) / 3.0
-			var facing := (normals[a] + normals[b] + normals[c]).normalized()
-			if center.y < top and center.y > bottom and facing.z > 0.15 and absf(center.x) < box.size.x * 0.3:
-				kept.append_array([a, b, c])
-		if kept.is_empty():
-			continue
-		# Un poco hacia delante: el borde interior de la capucha queda detrás de la cara.
-		for v in vertices.size():
-			vertices[v].z += HOODED_FACE_FORWARD
-		arrays[Mesh.ARRAY_VERTEX] = vertices
-		arrays[Mesh.ARRAY_INDEX] = kept
-		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
-		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
-		result.surface_set_material(result.get_surface_count() - 1, source.surface_get_material(surface))
-	_parts[key] = result
-	return result
-
-
-## Altura (fracción de la cabeza) hasta la que se ve la cara bajo la capucha.
-const HOODED_FACE_TOP := 0.72
-const HOODED_FACE_FORWARD := 0.06
+## ¿Se ve el peinado `hair` con `look` en la cabeza?
+static func shows_hair(look: StringName, hair: StringName) -> bool:
+	if head_cover(look) != Cover.NONE:
+		return false
+	return not HAT_HAIRSTYLES.has(look) or hair in HAT_HAIRSTYLES[look]
 
 
 static func is_hood(look: StringName) -> bool:
@@ -227,7 +181,7 @@ static func _part(character: StringName, piece: String) -> Dictionary:
 		if split.size() > 1 and split[1] == "hood":
 			part.mesh = _hood_shell(source.mesh)
 		elif split.size() > 1 and split[1] == "front":
-			part.mesh = _shifted(source.mesh, Vector3(0, 0, HOODED_FACE_FORWARD + 0.015))
+			part.mesh = _shifted(source.mesh, Vector3(0, 0, MASK_FORWARD))
 		elif split.size() > 1:
 			part.mesh = _split_leg(source.mesh, source.skin, source.bones, split[1] == "foot")
 	_parts[key] = part

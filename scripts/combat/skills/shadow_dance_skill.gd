@@ -16,13 +16,11 @@ extends WeaponSkill
 ## Color del recorrido y de los cortes.
 @export var fx_color: Color = Color(0.7, 0.42, 1.0)
 
-const ENEMY_LAYER := 3
-
 
 func start(player: Player) -> SkillAction:
 	var action := Action.new()
 	action.setup(player, self)
-	player.set_collision_mask_value(ENEMY_LAYER, false)
+	player.set_phasing(&"skill", true)
 	player.health.grant_iframes(dashes * (dash_time + pause_time) + 0.1)
 	action.fx = ShadowDanceFX.spawn(fx_color)
 	action.begin_dash()
@@ -82,7 +80,7 @@ class Action extends SkillAction:
 			fx.add_point(player.global_position)
 			fx.finish()
 		velocity = Vector3.ZERO
-		player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+		player.set_phasing(&"skill", false)
 
 	## Hacia el enemigo vivo más cercano no tocado aún (para atravesarlo); si no hay, al frente.
 	func _pick_direction(dance: ShadowDanceSkill) -> Vector3:

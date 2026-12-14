@@ -64,7 +64,9 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	PerfMonitor.mark(&"golpe")
 	var away := global_position - source_position
 	away.y = 0.0
-	if brain.accepts_knockback() and away.length_squared() > 0.0001:
+	# Jefes y subjefes no retroceden con nada (decisión v0.48.1, bug «empujones»: antes
+	# conservaban un 12 % del empuje y la Danza de sombras o el Golpe sísmico los movían).
+	if data.rank == EnemyData.Rank.NORMAL and brain.accepts_knockback() and away.length_squared() > 0.0001:
 		_knockback += away.normalized() * knockback_force * data.knockback_scale * (1.4 if critical else 1.0)
 	var hit_point := global_position + Vector3(0, data.bar_height * 0.55, 0) - away.normalized() * data.body_radius * 0.6
 	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical, Color.WHITE, number)

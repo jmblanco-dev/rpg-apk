@@ -1,20 +1,26 @@
 class_name CharacterCreation
 extends Control
-## Pantalla de creación del héroe: clase, sexo, cara (sólo visual) y nombre.
-## No contiene reglas: valida con NameValidator y crea con GameSession.
+## Pantalla de creación del héroe: clase, sexo, peinado, barba y sus colores (sólo
+## visual) y nombre. No contiene reglas: valida con NameValidator y crea con GameSession.
+##
+## BUG «creación de personaje» (v0.48.1): antes se elegía una «cara» que traía peinado
+## y barba juntos (Rubio, Barbudo, Bigote…). Ahora peinado y barba son independientes,
+## cada uno con su color (HairKit); la barba sólo para el héroe masculino. Ver HairKit.
 
 const GAME_SCENE := "res://scenes/main/main.tscn"
 const PANEL_WIDTH := 470.0
 
 var _look: String = HeroAppearance.DEFAULT_ID
 var _sex: CharacterProfile.Sex = CharacterProfile.Sex.MALE
-var _face: String = HeroAppearance.default_face(HeroAppearance.DEFAULT_ID, CharacterProfile.Sex.MALE)
-## Mientras el jugador no elija cara, la cara sigue a la clase.
-var _face_chosen: bool = false
+var _style: Dictionary = HeroAppearance.default_style(HeroAppearance.DEFAULT_ID, CharacterProfile.Sex.MALE)
+## Mientras el jugador no toque peinado ni barba, siguen a la clase.
+var _style_chosen: bool = false
 var _preview: HeroPreview
 var _look_cards: Dictionary = {}
 var _sex_cards: Dictionary = {}
-var _face_row: HBoxContainer
+## Tarjetas y muestras de color que se redibujan al elegir.
+var _style_controls: Array[Control] = []
+var _beard_box: VBoxContainer
 var _look_note: Label
 var _affinity_note: Label
 var _name_edit: LineEdit
@@ -39,7 +45,7 @@ func confirm() -> Error:
 	if not check.ok:
 		_show_error(check.error)
 		return ERR_INVALID_PARAMETER
-	var error := GameSession.start_new(check.name, _sex, _look, _face)
+	var error := GameSession.start_new(check.name, _sex, _look, _style)
 	if error != OK:
 		_show_error("No se pudo guardar el héroe (error %d). Inténtalo de nuevo." % error)
 		return error
@@ -65,16 +71,29 @@ func select_sex(value: CharacterProfile.Sex) -> void:
 	_select_sex(value)
 
 
-func select_face(face: String) -> void:
-	_select_face(face)
+func select_hair(id: StringName) -> void:
+	_set_style("hair", id)
+
+
+func select_hair_color(id: StringName) -> void:
+	_set_style("hair_color", id)
+
+
+func select_beard(id: StringName) -> void:
+	_set_style("beard", id)
+
+
+func select_beard_color(id: StringName) -> void:
+	_set_style("beard_color", id)
 
 
 func get_sex() -> CharacterProfile.Sex:
 	return _sex
 
 
-func get_face() -> String:
-	return _face
+## {"hair", "hair_color", "beard", "beard_color"}.
+func get_style() -> Dictionary:
+	return _style.duplicate()
 
 
 # --- Interacción ------------------------------------------------------------------
@@ -84,8 +103,8 @@ func _select_look(look: String, force: bool = false) -> void:
 		return
 	var changed := look != _look
 	_look = look
-	if not _face_chosen:
-		_face = HeroAppearance.default_face(look, _sex)
+	if not _style_chosen:
+		_style = HeroAppearance.default_style(look, _sex)
 	_refresh_cards()
 	var appearance := HeroAppearance.by_id(look)
 	_look_note.text = appearance.description
@@ -99,22 +118,23 @@ func _select_sex(value: CharacterProfile.Sex) -> void:
 	if value == _sex:
 		return
 	_sex = value
-	if not _face_chosen or not HeroAppearance.face_allowed(_face, _sex):
-		_face = HeroAppearance.default_face(_look, _sex)
-		_face_chosen = false
-	_build_face_row()
+	_style = HeroAppearance.sanitize_style(_style, _sex) if _style_chosen else HeroAppearance.default_style(_look, _sex)
+	_beard_box.visible = _sex == CharacterProfile.Sex.MALE
 	_refresh_cards()
 	_show_preview()
 	_preview.peek_face()
 
 
-func _select_face(face: String) -> void:
-	if not HeroAppearance.face_allowed(face, _sex):
+## Cambia una parte del estilo (peinado, barba o un color) y enseña la cabeza descubierta.
+func _set_style(key: String, id: StringName) -> void:
+	var valid: Dictionary = HairKit.HAIR_COLORS if key.ends_with("color") else (HairKit.HAIRSTYLES if key == "hair" else HairKit.BEARDS)
+	if not valid.has(id) or (key == "beard" and _sex != CharacterProfile.Sex.MALE):
 		return
-	_face_chosen = true
-	if face == _face:
+	_style_chosen = true
+	if _style.get(key) == id:
 		return
-	_face = face
+	_style[key] = id
+	_style = HeroAppearance.sanitize_style(_style, _sex)
 	_refresh_cards()
 	_show_preview()
 	_preview.peek_face()
@@ -124,16 +144,15 @@ func _refresh_cards() -> void:
 	for group: Dictionary in [_look_cards, _sex_cards]:
 		for key in group:
 			(group[key] as Control).queue_redraw()
-	if _face_row:
-		for card in _face_row.get_children():
-			card.queue_redraw()
+	for control in _style_controls:
+		control.queue_redraw()
 
 
 ## Se ve con la ropa y el arma con las que empezará, y con su cara.
 func _show_preview() -> void:
 	_preview.outfit = Wardrobe.outfit_of(StarterKit.outfit_ids(_look))
 	_preview.weapon_data = WeaponCatalog.get_default().find(StarterKit.start_weapon(_look))
-	_preview.set_appearance(HeroAppearance.compose(_look, _sex, _face))
+	_preview.set_appearance(HeroAppearance.compose(_look, _sex, _style))
 
 
 func _on_name_changed(text: String) -> void:
@@ -191,10 +210,15 @@ func _build() -> void:
 	var heading := UiStyle.make_label("Crea tu héroe", 44, Color.WHITE, 14)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	left.add_child(heading)
+	var stage := HBoxContainer.new()
+	stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.add_theme_constant_override("separation", 0)
+	left.add_child(stage)
+	stage.add_child(_build_style_panel())
 	_preview = HeroPreview.new()
 	_preview.camera_distance = 5.6
-	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(_preview)
+	_preview.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage.add_child(_preview)
 	var hint := UiStyle.make_label("Arrastra para girar", 15, Color(1, 1, 1, 0.55), 5)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.custom_minimum_size.y = 40
@@ -237,19 +261,6 @@ func _build() -> void:
 	_affinity_note.custom_minimum_size = Vector2(PANEL_WIDTH - 52.0, 0)
 	box.add_child(_affinity_note)
 
-	box.add_child(_section_title("Aspecto"))
-	var sex_row := HBoxContainer.new()
-	sex_row.add_theme_constant_override("separation", 10)
-	box.add_child(sex_row)
-	for entry: Array in [[CharacterProfile.Sex.MALE, "Hombre"], [CharacterProfile.Sex.FEMALE, "Mujer"]]:
-		var value: CharacterProfile.Sex = entry[0]
-		var card := _choice_card(entry[1], func() -> bool: return _sex == value, func() -> void: _select_sex(value), Color(0.55, 0.72, 1.0), 48)
-		sex_row.add_child(card)
-		_sex_cards[value] = card
-	_face_row = HBoxContainer.new()
-	_face_row.add_theme_constant_override("separation", 10)
-	box.add_child(_face_row)
-	_build_face_row()
 	box.add_child(_section_title("Nombre"))
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = "Escribe un nombre…"
@@ -284,18 +295,96 @@ func _section_title(text: String) -> Label:
 	return UiStyle.make_label(text.to_upper(), 17, UiStyle.GOLD, 6)
 
 
-## Caras que se pueden elegir con el sexo actual.
-func _build_face_row() -> void:
-	for child in _face_row.get_children():
-		_face_row.remove_child(child)
-		child.queue_free()
-	for face: String in HeroAppearance.faces_for(_sex):
-		var id := face
-		_face_row.add_child(_choice_card(HeroAppearance.FACES[id].name, func() -> bool: return _face == id, func() -> void: _select_face(id), Color(1.0, 0.78, 0.55), 48))
+## Panel de aspecto (a la izquierda de la vista previa): sexo, peinado y su color, y
+## barba y su color (la barba sólo con «Hombre»).
+const STYLE_PANEL_WIDTH := 300.0
 
 
-## Tarjeta seleccionable sencilla (sexo, cara).
-func _choice_card(text: String, is_selected: Callable, on_tap: Callable, accent: Color, height: float) -> Control:
+func _build_style_panel() -> Control:
+	var margin := MarginContainer.new()
+	margin.custom_minimum_size.x = STYLE_PANEL_WIDTH + 30.0
+	margin.add_theme_constant_override("margin_left", 30)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	var center := CenterContainer.new()
+	margin.add_child(center)
+	var panel := PanelContainer.new()
+	panel.name = "StylePanel"
+	panel.custom_minimum_size.x = STYLE_PANEL_WIDTH
+	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.25, 0.9), 22, 18))
+	center.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	panel.add_child(box)
+	box.add_child(_section_title("Aspecto"))
+	var sex_row := HBoxContainer.new()
+	sex_row.add_theme_constant_override("separation", 8)
+	box.add_child(sex_row)
+	for entry: Array in [[CharacterProfile.Sex.MALE, "Hombre"], [CharacterProfile.Sex.FEMALE, "Mujer"]]:
+		var value: CharacterProfile.Sex = entry[0]
+		var card := _choice_card(entry[1], func() -> bool: return _sex == value, func() -> void: _select_sex(value), Color(0.55, 0.72, 1.0), 42)
+		sex_row.add_child(card)
+		_sex_cards[value] = card
+	box.add_child(_section_title("Peinado"))
+	box.add_child(_option_grid("Hair", HairKit.HAIRSTYLES, "hair"))
+	box.add_child(_swatches("HairColor", "hair_color"))
+	_beard_box = VBoxContainer.new()
+	_beard_box.name = "Beard"
+	_beard_box.add_theme_constant_override("separation", 6)
+	_beard_box.visible = _sex == CharacterProfile.Sex.MALE
+	box.add_child(_beard_box)
+	_beard_box.add_child(_section_title("Barba"))
+	_beard_box.add_child(_option_grid("Beards", HairKit.BEARDS, "beard"))
+	_beard_box.add_child(_swatches("BeardColor", "beard_color"))
+	return margin
+
+
+## Tarjetas de peinado o de barba (id → [cabeza, nombre]).
+func _option_grid(grid_name: String, options: Dictionary, key: String) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.name = grid_name
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for option: StringName in options:
+		var id := option
+		var card := _choice_card(options[id][1], func() -> bool: return _style.get(key) == id, func() -> void: _set_style(key, id), Color(1.0, 0.78, 0.55), 40, 13)
+		card.name = "%s_%s" % [key, id]
+		grid.add_child(card)
+		_style_controls.append(card)
+	return grid
+
+
+## Ocho muestras de color (HairKit.HAIR_COLORS) para el pelo o la barba.
+func _swatches(row_name: String, key: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = row_name
+	row.add_theme_constant_override("separation", 4)
+	for option: StringName in HairKit.HAIR_COLORS:
+		var id := option
+		var swatch := Control.new()
+		swatch.name = "%s_%s" % [key, id]
+		swatch.custom_minimum_size = Vector2(0, 34)
+		swatch.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		swatch.mouse_filter = Control.MOUSE_FILTER_STOP
+		swatch.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		swatch.tooltip_text = HairKit.HAIR_COLORS[id][1]
+		swatch.gui_input.connect(func(event: InputEvent) -> void:
+			if UiStyle.is_press(event):
+				_set_style(key, id))
+		swatch.draw.connect(func() -> void:
+			var selected: bool = _style.get(key) == id
+			var middle := swatch.size * 0.5
+			var radius := minf(middle.x, middle.y) - 2.0
+			swatch.draw_circle(middle + Vector2(0, 2), radius, Color(UiStyle.INK, 0.5))
+			swatch.draw_circle(middle, radius, UiStyle.GOLD if selected else UiStyle.INK)
+			swatch.draw_circle(middle, radius - (4.0 if selected else 2.5), HairKit.hair_color(id)))
+		row.add_child(swatch)
+		_style_controls.append(swatch)
+	return row
+
+
+## Tarjeta seleccionable sencilla (sexo, peinado, barba).
+func _choice_card(text: String, is_selected: Callable, on_tap: Callable, accent: Color, height: float, font_size: int = 16) -> Control:
 	var card := Control.new()
 	card.custom_minimum_size = Vector2(0, height)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -310,7 +399,7 @@ func _choice_card(text: String, is_selected: Callable, on_tap: Callable, accent:
 		card.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 16), Rect2(rect.position + Vector2(0, 4), rect.size))
 		var fill := accent.darkened(0.55) if selected else Color(0.22, 0.19, 0.33)
 		card.draw_style_box(UiStyle.box(fill, 16, UiStyle.GOLD if selected else UiStyle.INK, 4), rect)
-		UiStyle.text(card, Vector2(0, rect.size.y * 0.5 + 6), text, 16, Color.WHITE if selected else Color(0.75, 0.74, 0.85), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 5))
+		UiStyle.text(card, Vector2(0, rect.size.y * 0.5 + font_size * 0.38), text, font_size, Color.WHITE if selected else Color(0.75, 0.74, 0.85), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 5))
 	return card
 
 

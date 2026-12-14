@@ -33,11 +33,30 @@ func is_held() -> bool:
 	return _held
 
 
+## Mismo fallo que el joystick (ver TouchJoystick): si el «levantar dedo» llega en
+## pausa, oculto o tras salir del árbol, el botón seguía «mantenido» y el héroe
+## atacaba solo. Se suelta en esos casos.
+func release() -> void:
+	_touch_index = -1
+	if _held:
+		_held = false
+		released.emit()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED, NOTIFICATION_EXIT_TREE]:
+		release()
+	elif what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree():
+		release()
+
+
 func _input(event: InputEvent) -> void:
 	if not visible or not event is InputEventScreenTouch:
 		return
 	# Posición del toque en coordenadas del botón (el marco de zona segura no empieza en 0, 0).
 	var touch := make_input_local(event) as InputEventScreenTouch
+	if touch.pressed and touch.index == _touch_index:
+		release()
 	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
 		_touch_index = touch.index
 		_held = true

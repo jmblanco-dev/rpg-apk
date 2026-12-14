@@ -37,7 +37,7 @@ func start(player: Player) -> SkillAction:
 	action.velocity = action.direction * sign * absf(distance) / maxf(0.05, dash_time)
 	player.face_now(action.direction)
 	player.health.grant_iframes(dash_time + 0.05)
-	player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, false)
+	player.set_phasing(&"skill", true)
 	CombatFX.afterimage(player.model, Color(fx_color, 0.55))
 	if origin_radius > 0.0:
 		action.blast(action.origin, origin_radius)
@@ -68,7 +68,7 @@ class Action extends SkillAction:
 		if not _arrived:
 			_arrived = true
 			velocity = Vector3.ZERO
-			player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+			player.set_phasing(&"skill", false)
 			if dash.end_radius > 0.0:
 				blast(player.global_position, dash.end_radius)
 			if dash.buff_duration > 0.0:
@@ -78,7 +78,7 @@ class Action extends SkillAction:
 
 	func cancel() -> void:
 		super.cancel()
-		player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+		player.set_phasing(&"skill", false)
 
 	func blast(center: Vector3, radius: float) -> void:
 		var dash := skill as DashSkill

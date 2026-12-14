@@ -53,6 +53,9 @@ func _input(event: InputEvent) -> void:
 		return
 	# Posición del toque en coordenadas del botón (el marco de zona segura no empieza en 0, 0).
 	var touch := make_input_local(event) as InputEventScreenTouch
+	# Su «levantar dedo» se perdió (llegó en pausa): un toque nuevo con ese índice vale.
+	if touch.pressed and touch.index == _touch_index:
+		_touch_index = -1
 	if touch.pressed and _touch_index == -1 and touch.position.distance_to(get_center()) <= radius * touch_scale:
 		_touch_index = touch.index
 		_press_anim = 1.0

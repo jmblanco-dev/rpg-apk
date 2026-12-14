@@ -3,6 +3,17 @@ extends Control
 ## Joystick táctil flotante: aparece donde el pulgar toca la mitad izquierda
 ## de la pantalla. Inyecta su vector en las acciones de movimiento con
 ## Input.action_press(), así el jugador no distingue táctil de teclado.
+##
+## BUG «joystick pegado» (v0.48.1). Causa: Input.action_press() deja la acción
+## pulsada en el singleton Input hasta que alguien la suelte, y sólo la soltábamos
+## al recibir el «levantar dedo» de ese toque. Ese evento se perdía si llegaba
+## mientras el árbol estaba en pausa (diálogos, cofres, menús: este nodo no procesa
+## entrada en pausa), si el nodo salía del árbol (cambio de escena) o se ocultaba.
+## El héroe seguía andando hacia donde apuntaba el pulgar (casi siempre «abajo»,
+## al caminar hacia un PNJ o un cofre que abre una pantalla).
+## Solución: soltar al pausarse, ocultarse, salir del árbol o perder el foco; y si
+## llega un toque nuevo con el índice que creíamos pulsado, su «levantar» se perdió:
+## se empieza de cero.
 
 @export var radius: float = 86.0
 @export var knob_radius: float = 38.0
@@ -24,10 +35,33 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_reset()
 	resized.connect(_reset)
+	visibility_changed.connect(func() -> void:
+		if not is_visible_in_tree():
+			release())
+
+
+func _exit_tree() -> void:
+	release()
 
 
 func get_output() -> Vector2:
 	return _output
+
+
+func is_active() -> bool:
+	return _touch_index != -1
+
+
+## Vuelve a reposo y suelta las cuatro acciones de movimiento (aunque no esté activo:
+## no cuesta nada y garantiza que no quede ninguna pulsada).
+func release() -> void:
+	_touch_index = -1
+	_output = Vector2.ZERO
+	for action in [InputSetup.MOVE_LEFT, InputSetup.MOVE_RIGHT, InputSetup.MOVE_UP, InputSetup.MOVE_DOWN]:
+		if InputMap.has_action(action):
+			Input.action_release(action)
+	if is_inside_tree():
+		_reset()
 
 
 func _rest_position() -> Vector2:
@@ -44,13 +78,16 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		# Posición del toque en coordenadas del joystick (el marco de zona segura no empieza en 0, 0).
 		var touch := make_input_local(event) as InputEventScreenTouch
+		# Un toque nuevo con el índice que creíamos pulsado: su «levantar» se perdió.
+		if touch.pressed and touch.index == _touch_index:
+			release()
 		if touch.pressed and _touch_index == -1 and _in_zone(touch.position):
 			_touch_index = touch.index
 			_base = touch.position
 			_update(touch.position)
 			get_viewport().set_input_as_handled()
 		elif not touch.pressed and touch.index == _touch_index:
-			_release()
+			release()
 	elif event is InputEventScreenDrag:
 		var drag := make_input_local(event) as InputEventScreenDrag
 		if drag.index == _touch_index:
@@ -78,14 +115,6 @@ func _update(point: Vector2) -> void:
 	queue_redraw()
 
 
-func _release() -> void:
-	_touch_index = -1
-	_output = Vector2.ZERO
-	for action in [InputSetup.MOVE_LEFT, InputSetup.MOVE_RIGHT, InputSetup.MOVE_UP, InputSetup.MOVE_DOWN]:
-		Input.action_release(action)
-	_reset()
-
-
 func _apply_axis(negative: StringName, positive: StringName, value: float) -> void:
 	if value < 0.0:
 		Input.action_press(negative, -value)
@@ -99,8 +128,10 @@ func _apply_axis(negative: StringName, positive: StringName, value: float) -> vo
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _touch_index != -1:
-		_release()
+	# En pausa este nodo no recibe el «levantar dedo»: se suelta ya. Al reanudar,
+	# otra vez por si algo pulsó las acciones mientras tanto.
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED]:
+		release()
 
 
 func _draw() -> void:

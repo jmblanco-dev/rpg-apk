@@ -45,6 +45,21 @@ func test_save_without_look_keeps_old_appearance() -> void:
 	assert_eq(female.get_look(), "rogue")
 	assert_eq(male.get_look(), "knight")
 	assert_eq(HeroAppearance.for_profile(female).id, "rogue")
+
+
+## Partidas anteriores a v0.48.1: la «cara» se traduce a peinado y barba; el estilo
+## nuevo se guarda y se recupera.
+func test_old_face_becomes_hair_and_beard() -> void:
+	var bearded := CharacterProfile.from_dict({"name": "Kael", "sex": "male", "look": "barbarian", "face": "bearded"})
+	assert_eq(bearded.get_style(), {"hair": &"shaved", "hair_color": &"grey", "beard": &"full", "beard_color": &"grey"})
+	var raven := CharacterProfile.from_dict({"name": "Lyra", "sex": "female", "look": "mage", "face": "raven"})
+	assert_eq(raven.get_style().hair, &"long")
+	assert_eq(raven.get_style().beard, &"none")
+	var fresh := CharacterProfile.from_dict({"name": "Nia", "sex": "female", "look": "rogue"})
+	assert_eq(fresh.get_style().hair, &"ponytail", "sin cara ni estilo, el de su clase")
+	var chosen := CharacterProfile.create("Aria", CharacterProfile.Sex.MALE, "knight", {"hair": &"tousled", "hair_color": &"platinum", "beard": &"goatee", "beard_color": &"red"})
+	var loaded := CharacterProfile.from_dict(JSON.parse_string(JSON.stringify(chosen.to_dict())))
+	assert_eq(loaded.get_style(), {"hair": &"tousled", "hair_color": &"platinum", "beard": &"goatee", "beard_color": &"red"}, "el estilo sobrevive al guardado")
 	assert_eq(HeroAppearance.by_id("no_existe").id, HeroAppearance.DEFAULT_ID)
 
 

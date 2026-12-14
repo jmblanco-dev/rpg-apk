@@ -19,8 +19,10 @@
 | `Mage.glb` | Arcanista (`mage`) |
 | `Rogue_Hooded.glb` | Piezas de la Pícara: capucha, máscara, jubón, capa (antes la clase Sombra) |
 
-Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb` de la cara elegida
-(`HeroAppearance.FACES`) y sólo conserva su cabeza (`*_Head`); el resto lo visten las prendas puestas con piezas de cualquiera de
+Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb` del rostro de su sexo
+(`HairKit.FACE_SOURCE`: Caballero o Pícara) y sólo conserva su cabeza (`*_Head`), sin pelo ni barba.
+`HairKit` parte las cabezas de los cinco personajes en rostro, cejas, pelo y barba para combinar
+peinado y barba con su color. El resto lo visten las prendas puestas con piezas de cualquiera de
 los cinco personajes (`Wardrobe`). Sustituye su material por el toon con su textura de paleta
 (contorno extruido por la normal, tinte `dye` de la prenda sin tocar la piel) y cuelga nuestras
 armas procedurales de los huesos `handslot.r` / `handslot.l`.

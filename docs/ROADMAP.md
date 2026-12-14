@@ -572,6 +572,24 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.48.1 — Correcciones del capítulo 1 (prompt 3)
+
+- **Joystick pegado**: el héroe seguía andando (casi siempre hacia abajo) si se soltaba el dedo
+  mientras se abría un diálogo, un cofre o un menú. El joystick y el botón de ataque se sueltan al
+  pausar, ocultarse o cambiar de pantalla, y un toque nuevo con el mismo dedo ya no los deja pegados.
+- **Empujones**: rodar y las habilidades que atraviesan (Danza de sombras, Ejecución, acometidas,
+  Salto del Juicio) ya no desplazan a nadie. Jefes y subjefes no retroceden con nada.
+- **Peinado y barba independientes**: cinco peinados para los dos sexos (Rapado, Corto,
+  Despeinado, Coleta, Largo), barba para el héroe (Completa o Perilla), y ocho colores naturales
+  para el pelo y la barba por separado. Las cejas toman el color del pelo. Rostro fijo por sexo.
+  Las partidas guardadas conservan su aspecto.
+- **Cascos y capuchas sin huecos**: ya no se recorta la cabeza. Con capucha, yelmo o gorro de oso
+  se oculta el pelo y se ve la cara completa; con máscara, tampoco la barba. El sombrero de mago
+  sólo deja ver el pelo largo (los demás peinados lo atravesaban).
+- **Códice de armas**: cada arma muestra todos sus niveles de maestría (1 a 5) con lo que da cada
+  uno, el nivel actual, la experiencia y la variante que abre. La sección se desplaza: antes las
+  tarjetas se cortaban.
+
 ## v0.48.0 — Sistema de combate (prompt 2)
 
 - **Números de daño por tipo**: blanco normal, amarillo con ventaja (enemigo en su ventana de

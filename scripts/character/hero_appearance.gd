@@ -17,16 +17,16 @@ const PATHS := {
 const ALIASES := {"rogue_hooded": "rogue"}
 const DEFAULT_ID := "knight"
 
-## Caras (sólo la cabeza del .glb; la ropa la ponen las prendas). id → escena, sexos
-## con los que se puede elegir y nombre. La morena de pelo largo vale para los dos.
-const FACES := {
-	"blond": {"scene": "res://assets/characters/kaykit/Knight.glb", "sexes": [CharacterProfile.Sex.MALE], "name": "Rubio"},
-	"bearded": {"scene": "res://assets/characters/kaykit/Barbarian.glb", "sexes": [CharacterProfile.Sex.MALE], "name": "Barbudo"},
-	"mustache": {"scene": "res://assets/characters/kaykit/Ranger.glb", "sexes": [CharacterProfile.Sex.MALE], "name": "Bigote"},
-	"redhead": {"scene": "res://assets/characters/kaykit/Rogue.glb", "sexes": [CharacterProfile.Sex.FEMALE], "name": "Pelirroja"},
-	"raven": {"scene": "res://assets/characters/kaykit/Mage.glb", "sexes": [CharacterProfile.Sex.MALE, CharacterProfile.Sex.FEMALE], "name": "Pelo largo"},
+## Peinado, barba y sus colores (HairKit) desde v0.48.1. Antes se elegía una «cara»
+## que traía todo junto; las partidas guardadas con cara se traducen con LEGACY_FACES.
+const LEGACY_FACES := {
+	"blond": {"hair": &"short", "hair_color": &"blond", "beard": &"none", "beard_color": &"blond"},
+	"bearded": {"hair": &"shaved", "hair_color": &"grey", "beard": &"full", "beard_color": &"grey"},
+	"mustache": {"hair": &"tousled", "hair_color": &"brown", "beard": &"goatee", "beard_color": &"brown"},
+	"redhead": {"hair": &"ponytail", "hair_color": &"auburn", "beard": &"none", "beard_color": &"auburn"},
+	"raven": {"hair": &"long", "hair_color": &"black", "beard": &"none", "beard_color": &"black"},
 }
-## Cara propia de cada clase (la del personaje KayKit original).
+## Aspecto con el que se propone cada clase (el del personaje KayKit original).
 const CLASS_FACE := {"knight": "blond", "barbarian": "bearded", "ranger": "mustache", "rogue": "redhead", "mage": "raven"}
 
 @export var id: String = DEFAULT_ID
@@ -40,6 +40,11 @@ const CLASS_FACE := {"knight": "blond", "barbarian": "bearded", "ranger": "musta
 @export var model_scene: PackedScene
 ## Color de acento en la interfaz (tarjeta de selección).
 @export var accent := Color(0.45, 0.7, 1.0)
+## Peinado, barba y colores (ids de HairKit). Los pone compose().
+@export var hair: StringName = &"short"
+@export var hair_color: StringName = &"brown"
+@export var beard: StringName = &"none"
+@export var beard_color: StringName = &"brown"
 
 
 static func ids() -> Array[String]:
@@ -62,39 +67,48 @@ func name_for(hero_sex: CharacterProfile.Sex) -> String:
 	return display_name
 
 
-## Caras que se pueden elegir con ese sexo, en orden.
-static func faces_for(hero_sex: CharacterProfile.Sex) -> Array[String]:
-	var list: Array[String] = []
-	for id: String in FACES:
-		if hero_sex in FACES[id].sexes:
-			list.append(id)
-	return list
+## Peinado y barba de una cara antigua (partidas anteriores a v0.48.1).
+static func style_from_face(face: String) -> Dictionary:
+	return (LEGACY_FACES.get(face, LEGACY_FACES["blond"]) as Dictionary).duplicate()
 
 
-static func face_allowed(face: String, hero_sex: CharacterProfile.Sex) -> bool:
-	return FACES.has(face) and hero_sex in FACES[face].sexes
+## Peinado y barba con los que se propone una clase.
+static func default_style(look: String, hero_sex: CharacterProfile.Sex) -> Dictionary:
+	return sanitize_style(style_from_face(CLASS_FACE.get(ALIASES.get(look, look), "blond")), hero_sex)
 
 
-## Cara por defecto: la de la clase si vale para ese sexo; si no, la primera del sexo.
-static func default_face(look: String, hero_sex: CharacterProfile.Sex) -> String:
-	var own: String = CLASS_FACE.get(ALIASES.get(look, look), "blond")
-	return own if face_allowed(own, hero_sex) else faces_for(hero_sex)[0]
+## Completa y corrige un estilo: ids conocidos y, para la heroína, sin barba.
+static func sanitize_style(style: Dictionary, hero_sex: CharacterProfile.Sex) -> Dictionary:
+	var hair_id := StringName(str(style.get("hair", "short")))
+	var beard_id := StringName(str(style.get("beard", "none")))
+	var hair_tone := StringName(str(style.get("hair_color", "brown")))
+	var beard_tone := StringName(str(style.get("beard_color", hair_tone)))
+	return {
+		"hair": hair_id if HairKit.HAIRSTYLES.has(hair_id) else &"short",
+		"hair_color": hair_tone if HairKit.HAIR_COLORS.has(hair_tone) else &"brown",
+		"beard": beard_id if HairKit.BEARDS.has(beard_id) and hero_sex == CharacterProfile.Sex.MALE else &"none",
+		"beard_color": beard_tone if HairKit.HAIR_COLORS.has(beard_tone) else &"brown",
+	}
 
 
-## Clase con la cara y el sexo elegidos: nombre en su género y la cabeza de esa cara.
-static func compose(look: String, hero_sex: CharacterProfile.Sex, face: String) -> HeroAppearance:
+## Clase con el sexo y el estilo elegidos: nombre en su género, rostro del sexo y pelo.
+static func compose(look: String, hero_sex: CharacterProfile.Sex, style: Dictionary = {}) -> HeroAppearance:
 	var appearance := by_id(look).duplicate() as HeroAppearance
-	if not face_allowed(face, hero_sex):
-		face = default_face(look, hero_sex)
-	appearance.model_scene = load(FACES[face].scene) as PackedScene
+	var clean := sanitize_style(style if not style.is_empty() else default_style(look, hero_sex), hero_sex)
+	appearance.model_scene = HairKit.face_scene(hero_sex)
 	appearance.display_name = appearance.name_for(hero_sex)
 	appearance.sex = hero_sex
+	appearance.hair = clean.hair
+	appearance.hair_color = clean.hair_color
+	appearance.beard = clean.beard
+	appearance.beard_color = clean.beard_color
 	return appearance
 
 
 ## Aspecto del perfil. Las partidas anteriores a los personajes KayKit no
-## tienen `look` (se elige según el sexo) y las anteriores a las caras, `face`.
+## tienen `look` (se elige según el sexo) y las anteriores a v0.48.1, estilo (ver
+## CharacterProfile.get_style()).
 static func for_profile(profile: CharacterProfile) -> HeroAppearance:
 	if profile == null:
 		return by_id(DEFAULT_ID)
-	return compose(profile.get_look(), profile.sex, profile.get_face())
+	return compose(profile.get_look(), profile.sex, profile.get_style())

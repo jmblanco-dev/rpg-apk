@@ -36,6 +36,21 @@ static func toon(color: Color, rim: float = 0.3, outlined: bool = false, emissio
 	return material
 
 
+## Color liso para mallas con esqueleto (pelo, cejas y barba de HairKit): contorno
+## extruido por la normal, como el resto del personaje.
+static func toon_skinned(color: Color, rim: float = 0.3) -> ShaderMaterial:
+	var key := "toon_skinned|%s|%.2f" % [color.to_html(), rim]
+	if _cache.has(key):
+		return _cache[key]
+	var material := ShaderMaterial.new()
+	material.shader = TOON_SHADER
+	material.set_shader_parameter(&"albedo", color)
+	material.set_shader_parameter(&"rim", rim)
+	material.next_pass = skinned_outline(CHARACTER_OUTLINE)
+	_cache[key] = material
+	return material
+
+
 ## Material toon con la paleta en textura (personajes KayKit, con esqueleto):
 ## el contorno se extruye por la normal.
 static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE, dye: Color = Color(1, 1, 1, 0)) -> ShaderMaterial:

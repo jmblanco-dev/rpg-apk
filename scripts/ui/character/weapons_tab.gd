@@ -113,11 +113,8 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	var title := UiStyle.make_label(weapon.display_name, 22, color.lightened(0.3), 8)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
-	var mastery_text := "MAESTRÍA %d%s" % [mastery.level(weapon.style), " MÁX" if mastery.is_max_level(weapon.style) else ""]
-	if mastery.get_xp_multiplier(weapon.style) > 1.0:
-		mastery_text += " · AFÍN"
-	var scaling := UiStyle.make_label(mastery_text + "  ·  " + WeaponScaling.describe(weapon.style) + ("  ·  Mágico" if weapon.is_magic() else ""), 13, UiStyle.GOLD, 4)
-	scaling.name = "Mastery"
+	var scaling := UiStyle.make_label(WeaponScaling.describe(weapon.style) + ("  ·  Mágico" if weapon.is_magic() else ""), 13, UiStyle.GOLD, 4)
+	scaling.name = "Scaling"
 	scaling.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	scaling.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(scaling)
@@ -140,6 +137,7 @@ func _weapon_card(weapon: WeaponData) -> Control:
 		var variants := _progression.mastery.variants_for(weapon.style, slot)
 		if not variants.is_empty() and chosen == base:
 			column.add_child(_variant_picker(weapon, slot, base, variants))
+	column.add_child(_mastery_block(weapon, color))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -151,6 +149,76 @@ func _weapon_card(weapon: WeaponData) -> Control:
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(status)
 	return card
+
+
+## BUG «Códice de armas» (v0.48.1). Causa: la maestría sólo se veía como «MAESTRÍA n»
+## mezclado con el escalado de atributos, y de lo que da cada nivel sólo salía la
+## variante (y sólo si llevabas la habilidad inicial, como un botón «Maestría 3» sin
+## nombre). Solución: un bloque propio, con nivel y experiencia, que lista TODOS los
+## niveles de maestría del arma y lo que da cada uno, alcanzados o no (es informativo;
+## la variante se sigue eligiendo en su selector).
+func _mastery_block(weapon: WeaponData, color: Color) -> Control:
+	var mastery := _progression.mastery
+	var current := mastery.level(weapon.style)
+	var box := VBoxContainer.new()
+	box.name = "Mastery"
+	box.add_theme_constant_override("separation", 1)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 6)
+	box.add_child(gap)
+	var heading := "MAESTRÍA %d / %d" % [current, mastery.config.max_level]
+	if mastery.get_xp_multiplier(weapon.style) > 1.0:
+		heading += " · AFÍN"
+	var title := UiStyle.make_label(heading, 14, UiStyle.GOLD, 5)
+	title.name = "MasteryLevel"
+	box.add_child(title)
+	var bar := ProgressBar.new()
+	bar.name = "MasteryProgress"
+	bar.custom_minimum_size = Vector2(0, 8)
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.value = mastery.get_progress(weapon.style)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = UiStyle.GOLD
+	fill.set_corner_radius_all(4)
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0, 0, 0, 0.35)
+	back.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", back)
+	box.add_child(bar)
+	var progress := "Nivel máximo" if mastery.is_max_level(weapon.style) else "%d / %d de experiencia para el nivel %d" % [mastery.xp(weapon.style), mastery.xp_to_next(weapon.style), current + 1]
+	box.add_child(UiStyle.make_label(progress, 12, Color(0.78, 0.78, 0.9), 4))
+	for row_level in range(1, mastery.config.max_level + 1):
+		box.add_child(_mastery_row(weapon, row_level, current, color))
+	return box
+
+
+## Una fila por nivel: el refuerzo de habilidades y la variante que abre (si abre alguna).
+func _mastery_row(weapon: WeaponData, row_level: int, current: int, color: Color) -> Control:
+	var reached := row_level <= current
+	var power := roundi(CharacterProgression.SKILL_POWER_PER_MASTERY * (row_level - 1) * 100.0)
+	var text := "Nv %d · habilidades %s" % [row_level, "+%d %%" % power if power > 0 else "base"]
+	var details: PackedStringArray = []
+	for slot in [0, 1]:
+		for variant in _progression.mastery.variants_for(weapon.style, slot):
+			if variant.required_level == row_level:
+				text += " · abre «%s»" % variant.display_name
+				details.append(variant.description)
+	var row := VBoxContainer.new()
+	row.name = "MasteryLevel_%d" % row_level
+	row.add_theme_constant_override("separation", 0)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tint := color.lightened(0.45) if reached else Color(0.62, 0.62, 0.74)
+	var line := UiStyle.make_label(("✓ " if reached else "· ") + text + ("  ◀ ahora" if row_level == current else ""), 12, tint, 4)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	row.add_child(line)
+	for detail in details:
+		var note := UiStyle.make_label(detail, 11, Color(0.74, 0.74, 0.88) if reached else Color(0.58, 0.58, 0.7), 3)
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(note)
+	return row
 
 
 ## Selector de la habilidad de una ranura: la inicial y las de la rama. Las que

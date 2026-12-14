@@ -53,8 +53,8 @@ var _weapon_glow_serial: int = 0
 ## Ranura → [aspecto, tinte] (Wardrobe.outfit). Collar y anillo → colores.
 var _outfit: Dictionary = {}
 var _face: MeshInstance3D
-## Malla original de la cara (bajo una capucha se usa recortada).
-var _face_mesh: Mesh
+## Cabeza KayKit de la que sale el rostro (HairKit.FACE_SOURCE, según el sexo).
+var _face_source: StringName = &"knight"
 ## Piezas puestas por las prendas (se rehacen al cambiar de equipo).
 var _outfit_nodes: Array[Node] = []
 
@@ -192,14 +192,14 @@ func _build() -> void:
 	character.position.y = -SPIN_CENTER
 	spin.add_child(character)
 	skeleton = character.get_node(HeroClips.SKELETON) as Skeleton3D
-	# Del personaje sólo queda la cara; lo demás lo visten las prendas.
+	# Del personaje sólo queda el rostro (sin pelo ni barba: HairKit); lo demás lo
+	# visten las prendas y el peinado elegido.
 	_face = null
+	_face_source = HairKit.face_source(appearance.sex if appearance else CharacterProfile.Sex.MALE)
 	for node in character.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		if _face == null and String(mesh.name).ends_with("_Head"):
 			_face = mesh
-			_face_mesh = mesh.mesh
-			_restyle(mesh)
 		else:
 			mesh.get_parent().remove_child(mesh)
 			mesh.queue_free()
@@ -225,12 +225,15 @@ func _dress() -> void:
 	var head_look: StringName = worn_look(GearSlot.Slot.HEAD)
 	if _face:
 		_face.visible = not Wardrobe.replaces_head(head_look)
-		var face_mesh: Mesh = Wardrobe.visible_face(_face_mesh, head_look)
-		if _face.mesh != face_mesh:
-			_face.mesh = face_mesh
+		var cover := Wardrobe.head_cover(head_look)
+		var face_part := HairKit.masked_face(_face_source) if cover == Wardrobe.Cover.FACE else HairKit.part(_face_source, HairKit.Part.FACE)
+		if not face_part.is_empty() and _face.mesh != face_part.mesh:
+			_face.mesh = face_part.mesh
+			_face.skin = face_part.skin
 			_restyle(_face)
 		if _face.visible:
 			_meshes.append(_face)
+			_add_head_pieces(cover, head_look)
 	for slot: int in Wardrobe.BODY_SLOTS:
 		var entry: Variant = _outfit.get(slot)
 		if not entry is Array or entry.size() != 2:
@@ -247,6 +250,36 @@ func _dress() -> void:
 			_outfit_nodes.append(mesh)
 	_add_trinkets()
 	_add_face_features(head_look)
+
+
+## Cráneo, cejas, pelo y barba (HairKit) según lo que tape la cabeza:
+## con capucha o yelmo no hay pelo; con máscara, tampoco barba.
+func _add_head_pieces(cover: Wardrobe.Cover, head_look: StringName) -> void:
+	var hair_tone: StringName = appearance.hair_color if appearance else &"brown"
+	var hair_id: StringName = appearance.hair if appearance else &"short"
+	var pieces: Array = [[HairKit.part(_face_source, HairKit.Part.BROWS), HairKit.brow_color(hair_tone)]]
+	if Wardrobe.shows_hair(head_look, hair_id):
+		pieces.append([HairKit.skull(hair_id == &"shaved"), null])
+		pieces.append([HairKit.hairstyle(hair_id), HairKit.hair_color(hair_tone)])
+	if cover != Wardrobe.Cover.FACE and appearance and appearance.beard != &"none":
+		pieces.append([HairKit.beard(appearance.beard), HairKit.hair_color(appearance.beard_color)])
+	for entry: Array in pieces:
+		var part: Dictionary = entry[0]
+		if part.is_empty():
+			continue
+		var mesh := MeshInstance3D.new()
+		mesh.name = "Head_%d" % _outfit_nodes.size()
+		mesh.mesh = part.mesh
+		mesh.skin = part.skin
+		skeleton.add_child(mesh)
+		mesh.skeleton = NodePath("..")
+		if entry[1] == null:
+			_restyle(mesh)
+		else:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.material_override = ToonMaterials.toon_skinned(entry[1])
+		_meshes.append(mesh)
+		_outfit_nodes.append(mesh)
 
 
 ## Rasgos de heroína sobre cualquier cara: pestañas y colorete (las cabezas KayKit

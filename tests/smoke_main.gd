@@ -196,6 +196,76 @@ func _try_mastery(player: Player, data: WeaponData) -> void:
 	player.skills.reset()
 
 
+## Joystick pegado (v0.48.1): al soltar vuelve a reposo en todas las direcciones, y
+## también si el «levantar dedo» se pierde por una pausa, por ocultarse o por un toque
+## nuevo que reutiliza el índice.
+func _check_joystick(player: Player, hud: Hud) -> void:
+	var stick := hud.joystick
+	var start := Vector2(stick.radius + 60.0, stick.size.y - stick.radius - 60.0)
+	var moving := func() -> bool:
+		for action in [InputSetup.MOVE_LEFT, InputSetup.MOVE_RIGHT, InputSetup.MOVE_UP, InputSetup.MOVE_DOWN]:
+			if Input.is_action_pressed(action):
+				return true
+		return false
+	var touch := func(at: Vector2, pressed: bool) -> void:
+		var event := InputEventScreenTouch.new()
+		event.index = 0
+		event.position = stick.get_global_transform_with_canvas() * at
+		event.pressed = pressed
+		stick._input(event)
+	var drag := func(at: Vector2) -> void:
+		var event := InputEventScreenDrag.new()
+		event.index = 0
+		event.position = stick.get_global_transform_with_canvas() * at
+		stick._input(event)
+	for direction: Vector2 in [Vector2.DOWN, Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2(1, 1).normalized(), Vector2(-1, -1).normalized()]:
+		touch.call(start, true)
+		drag.call(start + direction * 80.0)
+		_check(moving.call(), "joystick: se mueve hacia %s" % direction)
+		touch.call(start + direction * 80.0, false)
+		_check(not moving.call() and stick.get_output() == Vector2.ZERO, "joystick: al soltar hacia %s se para" % direction)
+	touch.call(start, true)
+	drag.call(start + Vector2.DOWN * 80.0)
+	paused = true
+	_check(not moving.call(), "joystick: al pausar (diálogo, cofre, menú) se suelta")
+	paused = false
+	touch.call(start, true)
+	drag.call(start + Vector2.DOWN * 80.0)
+	touch.call(start + Vector2(30, 0), true)
+	_check(not Input.is_action_pressed(InputSetup.MOVE_DOWN) and stick.is_active(), "joystick: un toque nuevo con el mismo índice no lo deja pegado")
+	touch.call(start, false)
+	touch.call(start, true)
+	drag.call(start + Vector2.DOWN * 80.0)
+	stick.hide()
+	_check(not moving.call(), "joystick: al ocultarse se suelta")
+	stick.show()
+	await _frames(3)
+	_check(player.velocity.length() < 0.5, "joystick: el héroe se queda quieto al soltar")
+
+
+## Empujones (v0.48.1): rodar a través de un enemigo no lo desplaza.
+func _check_no_push(player: Player) -> void:
+	var dummy: Enemy = null
+	for node in get_nodes_in_group(&"enemies"):
+		if node is Enemy and (node as Enemy).brain is DummyAI:
+			dummy = node
+			break
+	if dummy == null:
+		_check(false, "empujones: hay un muñeco de práctica en la Plaza")
+		return
+	var before := dummy.global_position
+	var direction := Vector3(1, 0, 0)
+	player.global_position = before - direction * 1.6
+	player.dodge._cooldown_left = 0.0
+	player.stamina = player.get_max_stamina()
+	await _frames(2)
+	_check(player.dodge.try_dodge(direction), "empujones: el héroe rueda")
+	await _frames(40)
+	_check(dummy.global_position.distance_to(before) < 0.05, "empujones: rodar no mueve al enemigo (%.2f m)" % dummy.global_position.distance_to(before))
+	await _frames(30)
+	_check(player.get_collision_layer_value(Player.PLAYER_LAYER) and player.get_collision_mask_value(Player.ENEMY_LAYER), "empujones: tras rodar, el héroe vuelve a chocar con los enemigos")
+
+
 ## HUD de exploración y combate: zonas dentro de pantalla, datos reales, menú,
 ## objetivo, botín, enemigo seleccionado, jefe e interacción.
 func _check_hud(main: Node, player: Player, hud: Hud) -> void:
@@ -350,6 +420,11 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	player.combat.target = enemy
 	var failure := [""]
 	var on_fail := func(reason: String, _slot: PlayerSkill.Slot) -> void: failure[0] = reason
+	# Las habilidades que buscan al más cercano (Danza de sombras…) pueden cortar a otro
+	# limo antes que a `enemy`: vale cualquier golpe de la habilidad.
+	var struck := [0]
+	var on_hit := func(_enemy: Enemy, _critical: bool, _killed: bool) -> void: struck[0] += 1
+	player.combat.hit_dealt.connect(on_hit)
 	player.skills.skill_failed.connect(on_fail)
 	player.request_skill(slot)
 	await _frames(2)
@@ -440,8 +515,10 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 				_check(seen["dashes"] == 4, "Danza eterna: cuatro acometidas (%d)" % seen["dashes"])
 			&"orb_split":
 				_check(seen["orbs"] >= 3, "Éter fragmentado: el orbe se divide (%d)" % seen["orbs"])
-	var hurt := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before
-	_check(hurt, "%s: %s hace daño" % [data.display_name, skill.display_name])
+	player.combat.hit_dealt.disconnect(on_hit)
+	var hurt: bool = enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or enemy.health.current < health_before or struck[0] > 0
+	var detail := "" if hurt else " [vida %d→%d · dist %.2f · estado %s · invulnerable %s]" % [health_before, enemy.health.current, TargetFinder.flat_distance(player.global_position, enemy.global_position), enemy.brain.get("state"), enemy.health.invulnerable]
+	_check(hurt, "%s: %s hace daño%s" % [data.display_name, skill.display_name, detail])
 	_check(not player.skills.is_active(), "%s: %s termina" % [data.display_name, skill.display_name])
 
 
@@ -827,10 +904,13 @@ func _run() -> void:
 	_check(true, "sin héroe guardado se abre la creación de personaje")
 	creation.select_look("ranger")
 	_check(creation.get_look() == "ranger", "se elige personaje en la creación")
+	creation.select_beard(&"full")
+	_check(creation.get_style().beard == &"full", "el héroe puede llevar barba")
 	creation.select_sex(CharacterProfile.Sex.FEMALE)
-	_check(HeroAppearance.face_allowed(creation.get_face(), CharacterProfile.Sex.FEMALE), "al elegir mujer, la cara es de mujer (%s)" % creation.get_face())
-	creation.select_face("raven")
-	_check(creation.get_face() == "raven", "se elige cara")
+	_check(creation.get_style().beard == &"none" and not (creation.find_child("Beard", true, false) as Control).visible, "la heroína no lleva barba ni ve sus opciones")
+	creation.select_hair(&"long")
+	creation.select_hair_color(&"platinum")
+	_check(creation.get_style().hair == &"long" and creation.get_style().hair_color == &"platinum", "peinado y color se eligen aparte")
 	creation.set_hero_name("   ")
 	_check(creation.confirm() == ERR_INVALID_PARAMETER, "un nombre vacío no se acepta")
 	creation.set_hero_name("  Lyra  ")
@@ -848,7 +928,8 @@ func _run() -> void:
 	# El arma sólo se cambia fuera de combate; la prueba cambia de arma entre enemigos.
 	main.set("weapon_lock", false)
 	_check(player.progression.profile.display_name == "Lyra", "el jugador es el héroe creado")
-	_check(player.progression.profile.sex == CharacterProfile.Sex.FEMALE and player.progression.profile.get_face() == "raven" and HeroAppearance.for_profile(player.progression.profile).display_name == "Exploradora", "se guardan sexo y cara, y la clase va en femenino")
+	var saved_style := player.progression.profile.get_style()
+	_check(player.progression.profile.sex == CharacterProfile.Sex.FEMALE and saved_style.hair == &"long" and saved_style.hair_color == &"platinum" and HeroAppearance.for_profile(player.progression.profile).display_name == "Exploradora", "se guardan sexo, peinado y color, y la clase va en femenino")
 	_check(player.progression.profile.look == "ranger", "el perfil guarda la clase elegida")
 	_check(player.model.character.find_child("Ranger_Body", true, false) != null, "lleva la ropa de su clase")
 	_check(player.progression.profile.level == 1, "empieza en el nivel 1")
@@ -990,6 +1071,8 @@ func _run() -> void:
 				overlap += " %s/%s" % [zones[i][2], zones[j][2]]
 	_check(overlap == "", "las zonas táctiles de los botones no se solapan%s" % overlap)
 	await _check_hud(main, player, hud)
+	await _check_joystick(player, hud)
+	await _check_no_push(player)
 	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")

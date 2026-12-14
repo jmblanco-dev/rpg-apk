@@ -145,7 +145,7 @@ func test_rogue_and_shadow_are_one_class() -> void:
 	var old := CharacterProfile.create("Vieja", CharacterProfile.Sex.FEMALE, "rogue_hooded")
 	assert_eq(old.get_look(), "rogue", "las partidas de Sombra pasan a Pícara")
 	assert_eq(HeroAppearance.for_profile(old).display_name, "Pícara")
-	assert_eq(old.get_face(), "redhead", "con su cara de siempre")
+	assert_eq(old.get_style().hair, &"ponytail", "con su peinado de siempre")
 	assert_eq(HeroOrigin.affinity(old.get_look()), WeaponData.Style.DAGGERS)
 
 
@@ -197,26 +197,24 @@ func test_tuning_slots_follow_quality_and_rules() -> void:
 	assert_eq(GearItem.create(&"duelist_gloves", WeaponQuality.Grade.MYTHIC).tunings.size(), 3)
 
 
-func test_class_name_and_face_follow_sex() -> void:
+func test_class_name_and_style_follow_sex() -> void:
 	var M := CharacterProfile.Sex.MALE
 	var F := CharacterProfile.Sex.FEMALE
 	assert_eq(HeroAppearance.by_id("rogue").name_for(M), "Pícaro")
 	assert_eq(HeroAppearance.by_id("rogue").name_for(F), "Pícara")
 	assert_eq(HeroAppearance.by_id("knight").name_for(F), "Caballera")
 	assert_eq(HeroAppearance.by_id("mage").name_for(F), "Arcanista")
-	assert_false("redhead" in HeroAppearance.faces_for(M), "cada sexo con sus caras")
-	assert_true("raven" in HeroAppearance.faces_for(M) and "raven" in HeroAppearance.faces_for(F), "el pelo largo vale para los dos")
-	assert_eq(HeroAppearance.default_face("rogue", M), "blond", "un Pícaro no hereda la cara de la Pícara")
-	var profile := CharacterProfile.create("Lia", F, "knight", "raven")
+	assert_eq(HeroAppearance.default_style("rogue", M).beard, &"none")
+	assert_eq(HeroAppearance.default_style("barbarian", F).beard, &"none", "una Bárbara no hereda la barba")
+	var profile := CharacterProfile.create("Lia", F, "knight", {"hair": &"long", "hair_color": &"black"})
 	var loaded := CharacterProfile.from_dict(profile.to_dict())
-	assert_eq(loaded.get_face(), "raven", "la cara se guarda")
+	assert_eq(loaded.get_style().hair, &"long", "el peinado se guarda")
 	var appearance := HeroAppearance.for_profile(loaded)
 	assert_eq(appearance.display_name, "Caballera")
-	assert_eq(appearance.model_scene.resource_path, HeroAppearance.FACES["raven"].scene, "la cabeza es la de su cara")
-	var wrong := CharacterProfile.create("Bo", M, "rogue", "redhead")
-	assert_eq(wrong.get_face(), "blond", "una cara de otro sexo no se usa")
+	assert_eq(appearance.model_scene, HairKit.face_scene(F), "el rostro es el de su sexo")
+	assert_eq(appearance.hair, &"long")
 	var old := CharacterProfile.create("Viejo", M, "barbarian")
-	assert_eq(old.get_face(), "bearded", "las partidas sin cara conservan la de su clase")
+	assert_eq(old.get_style().beard, &"full", "las partidas sin estilo conservan el de su clase")
 
 
 func test_new_heroes_start_without_the_test_wardrobe() -> void:
@@ -230,23 +228,46 @@ func test_head_cover_hides_the_beard_under_a_mask() -> void:
 	assert_eq(Wardrobe.head_cover(&"hood_mask"), Wardrobe.Cover.FACE)
 	assert_eq(Wardrobe.head_cover(&"hood"), Wardrobe.Cover.HAIR)
 	assert_eq(Wardrobe.head_cover(&"knight_helm_open"), Wardrobe.Cover.HAIR)
+	assert_eq(Wardrobe.head_cover(&"bear_hat"), Wardrobe.Cover.HAIR, "el gorro de oso tapa el pelo (lo atravesaba)")
 	assert_eq(Wardrobe.head_cover(&"wizard_hat"), Wardrobe.Cover.NONE)
 	assert_eq(Wardrobe.head_cover(&""), Wardrobe.Cover.NONE)
-	var root := (load("res://assets/characters/kaykit/Barbarian.glb") as PackedScene).instantiate()
-	var head: Mesh = null
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		if String(node.name).ends_with("_Head"):
-			head = (node as MeshInstance3D).mesh
-	root.free()
-	assert_true(head != null, "la cara barbuda existe")
-	assert_eq(Wardrobe.visible_face(head, &"wizard_hat"), head, "con sombrero, la cara entera")
-	var masked := Wardrobe.visible_face(head, &"hood_mask")
-	var lowest := INF
+	assert_true(Wardrobe.shows_hair(&"wizard_hat", &"long") and not Wardrobe.shows_hair(&"wizard_hat", &"ponytail"), "el sombrero de mago sólo deja ver el pelo largo")
+	var masked: Mesh = HairKit.masked_face(&"knight").mesh
+	var lowest_front := INF
 	for v in masked.get_faces():
-		lowest = minf(lowest, v.y)
-	assert_true(masked.get_faces().size() > 0 and lowest >= Wardrobe.MASK_LINE - 0.08, "bajo la máscara sólo quedan los ojos (%.2f)" % lowest)
-	var hooded := Wardrobe.visible_face(head, &"hood")
-	var hooded_low := INF
-	for v in hooded.get_faces():
-		hooded_low = minf(hooded_low, v.y)
-	assert_true(hooded_low < Wardrobe.MASK_LINE - 0.15, "con capucha sin máscara, la barba se ve")
+		if v.z > 0.2:
+			lowest_front = minf(lowest_front, v.y)
+	assert_true(masked.get_faces().size() > 0 and lowest_front >= HairKit.MASK_LINE - 0.1, "bajo la máscara no queda boca ni barbilla (%.2f)" % lowest_front)
+
+
+## Creación de personaje (v0.48.1): rostro, cejas, pelo y barba son piezas aparte.
+func test_hair_kit_splits_heads_into_parts() -> void:
+	for source: StringName in HairKit.SOURCES:
+		assert_false(HairKit.part(source, HairKit.Part.FACE).is_empty(), "%s: tiene rostro" % source)
+		assert_false(HairKit.part(source, HairKit.Part.BROWS).is_empty(), "%s: tiene cejas" % source)
+	for hair: StringName in HairKit.HAIRSTYLES:
+		assert_eq(HairKit.hairstyle(hair).is_empty(), hair == &"shaved", "peinado %s" % hair)
+	for beard: StringName in HairKit.BEARDS:
+		assert_eq(HairKit.beard(beard).is_empty(), beard == &"none", "barba %s" % beard)
+	# La barba va bajo los ojos; el pelo sube por encima del rostro. (Las piezas comparten
+	# los vértices de la cabeza: se miden sus triángulos, no su AABB.)
+	var top := func(mesh: Mesh) -> float:
+		var high := -INF
+		for v in mesh.get_faces():
+			high = maxf(high, v.y)
+		return high
+	assert_true(top.call(HairKit.beard(&"full").mesh) <= HairKit.EYE_LINE + 0.05, "la barba está bajo los ojos")
+	assert_true(top.call(HairKit.hairstyle(&"short").mesh) > top.call(HairKit.part(&"knight", HairKit.Part.FACE).mesh) + 0.1, "el pelo queda por encima del rostro")
+	assert_false(HairKit.skull(true).is_empty() or HairKit.skull(false).is_empty(), "hay cráneo para el rapado y para la nuca")
+
+
+func test_hair_style_is_sanitized_per_sex() -> void:
+	var her := HeroAppearance.sanitize_style({"hair": &"short", "hair_color": &"red", "beard": &"full", "beard_color": &"grey"}, CharacterProfile.Sex.FEMALE)
+	assert_eq(her.beard, &"none", "la heroína no lleva barba")
+	assert_eq(her.hair_color, &"red")
+	var him := HeroAppearance.sanitize_style({"hair": &"no_existe", "hair_color": &"azul"}, CharacterProfile.Sex.MALE)
+	assert_eq(him.hair, &"short", "peinado desconocido → corto")
+	assert_eq(him.hair_color, &"brown", "color desconocido → castaño")
+	var look := HeroAppearance.compose("ranger", CharacterProfile.Sex.MALE, {"hair": &"long", "hair_color": &"black", "beard": &"goatee", "beard_color": &"red"})
+	assert_eq([look.hair, look.hair_color, look.beard, look.beard_color], [&"long", &"black", &"goatee", &"red"])
+	assert_eq(look.model_scene, HairKit.face_scene(CharacterProfile.Sex.MALE), "rostro fijo por sexo")

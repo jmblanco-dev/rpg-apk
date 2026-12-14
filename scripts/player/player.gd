@@ -238,6 +238,62 @@ func push(impulse: Vector3) -> void:
 	_knockback += Vector3(impulse.x, 0.0, impulse.z)
 
 
+# --- Atravesar enemigos ----------------------------------------------------------
+## BUG «empujones» (v0.48.1). Causa: al rodar y en las habilidades que atraviesan
+## (Danza de sombras, Ejecución, acometidas, Salto del Juicio) el héroe dejaba de
+## chocar con los enemigos (máscara, capa 3), pero los enemigos SEGUÍAN chocando con
+## él (su máscara incluye la capa 2 del héroe). Al quedar uno dentro del otro, el
+## move_and_slide() del ENEMIGO lo sacaba del solape: lo desplazaba el héroe. Con un
+## jefe grande y la Danza de sombras se notaba mucho.
+## Solución: mientras atraviesa, el héroe sale también de su capa (los enemigos no lo
+## ven) y no vuelve a ella hasta que no solapa a ninguno. La máscara sí vuelve al
+## momento: si acaba dentro de un enemigo, el que se aparta es el héroe. Los golpes
+## de los enemigos no usan la física (miden distancias), así que no cambian.
+const PLAYER_LAYER := 2
+const ENEMY_LAYER := 3
+
+## Quién pide atravesar (esquiva, habilidad…): se puede pedir desde varios sitios a la vez.
+var _phasing: Dictionary = {}
+var _solid_pending: bool = false
+
+
+## `source` identifica a quien lo pide; atraviesa mientras alguno lo pida.
+func set_phasing(source: StringName, on: bool) -> void:
+	if on:
+		_phasing[source] = true
+	else:
+		_phasing.erase(source)
+	var phasing := not _phasing.is_empty()
+	set_collision_mask_value(ENEMY_LAYER, not phasing)
+	if phasing:
+		set_collision_layer_value(PLAYER_LAYER, false)
+		_solid_pending = false
+	elif not get_collision_layer_value(PLAYER_LAYER):
+		_solid_pending = true
+		_try_become_solid()
+
+
+func is_phasing() -> bool:
+	return not _phasing.is_empty() or _solid_pending
+
+
+## Vuelve a la capa del héroe en cuanto no solapa a ningún enemigo.
+func _try_become_solid() -> void:
+	if not _solid_pending or not is_inside_tree():
+		return
+	var shape_node := get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape_node and shape_node.shape:
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape_node.shape
+		query.transform = shape_node.global_transform
+		query.collision_mask = 1 << (ENEMY_LAYER - 1)
+		query.exclude = [get_rid()]
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return
+	_solid_pending = false
+	set_collision_layer_value(PLAYER_LAYER, true)
+
+
 func _physics_process(delta: float) -> void:
 	if health.is_dead:
 		_move_velocity = _move_velocity.move_toward(Vector3.ZERO, 30.0 * delta)
@@ -270,6 +326,7 @@ func _physics_process(delta: float) -> void:
 	_knockback *= exp(-knockback_damping * delta)
 	move_and_slide()
 	global_position.y = 0.0
+	_try_become_solid()
 	combat.attack_held = _touch_attack_held or Input.is_action_pressed(InputSetup.ATTACK)
 	combat.tick(delta)
 	_update_facing(delta)

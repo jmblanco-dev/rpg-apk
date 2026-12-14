@@ -67,7 +67,10 @@ func show_section(new_section: Section) -> void:
 		Section.WEAPONS:
 			weapons_tab = WeaponsTab.new()
 			weapons_tab.name = "Weapons"
-			_body.add_child(weapons_tab)
+			# BUG «Códice de armas» (v0.48.1): las tarjetas no cabían en pantalla y no se
+			# podía desplazar; la ulti, la maestría y el estado quedaban cortados. Ahora
+			# la sección se desplaza en vertical como las demás.
+			_body.add_child(_scroll(weapons_tab))
 			weapons_tab.setup(_progression)
 		Section.ADVANCED:
 			_body.add_child(_scroll(_advanced()))

@@ -32,7 +32,8 @@ La ruta que abre `boot.gd` no cambia, así que todo esto se puede distribuir com
 | `character/talent_data.gd`, `talent_catalog.gd`, `talent_tree.gd` | Talentos como datos e inversión, validación, reinicio y modificadores. |
 | `character/character_progression.gd` | Une perfil, XP, talentos, maestría y estadísticas. Es la puerta para modificar la progresión. |
 | `character/weapon_mastery.gd`, `mastery_config.gd` + `mastery.tres` | Maestría por tipo de arma: experiencia, niveles y variante de habilidad elegida (ver `docs/WEAPONS.md`). |
-| `character/hero_appearance.gd` + `resources/appearance/*.tres` | Seis personajes KayKit (`model_scene`, nombre, descripción). Las partidas sin `look` usan Caballero o Pícara según el sexo guardado. |
+| `character/hero_appearance.gd` + `resources/appearance/*.tres` | Clases KayKit (nombre en su género, descripción) y estilo: peinado, barba y sus colores (`compose`, `sanitize_style`). Las partidas sin `look` usan Caballero o Pícara según el sexo guardado; las anteriores a v0.48.1 traducen su «cara» (`LEGACY_FACES`). |
+| `visuals/hair_kit.gd` | Peinados, barbas y colores disponibles, y las piezas de cada cabeza KayKit (rostro, cejas, pelo, barba, cráneo). |
 | `save/save_system.gd` | JSON versionado, escritura atómica, `.bak`, migraciones y cuarentena de archivos ilegibles. |
 | `session/game_session.gd` | Héroe activo y política de guardado. Es estático, sin autoload, para no tocar `project.godot`. |
 | `ui/character/*` | `CharacterCreation`, `CharacterSheet` (marco y pestañas), `HeroTab` (reparto de atributos con vista previa), `TalentsTab` (tres ramas → árbol de la rama), `TalentTreeView`, `HeroPreview` (3D). |

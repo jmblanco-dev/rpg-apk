@@ -27,7 +27,7 @@ func start(player: Player) -> SkillAction:
 	var action := Action.new()
 	action.setup(player, self)
 	action.target = _find_target(player)
-	player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, false)
+	player.set_phasing(&"skill", true)
 	player.health.grant_iframes(stabs * stab_interval + 0.3)
 	action.blink()
 	return action
@@ -101,4 +101,4 @@ class Action extends SkillAction:
 
 	func _end() -> void:
 		finished = true
-		player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+		player.set_phasing(&"skill", false)

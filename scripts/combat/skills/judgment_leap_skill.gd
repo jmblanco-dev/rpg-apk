@@ -30,7 +30,7 @@ func start(player: Player) -> SkillAction:
 	player.face_now(direction)
 	action.show_landing(player.global_position + direction * distance)
 	player.health.grant_iframes(jump_time + 0.1)
-	player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, false)
+	player.set_phasing(&"skill", true)
 	CombatFX.burst(player.global_position + Vector3(0, 0.15, 0), Color(0.9, 0.8, 0.6), 12, 3.5, 0.16, 0.4, -4.0, 70.0)
 	return action
 
@@ -76,7 +76,7 @@ class Action extends SkillAction:
 		if not _landed and elapsed >= leap.jump_time:
 			_landed = true
 			velocity = Vector3.ZERO
-			player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+			player.set_phasing(&"skill", false)
 			_impact(leap)
 		if elapsed >= leap.jump_time + leap.recover:
 			finished = true
@@ -84,7 +84,7 @@ class Action extends SkillAction:
 	func cancel() -> void:
 		finished = true
 		_clear_marker()
-		player.set_collision_mask_value(ShadowDanceSkill.ENEMY_LAYER, true)
+		player.set_phasing(&"skill", false)
 
 	func _impact(leap: JudgmentLeapSkill) -> void:
 		var origin := player.global_position
