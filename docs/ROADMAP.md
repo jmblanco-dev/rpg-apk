@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.50.7 — Waypoint también dentro, y cofres que se celebran
+
+- Waypoint (`RegionDirector.objective_point`): ahora también dentro de la cueva y del
+  templo. Lleva a cada semilla por separado (la más cercana), y por la ruta: desde fuera,
+  a la puerta; dentro, a la salida o a la escalera del piso que toca; en la cueva, si lo
+  que buscas está en la galería alta, primero a las raíces. En el templo señala el mural,
+  los bloques, la sala del Rey, los espejos, el corazón y el altar según el paso.
+- Sin objetivo que señalar, la flecha lleva a la esquirla de la que habló Sefi (que sale
+  también en el minimapa) o a una ya vista y no recogida.
+- Cofres: el común se abre al momento; los demás tiemblan antes (más cuanto mejor) y al
+  abrirse sueltan columna de luz de su color, onda y monedas, y de ellos sube el nombre
+  de la mejor pieza con su calidad (sustituye al aviso de arriba, que se solapaba). El
+  épico tiene fanfarria; el legendario, fanfarria más larga, cámara lenta, la música
+  bajada, temblor de cámara y vibración.
+
 ## v0.50.6 — La vuelta del color se siente y pistas en los puzzles
 
 - Al despertar una higuera (y al volver el color a todo el bosque): una onda dorada

@@ -637,6 +637,16 @@ func _check_forest() -> void:
 	forest.levers[1].interacted.emit(player)
 	await _frames(2)
 	_check(region.state.is_solved(&"sluice") and region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y aparece el cofre épico")
+	# Abrir el cofre épico: expectación, luego se abre y enseña lo mejor que trae.
+	var epic_chest := region._chests.get(&"e_fall") as RegionChest
+	if epic_chest:
+		player.global_position = epic_chest.global_position + Vector3(1.4, 0, 1.4)
+		epic_chest.interactable.interacted.emit(player)
+		await _frames(2)
+		_check(epic_chest.is_opening and not region.state.is_chest_open(&"e_fall"), "el cofre épico tiembla antes de abrirse")
+		await create_timer(0.9).timeout
+		_check(region.state.is_chest_open(&"e_fall") and int(Sfx.played.get(Sfx.FANFARE_EPIC, 0)) + int(Sfx.bank == null) > 0, "al abrirse suena su fanfarria y da su botín")
+		hud.dialogue.skip_all()
 	# Esquirla: se revela al acercarse y da gemas.
 	var gems := player.progression.wallet.gems()
 	player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(3.0, 0, 3.0)
@@ -665,7 +675,11 @@ func _check_forest() -> void:
 	var cave := cave_main.arena as CaveBuilder
 	var caver := cave_main.get_node("Player") as Player
 	_check(cave_main.region.state.is_discovered(&"cave"), "la fogata de la cueva se descubre al entrar")
-	_check(cave_main.region.objective_point() == Vector3.INF, "en interiores no hay waypoint")
+	var cave_target: Vector3 = cave_main.region.objective_point()
+	if cave_main.region._objective_is(QuestObjective.Type.COLLECT, &"seed") and not cave_main.region.state.has_seed(&"seed_cave"):
+		_check(cave_target.distance_to(RegionOne.CAVE_CLIMB_LOW) < 0.1, "en la cueva la flecha lleva a la semilla: primero a las raíces")
+	else:
+		_check(cave_target != Vector3.INF, "en la cueva la flecha sigue señalando (%s)" % cave_target)
 	caver.global_position = RegionOne.CAVE_CLIMB_LOW + Vector3(0.5, 0, 0)
 	cave.climb_up.interact(caver)
 	await _frames(5)

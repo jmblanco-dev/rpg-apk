@@ -79,20 +79,97 @@ static func roll(kind: RegionOne.Chest, hero_level: int, rng: RandomNumberGenera
 	return drop
 
 
+## Abrir se celebra según el tipo (v0.50.7). El común se abre al momento; los demás
+## tiemblan antes (más cuanto mejor es: expectación), y al abrirse sueltan luz de su
+## color, monedas que saltan y el nombre de lo mejor que traen subiendo del cofre. El
+## épico añade su fanfarria; el legendario, además, cámara lenta, la música bajada y
+## un temblor de cámara.
+const SUSPENSE: Array[float] = [0.0, 0.35, 0.6, 0.95]
+var is_opening := false
+
+
 func _on_interacted(player: Player) -> void:
 	interactable.enabled = false
+	is_opening = true
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var drop := roll(tier, player.progression.profile.level, rng, RegionOne.LEGENDARY_ITEMS.get(id, &""))
-	Sfx.play(Sfx.CHEST_OPEN)
 	var color := RegionOne.CHEST_COLORS[tier]
-	CombatFX.burst(global_position + Vector3(0, 0.8, 0), Color(color.r * 1.5, color.g * 1.5, color.b * 1.5), 18 + 6 * tier, 4.0, 0.12, 0.6, -6.0, 80.0)
+	var bright := Color(color.r * 1.5, color.g * 1.5, color.b * 1.5)
+	var wait := SUSPENSE[tier]
+	if wait > 0.0:
+		Sfx.play(Sfx.LEAVES, -4.0)
+		var shake := create_tween()
+		var steps := int(wait / 0.07)
+		for i in steps:
+			var side := 0.07 * (1.0 + float(i) / steps) * (1.0 if i % 2 == 0 else -1.0)
+			shake.tween_property(self, "rotation:z", side, 0.035)
+			shake.tween_property(_lid, "rotation:x", -0.12 * float(i) / steps, 0.035)
+		shake.tween_property(self, "rotation:z", 0.0, 0.035)
+		CombatFX.burst(global_position + Vector3(0, 0.7, 0), bright, 6 + 4 * tier, 1.2, 0.08, wait, 1.5, 60.0)
+		await shake.finished
+	Sfx.play(Sfx.CHEST_OPEN)
+	CombatFX.burst(global_position + Vector3(0, 0.8, 0), bright, 18 + 6 * tier, 4.0, 0.12, 0.6, -6.0, 80.0)
+	if tier >= RegionOne.Chest.RARE:
+		CombatFX.light_pillar(global_position, color)
+		CombatFX.shockwave(global_position, Color(color, 0.85), 2.5 + tier, 0.5)
+		# Monedas que saltan del cofre.
+		CombatFX.burst(global_position + Vector3(0, 0.9, 0), Color(1.6, 1.25, 0.4), 10 + 8 * tier, 5.5, 0.09, 1.0, -12.0, 28.0)
+	if tier == RegionOne.Chest.EPIC:
+		Sfx.play(Sfx.FANFARE_EPIC)
+		CombatFX.shake(0.15)
+	elif tier == RegionOne.Chest.LEGENDARY:
+		Sfx.play(Sfx.FANFARE_LEGENDARY)
+		Sfx.duck_music(-10.0, 1.8)
+		CombatFX.hitstop(0.5, 0.35)
+		CombatFX.shake(0.3)
+		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	var best := best_item(drop)
+	if best and tier >= RegionOne.Chest.RARE:
+		_reveal(best)
 	opened.emit(self, drop)
+	is_opening = false
 	var tween := create_tween()
 	tween.tween_property(_lid, "rotation:x", -1.9, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(0.9)
+	tween.tween_interval(0.9 + 0.3 * tier)
 	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_callback(queue_free)
+
+
+## El nombre de la pieza sube del cofre y se queda un momento para poder leerlo.
+func _reveal(item: GearItem) -> void:
+	var label := Label3D.new()
+	label.name = "ChestReveal"
+	label.text = "%s\n%s" % [item.display_name(), item.quality_name()]
+	label.font = UiStyle.font()
+	label.font_size = 64 if tier >= RegionOne.Chest.EPIC else 52
+	label.outline_size = 20
+	label.modulate = item.color()
+	label.outline_modulate = UiStyle.INK
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.0065
+	label.render_priority = 20
+	label.outline_render_priority = 19
+	get_parent().add_child(label)
+	label.global_position = global_position + Vector3(0, 0.9, 0)
+	label.scale = Vector3.ONE * 0.3
+	var tween := label.create_tween()
+	tween.tween_property(label, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(label, "global_position:y", global_position.y + 1.25, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(1.4)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4)
+	tween.parallel().tween_property(label, "outline_modulate:a", 0.0, 0.4)
+	tween.tween_callback(label.queue_free)
+
+
+## La pieza de mejor calidad del botín (o null si sólo trae oro y materiales).
+static func best_item(drop: LootRoll.Drop) -> GearItem:
+	var best: GearItem = null
+	for item in drop.gear:
+		if best == null or item.quality > best.quality:
+			best = item
+	return best
 
 
 func _build() -> void:

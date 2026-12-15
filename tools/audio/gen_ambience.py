@@ -310,6 +310,9 @@ def main():
     # Do mayor: do-mi-sol-do-mi (higuera) y un arpegio más largo para el bosque entero.
     write("bloom_fig.wav", bloom(800, [523.3, 659.3, 784.0, 1046.5, 1318.5], 2.6, 0.08))
     write("bloom_forest.wav", bloom(801, [261.6, 392.0, 523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0], 4.5, 0.12))
+    # Cofres épico y legendario: fanfarria corta y brillante (sol mayor / re mayor).
+    write("fanfare_epic.wav", bloom(810, [587.3, 784.0, 987.8, 1174.7], 1.6, 0.1))
+    write("fanfare_legendary.wav", bloom(811, [392.0, 587.3, 784.0, 987.8, 1174.7, 1568.0], 2.6, 0.16))
     for k in range(4):
         write("bird_%d.wav" % (k + 1), bird(100 + k))
         write("drip_%d.wav" % (k + 1), drip(200 + k))

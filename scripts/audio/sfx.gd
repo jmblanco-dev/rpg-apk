@@ -36,6 +36,9 @@ const LEAVES := &"leaves"
 ## La vuelta del color: una higuera / el bosque entero.
 const BLOOM_FIG := &"bloom_fig"
 const BLOOM_FOREST := &"bloom_forest"
+## Cofres épico y legendario (además de CHEST_OPEN).
+const FANFARE_EPIC := &"fanfare_epic"
+const FANFARE_LEGENDARY := &"fanfare_legendary"
 const MUSIC_TITLE := &"music_title"
 const MUSIC_FIELD := &"music_field"
 

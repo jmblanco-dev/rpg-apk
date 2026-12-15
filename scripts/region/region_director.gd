@@ -631,6 +631,10 @@ func _shard_hint() -> String:
 	if missing.is_empty():
 		return "¡Las doce esquirlas! Mi mapa ya no tiene secretos… ¿o sí?"
 	var id := missing[randi() % missing.size()]
+	# La flecha y el mapa la señalan cuando no hay otro objetivo (objective_point).
+	story.set_flag("r1_shard_tip", String(id))
+	if _shards.has(id):
+		(_shards[id] as RegionPickup).marker.visible = true
 	var entry: Array = RegionOne.SHARDS[id]
 	var where := "el exterior"
 	if entry[0] == RegionOne.CAVE:
@@ -730,6 +734,9 @@ func _place_shards() -> void:
 			hud.show_toast("Una esquirla brilla cerca", RegionPickup.SHARD_COLOR, 1.6))
 		shard.collected.connect(_on_shard)
 		_shards[id] = shard
+		# La de la pista de Sefi sale en el mapa aunque aún no se haya visto brillar.
+		if String(id) == str(story.flag("r1_shard_tip", "")):
+			shard.marker.visible = true
 
 
 func _on_shard(pickup: RegionPickup) -> void:
@@ -772,8 +779,11 @@ func _on_chest(chest: RegionChest, drop: LootRoll.Drop) -> void:
 	if not state.open_chest(chest.id):
 		return
 	var kept := player.progression.collect_loot(drop)
-	hud.show_loot(drop, kept)
-	hud.show_toast(RegionOne.CHEST_NAMES[chest.tier], RegionOne.CHEST_COLORS[chest.tier], 1.8)
+	# Si del cofre sube el nombre de una pieza (RegionChest._reveal), ese es el aviso.
+	var revealed := chest.tier >= RegionOne.Chest.RARE and RegionChest.best_item(drop) != null
+	hud.show_loot(drop, kept, not revealed)
+	if not revealed:
+		hud.show_toast(RegionOne.CHEST_NAMES[chest.tier], RegionOne.CHEST_COLORS[chest.tier], 1.8)
 	GameSession.save_now()
 
 
@@ -940,52 +950,112 @@ func _on_crystal(_who: Player) -> void:
 
 # --- Waypoint en pantalla -------------------------------------------------------------
 
-## Punto al que apunta la flecha del HUD para la misión seguida (Vector3.INF = ninguno).
-## Sólo en el exterior; si el objetivo está en un interior, apunta a su puerta. Se oculta
-## al llegar (a menos de WAYPOINT_HIDE).
+## Punto al que apunta la flecha del HUD (Vector3.INF = ninguno). v0.50.7: funciona
+## también dentro de la cueva y del templo, y lleva a cada semilla por separado.
+##  - Misión seguida: su objetivo. Si está en otro lugar, la ruta: la puerta de la cueva
+##    o del templo desde fuera; dentro, la salida o la escalera; en la cueva, si hay que
+##    subir a la galería alta, primero las raíces.
+##  - Sin objetivo que señalar: la esquirla de la que habló Sefi, o una que ya se ha
+##    visto brillar y no se ha cogido.
+## Se oculta al llegar (a menos de WAYPOINT_HIDE).
 func objective_point() -> Vector3:
-	if place != RegionOne.FOREST or player == null:
+	if player == null:
 		return Vector3.INF
-	var quest := story.tracked()
-	var objective := story.current_objective(quest)
-	if objective == null:
-		return Vector3.INF
-	var point := _target_point(objective)
+	var point := Vector3.INF
+	var objective := story.current_objective(story.tracked())
+	if objective != null:
+		point = _nearest(_target_spots(objective).map(_route))
+	if point == Vector3.INF:
+		point = _nearest(_shard_spots().map(_route))
 	if point == Vector3.INF:
 		return point
 	var offset := point - player.global_position
 	return Vector3.INF if Vector2(offset.x, offset.z).length() < WAYPOINT_HIDE else point
 
 
-func _target_point(objective: QuestObjective) -> Vector3:
+## Dónde está lo que pide el objetivo: lista de [lugar, piso (0 = da igual), posición].
+func _target_spots(objective: QuestObjective) -> Array:
 	var target := objective.target
+	var forest := func(at: Vector3) -> Array: return [[RegionOne.FOREST, 0, at]]
 	match target:
 		&"rama":
-			return RegionOne.RAMA
+			return forest.call(RegionOne.RAMA)
 		&"sefi":
-			return RegionOne.SEFI
+			return forest.call(RegionOne.SEFI)
 		&"fig_glade":
-			return RegionOne.ZONES[&"fig_glade"][1]
+			return forest.call(RegionOne.ZONES[&"fig_glade"][1])
 		&"fig_0", &"fig_1", &"fig_2":
-			return RegionOne.FIGS[int(String(target).right(1))]
+			return forest.call(RegionOne.FIGS[int(String(target).right(1))])
 		&"vermin":
-			return RegionOne.VERMIN_NEST
+			return forest.call(RegionOne.VERMIN_NEST)
 		&"corruption":
-			return _nearest(RegionOne.CORRUPTION.filter(func(p: Vector3) -> bool: return not state.is_corruption_cleansed(RegionOne.CORRUPTION.find(p))))
+			var spots: Array = []
+			for i in RegionOne.CORRUPTION.size():
+				if not state.is_corruption_cleansed(i):
+					spots.append([RegionOne.FOREST, 0, RegionOne.CORRUPTION[i]])
+			return spots
 		&"seed":
-			var points: Array[Vector3] = []
+			var spots: Array = []
 			for id: StringName in RegionOne.SEEDS:
 				if not state.has_seed(id):
-					points.append(RegionOne.SEEDS[id][2] if RegionOne.SEEDS[id][0] == RegionOne.FOREST else _door_of(RegionOne.SEEDS[id][0]))
-			return _nearest(points)
+					spots.append(RegionOne.SEEDS[id])
+			return spots
 		&"waypoint":
-			var points: Array[Vector3] = []
+			var spots: Array = []
 			for id: StringName in RegionOne.WAYPOINTS:
 				if not state.is_discovered(id):
-					points.append(RegionOne.waypoint_position(id) if RegionOne.waypoint_location(id) == RegionOne.FOREST else _door_of(RegionOne.waypoint_location(id)))
-			return _nearest(points)
-		&"temple", &"puzzle_torches", &"puzzle_blocks", &"puzzle_beam", &"slime_king", &"ash_stag", &"crystal":
-			return RegionOne.TEMPLE_DOOR
+					spots.append([RegionOne.waypoint_location(id), int(RegionOne.WAYPOINTS[id][3]), RegionOne.waypoint_position(id)])
+			return spots
+		&"temple":
+			return [[RegionOne.TEMPLE, 1, RegionOne.TEMPLE_ARRIVAL]]
+		&"puzzle_torches":
+			return [[RegionOne.TEMPLE, 1, RegionOne.MURAL]]
+		&"puzzle_blocks":
+			return [[RegionOne.TEMPLE, 2, RegionOne.BLOCK_ORIGIN]]
+		&"slime_king":
+			return [[RegionOne.TEMPLE, 2, RegionOne.KING_HALL]]
+		&"puzzle_beam":
+			return [[RegionOne.TEMPLE, 3, RegionOne.BEAM_ORIGIN]]
+		&"ash_stag":
+			return [[RegionOne.TEMPLE, 3, RegionOne.HEART_ROOM]]
+		&"crystal":
+			return [[RegionOne.TEMPLE, 3, RegionOne.ALTAR]]
+	return []
+
+
+## Esquirlas a señalar cuando no hay objetivo: la de la pista de Sefi y las ya vistas.
+func _shard_spots() -> Array:
+	var spots: Array = []
+	var tip := StringName(str(story.flag("r1_shard_tip", "")))
+	for id: StringName in RegionOne.SHARDS:
+		if state.has_shard(id):
+			continue
+		if id == tip or state.is_shard_seen(id):
+			spots.append(RegionOne.SHARDS[id])
+	return spots
+
+
+## Hacia dónde ir ahora para llegar a `spot` ([lugar, piso, posición]) desde aquí.
+func _route(spot: Array) -> Vector3:
+	var where: String = spot[0]
+	var floor_: int = int(spot[1])
+	var at: Vector3 = spot[2]
+	match place:
+		RegionOne.FOREST:
+			return at if where == RegionOne.FOREST else _door_of(where)
+		RegionOne.CAVE:
+			var exit := (arena as InteriorBuilder).exit_door.global_position
+			var goal := at if where == RegionOne.CAVE else exit
+			# La galería alta sólo se alcanza por las raíces.
+			if CaveBuilder.is_upper(goal) != CaveBuilder.is_upper(player.global_position):
+				return RegionOne.CAVE_CLIMB_LOW if CaveBuilder.is_upper(goal) else RegionOne.CAVE_CLIMB_HIGH
+			return goal
+		RegionOne.TEMPLE:
+			if where == RegionOne.TEMPLE and (floor_ <= 0 or floor_ == temple_floor):
+				return at
+			if where == RegionOne.TEMPLE and floor_ > temple_floor:
+				return RegionOne.TEMPLE_STAIRS
+			return (arena as InteriorBuilder).exit_door.global_position
 	return Vector3.INF
 
 

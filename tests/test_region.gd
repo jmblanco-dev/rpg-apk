@@ -242,3 +242,22 @@ func test_sluice_hint_solves() -> void:
 		for lever in pulls:
 			puzzle.pull(lever)
 		assert_true(puzzle.is_solved(), "desde el estado %d, %s lo resuelve" % [start, pulls])
+
+
+## Cofres (v0.50.7): lo que sube del cofre es la pieza de mejor calidad del botín.
+func test_chest_reveals_best_item() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var drop := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, &"stag_pendant")
+	var best := RegionChest.best_item(drop)
+	assert_true(best != null, "el legendario trae una pieza")
+	for item in drop.gear:
+		assert_true(best.quality >= item.quality)
+	assert_true(RegionChest.best_item(LootRoll.Drop.new()) == null, "sólo oro: no sube nada")
+	assert_true(RegionChest.SUSPENSE[RegionOne.Chest.COMMON] == 0.0 and RegionChest.SUSPENSE[RegionOne.Chest.LEGENDARY] > RegionChest.SUSPENSE[RegionOne.Chest.RARE], "más expectación cuanto mejor")
+
+
+## Waypoint (v0.50.7): dentro de la cueva lleva a las raíces si lo que buscas está arriba.
+func test_cave_route_climbs_first() -> void:
+	assert_true(CaveBuilder.is_upper(RegionOne.SEEDS[&"seed_cave"][2]), "la semilla de la cueva está en la galería alta")
+	assert_true(CaveBuilder.is_upper(RegionOne.CAVE_CLIMB_HIGH) and not CaveBuilder.is_upper(RegionOne.CAVE_CLIMB_LOW), "las raíces unen las dos alturas")

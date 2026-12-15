@@ -619,6 +619,11 @@ static func ground_slam(at: Vector3, radius: float) -> void:
 
 
 ## Columna de luz aditiva que se ensancha y se desvanece.
+## Columna de luz que sube y se abre (subir de nivel, cofres raros).
+static func light_pillar(at: Vector3, color: Color) -> void:
+	_light_pillar(at, color)
+
+
 static func _light_pillar(at: Vector3, color: Color) -> void:
 	var pillar := MeshInstance3D.new()
 	var mesh := CylinderMesh.new()
