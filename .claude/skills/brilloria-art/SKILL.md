@@ -36,6 +36,13 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   salen del recurso (`blade_color`, `accent_color`, `slash_color` en `resources/weapons/*.tres`):
   una variante nueva del mismo estilo suele ser sólo un `.tres` con otros colores. Si cambias
   la longitud de la hoja, ajusta también `get_trail_segments()`.
+- **Armas con forma propia** (hojas curvas, púas, guardas con forma): en Blender **por script**,
+  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`, asignado en `WeaponData.model`. Toma
+  `tools/blender/royal_fangs.py` de plantilla. Objetos con nombre de papel (`Blade`, `Core`,
+  `Gem`, `Guard`, `Pommel`, `Grip`: `HeroModel.MODEL_ROLES`), caras planas, unos 300
+  triángulos por pieza de mano. Los pasos, en `docs/ASSETS.md` («Armas hechas en Blender»).
+  Criterio: si sólo cambian colores o proporciones, código; si necesita una forma que las
+  primitivas no dan, Blender.
 - **Armaduras y prendas**: no se modelan. Son piezas de los personajes KayKit
   (`Wardrobe.LOOKS`, esqueleto `Rig_Medium`) teñidas con `ArmorData.dye` (el alfa es la
   fuerza del tinte; la piel no se tiñe). Una prenda nueva = `.tres` en

@@ -7,6 +7,29 @@
   `assets/characters/kaykit/LICENSE_*.txt`. La atribución no es obligatoria; la damos igualmente.
 - **Armas, enemigos y escenario:** generados por código (`scripts/visuals/`, `scripts/world/`):
   primitivas low-poly, material *toon* con borde (*rim*) y contorno.
+- **Armas con forma propia** (diseño propio): modeladas en Blender **por script**, en
+  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`. De momento, los Colmillos de gel.
+
+## Armas hechas en Blender
+
+Para lo que las primitivas no dan (hojas curvas, púas, guardas con forma). Blender se usa sin
+ventana y el modelo sale de un script Python versionado, no de un `.blend`:
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/royal_fangs.py
+godot --headless --path . --import
+```
+
+- La empuñadura en el origen y la hoja hacia −Z de Blender (−Y en Godot); el grosor en Y.
+- Cada pieza es un objeto con nombre: `Blade`, `Core`, `Gem`, `Guard`, `Pommel`, `Grip`.
+  `HeroModel` ignora los materiales del `.glb` y pone los toon según el nombre
+  (`HeroModel.MODEL_ROLES`): la hoja, el brillo de calidad; núcleo y gema, el color del tajo;
+  guarda y pomo, `accent_color`; empuñadura, cuero.
+- Se asigna en `WeaponData.model`. Sólo estilos de hoja (espada, mandoble, dagas: en las dos
+  manos). Para las avanzadas, `tools/items/make_advanced.gd` lo recoge solo si existe
+  `assets/weapons/<id>.glb`, así no se pierde al regenerarlas.
+- Comprobar con `render_preview.gd -- weapon <id>` y con
+  `render_preview.gd -- node res://assets/weapons/<id>.glb` (el modelo suelto).
 
 ## Personajes del héroe (`assets/characters/kaykit/`)
 

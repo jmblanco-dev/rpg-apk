@@ -239,6 +239,10 @@ func _shoot_node(sheet_name: String, node: Node3D) -> void:
 		return
 	_stage.add_child(node)
 	await _settle()
+	# Lo que baja del origen (una hoja de arma hacia −Y) quedaría bajo el suelo: se apoya encima.
+	var low := _bounds(_meshes_of(node)).position.y
+	if low < 0.0:
+		node.position.y -= low
 	_save_sheet(sheet_name, [await _orbit_row(_meshes_of(node), node)])
 	_clear_stage()
 

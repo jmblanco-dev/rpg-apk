@@ -79,6 +79,9 @@ func _make_weapons() -> void:
 		weapon.blade_color = spec[3]
 		weapon.accent_color = spec[4]
 		weapon.slash_color = spec[5]
+		# Modelo propio (tools/blender/<id>.py → assets/weapons/<id>.glb), si lo tiene.
+		var model_path := "res://assets/weapons/%s.glb" % spec[0]
+		weapon.model = load(model_path) as PackedScene if ResourceLoader.exists(model_path) else null
 		var path := "res://resources/weapons/%s.tres" % spec[0]
 		ResourceSaver.save(weapon, path)
 		if catalog.find(weapon.variant_id) == null:

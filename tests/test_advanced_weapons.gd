@@ -76,3 +76,41 @@ func test_craft_needs_the_boss_first() -> void:
 	assert_true(fangs != null and fangs.quality == G.EPIC)
 	assert_eq(hero.wallet.material(&"royal_essence"), 20)
 	assert_false(GearForge.craft(hero, &"twin_daggers").is_empty(), "sólo armas avanzadas")
+
+
+## Las armas con modelo propio (WeaponData.model, hecho en tools/blender/) lo llevan en
+## las dos manos si son dagas, con la hoja que brilla según la calidad.
+func test_custom_model_replaces_procedural_blades() -> void:
+	var fangs := WeaponCatalog.get_default().find(&"royal_fangs")
+	assert_true(fangs.model != null, "los Colmillos de gel tienen modelo propio")
+	var model := HeroModel.new()
+	model.set_weapon_visual(WeaponInstance.create(fangs, G.EPIC))
+	model._build()
+	for pivot: Node3D in [model.sword, model.offhand]:
+		var blades := pivot.find_children("Blade*", "MeshInstance3D", true, false)
+		assert_eq(blades.size(), 1, "%s lleva la hoja del modelo" % pivot.name)
+		if not blades.is_empty():
+			assert_true((blades[0] as MeshInstance3D).material_override != null, "con el material de calidad")
+	assert_true(model._blade_parts.size() == 2, "las dos hojas brillan con la calidad")
+	model.free()
+	var plain := HeroModel.new()
+	plain.set_weapon_visual(WeaponInstance.create(WeaponCatalog.get_default().find(&"twin_daggers")))
+	plain._build()
+	assert_true(plain.sword.find_children("Blade*", "MeshInstance3D", true, false).is_empty(), "sin modelo, piezas procedurales")
+	plain.free()
+
+
+## Cada pieza de un modelo propio tiene un papel conocido (si no, se pintaría como metal),
+## y sólo lo usan estilos de hoja.
+func test_custom_models_only_use_known_parts() -> void:
+	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
+		if weapon.model == null:
+			continue
+		assert_true(weapon.style in [WeaponData.Style.SWORD_SHIELD, WeaponData.Style.GREATSWORD, WeaponData.Style.DAGGERS], "%s: estilo de hoja" % weapon.variant_id)
+		var scene := weapon.model.instantiate()
+		for mesh in scene.find_children("*", "MeshInstance3D", true, false):
+			var known := false
+			for prefix: String in HeroModel.MODEL_ROLES:
+				known = known or String(mesh.name).begins_with(prefix)
+			assert_true(known, "%s: pieza «%s» con papel" % [weapon.variant_id, mesh.name])
+		scene.free()

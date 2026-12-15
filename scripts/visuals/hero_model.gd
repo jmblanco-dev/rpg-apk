@@ -474,21 +474,74 @@ func _build_weapon() -> void:
 	sword.position = Vector3.ZERO
 	offhand.rotation = Vector3.ZERO
 	offhand.position = Vector3.ZERO
+	var custom: PackedScene = _weapon.data.model if _weapon and _weapon.data else null
 	match style:
 		WeaponData.Style.GREATSWORD:
-			_build_greatsword()
+			if custom:
+				_build_model(sword, custom)
+			else:
+				_build_greatsword()
 		WeaponData.Style.DAGGERS:
-			_build_dagger(sword)
-			_build_dagger(offhand)
+			for pivot: Node3D in [sword, offhand]:
+				if custom:
+					_build_model(pivot, custom)
+				else:
+					_build_dagger(pivot)
 		WeaponData.Style.STAFF:
 			_grip_r.rotation = STAFF_TILT
 			_build_staff()
 		WeaponData.Style.BOW:
 			_build_bow()
 		_:
-			_build_sword()
+			if custom:
+				_build_model(sword, custom)
+			else:
+				_build_sword()
 			_build_shield()
 	_apply_blade_material()
+
+
+## Pieza de un modelo propio (WeaponData.model) → material. La hoja recibe el de la
+## calidad (_apply_blade_material); el núcleo y la gema brillan con el color del tajo.
+enum ModelRole { BLADE, GLOW, METAL, GRIP }
+const MODEL_ROLES := {
+	"Blade": ModelRole.BLADE,
+	"Core": ModelRole.GLOW,
+	"Gem": ModelRole.GLOW,
+	"Guard": ModelRole.METAL,
+	"Pommel": ModelRole.METAL,
+	"Grip": ModelRole.GRIP,
+}
+
+
+## Arma hecha en Blender: instancia el .glb en el pivote y viste cada pieza con
+## nuestros materiales toon según su nombre (los del .glb no se usan).
+func _build_model(pivot: Node3D, scene: PackedScene) -> void:
+	var model := scene.instantiate() as Node3D
+	pivot.add_child(model)
+	var glow_color := _weapon.data.slash_color
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_weapon_meshes.append(mesh)
+		var role: int = _model_role(mesh.name)
+		match role:
+			ModelRole.BLADE:
+				_blade_parts.append(mesh)
+			ModelRole.GLOW:
+				mesh.material_override = ToonMaterials.toon(glow_color, 0.5, mesh.name.begins_with("Gem"), glow_color, 0.9, 0.7)
+			ModelRole.GRIP:
+				mesh.material_override = ToonMaterials.toon(leather_color, 0.3, false)
+			_:
+				mesh.material_override = ToonMaterials.toon(weapon_accent, 0.4, true, Color.BLACK, 1.0, 0.6)
+
+
+static func _model_role(node_name: String) -> int:
+	for prefix: String in MODEL_ROLES:
+		if node_name.begins_with(prefix):
+			return MODEL_ROLES[prefix]
+	push_warning("Pieza de arma sin papel conocido: %s (se pinta como metal)" % node_name)
+	return ModelRole.METAL
 
 
 func _build_sword() -> void:
