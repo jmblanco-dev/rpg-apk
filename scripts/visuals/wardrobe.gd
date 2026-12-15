@@ -244,8 +244,8 @@ static func _split_leg(source: Mesh, skin: Skin, bones: PackedStringArray, foot:
 
 
 ## Tela de la capucha: los triángulos de color verde en la textura (fuera cara, pelo y
-## ojos), algo inflados por la normal para que el pelo de la cara elegida no asome.
-const HOOD_INFLATE := 0.05
+## ojos), algo inflados por la normal para que el pelo y las orejas de la cara elegida no asomen.
+const HOOD_INFLATE := 0.09
 
 
 static func _hood_shell(source: Mesh) -> ArrayMesh:
@@ -274,17 +274,38 @@ static func _hood_shell(source: Mesh) -> ArrayMesh:
 		if kept.is_empty():
 			continue
 		var middle := box.get_center()
+		# En las costuras de UV un punto está repetido con normales distintas: si cada
+		# copia se empujara por la suya, se separarían y abrirían grietas (rajas en
+		# la nuca y el costado). Todas las copias se mueven con la normal media del punto.
+		var shared := _welded_normals(vertices, normals)
 		for v in vertices.size():
+			var normal: Vector3 = shared[_weld_key(vertices[v])]
 			# Sólo se infla lo que mira hacia fuera de la cabeza: el borde interior mira
 			# hacia la cara, y al inflarlo la cruzaría.
-			var outward := normals[v].dot((vertices[v] - middle).normalized())
-			vertices[v] += normals[v] * HOOD_INFLATE * clampf(outward, 0.0, 1.0)
+			var outward := normal.dot((vertices[v] - middle).normalized())
+			vertices[v] += normal * HOOD_INFLATE * clampf(outward, 0.0, 1.0)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_INDEX] = kept
 		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
 		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
 		result.surface_set_material(result.get_surface_count() - 1, material)
 	return result
+
+
+## Normal media de cada posición (clave de _weld_key), sumando todas sus copias.
+static func _welded_normals(vertices: PackedVector3Array, normals: PackedVector3Array) -> Dictionary:
+	var sums := {}
+	for v in vertices.size():
+		var key := _weld_key(vertices[v])
+		sums[key] = sums.get(key, Vector3.ZERO) + normals[v]
+	for key: Vector3i in sums:
+		sums[key] = (sums[key] as Vector3).normalized()
+	return sums
+
+
+## Posición redondeada a 0,1 mm: las copias de un mismo punto caen en la misma clave.
+static func _weld_key(at: Vector3) -> Vector3i:
+	return Vector3i((at * 10000.0).round())
 
 
 ## Copia de la malla desplazada (la máscara, delante de la cara adelantada).
