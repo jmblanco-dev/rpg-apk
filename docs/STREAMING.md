@@ -2,7 +2,8 @@
 
 Fase 2 del brief de la región 1 (`docs/prompts/region1_expansion.md`). La pregunta era si
 se puede tener un mapa grande que se genere y se dibuje por partes según avanzas, sin
-cargarlo de una vez. Esto es un prototipo aparte: **el juego no lo usa todavía**.
+cargarlo de una vez. Empezó como prototipo aparte; **desde la v0.52.0 el exterior de la
+región 1 se carga así** (ver «En el juego (v0.52.0)» al final).
 
 ## Qué hay
 
@@ -106,3 +107,50 @@ frente a 13 000 con el mapa grande de golpe.
 - Antes, y aunque no se haga lo demás: agrupar el decorado de las zonas actuales (Plaza,
   claro, bosque, cueva, templo) en MultiMesh por celdas, para que la cámara deje fuera lo
   que no ve.
+
+## En el juego (v0.52.0)
+
+- `ForestBuilder` construye lo fijo (aldea, fogatas, higueras, cascada, puertas, río,
+  colisiones del trazado) y crea un `ChunkStreamer` con `ForestDecor` como generador:
+  trozos de 16 m, radio 2 (5 × 5 cargados), soltar a más de 3, generación en el
+  WorkerThreadPool. `main.gd` llama a `stream_around(héroe)` tras colocarlo: carga ya lo de
+  alrededor (`load_now`) y precalienta los sombreadores.
+- `ForestDecor` lee `ForestLayout` (caminos, río, acantilados, raíces, zarzas) y
+  `RegionOne` (lo reservado): cada trozo trae su suelo (los cuatro canales de la máscara en
+  el color de los vértices, `ground.gdshader` con `vertex_mask`), su decorado con el estilo
+  de la subzona, las rocas de acantilados y bordes que caen en él y sus troncos con
+  colisión. Usa los materiales apagables del builder: el color que devuelven las higueras
+  y el cristal les llega igual que al resto. `is_free` cuenta el trazado y los troncos de
+  los trozos enganchados.
+- **Probado 32 m con radio 1**: el doble de triángulos (440 000) y casi las mismas llamadas
+  de dibujo. Se queda en 16 m.
+- **Llamadas de dibujo**: con el HUD oculto, el 3D del bosque son unas 110 (los trozos,
+  unas 55). El resto de lo que marca el monitor (~350) es el HUD.
+- **Precalentado**: sin él había tirones de 300–550 ms la primera vez que la cámara veía
+  algo (una puerta, un charco): se compilaba su combinación de malla y material. Al entrar,
+  durante tres fotogramas, se dibuja todo lo fijo sin recorte y una copia de cada pieza de
+  los trozos con cada material. Queda uno de 57 ms junto al templo.
+
+| Caso (M1 Max, 1280×720, sin vsync, 40 s + viaje + carrera ×3) | Entrar | ms/fotograma media · p99 | Tirones > 40 ms | Llamadas | Triángulos | Memoria | Viaje listo | Generar trozo (media · máx) |
+|---|---|---|---|---|---|---|---|---|
+| Bosque hasta la v0.51.0 (80 × 80, todo al entrar) | 757 ms | — | 0 | — | 4,64 M | 19,1 MB | — | — |
+| Bosque v0.52.0 (240 × 200, por trozos) | 202 ms | 7,6 · 19,9 | 1 (57 ms) | 109 | 290 000 | 23,2 MB | 87 ms | 6,3 · 11,1 ms |
+
+### Las demás zonas: lotes por celdas
+
+`MeshBatcher.cell_size` (16 m en Plaza, claro, cueva y templo): los lotes de más de 24
+piezas (hierba, copas, troncos…) se parten por celdas y la cámara deja fuera las que no ve;
+los pequeños siguen en uno (partirlos todos triplicaba las llamadas de dibujo).
+
+| Zona (sin HUD) | Antes: llamadas · triángulos | Ahora: llamadas · triángulos |
+|---|---|---|
+| Claro del portal | 155 · 818 000 | 220 · 497 000 |
+| Plaza del Corazón | 139 · 1 312 000 | 241 · 738 000 |
+| Cueva de raíces | 294 · 399 000 | 314 · 318 000 |
+| Templo (piso 1) | 302 · 369 000 | 302 · 368 000 |
+
+Lo que más pesa en la Plaza y el claro son las copas y rocas (`PropFactory.blob`, 396
+triángulos cada una, con contorno y sombra): aligerarlas es trabajo de las piezas de la
+v0.53.0.
+
+Pendiente: medir en un móvil de gama media (no se ha podido aquí).

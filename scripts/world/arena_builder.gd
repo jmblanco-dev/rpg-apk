@@ -21,6 +21,9 @@ const MASK_RESOLUTION := 3.0
 const EDGE_RISE_START := 0.2
 const EDGE_RISE_WIDTH := 3.0
 const EDGE_RISE := 0.9
+## Lado de las celdas en que se parten los lotes de decorado (MeshBatcher, v0.52.0): la
+## cámara sólo dibuja las celdas que ve.
+const BATCH_CELL := 16.0
 ## Separación de la hilera de rocas y matas que cierra el borde.
 const EDGE_STEP := 1.3
 
@@ -83,6 +86,7 @@ var _time: float = 0.0
 
 
 func _ready() -> void:
+	_batch.cell_size = BATCH_CELL
 	build()
 
 
@@ -125,7 +129,8 @@ func random_spawn_point(rng: RandomNumberGenerator, avoid: Vector3, min_distance
 	var best := Vector3.ZERO
 	var best_distance := -1.0
 	for attempt in 40:
-		var candidate := Vector3(rng.randf_range(-half_size + margin, half_size - margin), 0.0, rng.randf_range(-half_size + margin, half_size - margin))
+		var half := extents()
+		var candidate := Vector3(rng.randf_range(-half.x + margin, half.x - margin), 0.0, rng.randf_range(-half.y + margin, half.y - margin))
 		if not is_free(candidate, 1.0):
 			continue
 		var distance := candidate.distance_to(avoid)
@@ -156,6 +161,12 @@ func player_start() -> Vector3:
 ## Secretos con gemas de este lugar {id: posición}.
 func secret_spots() -> Dictionary:
 	return SECRET_SPOTS
+
+
+## Medio ancho (x) y medio alto (z) de la zona jugable. Casi todos los mapas son cuadrados
+## (`half_size`); el bosque de la región 1 es un rectángulo (lo sobrescribe).
+func extents() -> Vector2:
+	return Vector2(half_size, half_size)
 
 
 ## Sitio fijo donde aparece un jefe; Vector3.INF = donde caiga, lejos del jugador.
@@ -252,12 +263,12 @@ func _path_amount(x: float, z: float) -> float:
 
 
 func _build_bounds() -> void:
-	var length := half_size * 2.0 + 2.0
+	var half := extents()
 	var walls := [
-		[Vector3(0, 2, -half_size - 0.5), Vector3(length, 4, 1)],
-		[Vector3(0, 2, half_size + 0.5), Vector3(length, 4, 1)],
-		[Vector3(-half_size - 0.5, 2, 0), Vector3(1, 4, length)],
-		[Vector3(half_size + 0.5, 2, 0), Vector3(1, 4, length)],
+		[Vector3(0, 2, -half.y - 0.5), Vector3(half.x * 2.0 + 2.0, 4, 1)],
+		[Vector3(0, 2, half.y + 0.5), Vector3(half.x * 2.0 + 2.0, 4, 1)],
+		[Vector3(-half.x - 0.5, 2, 0), Vector3(1, 4, half.y * 2.0 + 2.0)],
+		[Vector3(half.x + 0.5, 2, 0), Vector3(1, 4, half.y * 2.0 + 2.0)],
 	]
 	for wall: Array in walls:
 		var shape := CollisionShape3D.new()

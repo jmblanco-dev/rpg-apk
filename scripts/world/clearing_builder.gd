@@ -65,6 +65,8 @@ var _fireflies: CPUParticles3D
 
 
 func build() -> void:
+	_bloom_batch.cell_size = BATCH_CELL
+	_gloom_batch.cell_size = BATCH_CELL
 	# (Main cambia el guion del nodo Arena: los valores se fijan aquí, no en la escena.)
 	half_size = 13.0
 	layout_seed = 11
@@ -197,14 +199,19 @@ func _finish_restore() -> void:
 ## Decorado del claro: material propio (apagable) en el lote que toque.
 func _put(mesh: Mesh, position_: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0, shadow: bool = true, tilt: Vector3 = Vector3.ZERO) -> void:
 	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
-	var sway := _sway_for(mesh)
+	var batch := _target_batch if _target_batch else _batch
+	batch.add(mesh, tint_material(_sway_for(mesh), shadow), Transform3D(basis, position_), color, shadow)
+
+
+## Material de decorado apagable por la Penumbra (uno por combinación, compartido; también
+## lo usan los trozos del bosque).
+func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 	var key := "%s|%d" % [shadow, sway]
 	if not _tint_cache.has(key):
 		var material := ToonMaterials.vertex_colored_sway(sway, 0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
 		_dim(material)
 		_tint_cache[key] = material
-	var batch := _target_batch if _target_batch else _batch
-	batch.add(mesh, _tint_cache[key], Transform3D(basis, position_), color, shadow)
+	return _tint_cache[key]
 
 
 func _dim(material: ShaderMaterial) -> void:

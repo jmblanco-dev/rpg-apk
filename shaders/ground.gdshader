@@ -6,6 +6,9 @@ shader_type spatial;
 render_mode cull_back;
 
 uniform sampler2D mask : filter_linear, repeat_disable;
+// Con el mapa por trozos (bosque de la región 1, v0.52.0) no hay una máscara para todo el
+// mapa: cada trozo lleva los mismos cuatro canales en el color de sus vértices.
+uniform bool vertex_mask = false;
 // xy = esquina mínima (x, z) en el mundo; zw = tamaño.
 uniform vec4 bounds = vec4(-44.0, -44.0, 88.0, 88.0);
 
@@ -28,7 +31,7 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = (world_position.xz - bounds.xy) / bounds.zw;
-	vec4 m = texture(mask, uv);
+	vec4 m = vertex_mask ? COLOR : texture(mask, uv);
 	vec3 grass = mix(grass_base.rgb, grass_light.rgb, smoothstep(0.35, 0.75, m.g));
 	grass = mix(grass, grass_patch.rgb, smoothstep(0.56, 0.6, m.b) * 0.9);
 	grass = mix(grass, grass_outer.rgb, m.a);

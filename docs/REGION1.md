@@ -53,17 +53,46 @@ Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no ca
 
 ## Mapa
 
+v0.52.0: el exterior pasa de 80 × 80 m a **240 × 200 m** y se carga por trozos (ver «Mapa
+grande» y `docs/STREAMING.md`).
+
 | Lugar | Carga | Fogata | Nivel | Qué hay |
 |---|---|---|---|---|
-| Aldea de Rama | exterior | altar (viaje a la Plaza) | — | Rama, Sefi, piedra de sets, base |
-| Bosque marchito | exterior | sí | 2–9 | 3.ª higuera y los tres focos de Penumbra, franja de espinas |
-| Cascada gris | exterior | sí | 2–9 | 2.ª higuera, nido de alimañas, compuertas y molino |
-| Claro de la higuera | exterior | sí | 2–9 | 1.ª higuera, puerta del templo (sellada por raíces) |
+| Aldea de Rama | exterior (esquina +X+Z) | altar (viaje a la Plaza) | — | Rama, Sefi, piedra de sets, base, portal |
+| Bosque marchito | exterior (centro) | sí | 2–9 | corro de tocones, recinto de espinas, semilla |
+| Cascada gris | exterior (norte) | sí | 2–9 | cascada, estanque, compuertas y molino, hueco tras la cascada |
+| Claro de la higuera | exterior (oeste) | sí | 2–9 | 1.ª higuera, camino a la cueva |
+| Hondonada húmeda | exterior (sur), nueva | sí | 2–9 | 2.ª higuera y el nido de alimañas; setas, niebla |
+| Cresta de ceniza | exterior (este, al otro lado del río), nueva | sí | 2–9 | en alto, entre acantilados con tres subidas; lobos |
+| Ciénaga de raíces | exterior (noroeste), nueva | sí | 2–9 | 3.ª higuera, los tres focos de Penumbra y la guarida de la Raíz Apagada; charcos y juncos |
 | Cueva de raíces | interior | sí | 5–10 | galería alta (se trepa por raíces), cámara honda tras espinas, gran secreto |
 | Templo del Bosque | interior, 3 pisos | piso 1 | 7–12 | puzzles, Rey Limo (piso 2), Ciervo de Ceniza (piso 3) |
 
 Los campamentos son fijos (`RegionOne.CAMPS`): no hay aparición constante. Vuelven al descansar
 en una fogata o al morir.
+
+### Mapa grande (v0.52.0)
+
+- **Datos**: `RegionOne` guarda las posiciones (todas las de antes con sus mismos ids:
+  fogatas, cofres, esquirlas, semillas, banderas; las partidas guardadas siguen valiendo) y
+  `ForestLayout` el trazado: caminos (polilíneas), el río (5 m de ancho, de norte a sur entre
+  el bosque y la aldea) con **un puente** (camino principal) y **dos vados** (centro y
+  cascada), **acantilados** (la Cresta con tres subidas, el escarpe entre Ciénaga y Cascada y
+  la pared de la cascada), **raíces gigantes** caídas y **zarzas** de Penumbra (hacen daño
+  andando; rodando no) que cierran un atajo.
+- **Rutas**: aldea → puente → Bosque marchito; de ahí al norte (Cascada), al oeste (Claro →
+  cueva), al noroeste (Ciénaga → Templo) y al sur (Hondonada, que vuelve al Claro). Al templo
+  también se llega desde la cueva por el oeste. La Cresta, por el camino del este (sin cruzar
+  el río) o por cualquiera de los dos vados.
+- **Comprobación**: `tools/region/layout_check.gd` recorre el mapa en una rejilla de 1 m desde
+  el portal y mira que se llegue a todo (fogatas, puertas, higueras, cofres, esquirlas,
+  campamentos, focos…) y que ningún camino atraviese un obstáculo. Lo usa
+  `tests/test_forest_layout.gd`. `tools/region/layout_map.gd` dibuja la planta en
+  `.preview/region/layout.png`.
+- **Campamentos**: 15 (los 10 de antes repartidos y 5 en las subzonas nuevas). Los jefes de
+  grupo y el ajuste de experiencia llegan en la v0.54.0.
+- **Decorado**: por trozos de 16 m (`ForestDecor`), con estilo propio por subzona usando las
+  piezas que ya había; las piezas nuevas llegan en la v0.53.0.
 
 ## Misiones
 

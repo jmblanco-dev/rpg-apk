@@ -3,25 +3,24 @@ extends ClearingBuilder
 ## Región 1 — Bosque sin color, el exterior (prompt 4, docs/REGION1.md). Rehecho
 ## desde cero: sustituye al Bosque Esmeralda de las tres hogueras.
 ##
-## Un mapa continuo con cuatro subzonas y dos puertas a interiores (RegionOne guarda
-## todas las posiciones):
-##   - Aldea de Rama (base): la Abuela Rama, Sefi, chozas, la piedra de los sets y el
-##     altar de portales (fogata que también lleva a la Plaza). Cerca del portal.
-##   - Bosque marchito (centro): arboledas secas, la tercera higuera y sus focos de
-##     Penumbra, y el recinto de espinas (se cruza rodando).
-##   - Cascada gris (norte): acantilado, cascada, estanque y el puzzle de las
-##     compuertas; al resolverlo el estanque se vacía y se abre el hueco tras la cascada.
-##   - Claro de la higuera (oeste): la primera higuera.
-##   - Puertas: la cueva de raíces (acantilado del oeste) y el templo (esquina del
-##     noroeste, sellado por raíces hasta despertar las tres higueras).
+## v0.52.0: un mapa de 240 × 200 m que se carga por trozos (ChunkStreamer + ForestDecor:
+## suelo, árboles, hierba, rocas de acantilado y bordes). Aquí se construye lo fijo, que
+## está siempre: aldea, fogatas, higueras, cascada y su puzzle, puertas, recinto de espinas,
+## nido, el río con su puente y sus vados, y las colisiones del trazado (ForestLayout:
+## acantilados, raíces gigantes y zarzas). RegionOne guarda las posiciones.
+## Siete subzonas: Aldea de Rama (base, junto al portal), Bosque marchito (centro), Cascada
+## gris (norte), Claro de la higuera (oeste), Hondonada húmeda (sur), Cresta de ceniza (este,
+## en alto, al otro lado del río) y Ciénaga de raíces (noroeste, la Raíz Apagada). Puertas:
+## la cueva (acantilado del oeste) y el templo (esquina del noroeste, sellado por raíces hasta
+## despertar las tres higueras).
 ## Lo alto (acantilados, cascada, templo) va en los lados lejanos (-X/-Z).
 ##
 ## Color: cada higuera despierta abre un foco de color (restore_spots 0–2); el cristal,
-## al volver, el cuarto y quita la Penumbra (restore_forest).
+## al volver, el cuarto y quita la Penumbra (restore_forest). Los trozos usan los mismos
+## materiales apagables (tint_material), así que el color les llega igual.
 ## Lo que depende de la partida (esquirlas, cofres, semillas, focos, alimañas) lo pone
-## RegionDirector; aquí sólo se reserva su sitio para que no caiga decorado encima.
+## RegionDirector; el decorado deja libre su sitio (ForestLayout.reserved_points).
 
-const GROUND_EXTENT := 54.0
 const FIG_TIME := 3.2
 const HUT_WALL := Color(0.66, 0.52, 0.38)
 const HUT_ROOF := Color(0.5, 0.42, 0.4)
@@ -30,35 +29,11 @@ const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
 const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 ## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
 const WATER_SHADER := preload("res://shaders/water.gdshader")
-enum Water { POOL, CHANNEL, FALL }
+enum Water { POOL, CHANNEL, FALL, RIVER }
 static var _water_material: ShaderMaterial
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
-## Caminos [inicio, fin] en XZ entre subzonas.
-const PATHS_R1: Array = [
-	[Vector2(29, 27), Vector2(22, 21)],
-	[Vector2(22, 21), Vector2(4, 6)],
-	[Vector2(4, 6), Vector2(-20, 13)],
-	[Vector2(-20, 13), Vector2(-28, 7)],
-	[Vector2(-24, 10), Vector2(-31, -13)],
-	[Vector2(2, 3), Vector2(13, -22)],
-	[Vector2(13, -22), Vector2(19, -23)],
-	[Vector2(13, -22), Vector2(-2, -24)],
-	[Vector2(0, 0), Vector2(-8, -8)],
-	[Vector2(-8, -8), Vector2(-23, -30)],
-	[Vector2(-3, -24), Vector2(-14, -27)],
-	[Vector2(8, -3), Vector2(16, -8)],
-	# v0.50.3: más caminos. Antes casi todo colgaba del Bosque marchito; ahora hay un
-	# camino del este (aldea → cascada), un rodeo por el sur (higuera → aldea) y otro
-	# del oeste (cueva → templo). No pasan por puzzles ni espinos.
-	[Vector2(22, 21), Vector2(30, 6)],
-	[Vector2(30, 6), Vector2(25, -10)],
-	[Vector2(25, -10), Vector2(19, -21)],
-	[Vector2(-20, 13), Vector2(-11, 27)],
-	[Vector2(-11, 27), Vector2(8, 28)],
-	[Vector2(8, 28), Vector2(17, 24)],
-	[Vector2(-31, -13), Vector2(-27, -25)],
-	[Vector2(-27, -25), Vector2(-23, -30)],
-]
+const ROOT_WOOD := Color(0.42, 0.31, 0.36)
+const BRIDGE_WOOD := Color(0.62, 0.46, 0.32)
 
 ## Portal de vuelta a la Plaza (siempre encendido).
 var exit_portal: PortalArch
@@ -92,12 +67,18 @@ var _ambient_fireflies: CPUParticles3D
 ## Franjas de espinas (zona de habilidad): {"center": Vector3, "radius": float}.
 var thorn_zones: Array[Dictionary] = []
 var _reserved: Array[Vector3] = []
-var _glades: Array[Vector3] = []
+## Trozos del mapa (se enganchan alrededor del héroe) y su generador.
+var streamer: ChunkStreamer
+var decor: ForestDecor
+var _river_water: Array[MeshInstance3D] = []
+## Partículas de ambiente que siguen al héroe (el mapa es demasiado grande para llenarlo).
+var _followers: Array[Node3D] = []
 
 
 func build() -> void:
-	half_size = RegionOne.HALF_SIZE
-	ground_extent = GROUND_EXTENT
+	var half := RegionOne.HALF_EXTENTS
+	half_size = maxf(half.x, half.y)
+	ground_extent = half_size + ForestDecor.OUTER
 	layout_seed = 31
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
@@ -114,15 +95,14 @@ func build() -> void:
 	_build_village()
 	_build_campfires()
 	_build_figs()
-	_build_cliffs()
 	_build_waterfall()
 	_build_cave_door()
 	_build_temple_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
-	_build_groves()
-	_build_border_decor()
-	_build_scatter()
+	_build_stump_ring()
+	_build_river()
+	_build_barriers()
 	_batch.commit(self)
 	_blooms = Node3D.new()
 	_blooms.name = "Blooms"
@@ -135,11 +115,112 @@ func build() -> void:
 	_ambient_fireflies = _make_particles(int(30 * decor_density), 5.0, Color(1.3, 1.45, 0.55), 0.06)
 	_ambient_fireflies.name = "LiveFireflies"
 	_ambient_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	_ambient_fireflies.emission_box_extents = Vector3(half_size - 3.0, 0.8, half_size - 3.0)
 	_ambient_fireflies.position = Vector3(0, 1.4, 0)
 	_ambient_fireflies.gravity = Vector3(0, 0.05, 0)
 	_ambient_fireflies.emitting = false
 	add_child(_ambient_fireflies)
+	# Ceniza y luciérnagas van con el héroe, en una caja a su alrededor.
+	_ash.emission_box_extents = Vector3(FOLLOW_REACH, 1.5, FOLLOW_REACH)
+	_fireflies.emission_box_extents = Vector3(FOLLOW_REACH, 0.6, FOLLOW_REACH)
+	_ambient_fireflies.emission_box_extents = Vector3(FOLLOW_REACH, 0.8, FOLLOW_REACH)
+	_followers = [_ash, _fireflies, _ambient_fireflies]
+	_build_hollow_mist()
+	_build_streamer()
+
+
+const FOLLOW_REACH := 18.0
+
+
+func extents() -> Vector2:
+	return RegionOne.HALF_EXTENTS
+
+
+## Engancha ya los trozos alrededor de `target` (el héroe, tras colocarlo) y los va
+## cargando y soltando según se mueve.
+func stream_around(target: Node3D) -> void:
+	streamer.target = target
+	streamer.load_now()
+	_follow(target.global_position if target.is_inside_tree() else target.position)
+	if is_inside_tree():
+		_warm_up(target)
+
+
+## Precalienta los sombreadores (v0.52.0): con el mapa por trozos casi nada está a la vista
+## al entrar, y la primera vez que la cámara veía una pieza (una puerta, las setas, un
+## charco) se compilaba su combinación de malla y material en mitad del paseo: tirones de
+## 300–550 ms. Durante dos fotogramas se dibuja todo lo fijo (sin recorte) y una copia de
+## cada pieza de los trozos con cada material, bajo el suelo junto al héroe.
+func _warm_up(target: Node3D) -> void:
+	var margins := {}
+	for node in find_children("*", "GeometryInstance3D", true, false):
+		var geometry := node as GeometryInstance3D
+		margins[geometry] = geometry.extra_cull_margin
+		geometry.extra_cull_margin = 16384.0
+	var samples := decor.warm_up_node()
+	add_child(samples)
+	samples.global_position = target.global_position + Vector3(0, -3.0, 0)
+	for i in 3:
+		await get_tree().process_frame
+	samples.queue_free()
+	for geometry: GeometryInstance3D in margins:
+		if is_instance_valid(geometry):
+			geometry.extra_cull_margin = margins[geometry]
+
+
+func is_free(point: Vector3, clearance: float) -> bool:
+	if not super.is_free(point, clearance):
+		return false
+	if ForestLayout.blocked(Vector2(point.x, point.z), clearance):
+		return false
+	return not (decor and decor.hits_obstacle(point, clearance))
+
+
+func _build_streamer() -> void:
+	decor = ForestDecor.new()
+	decor.world_seed = layout_seed
+	decor.density = decor_density
+	var ground := ShaderMaterial.new()
+	ground.shader = GROUND_SHADER
+	ground.set_shader_parameter(&"vertex_mask", true)
+	ground.set_shader_parameter(&"rim", 0.0)
+	_dim(ground)
+	decor.materials = {
+		&"solid": tint_material(ToonMaterials.Sway.NONE, true),
+		&"foliage": tint_material(ToonMaterials.Sway.FOLIAGE, true),
+		&"grass": tint_material(ToonMaterials.Sway.GRASS, false),
+		&"flat": tint_material(ToonMaterials.Sway.NONE, false),
+		&"contact": ToonMaterials.contact_shadow(),
+		&"ground": ground,
+	}
+	streamer = ChunkStreamer.new()
+	streamer.name = "Chunks"
+	streamer.chunk_size = ForestDecor.CHUNK
+	streamer.load_radius = 2
+	streamer.keep_radius = 3
+	var coords := decor.coord_range()
+	streamer.min_coord = coords.position
+	streamer.max_coord = coords.end
+	streamer.generator = decor
+	streamer.chunk_freed.connect(decor.forget)
+	add_child(streamer)
+
+
+## Niebla baja en la Hondonada húmeda (un solo emisor).
+func _build_hollow_mist() -> void:
+	var entry: Array = RegionOne.ZONES[&"hollow"]
+	var mist := _make_particles(int(28 * decor_density), 6.0, Color(0.78, 0.82, 0.98), 0.16)
+	mist.name = "HollowMist"
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	var reach: float = entry[2]
+	mist.emission_box_extents = Vector3(reach * 0.8, 0.3, reach * 0.8)
+	mist.position = (entry[1] as Vector3) + Vector3(0, 0.5, 0)
+	mist.gravity = Vector3(0.05, 0.02, 0)
+	add_child(mist)
+
+
+func _follow(at: Vector3) -> void:
+	for node in _followers:
+		node.position = Vector3(at.x, node.position.y, at.z)
 
 
 func player_start() -> Vector3:
@@ -188,6 +269,7 @@ func restore_forest(animated: bool = true) -> void:
 	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_ambient_fireflies.emitting = true
 	_blooms.visible = true
+	_show_chunk_blooms()
 	_set_water(true)
 	_spots[3] = Vector4(RegionOne.RAMA.x, 0.0, RegionOne.RAMA.z, 0.0)
 	if not animated:
@@ -249,6 +331,16 @@ func _bloom_moment(center: Vector3, reach: float, time: float, strength: float) 
 	petals.emitting = true
 	get_tree().create_timer(time + 1.0).timeout.connect(func() -> void: petals.emitting = false)
 	get_tree().create_timer(time + 1.0 + petals.lifetime).timeout.connect(petals.queue_free)
+
+
+func _show_chunk_blooms() -> void:
+	if decor == null:
+		return
+	decor.blooms_visible = true
+	for chunk in streamer.get_children():
+		var blooms := chunk.get_node_or_null(^"Blooms") as Node3D
+		if blooms:
+			blooms.visible = true
 
 
 func _clear_penumbra() -> void:
@@ -332,44 +424,25 @@ func open_hollow(animated: bool = true) -> void:
 func _process(delta: float) -> void:
 	if _wheel_spinning and _wheel:
 		_wheel.rotation.x += delta * 1.6
+	if streamer and streamer.target and streamer.target.is_inside_tree():
+		_follow(streamer.target.global_position)
 
 
 # --- Trazado ------------------------------------------------------------------------
 
 func _collect_reserved() -> void:
-	_glades = []
-	for id: StringName in RegionOne.ZONES:
-		_glades.append(RegionOne.ZONES[id][1])
-	for id: StringName in RegionOne.WAYPOINTS:
-		if RegionOne.WAYPOINTS[id][0] == RegionOne.FOREST:
-			_glades.append(RegionOne.WAYPOINTS[id][1])
-	_glades.append_array(RegionOne.FIGS)
-	_glades.append(RegionOne.ROOT_LAIR)
-	_reserved = []
-	for table: Dictionary in [RegionOne.SHARDS, RegionOne.CHESTS, RegionOne.SEEDS]:
-		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
-			_reserved.append(table[id][2])
-	_reserved.append_array(RegionOne.CORRUPTION)
-	_reserved.append(RegionOne.ROOT_LAIR)
-	_reserved.append_array(RegionOne.SLUICE_GATES)
-	_reserved.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR, RegionOne.THORN_POCKET, RegionOne.PLAZA_PORTAL])
-	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
-		_reserved.append(camp["at"])
+	_reserved = ForestLayout.reserved_points()
 
 
 func _path_amount(x: float, z: float) -> float:
-	var point := Vector2(x, z)
-	var wobble := _noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35
-	var amount := 0.0
-	for glade in _glades:
-		amount = maxf(amount, 1.0 - smoothstep(GLADE_RADIUS - 0.4, GLADE_RADIUS + 0.6, point.distance_to(Vector2(glade.x, glade.z)) + wobble))
-	for path: Array in PATHS_R1:
-		var closest := Geometry2D.get_closest_point_to_segment(point, path[0], path[1])
-		amount = maxf(amount, 1.0 - smoothstep(0.8, 1.5, point.distance_to(closest) + wobble))
-	return amount
+	return ForestLayout.path_amount(x, z, _noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35)
 
 
-const GLADE_RADIUS := 3.4
+## Sin suelo de una pieza: cada trozo trae el suyo. Aquí sólo el plano de colisión.
+func _build_ground() -> void:
+	var floor_shape := CollisionShape3D.new()
+	floor_shape.shape = WorldBoundaryShape3D.new()
+	_body.add_child(floor_shape)
 
 
 func _near_reserved(point: Vector3, distance: float) -> bool:
@@ -487,22 +560,6 @@ func _build_figs() -> void:
 
 # --- Acantilados, cascada y puertas ------------------------------------------------
 
-## Acantilados en los bordes lejanos (norte y oeste): la cascada, la cueva y el templo
-## se apoyan en ellos.
-func _build_cliffs() -> void:
-	var limit := half_size + 0.6
-	for i in 34:
-		var x := -limit + i * (limit * 2.0 / 33.0)
-		if absf(x - RegionOne.WATERFALL.x) < 4.5:
-			continue
-		_add_cliff_rock(Vector3(x, 0, -limit - _rng.randf_range(0.0, 1.5)), _rng.randf_range(2.2, 3.4))
-	for i in 30:
-		var z := -limit + i * (limit * 1.6 / 29.0)
-		if absf(z - RegionOne.CAVE_DOOR.z) < 3.0:
-			continue
-		_add_cliff_rock(Vector3(-limit - _rng.randf_range(0.0, 1.5), 0, z), _rng.randf_range(2.0, 3.2))
-
-
 func _add_cliff_rock(at: Vector3, size: float) -> void:
 	_put(PropFactory.blob(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
 
@@ -554,8 +611,8 @@ func _build_waterfall() -> void:
 		_collider(hollow + Vector3(side * 4.6, 0, 0.6), Vector3(1.6, 3, 2.6))
 	_curtain_shapes.append(_collider(hollow + Vector3(0, 0, 1.4), Vector3(8.0, 3, 0.6)))
 	# Canal de piedra: fuente (al pie del acantilado, al este) → 3 compuertas → rueda.
-	var source := Vector3(24.0, 0, -36.0)
-	var wheel_at := Vector3(4.0, 0, -27.0)
+	var source := RegionOne.SLUICE_SOURCE
+	var wheel_at := RegionOne.SLUICE_WHEEL
 	var order: Array[Vector3] = [source]
 	order.append_array(RegionOne.SLUICE_GATES)
 	order.append(wheel_at)
@@ -673,7 +730,7 @@ func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
 
 func _set_water(live: bool) -> void:
 	var color := WATER_LIVE if live else WATER_GRAY
-	for water in _channel_water:
+	for water in _channel_water + _river_water:
 		water.set_instance_shader_parameter(&"tint", color)
 	_curtain.set_instance_shader_parameter(&"tint", color)
 	var pond_alpha: float = (_pond.get_instance_shader_parameter(&"tint") as Color).a
@@ -786,64 +843,141 @@ func _build_vermin_nest() -> void:
 
 # --- Arboledas y suelo -------------------------------------------------------------
 
-## Arboledas: densas en los lados lejanos (-X/-Z); en los cercanos, arbustos.
-func _build_groves() -> void:
-	var limit := half_size - 2.0
-	var placed := 0
-	for attempt in 2400:
-		if placed >= int(240 * decor_density):
-			break
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if _path_amount(point.x, point.z) > 0.05 or not is_free(point, 1.6) or _near_reserved(point, 3.2):
-			continue
-		if RegionOne.in_village(point) or point.distance_to(RegionOne.POOL) < 7.0:
-			continue
-		var near_side := point.x + point.z > 30.0
-		var size := _rng.randf_range(0.85, 1.25)
-		if near_side:
-			_add_bush(point, _rng.randf_range(0.9, 1.4))
-			_add_obstacle(point, 0.45)
-		elif _rng.randf() < 0.55:
-			_add_pine(point, size)
-			_add_obstacle(point, 0.45 * size)
-		elif _rng.randf() < 0.3:
-			_add_stump(point, _rng.randf_range(0.8, 1.2))
-		else:
-			_add_round_tree(point, size)
-			_add_obstacle(point, 0.4 * size)
-		placed += 1
-	# Corro de tocones (una esquirla a la vista en medio).
+## Corro de tocones (una esquirla a la vista en medio). El resto del bosque sale de los
+## trozos (ForestDecor).
+func _build_stump_ring() -> void:
 	var ring: Vector3 = RegionOne.SHARDS[&"shard_stumps"][2]
 	for i in 6:
 		var angle := TAU * i / 6.0
 		_add_stump(ring + Vector3(cos(angle), 0, sin(angle)) * 2.2, 0.8)
 
 
-func _build_scatter() -> void:
-	var limit := half_size - 0.6
-	for i in int(1100 * decor_density):
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
-			continue
-		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)
-	for i in int(80 * decor_density):
-		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		if not is_free(point, 0.5) or _near_reserved(point, 1.5):
-			continue
-		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
-	# Flores que aparecen con el color, alrededor de las higueras y en la aldea.
-	_target_batch = _bloom_batch
-	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
-	var centers: Array[Vector3] = RegionOne.FIGS.duplicate()
-	centers.append(RegionOne.ZONES[&"village"][1])
-	for base in centers:
-		for cluster in int(16 * decor_density):
-			var angle := _rng.randf() * TAU
-			var center := base + Vector3(cos(angle), 0, sin(angle)) * _rng.randf_range(2.5, 9.0)
-			var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
-			for k in _rng.randi_range(3, 6):
-				var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
-				if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
-					continue
-				_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)
-	_target_batch = null
+# --- Río, puente y vados ------------------------------------------------------------
+
+## Agua del río por tramos (cada uno se recorta por separado), colisión salvo en los
+## cruces, el puente (tablero sin colisión con barandillas que sí la tienen) y piedras
+## pasaderas en los vados.
+func _build_river() -> void:
+	var line: Array = ForestLayout.RIVER
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		var water := MeshInstance3D.new()
+		water.name = "River%d" % i
+		var strip := BoxMesh.new()
+		strip.size = Vector3(a.distance_to(b) + 1.2, 0.05, ForestLayout.RIVER_WIDTH)
+		water.mesh = strip
+		_set_water_kind(water, Water.RIVER)
+		water.set_instance_shader_parameter(&"flow", (b - a).normalized())
+		var mid := (a + b) * 0.5
+		water.position = Vector3(mid.x, 0.06, mid.y)
+		water.rotation.y = atan2(b.x - a.x, b.y - a.y) - PI * 0.5
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(water)
+		_river_water.append(water)
+		# Colisión por tramos secos: se corta donde hay un cruce.
+		var length := a.distance_to(b)
+		var steps := ceili(length)
+		var run_start := -1
+		for k in steps + 1:
+			var t := float(k) / steps
+			var open := k == steps or ForestLayout.at_crossing(a.lerp(b, t))
+			if not open and run_start < 0:
+				run_start = k
+			elif open and run_start >= 0:
+				var from := a.lerp(b, float(run_start) / steps)
+				var to := a.lerp(b, float(k) / steps)
+				_box(from, to, ForestLayout.RIVER_WIDTH - 0.4, 3.0)
+				run_start = -1
+	for spot: Vector2 in ForestLayout.BRIDGES:
+		_build_bridge(spot)
+	for spot: Vector2 in ForestLayout.FORDS:
+		_build_ford(spot)
+
+
+func _river_direction(at: Vector2) -> Vector2:
+	var line: Array = ForestLayout.RIVER
+	var best := INF
+	var direction := Vector2.DOWN
+	for i in line.size() - 1:
+		var closest := Geometry2D.get_closest_point_to_segment(at, line[i], line[i + 1])
+		if at.distance_to(closest) < best:
+			best = at.distance_to(closest)
+			direction = ((line[i + 1] as Vector2) - (line[i] as Vector2)).normalized()
+	return direction
+
+
+func _build_bridge(at: Vector2) -> void:
+	# Cruza perpendicular al río.
+	var across := _river_direction(at).orthogonal()
+	var yaw := atan2(across.x, across.y)
+	var center := Vector3(at.x, 0, at.y)
+	var length := ForestLayout.RIVER_WIDTH + 3.0
+	_put(PropFactory.box(), center + Vector3(0, 0.14, 0), Vector3(2.6, 0.16, length), _vary(BRIDGE_WOOD, 0.03), yaw)
+	for k in 7:
+		var offset := Vector3(across.x, 0, across.y) * (-length * 0.5 + 0.6 + k * (length - 1.2) / 6.0)
+		_put(PropFactory.box(), center + offset + Vector3(0, 0.24, 0), Vector3(2.7, 0.05, 0.3), _vary(DEAD_WOOD, 0.04), yaw, false)
+	var side := Vector3(-across.y, 0, across.x)
+	for s_: float in [-1.0, 1.0]:
+		var rail := center + side * 1.35 * s_
+		_put(PropFactory.box(), rail + Vector3(0, 0.75, 0), Vector3(0.12, 0.1, length), _vary(DEAD_WOOD_DARK, 0.03), yaw)
+		for k in 4:
+			var post := rail + Vector3(across.x, 0, across.y) * (-length * 0.5 + k * length / 3.0)
+			_put(PropFactory.box(), post + Vector3(0, 0.4, 0), Vector3(0.16, 0.8, 0.16), _vary(DEAD_WOOD_DARK, 0.03), yaw)
+		var from := Vector2(rail.x, rail.z) - across * length * 0.5
+		var to := Vector2(rail.x, rail.z) + across * length * 0.5
+		_box(from, to, 0.3, 1.2)
+
+
+func _build_ford(at: Vector2) -> void:
+	var across := _river_direction(at).orthogonal()
+	var count := 6
+	for k in count:
+		var offset := across * (-ForestLayout.RIVER_WIDTH * 0.5 - 0.6 + k * (ForestLayout.RIVER_WIDTH + 1.2) / (count - 1))
+		for s_: float in [-0.7, 0.7]:
+			var spot := at + offset + across.orthogonal() * s_ + Vector2(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.2, 0.2))
+			_put(PropFactory.blob(_rng.randi() % 4, 0.22), Vector3(spot.x, 0.1, spot.y), Vector3(0.62, 0.22, 0.55), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+
+
+# --- Acantilados, raíces y zarzas (ForestLayout) ---------------------------------------
+
+## Colisiones de los acantilados (sus rocas las pone el decorado de cada trozo), raíces
+## gigantes con su colisión y las zarzas de Penumbra.
+func _build_barriers() -> void:
+	for line: Array in ForestLayout.CLIFFS:
+		for i in line.size() - 1:
+			_box(line[i], line[i + 1], ForestLayout.CLIFF_THICKNESS, 4.0)
+	for root: Array in ForestLayout.ROOTS:
+		_add_giant_root(root[0], root[1])
+	for bramble: Array in ForestLayout.BRAMBLES:
+		var at: Vector2 = bramble[0]
+		_add_thorns(Vector3(at.x, 0, at.y), bramble[1])
+
+
+## Raíz caída: tronco tumbado con dos arcos que se hunden en el suelo.
+func _add_giant_root(a: Vector2, b: Vector2) -> void:
+	var length := a.distance_to(b)
+	var yaw := atan2(b.x - a.x, b.y - a.y)
+	var mid := (a + b) * 0.5
+	var center := Vector3(mid.x, 0.55, mid.y)
+	_put(PropFactory.trunk(), center, Vector3(0.95, length + 0.6, 0.95), _vary(ROOT_WOOD, 0.03), yaw, true, Vector3(PI * 0.5, 0, 0))
+	var direction := Vector3(b.x - a.x, 0, b.y - a.y).normalized()
+	for t: float in [0.2, 0.75]:
+		var at := Vector3(a.x, 0, a.y) + direction * length * t
+		_put(PropFactory.trunk(), at + Vector3(0, 0.9, 0), Vector3(0.45, 2.0, 0.45), _vary(ROOT_WOOD.darkened(0.1), 0.03), yaw, true, Vector3(PI * 0.5, 0, 0.7))
+	for end: Vector2 in [a, b]:
+		_contact_shadow(Vector3(end.x, 0, end.y), 1.2)
+	_box(a, b, ForestLayout.ROOT_THICKNESS, 2.2)
+
+
+## Caja de colisión a lo largo de un tramo (de `a` a `b`, con `width` de ancho).
+func _box(a: Vector2, b: Vector2, width: float, height: float) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, height, a.distance_to(b) + width * 0.5)
+	shape.shape = box
+	var mid := (a + b) * 0.5
+	shape.position = Vector3(mid.x, height * 0.5, mid.y)
+	shape.rotation.y = atan2(b.x - a.x, b.y - a.y)
+	_body.add_child(shape)
+	return shape

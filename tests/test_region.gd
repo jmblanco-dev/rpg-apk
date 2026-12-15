@@ -13,8 +13,8 @@ func _state() -> RegionState:
 
 ## Los datos están completos y sin solapes evidentes.
 func test_region_data_is_complete() -> void:
-	assert_eq(RegionOne.ZONES.size(), 6, "aldea, bosque, cascada, claro, cueva y templo")
-	assert_eq(RegionOne.WAYPOINTS.size(), 6, "una fogata por subzona")
+	assert_eq(RegionOne.ZONES.size(), 9, "aldea, bosque, cascada, claro, hondonada, cresta, ciénaga, cueva y templo")
+	assert_eq(RegionOne.WAYPOINTS.size(), 9, "una fogata por subzona (la cueva y el templo, dentro)")
 	assert_true(RegionOne.SHARDS.size() >= 10 and RegionOne.SHARDS.size() <= 12, "10-12 esquirlas")
 	var kinds := {}
 	for id: StringName in RegionOne.CHESTS:

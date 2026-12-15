@@ -4,6 +4,7 @@
 //   kind 0 = estanque: ondas que salen de `origin` y espuma en el borde (`radius`).
 //   kind 1 = canal: corriente que avanza en la dirección `flow` (xz) con brillos.
 //   kind 2 = cascada: hilos que caen y espuma abajo.
+//   kind 3 = río (v0.52.0): como el canal, pero ancho: corrientes largas y suaves.
 // `tint` es el color (gris con la Penumbra, azul al volver la vida); `tint.a` lo
 // usa el vaciado del estanque para apagarla.
 shader_type spatial;
@@ -52,6 +53,14 @@ void fragment() {
 		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
 		float streak = smoothstep(0.7, 0.95, sin(p.y * 3.0 - t * 4.0 + sin(p.x * 5.0) * 1.5) * 0.5 + 0.5);
 		light = max(streak * 0.6, glints(p * vec2(2.0, 0.6) + vec2(0.0, -t * 1.6), t) * 0.5);
+	} else if (kind == 3) {
+		vec2 dir = normalize(flow);
+		vec2 side = vec2(-dir.y, dir.x);
+		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
+		float lanes = sin(p.x * 1.1 + sin(p.y * 0.35) * 1.2);
+		float streak = smoothstep(0.84, 0.97, sin(p.y * 0.9 - t * 2.2 + lanes * 2.0) * 0.5 + 0.5) * smoothstep(-0.2, 0.6, lanes);
+		light = max(streak * 0.45, glints(p * vec2(0.9, 0.35) + vec2(0.0, -t * 1.2), t) * 0.4);
+		color *= 0.9;
 	} else {
 		// Hilos verticales: cada columna cae a su ritmo; abajo, espuma.
 		float column = floor(world.x * 7.0 + world.z * 7.0);

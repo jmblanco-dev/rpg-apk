@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.52.0 — El mapa grande de la región 1 (fase 3 del brief, primera parte)
+
+- **Exterior de 240 × 200 m** (antes 80 × 80) que se carga por trozos de 16 m alrededor del
+  héroe (`ChunkStreamer` + `ForestDecor`, en hilos aparte): suelo, árboles, hierba, rocas,
+  acantilados y bordes. Se dibujan unos 200 000 triángulos por fotograma (antes 4,6 M) y no
+  hay tirones al andar ni al viajar.
+- **Trazado hecho a mano** (`ForestLayout`): caminos entre subzonas, un **río** con un
+  **puente** y dos **vados**, **acantilados** (la Cresta en alto con tres subidas, un escarpe
+  y la pared de la cascada), **raíces gigantes** caídas y **zarzas** de Penumbra que cierran
+  un atajo (rodando se pasan). Una prueba recorre el mapa y comprueba que se llega a todo.
+- **Siete subzonas**: las cuatro de antes, más grandes y separadas, y tres nuevas con su
+  fogata y su estilo de decorado: **Hondonada húmeda** (setas azul-violeta y niebla; la
+  segunda higuera y el nido de alimañas), **Cresta de ceniza** (pinos secos y rocas, lobos)
+  y **Ciénaga de raíces** (árboles muertos, charcos y juncos; la tercera higuera, sus focos y
+  la Raíz Apagada). Todo conserva sus ids: las partidas guardadas siguen valiendo.
+- **15 campamentos** (5 nuevos en las subzonas nuevas).
+- **Minimapa, mapa grande y panel de viaje** con el mapa rectangular, caminos, río,
+  acantilados y raíces.
+- **Plaza, claro, cueva y templo**: los lotes grandes de decorado se parten en celdas de
+  16 m y la cámara deja fuera lo que no ve (Plaza: de 1,31 M a 0,74 M triángulos).
+- Las piezas de decorado nuevas (setas, pinos secos, charcos…) llegan en la v0.53.0; los
+  atajos, secretos, jefes de grupo y el ajuste de experiencia, en la v0.54.0.
+
 ## Prueba técnica: mapa por trozos (fase 2 del brief, sin versión)
 
 - Prototipo aparte, sin uso en el juego: `ChunkStreamer` (trozos de 16 m que se generan

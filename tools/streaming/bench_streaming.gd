@@ -6,7 +6,8 @@ extends SceneTree
 ##
 ## Recorre, a la velocidad del héroe (5,6 m/s), estos casos y mide cada fotograma con los
 ## mismos umbrales que PlaytestLog y PerfMonitor (tirón: > 40 ms; FPS bajos: < 30):
-##   1. bosque actual (ForestBuilder, 80×80 m, todo construido al entrar);
+##   1. bosque de la región 1 (ForestBuilder: 240×200 m por trozos desde la v0.52.0; hasta
+##      la v0.51.0 eran 80×80 m construidos al entrar);
 ##   2. mapa grande (384×384 m) generado de golpe;
 ##   3. mapa grande por trozos, generando en el hilo principal;
 ##   4. mapa grande por trozos con WorkerThreadPool (radio 2: 80×80 m cargados);
@@ -34,7 +35,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	await _case("Bosque actual (80×80, todo al entrar)", &"current", {})
+	await _case("Bosque de la región 1 (240×200, por trozos)", &"current", {})
 	await _case("Mapa 384×384 de golpe", &"eager", {})
 	await _case("Trozos, hilo principal (radio 2)", &"stream", {"threaded": false, "load": 2, "keep": 3})
 	await _case("Trozos + WorkerThreadPool (radio 2)", &"stream", {"threaded": true, "load": 2, "keep": 3})
@@ -84,7 +85,9 @@ func _case(title: String, kind: StringName, options: Dictionary) -> void:
 			var forest := ForestBuilder.new()
 			forest.name = "Arena"
 			scene.add_child(forest)  # _ready → build()
-			half = RegionOne.HALF_SIZE - 6.0
+			forest.stream_around(walker)
+			streamer = forest.streamer
+			half = 90.0
 		&"eager":
 			var generator := ForestChunks.new()
 			generator.prepare()

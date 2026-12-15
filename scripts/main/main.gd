@@ -146,6 +146,9 @@ func _ready() -> void:
 		region.setup(self)
 		player.global_position = region.arrival_point()
 		camera.snap_to_target()
+	# Mapa por trozos (bosque de la región 1): carga ya lo de alrededor del héroe.
+	if arena.has_method(&"stream_around"):
+		arena.call(&"stream_around", player)
 	hud.bind(player, camera, arena)
 	hud.waypoint_source = region.objective_point if region else Callable()
 	# Prólogo: cada consejo pausa hasta tocarlo (se está aprendiendo a jugar).

@@ -1,0 +1,104 @@
+extends "res://tests/test_case.gd"
+## Exterior de la región 1 en grande (v0.52.0): el trazado se puede recorrer entero, todo
+## lo de la región cae dentro y libre, y los trozos del decorado respetan caminos, agua y
+## sitios reservados.
+
+const Check := preload("res://tools/region/layout_check.gd")
+
+
+func _decor() -> ForestDecor:
+	var decor := ForestDecor.new()
+	var ground := ShaderMaterial.new()
+	ground.shader = ArenaBuilder.GROUND_SHADER
+	decor.materials = {
+		&"solid": ToonMaterials.vertex_colored(0.25, true),
+		&"foliage": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.FOLIAGE, 0.25, true),
+		&"grass": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS),
+		&"flat": ToonMaterials.vertex_colored(),
+		&"contact": ToonMaterials.contact_shadow(),
+		&"ground": ground,
+	}
+	decor.prepare()
+	return decor
+
+
+func test_everything_is_reachable_from_the_portal() -> void:
+	var problems := Check.problems()
+	assert_eq(problems.size(), 0, "trazado sin problemas: %s" % "; ".join(problems))
+
+
+func test_region_fits_the_bigger_map() -> void:
+	var half := RegionOne.HALF_EXTENTS
+	assert_true(half.x >= 100.0 and half.y >= 80.0, "mapa de unos 240 × 200 m")
+	for target: Array in Check.targets():
+		var at: Vector3 = target[1]
+		assert_true(absf(at.x) < half.x - 2.0 and absf(at.z) < half.y - 2.0, "%s dentro del mapa" % target[0])
+	# Cada subzona del exterior tiene su fogata dentro o muy cerca.
+	for id: StringName in RegionOne.ZONES:
+		if id == &"cave" or id == &"temple":
+			continue
+		var entry: Array = RegionOne.ZONES[id]
+		var fire: Vector3 = RegionOne.waypoint_position(id)
+		assert_eq(RegionOne.waypoint_location(id), RegionOne.FOREST, "fogata de %s en el exterior" % id)
+		assert_true(fire.distance_to(entry[1]) <= float(entry[2]) + 6.0, "la fogata de %s está en su subzona" % id)
+	# Las tres higueras, una en cada claro distinto.
+	var zones := {}
+	for fig in RegionOne.FIGS:
+		zones[RegionOne.zone_at(fig)] = true
+	assert_eq(zones.size(), 3, "cada higuera en su subzona")
+
+
+func test_river_blocks_except_at_crossings() -> void:
+	var mid := Vector2(58.5, 0.0)
+	assert_true(ForestLayout.blocked(Vector2(ForestLayout.RIVER[6].x, 10.0) + Vector2(0.4, 0), 0.0) or ForestLayout.blocked(mid, 0.0), "el río no se pisa")
+	for spot: Vector2 in ForestLayout.BRIDGES + ForestLayout.FORDS:
+		assert_false(ForestLayout.blocked(spot, 0.4), "se cruza por %s" % spot)
+	assert_true(ForestLayout.blocked(Vector2(RegionOne.HALF_EXTENTS.x + 1.0, 0.0)), "fuera del mapa no")
+
+
+func test_chunks_are_deterministic_and_keep_clear() -> void:
+	var decor := _decor()
+	# Un trozo del Bosque marchito con camino, uno del río (puente) y uno de la Hondonada.
+	for coord: Vector2i in [Vector2i(1, 1), Vector2i(3, 3), Vector2i(-2, 4), Vector2i(2, -1)]:
+		var first := decor.build(coord)
+		var holder := {}
+		var task := WorkerThreadPool.add_task(func() -> void: holder["chunk"] = decor.build(coord))
+		WorkerThreadPool.wait_for_task_completion(task)
+		var second: Dictionary = holder["chunk"]
+		assert_eq(second["obstacles"], first["obstacles"], "el trozo %s sale igual en otro hilo" % coord)
+		for entry: Array in first["obstacles"]:
+			var at: Vector3 = entry[0]
+			var point := Vector2(at.x, at.z)
+			assert_true(ForestLayout.path_amount(at.x, at.z) <= 0.2, "ningún tronco en un camino (%s)" % point)
+			assert_true(ForestLayout.river_distance(point) > ForestLayout.RIVER_WIDTH * 0.5, "ningún tronco en el río (%s)" % point)
+			for spot in ForestLayout.reserved_points():
+				assert_true(Vector2(spot.x, spot.z).distance_to(point) > 3.0, "ningún tronco encima de lo reservado (%s)" % point)
+		decor.finish(first)
+		assert_true(decor.obstacles.has(coord), "sus troncos cuentan para is_free")
+		decor.forget(coord)
+		assert_false(decor.obstacles.has(coord), "y se olvidan al soltarlo")
+		for chunk: Dictionary in [first, second]:
+			(chunk["node"] as Node).free()
+
+
+func test_streamer_loads_the_forest_around_the_hero() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var decor := _decor()
+	var streamer := ChunkStreamer.new()
+	streamer.chunk_size = ForestDecor.CHUNK
+	var coords := decor.coord_range()
+	streamer.min_coord = coords.position
+	streamer.max_coord = coords.end
+	streamer.generator = decor
+	streamer.chunk_freed.connect(decor.forget)
+	var hero := Node3D.new()
+	hero.position = RegionOne.ENTRY
+	streamer.target = hero
+	root.add_child(streamer)
+	streamer.load_now()
+	var center := streamer.coord_of(RegionOne.ENTRY)
+	assert_eq(streamer.loaded_count(), streamer.wanted(center, streamer.load_radius).size(), "lo de alrededor de la llegada, cargado")
+	assert_true(coords.has_point(center), "la llegada cae dentro de los trozos del mapa")
+	assert_true(decor.hits_obstacle(Vector3(9999, 0, 9999), 0.5) == false, "lejos no hay troncos")
+	streamer.free()
+	hero.free()

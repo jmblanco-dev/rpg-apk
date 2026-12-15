@@ -587,7 +587,8 @@ func _check_forest() -> void:
 	var region := forest_main.region as RegionDirector
 	var player := forest_main.get_node("Player") as Player
 	var hud := forest_main.hud as Hud
-	_check(forest.exit_portal.lit and forest.campfires.size() == 4 and forest.figs.size() == 3, "exterior: portal, cuatro fogatas y tres higueras")
+	_check(forest.exit_portal.lit and forest.campfires.size() == 7 and forest.figs.size() == 3, "exterior: portal, siete fogatas y tres higueras")
+	_check(forest.streamer.loaded_count() >= 9 and forest.extents() == RegionOne.HALF_EXTENTS, "exterior grande, cargado por trozos alrededor del héroe")
 	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
 	_check(not forest.temple_door.lit, "el templo sigue sellado")
 	# Fogata: se descubre al pasar y se enciende.

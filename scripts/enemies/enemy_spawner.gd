@@ -159,14 +159,14 @@ func _on_camp_enemy_died(enemy: Enemy, camp_index: int) -> void:
 
 ## El punto libre más cercano a `point` (en espiral), dentro del mapa.
 func _free_near(point: Vector3) -> Vector3:
-	var limit := _arena.half_size - 1.5
+	var limit := _arena.extents() - Vector2(1.5, 1.5)
 	for step in 12:
 		var radius := step * 0.6
 		for k in (1 if step == 0 else 8):
 			var angle := TAU * k / 8.0
 			var candidate := point + Vector3(cos(angle), 0, sin(angle)) * radius
-			candidate.x = clampf(candidate.x, -limit, limit)
-			candidate.z = clampf(candidate.z, -limit, limit)
+			candidate.x = clampf(candidate.x, -limit.x, limit.x)
+			candidate.z = clampf(candidate.z, -limit.y, limit.y)
 			if _arena.is_free(candidate, 0.8):
 				return candidate
 	return point

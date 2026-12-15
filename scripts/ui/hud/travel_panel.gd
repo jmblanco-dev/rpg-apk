@@ -124,7 +124,7 @@ func _build(title: String) -> void:
 	_map.gui_input.connect(_on_map_input)
 	row.add_child(_map)
 	# La región girada con la cámara ocupa como mucho la diagonal: que quepa entera.
-	_scale = (side * 0.5 - 22.0) / (RegionOne.HALF_SIZE * sqrt(2.0))
+	_scale = WorldMap.fit_scale(_axes, RegionOne.HALF_EXTENTS, side * 0.5 - 22.0)
 
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
@@ -217,15 +217,14 @@ func _pin_point(pin: Dictionary) -> Vector2:
 
 func _draw_map() -> void:
 	_map.draw_style_box(UiStyle.box(Color(0.12, 0.2, 0.14, 0.95), 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
-	var h := RegionOne.HALF_SIZE
+	var h := RegionOne.HALF_EXTENTS
 	var corners := PackedVector2Array()
-	for corner: Vector3 in [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]:
+	for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
 		corners.append(_to_map(corner))
 	_map.draw_colored_polygon(corners, Color(0.3, 0.5, 0.28, 0.75))
 	corners.append(corners[0])
 	_map.draw_polyline(corners, Color(0.95, 0.82, 0.55, 0.9), 4.0, true)
-	for path: Array in ForestBuilder.PATHS_R1:
-		_map.draw_line(_to_map(Vector3(path[0].x, 0, path[0].y)), _to_map(Vector3(path[1].x, 0, path[1].y)), PATH, maxf(4.0, 2.2 * _scale), true)
+	WorldMap.draw_forest_layout(_map, _to_map, _scale, PATH)
 	var named: Array[String] = []
 	for pin in _pins:
 		if not pin.get("locked", false):

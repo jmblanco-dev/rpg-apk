@@ -22,37 +22,48 @@ const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
 
-const HALF_SIZE := 40.0
+## Medio ancho (x) y medio alto (z) del exterior: 240 × 200 m (v0.52.0, antes 80 × 80).
+## Se carga por trozos (ChunkStreamer); el trazado (caminos, río, acantilados, raíces y
+## zarzas) está en ForestLayout.
+const HALF_EXTENTS := Vector2(120.0, 100.0)
 ## Portal de vuelta a la Plaza y llegada desde ella.
-const PLAZA_PORTAL := Vector3(32.0, 0.0, 30.0)
-const ENTRY := Vector3(29.0, 0.0, 27.0)
+const PLAZA_PORTAL := Vector3(96.0, 0.0, 80.0)
+const ENTRY := Vector3(93.0, 0.0, 77.0)
 
 ## Subzonas: id → [nombre, centro, radio]. La aldea es la base de la región.
+## v0.52.0: las cuatro de antes, más grandes y separadas, y tres nuevas (Hondonada
+## húmeda, Cresta de ceniza y Ciénaga de raíces). Ver docs/REGION1.md («Mapa grande»).
 const ZONES := {
-	&"village": ["Aldea de Rama", Vector3(24.0, 0.0, 22.0), 9.5],
-	&"withered": ["Bosque marchito", Vector3(0.0, 0.0, 2.0), 15.0],
-	&"waterfall": ["Cascada gris", Vector3(10.0, 0.0, -29.0), 11.0],
-	&"fig_glade": ["Claro de la higuera", Vector3(-26.0, 0.0, 10.0), 10.0],
-	&"cave": ["Cueva de raíces", Vector3(-33.0, 0.0, -14.0), 5.0],
-	&"temple": ["Templo del Bosque", Vector3(-24.0, 0.0, -31.0), 7.0],
+	&"village": ["Aldea de Rama", Vector3(88.0, 0.0, 72.0), 12.0],
+	&"withered": ["Bosque marchito", Vector3(20.0, 0.0, 28.0), 24.0],
+	&"waterfall": ["Cascada gris", Vector3(40.0, 0.0, -78.0), 16.0],
+	&"fig_glade": ["Claro de la higuera", Vector3(-62.0, 0.0, 40.0), 16.0],
+	&"hollow": ["Hondonada húmeda", Vector3(-18.0, 0.0, 70.0), 18.0],
+	&"ridge": ["Cresta de ceniza", Vector3(90.0, 0.0, -32.0), 20.0],
+	&"marsh": ["Ciénaga de raíces", Vector3(-42.0, 0.0, -30.0), 22.0],
+	&"cave": ["Cueva de raíces", Vector3(-112.0, 0.0, -18.0), 6.0],
+	&"temple": ["Templo del Bosque", Vector3(-78.0, 0.0, -88.0), 9.0],
 }
 
-const RAMA := Vector3(17.5, 0.0, 15.5)
-const SEFI := Vector3(27.5, 0.0, 16.5)
+const RAMA := Vector3(81.5, 0.0, 65.5)
+const SEFI := Vector3(91.5, 0.0, 66.5)
 ## Piedra de los sets (cambiar de set sólo en la aldea o en la Plaza).
-const SET_STONE := Vector3(28.5, 0.0, 24.5)
-const VILLAGE_HUTS: Array[Vector3] = [Vector3(31.0, 0, 19.0), Vector3(20.5, 0, 29.5), Vector3(30.5, 0, 26.5)]
+const SET_STONE := Vector3(92.5, 0.0, 74.5)
+const VILLAGE_HUTS: Array[Vector3] = [Vector3(95.0, 0, 69.0), Vector3(84.5, 0, 79.5), Vector3(94.5, 0, 76.5)]
 ## Puerta de la cueva y del templo en el exterior.
-const CAVE_DOOR := Vector3(-34.0, 0.0, -14.0)
-const TEMPLE_DOOR := Vector3(-24.0, 0.0, -33.0)
+const CAVE_DOOR := Vector3(-113.0, 0.0, -18.0)
+const TEMPLE_DOOR := Vector3(-78.0, 0.0, -90.0)
 
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
 const WAYPOINTS := {
-	&"village": [FOREST, Vector3(21.0, 0.0, 24.5), "Aldea de Rama", 0],
-	&"withered": [FOREST, Vector3(5.0, 0.0, 8.0), "Bosque marchito", 0],
-	&"fig_glade": [FOREST, Vector3(-20.0, 0.0, 14.5), "Claro de la higuera", 0],
-	&"waterfall": [FOREST, Vector3(19.5, 0.0, -22.5), "Cascada gris", 0],
+	&"village": [FOREST, Vector3(85.0, 0.0, 74.5), "Aldea de Rama", 0],
+	&"withered": [FOREST, Vector3(28.0, 0.0, 37.5), "Bosque marchito", 0],
+	&"fig_glade": [FOREST, Vector3(-53.5, 0.0, 46.5), "Claro de la higuera", 0],
+	&"waterfall": [FOREST, Vector3(49.5, 0.0, -71.5), "Cascada gris", 0],
+	&"hollow": [FOREST, Vector3(-6.0, 0.0, 62.0), "Hondonada húmeda", 0],
+	&"ridge": [FOREST, Vector3(80.0, 0.0, -22.0), "Cresta de ceniza", 0],
+	&"marsh": [FOREST, Vector3(-28.0, 0.0, -14.0), "Ciénaga de raíces", 0],
 	&"cave": [CAVE, Vector3(11.0, 0.0, 11.5), "Cueva de raíces", 0],
 	&"temple": [TEMPLE, Vector3(9.5, 0.0, 8.5), "Templo del Bosque", 1],
 }
@@ -60,40 +71,44 @@ const VILLAGE_WAYPOINT := &"village"
 ## Distancia a la que una fogata se descubre (y se enciende) sola.
 const DISCOVER_RADIUS := 7.0
 
-## Las tres higueras sagradas (historia secundaria): una por misión.
-const FIGS: Array[Vector3] = [Vector3(-29.5, 0.0, 6.0), Vector3(-3.0, 0.0, -26.0), Vector3(-9.0, 0.0, -9.0)]
+## Las tres higueras sagradas (historia secundaria): una por misión. v0.52.0: la primera
+## en su claro, la segunda en la Hondonada húmeda y la tercera en la Ciénaga de raíces.
+const FIGS: Array[Vector3] = [Vector3(-67.0, 0.0, 34.5), Vector3(-20.0, 0.0, 70.0), Vector3(-40.0, 0.0, -28.0)]
 ## Radio de color que devuelve cada higuera al restaurarse (color parcial).
 const FIG_REACH := 16.0
 ## Semillas de la primera higuera: una en el bosque, una en la cascada y otra en la cueva.
 ## Como esquirlas y cofres: id → [lugar, piso, posición].
 const SEEDS := {
-	&"seed_withered": [FOREST, 0, Vector3(9.0, 0.0, -5.5)],
-	&"seed_waterfall": [FOREST, 0, Vector3(21.0, 0.0, -33.0)],
+	&"seed_withered": [FOREST, 0, Vector3(34.5, 0.0, 16.0)],
+	&"seed_waterfall": [FOREST, 0, Vector3(51.0, 0.0, -82.0)],
 	&"seed_cave": [CAVE, 0, Vector3(-14.5, 0.0, -4.0)],
 }
 ## Focos de Penumbra que rodean la tercera higuera («limpiar la corrupción»).
-const CORRUPTION: Array[Vector3] = [Vector3(-13.0, 0.0, -6.0), Vector3(-6.0, 0.0, -13.5), Vector3(-12.5, 0.0, -13.0)]
+const CORRUPTION: Array[Vector3] = [Vector3(-45.5, 0.0, -24.0), Vector3(-36.0, 0.0, -34.5), Vector3(-45.0, 0.0, -33.5)]
 ## Guarida de la Raíz Apagada (subjefe del bosque, v0.51.0): brota junto a la tercera
 ## higuera cuando se han quemado los tres focos (misión «Savia corrupta»). Despierta al
 ## acercarse a menos de ROOT_WAKE.
 ## Delante de la higuera (detrás, la copa la tapaba desde la cámara).
-const ROOT_LAIR := Vector3(-10.5, 0.0, -3.5)
+const ROOT_LAIR := Vector3(-42.0, 0.0, -20.5)
 const ROOT_WAKE := 10.0
 ## Nido de alimañas junto a la segunda higuera («ahuyentar alimañas»).
-const VERMIN_NEST := Vector3(-3.0, 0.0, -21.0)
+const VERMIN_NEST := Vector3(-20.0, 0.0, 75.0)
 const VERMIN_COUNT := 6
 
 ## Puzzle de la cascada: compuertas que desvían el agua (SluicePuzzle).
 ## En el orden en que las cruza el canal (de la fuente, al este, a la rueda, al oeste).
-const SLUICE_GATES: Array[Vector3] = [Vector3(17.0, 0.0, -31.0), Vector3(14.0, 0.0, -27.0), Vector3(8.5, 0.0, -24.5)]
-const WATERFALL := Vector3(10.0, 0.0, -37.0)
-const POOL := Vector3(10.0, 0.0, -32.0)
+const SLUICE_GATES: Array[Vector3] = [Vector3(47.0, 0.0, -80.0), Vector3(44.0, 0.0, -76.0), Vector3(38.5, 0.0, -73.5)]
+const WATERFALL := Vector3(40.0, 0.0, -86.0)
+const POOL := Vector3(40.0, 0.0, -81.0)
 const POOL_RADIUS := 3.6
 ## Hueco tras la cascada (se abre al resolver el puzzle).
-const FALL_HOLLOW := Vector3(10.0, 0.0, -36.0)
+const FALL_HOLLOW := Vector3(40.0, 0.0, -85.0)
+## Fuente del canal (al pie del acantilado, al este) y rueda del molino (al oeste).
+const SLUICE_SOURCE := Vector3(54.0, 0.0, -85.0)
+const SLUICE_WHEEL := Vector3(34.0, 0.0, -76.0)
 
 ## Recinto de rocas con espinas en la entrada (zona de habilidad: se cruza rodando).
-const THORN_POCKET := Vector3(17.0, 0.0, -9.0)
+const THORN_POCKET := Vector3(47.0, 0.0, 10.0)
 
 # --- Cueva de raíces (interior) -------------------------------------------------------
 
@@ -143,12 +158,12 @@ const ALTAR := Vector3(-12.0, 0.0, -12.0)
 ## id → [lugar, piso, posición, nombre]. Visibles, tras puzzles, en la cueva y en zonas
 ## de habilidad (espinas que se cruzan rodando).
 const SHARDS := {
-	&"shard_village": [FOREST, 0, Vector3(33.0, 0.0, 14.0), "Tras la cabaña"],
-	&"shard_stumps": [FOREST, 0, Vector3(-3.0, 0.0, 10.0), "Corro de tocones"],
-	&"shard_thorns": [FOREST, 0, Vector3(18.0, 0.0, -10.0), "Entre espinas"],
-	&"shard_pool": [FOREST, 0, Vector3(3.5, 0.0, -34.0), "Orilla gris"],
-	&"shard_fall": [FOREST, 0, Vector3(12.0, 0.0, -36.5), "Tras la cascada"],
-	&"shard_fig": [FOREST, 0, Vector3(-33.5, 0.0, 13.0), "Raíces de la higuera"],
+	&"shard_village": [FOREST, 0, Vector3(97.0, 0.0, 64.0), "Tras la cabaña"],
+	&"shard_stumps": [FOREST, 0, Vector3(15.0, 0.0, 41.0), "Corro de tocones"],
+	&"shard_thorns": [FOREST, 0, Vector3(48.0, 0.0, 9.0), "Entre espinas"],
+	&"shard_pool": [FOREST, 0, Vector3(33.5, 0.0, -83.0), "Orilla gris"],
+	&"shard_fall": [FOREST, 0, Vector3(42.0, 0.0, -85.5), "Tras la cascada"],
+	&"shard_fig": [FOREST, 0, Vector3(-72.5, 0.0, 44.0), "Raíces de la higuera"],
 	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
 	&"shard_alcove": [CAVE, 0, Vector3(17.0, 0.0, -4.0), "Rincón de la cueva"],
 	&"shard_deep": [CAVE, 0, Vector3(15.0, 0.0, -16.0), "Cámara honda"],
@@ -169,25 +184,25 @@ const CHEST_COLORS: Array[Color] = [Color(0.62, 0.38, 0.2), Color(0.32, 0.6, 1.0
 ## id → [lugar, piso, posición, tipo, condición]. Condición: &"" = siempre está;
 ## si no, sólo aparece cuando se cumple (puzzle, higuera, jefe, todas las esquirlas).
 const CHESTS := {
-	&"c_withered_1": [FOREST, 0, Vector3(-13.0, 0.0, 5.0), Chest.COMMON, &""],
-	&"c_withered_2": [FOREST, 0, Vector3(11.0, 0.0, 13.0), Chest.COMMON, &""],
-	&"c_glade": [FOREST, 0, Vector3(-35.0, 0.0, 19.0), Chest.COMMON, &""],
-	&"c_waterfall": [FOREST, 0, Vector3(25.0, 0.0, -31.0), Chest.COMMON, &""],
+	&"c_withered_1": [FOREST, 0, Vector3(-1.0, 0.0, 33.0), Chest.COMMON, &""],
+	&"c_withered_2": [FOREST, 0, Vector3(37.5, 0.0, 45.5), Chest.COMMON, &""],
+	&"c_glade": [FOREST, 0, Vector3(-74.5, 0.0, 52.5), Chest.COMMON, &""],
+	&"c_waterfall": [FOREST, 0, Vector3(53.0, 0.0, -78.0), Chest.COMMON, &""],
 	&"c_cave": [CAVE, 0, Vector3(2.0, 0.0, 15.0), Chest.COMMON, &""],
 	&"c_temple": [TEMPLE, 1, Vector3(12.0, 0.0, -7.0), Chest.COMMON, &""],
 	&"r_fig_1": [FOREST, 0, FIGS[0] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_0"],
 	&"r_fig_2": [FOREST, 0, FIGS[1] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_1"],
 	&"r_fig_3": [FOREST, 0, FIGS[2] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_2"],
-	&"r_thorns": [FOREST, 0, Vector3(17.5, 0.0, -7.5), Chest.RARE, &""],
+	&"r_thorns": [FOREST, 0, Vector3(47.5, 0.0, 11.5), Chest.RARE, &""],
 	&"r_alcove": [CAVE, 0, Vector3(17.0, 0.0, -1.5), Chest.RARE, &""],
-	&"e_fall": [FOREST, 0, Vector3(8.0, 0.0, -36.5), Chest.EPIC, &"sluice"],
+	&"e_fall": [FOREST, 0, Vector3(38.0, 0.0, -85.5), Chest.EPIC, &"sluice"],
 	&"e_ledge": [CAVE, 0, Vector3(-15.5, 0.0, 11.0), Chest.EPIC, &""],
 	&"e_torches": [TEMPLE, 1, Vector3(-9.5, 0.0, -13.5), Chest.EPIC, &"torches"],
 	&"e_king": [TEMPLE, 2, Vector3(-8.5, 0.0, -14.0), Chest.EPIC, &"king"],
 	&"l_stag": [TEMPLE, 3, Vector3(-8.0, 0.0, -13.5), Chest.LEGENDARY, &"stag"],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
-	&"l_shards": [FOREST, 0, Vector3(25.5, 0.0, 19.0), Chest.EPIC, &"all_shards"],
+	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
 	# El gran secreto: sólo aparece al examinar el destello escondido al fondo de la grieta.
 	&"l_secret": [CAVE, 0, Vector3(2.0, 0.0, -16.0), Chest.LEGENDARY, &"cave_secret"],
 }
@@ -207,16 +222,22 @@ const CAVE_SECRET := &"r1_cave_hollow"
 ## Sólo los cuatro tipos base del bosque (decisión del prompt 4).
 const CAMPS := {
 	"forest": [
-		{"at": Vector3(-6.0, 0, -3.0), "members": [&"wolf", &"wolf", &"wolf"]},
-		{"at": Vector3(9.0, 0, -3.0), "members": [&"shroom", &"shroom"]},
-		{"at": Vector3(-6.0, 0, 13.0), "members": [&"beetle"]},
-		{"at": Vector3(13.0, 0, 3.0), "members": [&"wraith", &"shroom"]},
-		{"at": Vector3(-19.0, 0, 20.0), "members": [&"wolf", &"wolf"]},
-		{"at": Vector3(-31.0, 0, -1.0), "members": [&"shroom", &"beetle"]},
-		{"at": Vector3(18.0, 0, -31.0), "members": [&"beetle", &"wolf"]},
-		{"at": Vector3(1.0, 0, -31.0), "members": [&"wraith", &"wraith"]},
-		{"at": Vector3(-18.0, 0, -22.0), "members": [&"beetle", &"shroom"]},
-		{"at": Vector3(-24.0, 0, -12.0), "members": [&"wolf", &"wolf", &"wraith"]},
+		{"at": Vector3(-36.0, 0, -19.5), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(34.5, 0, 20.0), "members": [&"shroom", &"shroom"]},
+		{"at": Vector3(10.5, 0, 45.5), "members": [&"beetle"]},
+		{"at": Vector3(41.0, 0, 29.5), "members": [&"wraith", &"shroom"]},
+		{"at": Vector3(-52.0, 0, 54.0), "members": [&"wolf", &"wolf"]},
+		{"at": Vector3(-69.0, 0, 24.5), "members": [&"shroom", &"beetle"]},
+		{"at": Vector3(48.0, 0, -79.0), "members": [&"beetle", &"wolf"]},
+		{"at": Vector3(31.0, 0, -80.0), "members": [&"wraith", &"wraith"]},
+		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom"]},
+		{"at": Vector3(-100.0, 0, -26.0), "members": [&"wolf", &"wolf", &"wraith"]},
+		# v0.52.0: las subzonas nuevas (los jefes de grupo llegan en la v0.54.0).
+		{"at": Vector3(-10.0, 0, 67.0), "members": [&"shroom", &"shroom", &"shroom"]},
+		{"at": Vector3(-29.0, 0, 80.0), "members": [&"shroom", &"beetle"]},
+		{"at": Vector3(86.0, 0, -27.0), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(97.0, 0, -44.0), "members": [&"wolf", &"beetle"]},
+		{"at": Vector3(-52.0, 0, -38.0), "members": [&"wraith", &"wraith"]},
 	],
 	"cave": [
 		{"at": Vector3(5.0, 0, 6.0), "members": [&"wraith", &"wraith"]},

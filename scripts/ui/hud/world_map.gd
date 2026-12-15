@@ -128,9 +128,39 @@ func _build() -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 
-	# La arena girada con la cámara ocupa como mucho la diagonal: que quepa entera.
-	var half := _arena.half_size if _arena else 15.0
-	_scale = (side * 0.5 - 18.0) / (half * sqrt(2.0))
+	# La zona girada con la cámara: que quepa entera (las cuatro esquinas).
+	_scale = fit_scale(MiniMap.camera_axes(_camera), _arena.extents() if _arena else Vector2(15, 15), side * 0.5 - 18.0)
+
+
+## Metros → píxeles para que un rectángulo de medio tamaño `half` girado con la cámara
+## (ejes `axes`) quepa en un cuadrado de `room` píxeles del centro al borde (también lo usa
+## el panel de viaje).
+static func fit_scale(axes: Array[Vector3], half: Vector2, room: float) -> float:
+	var reach := Vector2.ZERO
+	for corner: Vector3 in [Vector3(half.x, 0, half.y), Vector3(half.x, 0, -half.y), Vector3(-half.x, 0, half.y), Vector3(-half.x, 0, -half.y)]:
+		reach.x = maxf(reach.x, absf(corner.dot(axes[0])))
+		reach.y = maxf(reach.y, absf(corner.dot(axes[1])))
+	return room / maxf(reach.x, reach.y)
+
+
+## Caminos, río, acantilados y raíces del bosque de la región 1 (mapa grande y viaje).
+static func draw_forest_layout(canvas: CanvasItem, to_map: Callable, scale: float, path_color: Color) -> void:
+	for path: Array in ForestLayout.PATHS:
+		var line := PackedVector2Array()
+		for point: Vector2 in path:
+			line.append(to_map.call(Vector3(point.x, 0, point.y)))
+		canvas.draw_polyline(line, path_color, maxf(3.0, 2.4 * scale), true)
+	var river := PackedVector2Array()
+	for point: Vector2 in ForestLayout.RIVER:
+		river.append(to_map.call(Vector3(point.x, 0, point.y)))
+	canvas.draw_polyline(river, Color(0.4, 0.62, 0.95, 0.95), maxf(4.0, ForestLayout.RIVER_WIDTH * scale), true)
+	for spot: Vector2 in ForestLayout.BRIDGES + ForestLayout.FORDS:
+		canvas.draw_circle(to_map.call(Vector3(spot.x, 0, spot.y)), maxf(3.0, 2.0 * scale), path_color)
+	for line_: Array in ForestLayout.CLIFFS + ForestLayout.ROOTS:
+		var line := PackedVector2Array()
+		for point: Vector2 in line_:
+			line.append(to_map.call(Vector3(point.x, 0, point.y)))
+		canvas.draw_polyline(line, Color(0.6, 0.58, 0.66, 0.95), maxf(3.0, ForestLayout.CLIFF_THICKNESS * scale), true)
 
 
 ## Nombre del lugar que se enseña (región y subzona o piso).
@@ -167,13 +197,15 @@ func _draw_map() -> void:
 	var c := _map.size * 0.5
 	_map.draw_style_box(UiStyle.box(Color(0.12, 0.2, 0.14, 0.95), 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
 	if _arena:
-		var h := _arena.half_size
+		var h := _arena.extents()
 		var corners := PackedVector2Array()
-		for corner: Vector3 in [Vector3(-h, 0, -h), Vector3(h, 0, -h), Vector3(h, 0, h), Vector3(-h, 0, h)]:
+		for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
 			corners.append(c + world_to_map(corner))
 		_map.draw_colored_polygon(corners, Color(0.3, 0.5, 0.28, 0.6))
 		corners.append(corners[0])
 		_map.draw_polyline(corners, Color(0.95, 0.82, 0.55, 0.9), 4.0, true)
+		if _arena is ForestBuilder:
+			draw_forest_layout(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), _scale, Color(0.86, 0.76, 0.56, 0.7))
 		for obstacle: Dictionary in _arena.obstacles:
 			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
 			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
