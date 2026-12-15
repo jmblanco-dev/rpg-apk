@@ -63,6 +63,26 @@ junto a los recursos al incorporar un pack.
 - Escena visible: ≤ 100 000 triángulos, ≤ 150 llamadas de dibujo, 1 luz direccional con sombras.
 - Texturas: atlas de paleta 256×256 o 512×512, compresión ETC2/ASTC.
 
+## Vista previa de modelos
+
+`tools/preview/render_preview.gd` fotografía un modelo con la luz, el sombreado y la cámara del
+juego y guarda una hoja PNG en `.preview/` (ignorada por git y por Godot):
+
+```
+godot --path . -s res://tools/preview/render_preview.gd -- weapon knight_sword --quality 4
+godot --path . -s res://tools/preview/render_preview.gd -- enemy all
+godot --path . -s res://tools/preview/render_preview.gd -- armor squire_helm,squire_plate
+```
+
+Modos: `hero`, `weapon`, `armor`, `enemy`, `npc` y `node <res://….gd|.tscn>` (para un modelo
+nuevo). La cabecera del script lista las opciones. Fila 1: frente, 3/4, perfil, espalda y la
+isométrica del juego a tamaño real en 1080p; con `weapon`, fila 2: el arma sola. Imprime
+triángulos, mallas y materiales para compararlos con el presupuesto. Necesita ventana (no
+funciona con `--headless`).
+
+La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
+`.claude/skills/brilloria-art/SKILL.md`.
+
 ## Marca (icono y pantalla de carga)
 
 - `assets/branding/source/app_icon.png` y `loading_art.png`: arte original del proyecto (propio).
