@@ -572,6 +572,16 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## Prueba técnica: mapa por trozos (fase 2 del brief, sin versión)
+
+- Prototipo aparte, sin uso en el juego: `ChunkStreamer` (trozos de 16 m que se generan
+  en el WorkerThreadPool y se liberan por distancia), `ForestChunks` (bosque de prueba con
+  las piezas y materiales del juego) y un banco de pruebas en `tools/streaming/`.
+- Resultados y propuesta en `docs/STREAMING.md`: un mapa de 384×384 m cuesta por
+  fotograma lo mismo que uno pequeño, se entra en 16 ms y ocupa 3,4 MB, sin tirones. De
+  paso: el bosque actual dibuja 4,6 M de triángulos por fotograma porque sus MultiMesh
+  abarcan todo el mapa y nunca quedan fuera de cámara.
+
 ## v0.51.0 — Arreglos de base de la región 1 (fase 1 del brief `docs/prompts/region1_expansion.md`)
 
 - **Mochila sin límite de verdad**: ya no se vende nada al recoger (la venta automática
