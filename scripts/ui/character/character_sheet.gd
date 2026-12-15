@@ -183,6 +183,16 @@ func _draw_tabs() -> void:
 			_tabs.draw_circle(dot, 5.5, Color(1.0, 0.32, 0.3))
 
 
+## Rectángulo en pantalla de una pestaña (para las guías, que la resaltan).
+func tab_rect(tab: Tab) -> Rect2:
+	var width := _tabs.size.x / TAB_TITLES.size()
+	return Rect2(_tabs.global_position + Vector2(width * tab, 0), Vector2(width, _tabs.size.y))
+
+
+func current_tab() -> Tab:
+	return _tab
+
+
 func _on_tabs_input(event: InputEvent) -> void:
 	var tapped: bool = UiStyle.is_press(event)
 	if tapped:

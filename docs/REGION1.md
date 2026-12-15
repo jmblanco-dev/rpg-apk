@@ -39,10 +39,13 @@ Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no ca
 - **Esquirlas.** Doce. Cada una da 5 gemas y su propio logro pequeño («Esquirla: …»). Se ven
   (y quedan marcadas en el mapa) al pasar a menos de 9 m.
 - **Cofres.** Fijos y de una vez. Común: oro y materiales. Raro: una pieza de equipo de calidad
-  común (literal del prompt) y oro. Épico: un arma de calidad rara o épica, o fragmentos de
-  mejora. Legendario: una pieza única de calidad legendaria, que sólo sale de ese cofre.
-- **Piezas únicas** (legendarias): Colgante del Ciervo (jefe), Anillo de las esquirlas (todas
-  las esquirlas) y Semilla eterna (el gran secreto de la cueva).
+  común (literal del prompt) y oro. Épico (v0.51.0): un arma Rara (Épica el 10 %) y
+  fragmentos de mejora. Legendario: una pieza única de calidad legendaria, que sólo sale de
+  ese cofre. Hay dos: el del jefe final y el del gran secreto.
+- **Piezas únicas**: Colgante del Ciervo (jefe, Legendaria), Anillo de las esquirlas (todas
+  las esquirlas, **Épica** desde la v0.51.0, en un cofre épico) y Semilla eterna (Legendaria).
+- **El gran secreto** (v0.51.0): al fondo de la grieta de la cámara honda de la cueva hay un
+  destello sin marca en el mapa; al examinarlo (+10 gemas) aparece el cofre legendario.
 - **Zonas de habilidad.** Franjas de espinas de Penumbra que hacen daño al andar; rodando no
   (la voltereta ya es invulnerable). Llevan a esquirlas y a cofres escondidos.
 - **Color parcial.** Cada higuera restaurada abre un foco de color (el shader de Penumbra admite
@@ -70,7 +73,7 @@ Secundarias encadenadas, la historia de las higueras (abre el templo):
 1. `r1_figs_call` — *Las higueras dormidas*: ir al claro y ver la primera higuera.
 2. `r1_seeds` — *Semillas perdidas*: tres semillas (bosque, cascada, cueva) → 1.ª higuera.
 3. `r1_vermin` — *Alimañas en las raíces*: seis alimañas del nido → 2.ª higuera.
-4. `r1_corruption` — *Savia corrupta*: quemar tres focos de Penumbra (cada uno suelta dos espectros) → 3.ª higuera.
+4. `r1_corruption` — *Savia corrupta*: quemar tres focos de Penumbra (cada uno suelta dos espectros) → **la Raíz Apagada**, subjefe del bosque (v0.51.0), brota en su guarida junto a la higuera (`RegionOne.ROOT_LAIR`) → 3.ª higuera.
 5. `r1_clues` — *Pistas del fragmento*: Rama explica el templo; se abre la puerta.
 
 Aparte, `r1_sefi` (*El mapa de Sefi*): encender fogatas. Sefi da pistas de las esquirlas que faltan.

@@ -145,6 +145,16 @@ func test_schema_1_save_gets_points_to_allocate() -> void:
 	assert_eq(hero.attributes.points_available(), 15, "5 niveles × 3 puntos para repartir")
 
 
+func test_schema_9_auto_sell_is_removed_with_a_notice() -> void:
+	var with_auto := SaveSystem.migrate({"schema": 9, "meta": {}, "profile": {"name": "Vende", "auto_sell_quality": 1, "story": {"flags": {"location": "forest"}}}})
+	assert_eq(int(with_auto["schema"]), SaveSystem.SCHEMA_VERSION)
+	assert_false((with_auto["profile"] as Dictionary).has("auto_sell_quality"), "la preferencia se borra")
+	assert_true(with_auto["profile"]["story"]["flags"].get(SaveSystem.AUTO_SELL_NOTICE, false), "Lumo avisará una vez")
+	assert_eq(with_auto["profile"]["story"]["flags"]["location"], "forest", "lo demás se queda")
+	var without := SaveSystem.migrate({"schema": 9, "meta": {}, "profile": {"name": "Guarda", "auto_sell_quality": -1}})
+	assert_false((without["profile"] as Dictionary).has("story"), "sin venta al recoger no hay aviso")
+
+
 func test_no_temp_file_left_behind() -> void:
 	save.save_profile(_sample())
 	assert_false(FileAccess.file_exists(save.temp_path()))

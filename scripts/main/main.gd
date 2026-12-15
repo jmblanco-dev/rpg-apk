@@ -148,6 +148,13 @@ func _ready() -> void:
 		camera.snap_to_target()
 	hud.bind(player, camera, arena)
 	hud.waypoint_source = region.objective_point if region else Callable()
+	# Prólogo: cada consejo pausa hasta tocarlo (se está aprendiendo a jugar).
+	hud.dialogue.hints_pause = in_prologue
+	# Prólogo: la habilidad principal se abre al llegar a nivel 2 (v0.51.0; antes la abría
+	# el primer jefe, a la vez que otras funciones).
+	player.progression.leveled_up.connect(func(level: int, _rewards: LevelRewards) -> void:
+		if level >= 2:
+			story.reach(&"prologue_subboss"))
 	_connect_story()
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
@@ -168,7 +175,9 @@ func _ready() -> void:
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	var warm: Array[PackedScene] = spawner.enemy_scenes.duplicate()
 	if in_prologue:
-		warm.append_array([BOSS_SCENES[&"gel_guard"], BOSS_SCENES[&"withered_root"]] as Array[PackedScene])
+		warm.append_array([BOSS_SCENES[&"gel_guard"]] as Array[PackedScene])
+	if location == RegionOne.FOREST and not in_prologue:
+		warm.append(BOSS_SCENES[&"withered_root"])
 	if arena is TempleBuilder:
 		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
 	if region:
@@ -256,9 +265,10 @@ func _on_boss_left(left: Enemy) -> void:
 func _on_boss_defeated(enemy: Enemy) -> void:
 	boss = null
 	kills_to_boss = KILLS_PER_BOSS
-	# Tras la Raíz el claro queda en calma; en la región siguen los campamentos.
-	spawner.paused = (not in_prologue and region == null) or enemy.data.id == &"withered_root"
-	if enemy.data.id == &"withered_root":
+	# Tras el Guardián el claro queda en calma; en la región siguen los campamentos.
+	var prologue_done := in_prologue and enemy.data.id == &"gel_guard"
+	spawner.paused = (not in_prologue and region == null) or prologue_done
+	if prologue_done:
 		spawner.clear_camps()
 	_refresh_objective()
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
@@ -346,7 +356,7 @@ func _connect_story() -> void:
 	# Misiones que ya estaban en curso: se rehace lo del mundo sin repetir diálogos.
 	for quest in story.active_quests():
 		_apply_step(quest, story.step_of(quest), false)
-	if in_prologue and story.is_done(&"prologue_root") and arena is ClearingBuilder:
+	if in_prologue and story.is_done(&"prologue_gel_guard") and arena is ClearingBuilder:
 		(arena as ClearingBuilder).restore(ClearingBuilder.LAIR_POSITION, false)
 		(arena as ClearingBuilder).light_portal(false)
 		spawner.paused = true
@@ -355,6 +365,7 @@ func _connect_story() -> void:
 	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
 		if is_inside_tree():
 			_play_pending_intros()
+			_play_notices()
 			story.start_available()
 			# Llegar a la región cumple los pasos «Ve a…» (y lo ya hecho en el templo).
 			if region:
@@ -376,6 +387,14 @@ func _play_intro(quest: QuestData) -> void:
 	var first := quest.objective(0)
 	if story.step_of(quest) == 0 and first and not first.intro.is_empty():
 		hud.dialogue.play(first.intro)
+
+
+## Avisos de una sola vez que deja una migración del guardado.
+func _play_notices() -> void:
+	if story.flag(SaveSystem.AUTO_SELL_NOTICE, false):
+		story.profile.story["flags"].erase(SaveSystem.AUTO_SELL_NOTICE)
+		hud.play_dialogue([DialogueLine.make(StorySpeakers.LUMO, "¡Tu mochila ya no tiene fondo! Nada se vende solo al recogerlo: cuando quieras vaciarla, usa la Venta rápida de la pestaña Equipo.")] as Array[DialogueLine])
+		GameSession.mark_dirty()
 
 
 ## Misiones empezadas mientras se cambiaba de lugar: su presentación, ya en el sitio nuevo.
@@ -411,7 +430,7 @@ func _on_quest_completed(quest: QuestData) -> void:
 		region.on_quest_completed(quest)
 	hud.banner.show_ribbon("¡MISIÓN COMPLETADA!", quest.title + ("  ·  " + "  ".join(rewards) if not rewards.is_empty() else ""), UiStyle.GOLD, 2.6)
 	Sfx.play(Sfx.LEVEL_UP)
-	if quest.id == &"prologue_root" and arena is ClearingBuilder:
+	if quest.id == &"prologue_gel_guard" and arena is ClearingBuilder:
 		# Lumo habla cuando la luz ya ha llegado al farol y el claro tiene color.
 		await _first_light(_last_kill_position)
 		if not is_inside_tree():
@@ -476,7 +495,7 @@ func _on_forge_interacted(_who: Player) -> void:
 func _first_light(from: Vector3) -> void:
 	_restoring = true
 	var clearing := arena as ClearingBuilder
-	# Que se vea antes la muerte de la Raíz.
+	# Que se vea antes la muerte del Guardián.
 	await get_tree().create_timer(1.3, false).timeout
 	var gold := Color(1.0, 0.86, 0.45)
 	var orb := MeshInstance3D.new()

@@ -572,6 +572,49 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.51.0 — Arreglos de base de la región 1 (fase 1 del brief `docs/prompts/region1_expansion.md`)
+
+- **Mochila sin límite de verdad**: ya no se vende nada al recoger (la venta automática
+  salía como un falso «Mochila llena»). La venta rápida a mano se queda. Guardado formato
+  10: borra la preferencia antigua y Lumo avisa una vez a quien la tenía puesta.
+- **Prólogo pausado**: cada consejo de Lumo en el prólogo pausa hasta tocarlo, y los
+  anuncios de funciones nuevas («¡Nuevo!») pausan siempre: ya no te pegan mientras lees.
+- **Guías paso a paso** (`Guides`): la primera vez que se abre algo, la pantalla se
+  oscurece salvo el botón que toca, con un globo que dice qué hacer; lo demás no responde.
+  Equipo (menú → Inventario → la pieza → «Equipar»), truco y golpe fuerte, atributos y
+  talentos, forja, fusión, mapa y viaje entre fogatas. Cada una sale una vez y se puede
+  saltar; si un viaje la corta, vuelve a la cola.
+- **Jefes**: el Guardián de gel es el único jefe del prólogo (cierra el claro, enciende el
+  portal y abre atributos y talentos; la habilidad principal se abre en nivel 2). La
+  **Raíz Apagada** pasa a ser el subjefe del bosque: brota con su nombre en pantalla junto
+  a la tercera higuera al quemar los tres focos de «Savia corrupta» (el templo ya tenía al
+  Rey Limo y al Ciervo; el bosque no tenía ninguno, y ella es la fuente de la Penumbra).
+  Más vida y daño para su franja de nivel. Las partidas a medio prólogo siguen con el
+  portal; quien ya acabó «Savia corrupta» la encuentra una vez en su guarida.
+- **Modelo de la Raíz** (primera prueba de la skill de arte): núcleo de Penumbra en el
+  corte de arriba (lo que más ve la cámara alta) y grietas violetas; de 19 254 a 1 754
+  triángulos y de 15 a 12 mallas.
+- **Rarezas como en otros ARPG** (`docs/EQUIPMENT.md` §2b): tope de calidad por región
+  (`GearForge.quality_cap`: Épica en la región 1, Legendaria al acabarla, Mítica más
+  adelante) en fusión, Ascender, cofres de gemas y `WeaponFusion`. Cofres épicos: arma Rara
+  (Épica el 10 %). Las esquirlas dan su anillo en Épica. El cofre del gran secreto de la
+  cueva sólo aparece al examinar un destello escondido. El cofre Legendario de la tienda
+  está cerrado hasta acabar la región.
+- Pruebas: la comprobación del joystick «el héroe se queda quieto al soltar» ya no falla a
+  ratos (miraba la Y de la gravedad tras 3 fotogramas que en headless podían no traer
+  física).
+
+## v0.50.8 — Hojas de vista previa y guía de arte
+
+- `tools/preview/render_preview.gd`: fotografía un héroe, arma, armadura, enemigo, PNJ o
+  cualquier modelo con la luz, el sombreado y la cámara del juego, en cuatro vistas más la
+  isométrica a tamaño real, e imprime triángulos, mallas y materiales.
+- Skill de arte (`brilloria-art`): estilo, materiales, paleta, lectura desde la cámara alta
+  y presupuesto móvil.
+- Capuchas sin grietas en la nuca y los lados.
+- Colmillos de gel con forma propia, modelados en Blender por script
+  (`tools/blender/royal_fangs.py`).
+
 ## v0.50.7 — Waypoint también dentro, y cofres que se celebran
 
 - Waypoint (`RegionDirector.objective_point`): ahora también dentro de la cueva y del

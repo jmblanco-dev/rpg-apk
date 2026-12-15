@@ -6,6 +6,8 @@ extends Control
 ##   arriba, se va solo a los pocos segundos.
 ## Lo que llega mientras habla alguien se pone en cola; las conversaciones van
 ## siempre antes que los comentarios (y cortan el que se esté mostrando).
+## `hints_pause` (v0.51.0, prólogo): los comentarios también pausan hasta tocarlos,
+## para aprender sin recibir golpes mientras se lee.
 
 signal finished
 
@@ -22,6 +24,8 @@ var _talk: bool = false
 var _shown: float = 0.0
 var _timer: float = 0.0
 var _paused_by_me: bool = false
+## Prólogo: los comentarios de `say` se tratan como conversación (pausan).
+var hints_pause: bool = false
 var _dim: ColorRect
 var _panel: Control
 var _name_label: Label
@@ -71,8 +75,12 @@ func play(lines: Array[DialogueLine]) -> void:
 		_next_if_idle()
 
 
-## Comentario breve que no detiene el juego.
+## Comentario breve que no detiene el juego (salvo con `hints_pause`: entonces es una
+## conversación de una frase).
 func say(line: DialogueLine) -> void:
+	if hints_pause:
+		play([line] as Array[DialogueLine])
+		return
 	_queue.append([line, false])
 	_next_if_idle()
 

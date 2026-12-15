@@ -39,6 +39,38 @@ Mítica**.
   conjunto y afinación, y el nivel más alto de los tres. Los objetos equipados o bloqueados no se pueden usar. Es atómica: o sale
   el resultado o no se consume nada. Antes de confirmar se ven los tres objetos y el resultado.
 
+## 2b. Calidad por región (v0.51.0)
+
+Difícil al principio, como en otros ARPG: las Épicas son raras, las Legendarias de la región 1
+sólo salen del jefe final y de un secreto escondido, y las Míticas no se consiguen en la región 1.
+Un único tope, `GearForge.quality_cap(progreso)`, lo aplican la fusión, Ascender (armas
+avanzadas), los cofres de gemas y `WeaponFusion`:
+
+| Momento | Tope de la forja y los cofres |
+|---|---|
+| Región 1 en curso | Épica |
+| Región 1 acabada (hito `chapter1_done`) | Legendaria |
+| Región 2 acabada (`chapter2_done`, cuando exista) | Mítica |
+
+Todas las fuentes de la región 1:
+
+| Fuente | Qué da |
+|---|---|
+| Enemigos normales | 7-9 % pieza: Común 70 · Poco común 24 · Rara 5 · Épica 1 |
+| Guardián de gel (jefe del prólogo) | Pieza Rara segura (rango de jefe) |
+| Raíz Apagada (subjefe del bosque) | Pieza Rara segura (Poco común 80 · Rara 20, mínimo Rara) |
+| Rey Limo (subjefe del templo) | Pieza Rara (1 % Épica) y, la primera vez, su arma avanzada Épica |
+| Ciervo de Ceniza (jefe final) | Pieza Poco común 40 · Rara 45 · Épica 15 y su cofre legendario (Colgante del Ciervo) |
+| Cofres comunes y raros | Oro, materiales; el raro, una pieza Común |
+| Cofres épicos (puzzles, Rey Limo, cornisa) | Arma Rara (Épica el 10 %) y 1-2 fragmentos |
+| Cofre de las 12 esquirlas | Anillo de las esquirlas, **Épico** |
+| Gran secreto de la cueva | Semilla eterna, **Legendaria** (el cofre aparece al examinar el destello escondido) |
+| Tienda: Aventurero / Mágico | Hasta Épica (nunca por encima del tope) |
+| Tienda: Legendario | **Cerrado** hasta acabar la región 1 |
+| Fusión | Hasta Épica |
+| Ascender (armas avanzadas) | Hasta Épica (ya salen en Épica: se ascienden al acabar la región) |
+| Mejorar (nivel) | Hasta el nivel del héroe (sin cambio) |
+
 ## 3. Ranuras
 
 Ocho: **Arma, Casco, Pechera, Guantes, Pantalones, Botas, Collar, Anillo** (`GearSlot`). Cada
@@ -198,11 +230,13 @@ nivel.
 - **Botín (v0.15.0):** cada enemigo tiene su tabla: oro, sus materiales (Gel de limo, Polvo de
   esporas) y, a veces, Mineral de hierro; un 7-9 % de las veces una pieza al nivel del héroe
   (Común 70 %, Poco común 24 %, Rara 5 %, Épica 1 %). Subjefes: ×3 oro, 45 % de pieza Poco común
-  o mejor. Jefes: ×10 oro, pieza Rara o mejor segura. Se recoge al momento. Con la mochila llena,
-  la pieza se convierte en su oro de venta.
-- **Mochila sin límite (v0.24.0):** filtros por ranura, orden, venta rápida (hasta Comunes /
-  Poco comunes / Raras) y venta al recoger por partida; ninguna toca piezas de conjunto,
-  afinadas, avanzadas ni lo puesto. Antes había un tope de 30 y lo que no cabía se vendía.
+  o mejor. Jefes: ×10 oro, pieza Rara o mejor segura. Se recoge al momento y siempre entra en
+  la mochila (no tiene límite).
+- **Mochila sin límite (v0.24.0):** filtros por ranura, orden y venta rápida a mano (hasta
+  Comunes / Poco comunes / Raras); no toca piezas de conjunto, afinadas, avanzadas ni lo
+  puesto. Antes había un tope de 30 y lo que no cabía se vendía. **v0.51.0:** se quitó la
+  venta al recoger (vendía sin avisar y salía como «Mochila llena»); el formato 10 del
+  guardado borra la preferencia y Lumo avisa una vez a quien la tenía puesta.
 - **Vender:** sólo desde la mochila (lo puesto no). Valor = (5 + 3 × (nivel − 1)) × 1/2/4/8/16/32
   según la calidad. Las Épicas o mejores piden confirmación.
 
@@ -226,7 +260,7 @@ nivel.
 |---|---|---|---|
 | Aventurero | 10 | 70 % pieza (Poco común 70 · Rara 28 · Épica 2), si no oro y materiales | Rara o mejor en 6 |
 | Mágico | 30 | 85 % pieza (Rara 75 · Épica 25); 10 % +1 fragmento comodín | Épica o mejor en 8 |
-| Legendario | 80 | Siempre pieza (Épica 85 · Legendaria 15); 30 % +2 fragmentos | Legendaria o mejor en 6 |
+| Legendario | 80 | Siempre pieza (Épica 85 · Legendaria 15); 30 % +2 fragmentos. **Cerrado hasta acabar la región 1** (v0.51.0) | Legendaria o mejor en 6 |
 
 - **Gemas (por ahora):** sólo de **logros** (de momento, vencer por primera vez a cada jefe: +20)
   y de **secretos** descubiertos (tres destellos escondidos en la arena, +10 cada uno). Cada uno

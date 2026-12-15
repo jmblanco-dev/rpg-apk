@@ -42,9 +42,17 @@ static func pity_left(progression: CharacterProgression, chest: ChestData) -> in
 static func check(progression: CharacterProgression, chest: ChestData) -> String:
 	if chest == null:
 		return "Ese cofre no existe."
+	if is_locked(progression, chest):
+		return "Se abre al recuperar el Cristal de Vida del Templo del Bosque."
 	if progression.wallet.gems() < chest.cost_gems:
 		return "Te faltan %d gemas." % (chest.cost_gems - progression.wallet.gems())
 	return ""
+
+
+## v0.51.0: un cofre cuya calidad mínima de garantía pasa del tope de la región
+## (GearForge.quality_cap) está cerrado: el Legendario, hasta acabar la región 1.
+static func is_locked(progression: CharacterProgression, chest: ChestData) -> bool:
+	return chest != null and chest.pity_quality > GearForge.quality_cap(progression)
 
 
 ## Lo abre. Devuelve null (sin cobrar nada) si no se puede: ver check().
@@ -63,6 +71,8 @@ static func open(progression: CharacterProgression, chest: ChestData) -> Result:
 		if forced and grade < chest.pity_quality:
 			grade = chest.pity_quality
 			result.guaranteed = true
+		# Nunca por encima del tope de la región (v0.51.0).
+		grade = mini(grade, GearForge.quality_cap(progression))
 		var pool := LootRoll.all_gear_ids()
 		result.item = GearItem.create(pool[rng.randi_range(0, pool.size() - 1)], grade, "", progression.profile.level)
 	else:

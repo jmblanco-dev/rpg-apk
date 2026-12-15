@@ -174,19 +174,17 @@ func unequip_slot(slot: int) -> String:
 	return inventory.unequip(slot)
 
 
-## Entrega un botín: oro, materiales y piezas. Si la mochila está llena, la pieza
-## se convierte en su oro de venta. Devuelve las piezas que entraron en la mochila.
+## Entrega un botín: oro, materiales y piezas. La mochila no tiene límite y nada se
+## vende solo (v0.51.0: se quitó la venta al recoger; la venta rápida es a mano).
+## Devuelve las piezas que entraron en la mochila.
 func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
 	var kept: Array[GearItem] = []
 	if drop == null:
 		return kept
-	var gold := drop.gold
 	for item in drop.gear:
-		if is_quick_sellable(item, profile.auto_sell_quality):
-			gold += item.sell_value()
-		elif inventory.add(item):
+		if inventory.add(item):
 			kept.append(item)
-	wallet.add_gold(gold)
+	wallet.add_gold(drop.gold)
 	for id: StringName in drop.materials:
 		wallet.add_material(id, int(drop.materials[id]))
 	for item in kept:
@@ -229,11 +227,6 @@ func quick_sell(max_quality: int) -> int:
 		inventory.item_changed(null)
 		wallet.add_gold(gold)
 	return gold
-
-
-func set_auto_sell(max_quality: int) -> void:
-	profile.auto_sell_quality = clampi(max_quality, -1, WeaponQuality.Grade.RARE)
-	changed.emit()
 
 
 ## Vende una pieza de la mochila. Devuelve el oro recibido (0 si no se pudo).

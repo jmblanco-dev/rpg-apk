@@ -41,6 +41,8 @@ const SECRETS := {
 	&"arena_rocks": ["Brillo entre las rocas", 10],
 	&"arena_pillar": ["Tras el pilar caído", 10],
 	&"arena_corner": ["Rincón olvidado", 10],
+	# Región 1 (v0.51.0): al fondo de la grieta de la cueva; abre el cofre del gran secreto.
+	&"r1_cave_hollow": ["El hueco de la grieta", 10],
 }
 
 

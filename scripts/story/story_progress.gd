@@ -19,7 +19,7 @@ signal changed
 
 ## Última misión del prólogo: al terminarla se llega a la Plaza.
 const PROLOGUE_END := &"prologue_portal"
-const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_root", &"prologue_portal"]
+const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_portal"]
 ## Cadena de prueba de la arena (v0.39.0), sustituida por el prólogo.
 const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
 ## Lugares (la escena de juego se construye según `location()`). La región 1 añade
@@ -45,6 +45,7 @@ func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
 			profile.story[key] = {}
 	_replace_arena_chain()
 	_replace_old_forest()
+	_retire_prologue_root()
 
 
 ## Quien acabó la cadena de prueba de la arena ya no repite el prólogo; quien la
@@ -76,6 +77,17 @@ func _replace_old_forest() -> void:
 		RegionState.new(self).complete_story()
 	if String(flag("location", PLAZA)) == SANCTUARY:
 		profile.story["flags"]["location"] = FOREST
+
+
+## v0.51.0: la Raíz Apagada deja el prólogo (ahora es el subjefe del bosque). Quien
+## estaba a punto de enfrentarse a ella sigue con el portal (el Guardián ya cayó) y
+## recibe lo que ella abría (atributos y talentos); quien ya la venció no pierde nada.
+func _retire_prologue_root() -> void:
+	var was_active: bool = profile.story["active"].has("prologue_root")
+	profile.story["active"].erase("prologue_root")
+	profile.story["done"].erase("prologue_root")
+	if was_active:
+		profile.story["milestones"]["prologue_boss"] = true
 
 
 ## Héroe nuevo que aún no ha salido del claro del portal.

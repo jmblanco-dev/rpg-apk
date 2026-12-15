@@ -199,6 +199,18 @@ func _to_map(point: Vector3) -> Vector2:
 	return _map.size * 0.5 + Vector2(point.dot(_axes[0]), -point.dot(_axes[1])) * _scale
 
 
+## Para las guías: rectángulo en pantalla de la primera fogata elegible (o Rect2()).
+func first_destination_rect() -> Rect2:
+	for pin in _pins:
+		if _can_pick(pin):
+			return Rect2(_map.global_position + _pin_point(pin) - Vector2(30, 30), Vector2(60, 60))
+	return Rect2()
+
+
+func has_selection() -> bool:
+	return not _selected.is_empty()
+
+
 func _pin_point(pin: Dictionary) -> Vector2:
 	return _to_map(pin["at"])
 

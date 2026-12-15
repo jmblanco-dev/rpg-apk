@@ -38,6 +38,8 @@ var fps_counter: FpsCounter
 
 ## Conversaciones y comentarios de Lumo (encima del resto del HUD).
 var dialogue: DialogueBox
+## Guías paso a paso (v0.51.0).
+var guides: Guides
 var _camera: Camera3D
 var _arena: ArenaBuilder
 var _player: Player
@@ -108,6 +110,11 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 		dialogue = DialogueBox.new()
 		dialogue.name = "Dialogue"
 		frame.add_child(dialogue)
+	if guides == null:
+		guides = Guides.new()
+		guides.name = "Guides"
+		add_child(guides)
+	guides.setup(self, player.progression)
 	player.progression.story.milestone_reached.connect(_on_milestone_reached)
 	player.progression.story.changed.connect(refresh_features)
 	refresh_features()
@@ -120,7 +127,7 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 
 ## Abre la ficha del héroe (pausa el juego). No hace nada si ya hay algo en pausa.
 func open_character_sheet(tab: CharacterSheet.Tab = CharacterSheet.Tab.HERO) -> CharacterSheet:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if _player == null or _player.health.is_dead or _paused():
 		return null
 	if not CharacterSheet.is_tab_open(_player.progression, tab):
 		tab = CharacterSheet.Tab.HERO
@@ -137,6 +144,7 @@ func open_forge() -> ForgeScreen:
 	var forge := ForgeScreen.new()
 	add_child(forge)
 	forge.open(_player.progression)
+	guides.on_screen_opened(forge)
 	return forge
 
 
@@ -178,7 +186,7 @@ func show_secret(title: String, gems: int) -> void:
 
 ## Abre el menú del juego (pausa). Devuelve null si no se puede abrir ahora.
 func open_menu() -> GameMenu:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if _player == null or _player.health.is_dead or _paused():
 		return null
 	var menu := GameMenu.new()
 	menu.story = _player.progression.story
@@ -215,6 +223,7 @@ func open_travel(title: String, options: Array[Dictionary]) -> TravelPanel:
 	var panel := TravelPanel.new()
 	add_child(panel)
 	panel.open(title, options)
+	guides.on_screen_opened(panel)
 	return panel
 
 
@@ -242,15 +251,30 @@ func refresh_features() -> void:
 	main_skill_button.visible = story.is_unlocked(StoryFeatures.MAIN_SKILL)
 
 
+## En pausa por otra cosa que no sea una guía (las guías dejan abrir lo que resaltan).
+func _paused() -> bool:
+	return get_tree().paused and not (guides != null and guides.holding)
+
+
+## ¿Hay alguna pantalla del HUD abierta (menú, ficha, forja, mapa…)?
+func has_open_screen() -> bool:
+	for child in get_children():
+		if child.is_queued_for_deletion():
+			continue
+		if child is GameMenu or child is CharacterSheet or child is ForgeScreen or child is CodexScreen or child is ChestScreen or child is WorldMap or child is QuestLog or child is TravelPanel or child is SettingsScreen:
+			return true
+	return false
+
+
 func _can_open(feature: StringName = &"") -> bool:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if _player == null or _player.health.is_dead or _paused():
 		return false
 	return feature == &"" or _player.progression.story.is_unlocked(feature)
 
 
 ## Ajustes del juego (pausa). No hace nada si ya hay algo en pausa.
 func open_settings() -> SettingsScreen:
-	if _player == null or _player.health.is_dead or get_tree().paused:
+	if _player == null or _player.health.is_dead or _paused():
 		return null
 	var screen := SettingsScreen.new()
 	add_child(screen)
@@ -302,12 +326,13 @@ func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], announce_rare: bool =
 		var material := catalog.find(id)
 		notify_loot(material.display_name if material else String(id), int(drop.materials[id]), material.icon if material else &"ore", material.color if material else LootFeed.MATERIAL)
 	for item in drop.gear:
-		if kept.has(item):
-			notify_loot(item.display_name(), 1, &"sword" if item.is_weapon() else &"shield", item.color())
-			if item.quality >= WeaponQuality.Grade.RARE and announce_rare:
-				show_toast("¡%s · %s!" % [item.display_name(), item.quality_name()], item.color())
-		else:
-			show_toast("Mochila llena: vendida por %d de oro" % item.sell_value(), LootFeed.GOLD)
+		# (La mochila no tiene límite: toda pieza entra. Antes aquí se avisaba de una
+		# «mochila llena» que en realidad era la venta al recoger, ya quitada.)
+		if not kept.has(item):
+			continue
+		notify_loot(item.display_name(), 1, &"sword" if item.is_weapon() else &"shield", item.color())
+		if item.quality >= WeaponQuality.Grade.RARE and announce_rare:
+			show_toast("¡%s · %s!" % [item.display_name(), item.quality_name()], item.color())
 
 
 ## Lo que da un jefe además de su botín: su arma avanzada la primera vez; luego, esencia.
@@ -465,7 +490,9 @@ func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	banner.show_ribbon("¡NIVEL %d!" % level, "  ·  ".join(gains), UiStyle.GOLD, 2.2)
 
 
-## La historia abre funciones: cinta «¡Nuevo!» y Lumo lo explica sin pausar.
+## La historia abre funciones: cinta «¡Nuevo!» y Lumo lo explica. Pasa una sola vez por
+## función, así que pausa hasta que se lea (v0.51.0: antes no pausaba y en el prólogo te
+## pegaban mientras leías).
 func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) -> void:
 	if features.is_empty():
 		return
@@ -477,7 +504,7 @@ func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) 
 		if StoryFeatures.lumo_line(feature) != "":
 			lines.append(StoryFeatures.lumo_line(feature))
 	if not lines.is_empty():
-		dialogue.say(DialogueLine.make(StorySpeakers.LUMO, " ".join(lines)))
+		dialogue.play([DialogueLine.make(StorySpeakers.LUMO, " ".join(lines))] as Array[DialogueLine])
 	banner.show_ribbon("¡NUEVO!", " · ".join(names), Color(1.0, 0.86, 0.4), 2.6)
 	Sfx.play(Sfx.LEVEL_UP)
 

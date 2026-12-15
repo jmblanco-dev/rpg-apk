@@ -169,6 +169,22 @@ func _setup_cave() -> void:
 	cave.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:cave"))
 	cave.climb_up.interacted.connect(func(_who: Player) -> void: _climb(true, "Trepas por las raíces hasta la galería alta"))
 	cave.climb_down.interacted.connect(func(_who: Player) -> void: _climb(false, "Bajas por las raíces"))
+	_place_cave_secret()
+
+
+## El gran secreto (v0.51.0): un destello al fondo de la grieta de la cámara honda. Sin
+## marca en el minimapa ni flecha; al examinarlo da sus gemas y aparece el cofre legendario.
+func _place_cave_secret() -> void:
+	if GemRewards.has_claimed(player.progression, RegionOne.CAVE_SECRET):
+		return
+	var spot := SecretSpot.new()
+	spot.setup(RegionOne.CAVE_SECRET)
+	arena.add_child(spot)
+	spot.global_position = RegionOne.CHESTS[&"l_secret"][2] + Vector3(0.0, 0.0, -0.6)
+	spot.found.connect(func(secret: StringName, gems: int) -> void:
+		hud.show_secret(GemRewards.display_name(secret), gems)
+		_refresh_chests(true)
+		GameSession.save_now())
 
 
 func _setup_temple() -> void:
@@ -225,6 +241,8 @@ func _process(delta: float) -> void:
 		return
 	_discover_campfires()
 	_check_thorns(delta)
+	if place == RegionOne.FOREST:
+		_check_root()
 	if place == RegionOne.TEMPLE:
 		_check_boss_rooms()
 		if temple_floor == 2:
@@ -494,6 +512,8 @@ func _catch_up() -> void:
 			story.notify(QuestObjective.Type.REACH, &"puzzle_beam")
 		if story.flag("r1_stag_down", false):
 			story.notify(QuestObjective.Type.DEFEAT_BOSS, &"ash_stag")
+	if story.is_active(&"r1_corruption") and story.flag("r1_root_down", false):
+		story.notify(QuestObjective.Type.DEFEAT_BOSS, &"withered_root")
 
 
 ## Llegar: «Ve a…» y lo ya hecho. (main.gd lo llama tras la pausa del principio.)
@@ -696,6 +716,8 @@ func on_enemy_killed(enemy: Enemy) -> void:
 				(arena as TempleBuilder).light_stairs(true)
 				hud.show_toast("El Rey Limo suelta una llave de raíz: abre la escalera", ACHIEVEMENT_COLOR, 3.0)
 				_refresh_chests(true)
+		&"withered_root":
+			story.set_flag("r1_root_down", true)
 		&"ash_stag":
 			if place == RegionOne.TEMPLE:
 				story.set_flag("r1_stag_down", true)
@@ -749,7 +771,7 @@ func _on_shard(pickup: RegionPickup) -> void:
 	if state.all_shards():
 		_claim(&"r1_all_shards")
 		player.progression.refresh_region_bonus()
-		hud.show_toast("Las doce esquirlas: +10 % de vida máxima. Un cofre legendario espera en la aldea.", ACHIEVEMENT_COLOR, 3.4)
+		hud.show_toast("Las doce esquirlas: +10 % de vida máxima. Un cofre épico espera en la aldea.", ACHIEVEMENT_COLOR, 3.4)
 		_refresh_chests(true)
 	GameSession.save_now()
 
@@ -928,6 +950,28 @@ func _solve_temple(puzzle: StringName, target: StringName) -> void:
 	GameSession.save_now()
 
 
+## La Raíz Apagada (subjefe del bosque): brota al acercarse a su guarida cuando la misión
+## la pide, tras quemar los focos. Quien ya había acabado «Savia corrupta» antes de la
+## v0.51.0 la encuentra igualmente, una sola vez, como combate opcional.
+func _check_root() -> void:
+	if main.boss and is_instance_valid(main.boss) or story.flag("r1_root_down", false):
+		return
+	var wanted := _objective_is(QuestObjective.Type.DEFEAT_BOSS, &"withered_root") or story.is_done(&"r1_corruption")
+	if not wanted:
+		return
+	var at := player.global_position
+	if Vector2(at.x - RegionOne.ROOT_LAIR.x, at.z - RegionOne.ROOT_LAIR.z).length() > RegionOne.ROOT_WAKE:
+		return
+	var root: Enemy = main.spawn_boss(&"withered_root")
+	if root == null:
+		return
+	# Entrada: la tierra tiembla, brotan raíces y su nombre ocupa la pantalla.
+	CombatFX.shake(0.7)
+	CombatFX.burst(RegionOne.ROOT_LAIR + Vector3(0, 0.4, 0), Color(0.68, 0.42, 1.0), 26, 5.0, 0.14, 0.9, 0.0, 180.0)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.banner.show_ribbon("RAÍZ APAGADA", "Subjefe del Bosque marchito", Color(0.78, 0.55, 1.0), 2.8)
+
+
 ## Los jefes despiertan al entrar en su sala (tras resolver el puzzle del piso).
 func _check_boss_rooms() -> void:
 	if main.boss and is_instance_valid(main.boss):
@@ -1012,6 +1056,8 @@ func _target_spots(objective: QuestObjective) -> Array:
 			return [[RegionOne.TEMPLE, 1, RegionOne.MURAL]]
 		&"puzzle_blocks":
 			return [[RegionOne.TEMPLE, 2, RegionOne.BLOCK_ORIGIN]]
+		&"withered_root":
+			return [[RegionOne.FOREST, 0, RegionOne.ROOT_LAIR]]
 		&"slime_king":
 			return [[RegionOne.TEMPLE, 2, RegionOne.KING_HALL]]
 		&"puzzle_beam":

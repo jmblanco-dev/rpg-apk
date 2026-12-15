@@ -122,6 +122,8 @@ func condition_met(condition: StringName) -> bool:
 			return true
 		&"all_shards":
 			return all_shards()
+		&"cave_secret":
+			return story.profile.gem_awards.has(String(RegionOne.CAVE_SECRET))
 		&"king":
 			return has_key()
 		&"stag":

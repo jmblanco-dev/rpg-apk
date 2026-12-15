@@ -42,6 +42,15 @@ func test_three_identical_commons_produce_one_uncommon() -> void:
 		assert_false(inventory.has(weapon), "las originales se consumen")
 
 
+## v0.51.0: con tope de región (GearForge.quality_cap) no se pasa de él y no se pierde nada.
+func test_region_cap_stops_fusion() -> void:
+	var items := _give(knight, Grade.EPIC, 3)
+	var result := WeaponFusion.fuse(inventory, items, Grade.EPIC)
+	assert_eq(result.error, FE.QUALITY_CAP)
+	_assert_unchanged(items)
+	assert_true(WeaponFusion.fuse(inventory, items, Grade.LEGENDARY).is_ok(), "con el tope siguiente, sí")
+
+
 func test_every_grade_step_requires_exactly_three() -> void:
 	for grade in [Grade.COMMON, Grade.UNCOMMON, Grade.RARE, Grade.EPIC, Grade.LEGENDARY]:
 		inventory = WeaponInventory.new()

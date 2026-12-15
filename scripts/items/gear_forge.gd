@@ -28,6 +28,32 @@ const MAGIC_STATS: Array[StringName] = [&"magic_damage", &"effect_power", &"inte
 
 # --- Nivel -------------------------------------------------------------------
 
+## Tope de calidad que se puede alcanzar en la forja (fusión y Ascender), según cómo
+## vaya la historia (v0.51.0, docs/EQUIPMENT.md §2b). En la región 1, Épica; al acabarla,
+## Legendaria. La Mítica no se alcanza en la región 1: llegará con regiones posteriores.
+## Las Legendarias de la región 1 sólo vienen del jefe final y de un secreto.
+static func quality_cap(progression: CharacterProgression) -> int:
+	if progression == null or progression.story == null:
+		return WeaponQuality.Grade.MYTHIC
+	# Hitos alcanzados de verdad: las partidas «legacy» los dan todos por abiertos
+	# (has_milestone) y no deben saltarse el tope.
+	var reached: Dictionary = progression.story.profile.story.get("milestones", {})
+	# (Hito de la región 2, cuando exista: allí se abre la Mítica.)
+	if reached.has("chapter2_done"):
+		return WeaponQuality.Grade.MYTHIC
+	if reached.has("chapter1_done"):
+		return WeaponQuality.Grade.LEGENDARY
+	return WeaponQuality.Grade.EPIC
+
+
+## Texto para el jugador cuando el tope no deja subir de calidad.
+static func cap_text(progression: CharacterProgression) -> String:
+	var cap := quality_cap(progression)
+	if cap < WeaponQuality.Grade.LEGENDARY:
+		return "Por ahora sólo se llega a %s. Recupera el Cristal de Vida para ir más allá." % WeaponQuality.display_name(cap)
+	return "Por ahora sólo se llega a %s." % WeaponQuality.display_name(cap)
+
+
 static func max_level(item: GearItem) -> int:
 	return item.weapon.max_level if item.weapon else ARMOR_MAX_LEVEL
 
@@ -131,6 +157,8 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 		return "Las piezas míticas no se pueden fusionar."
 	if is_advanced(base):
 		return "Las armas avanzadas no se fusionan: se ascienden con esencia."
+	if base.quality + 1 > quality_cap(progression):
+		return cap_text(progression)
 	if partners.is_empty():
 		partners = fusion_partners(inventory, base)
 	if partners.size() != WeaponQuality.FUSION_COST - 1:
@@ -190,6 +218,8 @@ static func ascend(progression: CharacterProgression, item: GearItem) -> String:
 	var cost := ascend_cost(item, progression.wallet)
 	if cost == null:
 		return "Ya es Mítica: la calidad más alta."
+	if item.quality + 1 > quality_cap(progression):
+		return cap_text(progression)
 	if not progression.wallet.pay(cost):
 		return missing_text(progression.wallet, cost)
 	item.quality += 1

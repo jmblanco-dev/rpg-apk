@@ -164,6 +164,22 @@ func test_old_arena_chain_counts_as_prologue() -> void:
 	assert_true(restarted.has_milestone(&"first_kill"), "sin perder lo que ya había abierto")
 
 
+## v0.51.0: la Raíz Apagada deja el prólogo. Quien iba a enfrentarse a ella sigue con
+## el portal y recibe lo que abría.
+func test_prologue_root_is_retired() -> void:
+	var waiting := CharacterProfile.new()
+	waiting.story = {"milestones": {"prologue_subboss": true}, "active": {"prologue_root": {"step": 0, "count": 0}}, "done": {"prologue_arrival": true, "prologue_gel_guard": true}}
+	var story := StoryProgress.new(waiting)
+	assert_false(story.is_active(&"prologue_root"), "la misión de la Raíz desaparece")
+	assert_true(story.is_unlocked(StoryFeatures.TALENTS), "y abre lo que abría la Raíz")
+	story.start_available()
+	assert_true(story.is_active(&"prologue_portal") and story.in_prologue(), "sigue con el portal")
+	var beaten := CharacterProfile.new()
+	beaten.story = {"milestones": {"prologue_boss": true}, "active": {"prologue_portal": {"step": 0, "count": 0}}, "done": {"prologue_arrival": true, "prologue_gel_guard": true, "prologue_root": true}}
+	var after := StoryProgress.new(beaten)
+	assert_true(after.is_active(&"prologue_portal") and after.is_unlocked(StoryFeatures.TALENTS), "quien ya la venció no pierde nada")
+
+
 ## Dónde juega el héroe: el claro en el prólogo; después la Plaza o la región (guardado).
 func test_location_follows_the_story_and_is_saved() -> void:
 	var profile := CharacterProfile.new()
@@ -225,6 +241,9 @@ func test_chapter_one_chain() -> void:
 	story.notify(QuestObjective.Type.REACH, &"fig_1")
 	for i in 3:
 		story.notify(QuestObjective.Type.REACH, &"corruption")
+	# v0.51.0: tras los focos, la Raíz Apagada (subjefe del bosque).
+	assert_false(story.notify(QuestObjective.Type.REACH, &"fig_2"), "la higuera espera a que caiga la Raíz")
+	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"withered_root")
 	story.notify(QuestObjective.Type.REACH, &"fig_2")
 	assert_true(story.is_active(&"r1_clues"))
 	story.notify(QuestObjective.Type.TALK, &"rama")

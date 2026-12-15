@@ -17,7 +17,9 @@ extends RefCounted
 ##   .tmp pasa a principal. Si el principal no se puede leer se usa el .bak.
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
-const SCHEMA_VERSION := 9
+const SCHEMA_VERSION := 10
+## Bandera de la historia: avisar de que la venta al recoger ya no existe (formato 10).
+const AUTO_SELL_NOTICE := "notice_auto_sell_removed"
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -185,7 +187,7 @@ static func migrate(document: Dictionary) -> Dictionary:
 ## Ejemplo para un futuro formato 4:
 ##   3: _migrate_3_to_4  (p. ej. añadir "gold": 0 al perfil)
 static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5, 5: _migrate_5_to_6, 6: _migrate_6_to_7, 7: _migrate_7_to_8, 8: _migrate_8_to_9}
+	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5, 5: _migrate_5_to_6, 6: _migrate_6_to_7, 7: _migrate_7_to_8, 8: _migrate_8_to_9, 9: _migrate_9_to_10}
 
 
 ## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
@@ -287,5 +289,27 @@ static func _migrate_8_to_9(document: Dictionary) -> Dictionary:
 				talents[talent] = 1
 				profile["bonus_talent_points"] = int(profile.get("bonus_talent_points", 0)) + 1
 		profile["talents"] = talents
+	document["profile"] = profile
+	return document
+
+
+## Formato 10 (v0.51.0): la mochila no tiene límite y ya no se vende nada al recoger.
+## Se borra la preferencia de venta al recoger sin tocar nada más (la mochila, el oro y
+## lo vendido antes se quedan como estaban). Si la tenía puesta, una bandera de la
+## historia hace que Lumo le cuente una vez dónde está ahora la venta rápida.
+static func _migrate_9_to_10(document: Dictionary) -> Dictionary:
+	var profile: Dictionary = document.get("profile", {})
+	var had_auto_sell := int(profile.get("auto_sell_quality", -1)) >= 0
+	profile.erase("auto_sell_quality")
+	if had_auto_sell:
+		var story: Variant = profile.get("story", {})
+		if not story is Dictionary:
+			story = {}
+		var flags: Variant = story.get("flags", {})
+		if not flags is Dictionary:
+			flags = {}
+		flags[AUTO_SELL_NOTICE] = true
+		story["flags"] = flags
+		profile["story"] = story
 	document["profile"] = profile
 	return document

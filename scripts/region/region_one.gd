@@ -73,6 +73,12 @@ const SEEDS := {
 }
 ## Focos de Penumbra que rodean la tercera higuera («limpiar la corrupción»).
 const CORRUPTION: Array[Vector3] = [Vector3(-13.0, 0.0, -6.0), Vector3(-6.0, 0.0, -13.5), Vector3(-12.5, 0.0, -13.0)]
+## Guarida de la Raíz Apagada (subjefe del bosque, v0.51.0): brota junto a la tercera
+## higuera cuando se han quemado los tres focos (misión «Savia corrupta»). Despierta al
+## acercarse a menos de ROOT_WAKE.
+## Delante de la higuera (detrás, la copa la tapaba desde la cámara).
+const ROOT_LAIR := Vector3(-10.5, 0.0, -3.5)
+const ROOT_WAKE := 10.0
 ## Nido de alimañas junto a la segunda higuera («ahuyentar alimañas»).
 const VERMIN_NEST := Vector3(-3.0, 0.0, -21.0)
 const VERMIN_COUNT := 6
@@ -179,15 +185,21 @@ const CHESTS := {
 	&"e_torches": [TEMPLE, 1, Vector3(-9.5, 0.0, -13.5), Chest.EPIC, &"torches"],
 	&"e_king": [TEMPLE, 2, Vector3(-8.5, 0.0, -14.0), Chest.EPIC, &"king"],
 	&"l_stag": [TEMPLE, 3, Vector3(-8.0, 0.0, -13.5), Chest.LEGENDARY, &"stag"],
-	&"l_shards": [FOREST, 0, Vector3(25.5, 0.0, 19.0), Chest.LEGENDARY, &"all_shards"],
-	&"l_secret": [CAVE, 0, Vector3(2.0, 0.0, -16.0), Chest.LEGENDARY, &""],
+	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
+	# salen del jefe final y del gran secreto).
+	&"l_shards": [FOREST, 0, Vector3(25.5, 0.0, 19.0), Chest.EPIC, &"all_shards"],
+	# El gran secreto: sólo aparece al examinar el destello escondido al fondo de la grieta.
+	&"l_secret": [CAVE, 0, Vector3(2.0, 0.0, -16.0), Chest.LEGENDARY, &"cave_secret"],
 }
-## Pieza única de cada cofre legendario (sólo sale de ahí; tools/items/make_armor.gd).
-const LEGENDARY_ITEMS := {
-	&"l_stag": &"stag_pendant",
-	&"l_shards": &"shard_ring",
-	&"l_secret": &"eternal_seed",
+## Pieza única fija de algunos cofres: id → [pieza, calidad] (sólo sale de ahí;
+## tools/items/make_armor.gd).
+const UNIQUE_ITEMS := {
+	&"l_stag": [&"stag_pendant", WeaponQuality.Grade.LEGENDARY],
+	&"l_shards": [&"shard_ring", WeaponQuality.Grade.EPIC],
+	&"l_secret": [&"eternal_seed", WeaponQuality.Grade.LEGENDARY],
 }
+## Destello del gran secreto (GemRewards.SECRETS): al examinarlo aparece el cofre.
+const CAVE_SECRET := &"r1_cave_hollow"
 
 # --- Enemigos -----------------------------------------------------------------------------
 

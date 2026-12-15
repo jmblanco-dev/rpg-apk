@@ -84,7 +84,7 @@ contenido nuevo, no cerrándolo.
 
 | Etapa | Capítulo | Región | Gancho | Jefe | Final del capítulo |
 |---|---|---|---|---|---|
-| 1 | Prólogo: _La llegada_ | Claro del portal (Bosque) | El portal te deja en un claro gris; Lumo te encuentra | **Raíz Apagada** (tutorial de jefe) | Primera luz en el farol |
+| 1 | Prólogo: _La llegada_ | Claro del portal (Bosque) | El portal te deja en un claro gris; Lumo te encuentra | **Guardián de gel** (tutorial de jefe; v0.51.0) | Primera luz en el farol |
 | 1 | Cap. 1: _El bosque sin color_ | Bosque Esmeralda (región 1, `docs/REGION1.md`) | Las higueras sagradas se duermen; la Abuela Rama se apaga | **Ciervo de Ceniza** (subjefe: Rey Limo) | Cristal de Vida; el bosque florece |
 | 2 | Cap. 2: _El sol que se enfría_ | Dunas Doradas | Una caravana atrapada en una tormenta gris | **Escarabajo Eclipse** | Cristal del Sol; oasis llenos |
 | 3 | Cap. 3: _Espejos rotos_ | Picos de Cristal | Los lagos no reflejan; aparece el primer mural Lumenari | **Golem Escarcha** | Cristal de Hielo; auroras |
@@ -214,6 +214,9 @@ entrenamiento.
 
 **Raíz Apagada** (hecha por código, `RootModel` + `RootAI` + `RootAnimator`,
 `scenes/enemies/withered_root.tscn`): tocón gris con un ojo de Penumbra y brazos-raíz.
+v0.51.0: deja el prólogo y es el **subjefe del bosque** (misión «Savia corrupta», tras los
+tres focos). Lleva un núcleo de Penumbra en el corte de arriba y grietas violetas, y pasó de
+~19 000 a ~1 750 triángulos. El prólogo lo cierra el Guardián de gel.
 Tres ataques, todos marcados en el suelo: **golpe** de brazos delante (círculo rojo),
 **raíces** que brotan bajo el jugador y a su alrededor (círculos violetas) y **enterrarse**
 (se hunde, la marca roja sigue al jugador y se queda quieta medio segundo antes de salir;
@@ -284,8 +287,8 @@ frase de Lumo y un aviso.
 | Inicio del prólogo | Moverse, atacar, esquivar, minimapa |
 | Primer enemigo vencido | Habilidad secundaria |
 | Primera pieza de botín | Equipo y mochila |
-| Subjefe del prólogo | Habilidad principal |
-| Jefe del prólogo (Raíz Apagada) | Subida de nivel: atributos y talentos |
+| Nivel 2 en el prólogo (v0.51.0; antes, el subjefe) | Habilidad principal |
+| Jefe del prólogo (Guardián de gel, v0.51.0) | Subida de nivel: atributos y talentos |
 | Llegada a la Plaza del Corazón | Forja de Bram (sólo subir de nivel) |
 | Primera pieza Rara | Afinación |
 | Tres piezas de la misma ranura y calidad | Fusión |

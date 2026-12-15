@@ -188,9 +188,15 @@ func _chest_card(chest: ChestData) -> Control:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
-	var button := UiStyle.make_button("Abrir · %d gemas" % chest.cost_gems, chest.color.darkened(0.15), Vector2(0, 54), 18)
+	# v0.51.0: el Legendario se abre al acabar la región 1 (tope de calidad).
+	var locked := ChestOpening.is_locked(_progression, chest)
+	if locked:
+		var why := UiStyle.make_label(ChestOpening.check(_progression, chest), 13, Color(1.0, 0.72, 0.5), 4)
+		why.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(why)
+	var button := UiStyle.make_button("Cerrado" if locked else "Abrir · %d gemas" % chest.cost_gems, chest.color.darkened(0.15), Vector2(0, 54), 18)
 	button.name = "Open"
-	button.disabled = _progression.wallet.gems() < chest.cost_gems
+	button.disabled = locked or _progression.wallet.gems() < chest.cost_gems
 	button.pressed.connect(open_chest.bind(chest.id))
 	column.add_child(button)
 	return card

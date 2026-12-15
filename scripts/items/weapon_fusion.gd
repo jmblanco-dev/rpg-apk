@@ -14,6 +14,7 @@ enum FusionError {
 	DIFFERENT_VARIANT,    ## Distinto variant_id (aunque sean de la misma familia).
 	DIFFERENT_QUALITY,    ## Distinto grado.
 	MAX_QUALITY,          ## Ya son Míticas.
+	QUALITY_CAP,          ## El resultado pasaría del tope de la región (GearForge.quality_cap).
 	NOT_IN_INVENTORY,     ## Alguna no pertenece al inventario.
 	TRANSACTION_FAILED,   ## El inventario rechazó el cambio (no se ha perdido nada).
 }
@@ -29,7 +30,8 @@ class FusionResult:
 
 
 ## Comprueba si las armas pueden fusionarse. No modifica nada.
-static func validate(items: Array, inventory: WeaponInventory = null) -> FusionError:
+## `cap`: calidad máxima del resultado (GearForge.quality_cap); -1 = sin tope.
+static func validate(items: Array, inventory: WeaponInventory = null, cap: int = -1) -> FusionError:
 	if items.size() != WeaponQuality.FUSION_COST:
 		return FusionError.WRONG_COUNT
 	var seen: Array[WeaponInstance] = []
@@ -48,6 +50,8 @@ static func validate(items: Array, inventory: WeaponInventory = null) -> FusionE
 			return FusionError.DIFFERENT_QUALITY
 	if WeaponQuality.is_max(first.quality):
 		return FusionError.MAX_QUALITY
+	if cap >= 0 and first.quality + 1 > cap:
+		return FusionError.QUALITY_CAP
 	if inventory != null:
 		for weapon in seen:
 			if not inventory.has(weapon):
@@ -57,9 +61,9 @@ static func validate(items: Array, inventory: WeaponInventory = null) -> FusionE
 
 ## Fusiona tres armas del inventario. Si devuelve error, el inventario
 ## queda exactamente como estaba.
-static func fuse(inventory: WeaponInventory, items: Array) -> FusionResult:
+static func fuse(inventory: WeaponInventory, items: Array, cap: int = -1) -> FusionResult:
 	var result := FusionResult.new()
-	result.error = validate(items, inventory)
+	result.error = validate(items, inventory, cap)
 	if result.error != FusionError.OK:
 		return result
 	var first := items[0] as WeaponInstance
@@ -109,6 +113,7 @@ static func error_message(error: FusionError) -> String:
 		FusionError.DIFFERENT_VARIANT: return "Las armas deben ser exactamente la misma variante."
 		FusionError.DIFFERENT_QUALITY: return "Las armas deben tener la misma calidad."
 		FusionError.MAX_QUALITY: return "Las armas míticas no pueden fusionarse."
+		FusionError.QUALITY_CAP: return "Por ahora no se puede subir más de calidad."
 		FusionError.NOT_IN_INVENTORY: return "Alguna arma no está en el inventario."
 		FusionError.TRANSACTION_FAILED: return "No se pudo completar la fusión."
 	return "Error desconocido."

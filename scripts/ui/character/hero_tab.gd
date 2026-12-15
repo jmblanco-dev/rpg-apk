@@ -63,6 +63,11 @@ func discard_pending() -> void:
 	_queue_rebuild()
 
 
+## Puntos repartidos aún sin aplicar (lo leen las guías).
+func pending_total() -> int:
+	return _pending_total()
+
+
 func _pending_total() -> int:
 	var total := 0
 	for value: int in _pending.values():
@@ -168,6 +173,7 @@ func _build_attributes(current: CharacterStats, preview: CharacterStats) -> Cont
 		undo.pressed.connect(discard_pending)
 		footer.add_child(undo)
 	var apply := UiStyle.make_button("Aplicar" + (" (%d)" % _pending_total() if _pending_total() > 0 else ""), UiStyle.HP.darkened(0.1), Vector2(170, 48), 19)
+	apply.name = "Apply"
 	apply.disabled = _pending_total() == 0
 	apply.pressed.connect(func() -> void: apply_pending())
 	footer.add_child(apply)
@@ -221,6 +227,7 @@ func _attribute_row(attribute: StringName, current: CharacterStats, preview: Cha
 	minus.pressed.connect(add_pending.bind(attribute, -1))
 	row.add_child(minus)
 	var plus := UiStyle.make_button("+", color.darkened(0.05), Vector2(48, 48), 26)
+	plus.name = "Plus_%s" % attribute
 	UiStyle.tighten_button(plus, 2)
 	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	plus.disabled = available <= 0

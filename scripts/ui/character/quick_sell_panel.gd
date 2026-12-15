@@ -1,8 +1,8 @@
 class_name QuickSellPanel
 extends Control
 ## Venta rápida (sobre la pestaña Equipo): vende de golpe lo que sobra de la mochila
-## hasta la calidad elegida, y configura la venta al recoger botín. Nunca toca piezas
-## de conjunto, afinadas, avanzadas ni lo que llevas puesto
+## hasta la calidad elegida. Sólo a mano: desde la v0.51.0 nada se vende al recoger.
+## Nunca toca piezas de conjunto, afinadas, avanzadas ni lo que llevas puesto
 ## (CharacterProgression.is_quick_sellable).
 
 signal closed
@@ -14,7 +14,6 @@ const OPTIONS := [
 	[G.UNCOMMON, "Hasta Poco comunes"],
 	[G.RARE, "Hasta Raras"],
 ]
-const AUTO_OPTIONS := [[-1, "No vender"], [G.COMMON, "Comunes"], [G.UNCOMMON, "Hasta Poco comunes"]]
 const MUTED := Color(0.8, 0.78, 0.92)
 const SELL := Color(0.95, 0.62, 0.3)
 
@@ -22,7 +21,6 @@ var choice: int = G.COMMON
 
 var _progression: CharacterProgression
 var _options: VBoxContainer
-var _auto: HBoxContainer
 var _confirm: Button
 
 
@@ -53,11 +51,6 @@ func confirm() -> int:
 
 func choose(max_quality: int) -> void:
 	choice = max_quality
-	_refresh()
-
-
-func set_auto(max_quality: int) -> void:
-	_progression.set_auto_sell(max_quality)
 	_refresh()
 
 
@@ -103,13 +96,6 @@ func _build() -> void:
 	_confirm.name = "Confirm"
 	_confirm.pressed.connect(confirm)
 	column.add_child(_confirm)
-	column.add_child(UiStyle.section_title("Al recoger botín", Color(0.6, 0.9, 1.0)))
-	var auto_note := UiStyle.make_label("Las piezas de esta calidad o menor se venden solas al caer (las de conjunto, no).", 13, MUTED, 4)
-	auto_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(auto_note)
-	_auto = HBoxContainer.new()
-	_auto.add_theme_constant_override("separation", 8)
-	column.add_child(_auto)
 
 
 func _refresh() -> void:
@@ -133,13 +119,3 @@ func _refresh() -> void:
 		total += item.sell_value()
 	_confirm.text = "Vender %d piezas por %d de oro" % [chosen.size(), total] if not chosen.is_empty() else "No hay nada que vender"
 	_confirm.disabled = chosen.is_empty()
-	for child in _auto.get_children():
-		_auto.remove_child(child)
-		child.queue_free()
-	for entry: Array in AUTO_OPTIONS:
-		var on: bool = _progression.profile.auto_sell_quality == entry[0]
-		var button := UiStyle.make_button(entry[1], Color(0.4, 0.75, 1.0) if on else Color(0.34, 0.31, 0.48), Vector2(0, 46), 17)
-		button.name = "Auto_%d" % entry[0]
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.pressed.connect(set_auto.bind(entry[0]))
-		_auto.add_child(button)

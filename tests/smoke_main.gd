@@ -254,8 +254,15 @@ func _check_joystick(player: Player, hud: Hud) -> void:
 	stick.hide()
 	_check(not moving.call(), "joystick: al ocultarse se suelta")
 	stick.show()
-	await _frames(3)
-	_check(player.velocity.length() < 0.5, "joystick: el héroe se queda quieto al soltar")
+	# Fallaba a veces: miraba la velocidad completa (con la Y de la gravedad o un aterrizaje)
+	# tras 3 fotogramas de dibujo, que en headless pueden no traer ningún paso de física.
+	# Ahora: sólo la velocidad horizontal y hasta medio segundo de física para frenar.
+	var horizontal := func() -> float: return Vector2(player.velocity.x, player.velocity.z).length()
+	for i in 30:
+		await physics_frame
+		if horizontal.call() < 0.5:
+			break
+	_check(not moving.call() and horizontal.call() < 0.5, "joystick: el héroe se queda quieto al soltar (%.2f)" % horizontal.call())
 
 
 ## Empujones (v0.48.1): rodar a través de un enemigo no lo desplaza.
@@ -725,6 +732,23 @@ func _check_temple() -> void:
 	if region == null:
 		_check(false, "se vuelve de la cueva al bosque")
 		return
+	# Subjefe del bosque (v0.51.0): con los focos quemados, la Raíz brota en su guarida.
+	for quest_id in ["r1_figs_call", "r1_seeds", "r1_vermin"]:
+		story.profile.story["active"].erase(quest_id)
+		story.profile.story["done"][quest_id] = true
+	story.profile.story["active"]["r1_corruption"] = {"step": 1, "count": 0}
+	var walker := main.get_node("Player") as Player
+	walker.global_position = RegionOne.ROOT_LAIR + Vector3(6.0, 0, 4.0)
+	await _frames(4)
+	var root_boss := main.get("boss") as Enemy
+	_check(root_boss != null and root_boss.data.id == &"withered_root" and root_boss.global_position.distance_to(RegionOne.ROOT_LAIR) < 1.5, "la Raíz Apagada brota en su guarida del bosque")
+	_check(main.hud.boss_bar.visible, "la Raíz ocupa la barra de jefe")
+	if root_boss:
+		root_boss.health.invulnerable = false
+		root_boss.health.take_damage(99999)
+	await _frames(30)
+	main.hud.dialogue.skip_all()
+	_check(story.flag("r1_root_down", false) and story.step_of(story.catalog.find(&"r1_corruption")) == 2, "vencerla deja la tercera higuera lista para despertar")
 	for quest_id in ["r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption"]:
 		story.profile.story["active"].erase(quest_id)
 		story.profile.story["done"][quest_id] = true
@@ -958,6 +982,89 @@ func _check_forge(main: Node, player: Player) -> void:
 	player.global_position = back
 
 
+## Guías (v0.51.0): la de equipar lleva del botón del menú a «Equipar»; mientras dura,
+## el juego está en pausa y un toque fuera del hueco no llega a nada.
+func _check_guides(main: Node, player: Player) -> void:
+	var hud := main.get_node("HUD") as Hud
+	var guides := hud.guides
+	Guides.enabled = true
+	# Lo que se apuntó con las guías apagadas no cuenta aquí.
+	player.progression.story.set_flag(Guides.PENDING_FLAG, [])
+	hud.dialogue.skip_all()
+	await _frames(2)
+	var helm := GearItem.create(&"iron_helm", WeaponQuality.Grade.UNCOMMON, "", 1)
+	player.progression.inventory.add(helm)
+	player.progression.story.profile.story["flags"].erase("guide_equip")
+	_check(guides.start(Guides.EQUIP), "la guía de equipo empieza")
+	await _frames(3)
+	hud.dialogue.skip_all()
+	_check(paused and guides.holding and guides.hole().has_area() and guides.hole().is_equal_approx(hud.menu_button.get_global_rect()), "resalta el botón del menú y pausa el juego")
+	# Un toque fuera del hueco no llega a la interfaz: el botón de esquivar no responde.
+	var dodged := [false]
+	hud.dodge_button.pressed.connect(func() -> void: dodged[0] = true, CONNECT_ONE_SHOT)
+	hud.dodge_button.process_mode = Node.PROCESS_MODE_ALWAYS
+	for down in [true, false]:
+		var touch := InputEventScreenTouch.new()
+		touch.pressed = down
+		touch.position = hud.dodge_button.get_global_rect().get_center()
+		root.push_input(touch)
+	await _frames(2)
+	hud.dodge_button.process_mode = Node.PROCESS_MODE_INHERIT
+	_check(not dodged[0], "un toque fuera del hueco no llega a ningún botón")
+	hud.menu_button.pressed.emit()
+	await _frames(3)
+	hud.dialogue.skip_all()
+	var menu: GameMenu = null
+	for child in hud.get_children():
+		if child is GameMenu:
+			menu = child
+	_check(menu != null and guides.step_index() == 1, "con la guía en marcha, el menú se abre igual")
+	if menu == null:
+		guides.skip()
+		Guides.enabled = false
+		return
+	menu.get_button(GameMenu.INVENTORY).pressed.emit()
+	await _frames(4)
+	hud.dialogue.skip_all()
+	var sheet: CharacterSheet = null
+	for child in hud.get_children():
+		if child is CharacterSheet:
+			sheet = child
+	_check(sheet != null and guides.step_index() == 2 and guides.hole().has_area(), "en el Inventario resalta la pieza nueva (paso %d, %s)" % [guides.step_index(), guides.hole()])
+	if sheet:
+		sheet.equipment_tab.select_bag_item(helm)
+		await _frames(3)
+		hud.dialogue.skip_all()
+		_check(guides.step_index() == 3, "y luego «Equipar»")
+		player.progression.equip_item(helm)
+		await _frames(3)
+		hud.dialogue.skip_all()
+		_check(guides.step_index() == 4, "tras equipar, el último paso enseña la ranura")
+		guides._tapped = true
+		await _frames(3)
+		hud.dialogue.skip_all()
+		_check(guides.current == &"" and guides.has_seen(Guides.EQUIP), "la guía se marca como vista")
+		_check(not guides.start(Guides.EQUIP), "y no se repite")
+		sheet.close()
+		await _frames(2)
+	_check(not paused, "al acabar la guía y cerrar la ficha, sigue el juego")
+	# Saltar: la de atributos se salta con su botón y queda vista.
+	player.progression.story.profile.story["flags"].erase("guide_attributes")
+	guides.start(Guides.ATTRIBUTES)
+	await _frames(2)
+	guides._skip.pressed.emit()
+	await _frames(2)
+	_check(guides.current == &"" and guides.has_seen(Guides.ATTRIBUTES) and not paused, "«Saltar guía» la cierra, la marca y devuelve el juego")
+	# Hitos: una función nueva apunta su guía y arranca cuando el juego está libre.
+	player.progression.story.profile.story["flags"].erase("guide_map")
+	guides.queue(Guides.MAP)
+	await _frames(20)
+	_check(guides.current == Guides.MAP, "la guía apuntada arranca sola (%s)" % guides.current)
+	guides.skip()
+	await _frames(2)
+	Guides.enabled = false
+
+
 func _check_ranged(main: Node, player: Player) -> void:
 	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	for node in get_nodes_in_group(&"enemies"):
@@ -1008,6 +1115,9 @@ func _check_ranged(main: Node, player: Player) -> void:
 
 
 func _run() -> void:
+	# Guías (v0.51.0): apagadas en toda la prueba salvo en _check_guides, para que su
+	# pausa no se cruce con lo que se comprueba.
+	Guides.enabled = false
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.get_storage().delete_all()
 	# Ajustes aparte: no tocar los del usuario.
@@ -1102,15 +1212,14 @@ func _run() -> void:
 	story.notify(QuestObjective.Type.KILL, &"", 3)
 	_check(story.step_of(story.tracked()) == 1 and hud0.quest_tracker.objective == "Usa el truco de tu arma", "la misión pasa al siguiente paso")
 	hud0.dialogue.skip_all()
-	# Prólogo de corrido: subjefe, Raíz Apagada y el portal se enciende.
+	# Prólogo de corrido: el Guardián de gel (jefe del prólogo desde la v0.51.0) y el portal se enciende.
 	# (Sin la XP de las misiones: el resto de la prueba cuenta desde el nivel 1.)
 	for quest in story.catalog.quests:
 		quest.reward_xp = 0
 	story.notify(QuestObjective.Type.USE_SKILL, &"secondary")
 	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"gel_guard")
-	_check(story.is_unlocked(StoryFeatures.MAIN_SKILL), "el subjefe abre el golpe fuerte")
-	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"withered_root")
-	_check(story.is_active(&"prologue_portal") and story.is_unlocked(StoryFeatures.TALENTS) and not clearing.portal.enabled, "la Raíz abre los talentos (el portal espera a la primera luz)")
+	_check(story.is_unlocked(StoryFeatures.MAIN_SKILL), "el golpe fuerte está abierto al acabar el prólogo")
+	_check(story.is_active(&"prologue_portal") and story.is_unlocked(StoryFeatures.TALENTS) and not clearing.portal.enabled, "el Guardián abre los talentos (el portal espera a la primera luz)")
 	# Primera luz: vuela al farol, vuelve el color y se enciende el portal.
 	for i in 900:
 		hud0.dialogue.skip_all()
@@ -1339,6 +1448,8 @@ func _run() -> void:
 
 	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
 	await _check_forge(main, player)
+	# 4e. Guías paso a paso: resaltan, bloquean lo demás y salen una sola vez.
+	await _check_guides(main, player)
 
 	# 5. Guardado y recarga ("cerrar y abrir").
 	_check(player.progression.wallet.gold() > 30, "derrotar enemigos da oro (%d)" % player.progression.wallet.gold())

@@ -67,6 +67,11 @@ func setup(progression: CharacterProgression) -> void:
 
 # --- Acciones (también las usan los tests) -------------------------------------
 
+## Pieza elegida en el detalle (null si ninguna). Lo leen las guías (Guides).
+func selected_item() -> GearItem:
+	return _selected
+
+
 func select_bag_item(item: GearItem) -> void:
 	_selected = item
 	_selected_slot = -1
@@ -413,6 +418,7 @@ func _refresh() -> void:
 				return a.level > b.level)
 	for item: GearItem in items:
 		var tile := ItemTile.new()
+		tile.name = "Bag_%s" % item.uid
 		tile.item = item
 		tile.custom_minimum_size = BAG_TILE
 		tile.pressed.connect(select_bag_item.bind(item))

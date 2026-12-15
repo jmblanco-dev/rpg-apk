@@ -20,8 +20,8 @@ func test_region_data_is_complete() -> void:
 	for id: StringName in RegionOne.CHESTS:
 		kinds[RegionOne.CHESTS[id][3]] = true
 	assert_eq(kinds.size(), 4, "cuatro tipos de cofre")
-	for id: StringName in RegionOne.LEGENDARY_ITEMS:
-		var armor := ArmorCatalog.get_default().find(RegionOne.LEGENDARY_ITEMS[id])
+	for id: StringName in RegionOne.UNIQUE_ITEMS:
+		var armor := ArmorCatalog.get_default().find(RegionOne.UNIQUE_ITEMS[id][0])
 		assert_true(armor != null and armor.unique, "%s da una pieza única" % id)
 	for camp_key: String in RegionOne.CAMPS:
 		for camp: Dictionary in RegionOne.CAMPS[camp_key]:
@@ -84,11 +84,42 @@ func test_chest_contents_by_tier() -> void:
 		assert_eq(rare.gear.size(), 1, "raro: una pieza")
 		assert_eq(rare.gear[0].quality, WeaponQuality.Grade.COMMON, "de calidad común")
 		var epic := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng)
-		var weapon_ok := epic.gear.size() == 1 and epic.gear[0].quality >= WeaponQuality.Grade.RARE
-		assert_true(weapon_ok or int(epic.materials.get(ChestOpening.FRAGMENT, 0)) > 0, "épico: arma rara/épica o fragmentos de mejora")
-	var legendary := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, &"stag_pendant")
+		assert_true(epic.gear.size() == 1 and epic.gear[0].is_weapon() and epic.gear[0].quality in [WeaponQuality.Grade.RARE, WeaponQuality.Grade.EPIC], "épico: siempre un arma Rara (o Épica)")
+		assert_true(int(epic.materials.get(ChestOpening.FRAGMENT, 0)) > 0, "y fragmentos de mejora")
+	var legendary := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, RegionOne.UNIQUE_ITEMS[&"l_stag"])
 	assert_eq(legendary.gear[0].id, &"stag_pendant", "legendario: la pieza única")
 	assert_eq(legendary.gear[0].quality, WeaponQuality.Grade.LEGENDARY)
+
+
+## v0.51.0: las Épicas, raras; las Legendarias, sólo del jefe final y del gran secreto.
+func test_region_one_rarity_sources() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var epics := 0
+	for i in 400:
+		var drop := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng)
+		epics += 1 if drop.gear[0].quality == WeaponQuality.Grade.EPIC else 0
+	assert_true(epics > 10 and epics < 80, "el cofre épico da Épica sólo a veces (%d de 400)" % epics)
+	var legendary_chests: Array[StringName] = []
+	for id: StringName in RegionOne.CHESTS:
+		if RegionOne.CHESTS[id][3] == RegionOne.Chest.LEGENDARY:
+			legendary_chests.append(id)
+	assert_eq(legendary_chests, [&"l_stag", &"l_secret"] as Array[StringName], "legendarios: el jefe final y el gran secreto")
+	assert_eq(RegionOne.CHESTS[&"l_secret"][4], &"cave_secret", "el gran secreto está escondido")
+	var shards := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng, RegionOne.UNIQUE_ITEMS[&"l_shards"])
+	assert_true(shards.gear.size() == 1 and shards.gear[0].id == &"shard_ring" and shards.gear[0].quality == WeaponQuality.Grade.EPIC, "las esquirlas dan su anillo en Épica")
+	for path in ["ash_wolf", "armored_beetle", "hop_shroom", "root_wraith", "withered_root", "slime_king", "ash_stag", "gel_guard"]:
+		var table := (load("res://resources/enemies/%s.tres" % path) as EnemyData).loot
+		if table:
+			assert_true(table.quality_weights.size() < 5 or (table.quality_weights[4] <= 0.0 and table.quality_weights[5] <= 0.0), "%s no suelta Legendarias ni Míticas" % path)
+
+
+func test_cave_secret_reveals_the_legendary_chest() -> void:
+	var hero := _hero()
+	var state := RegionState.new(hero.story)
+	assert_false(state.chest_available(&"l_secret"), "sin encontrar el destello no hay cofre")
+	GemRewards.claim(hero, RegionOne.CAVE_SECRET)
+	assert_true(state.chest_available(&"l_secret"), "al examinarlo aparece")
 
 
 func test_torch_puzzle_follows_the_mural() -> void:
@@ -173,7 +204,7 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 260, "logros 170 + esquirlas 60 + secretos 30")
+	assert_eq(total, 270, "logros 170 + esquirlas 60 + secretos 40 (v0.51.0: el hueco de la grieta)")
 	var magic := ChestCatalog.get_default().find(&"magic")
 	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
 	for property in ["reward_gems", "gems"]:
@@ -248,7 +279,7 @@ func test_sluice_hint_solves() -> void:
 func test_chest_reveals_best_item() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	var drop := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, &"stag_pendant")
+	var drop := RegionChest.roll(RegionOne.Chest.LEGENDARY, 5, rng, RegionOne.UNIQUE_ITEMS[&"l_stag"])
 	var best := RegionChest.best_item(drop)
 	assert_true(best != null, "el legendario trae una pieza")
 	for item in drop.gear:

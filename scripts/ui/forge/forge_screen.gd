@@ -454,6 +454,13 @@ func _build_fusion() -> void:
 		_cost.visible = false
 		_action.disabled = true
 		return
+	# Tope de calidad de la región (v0.51.0).
+	if item.quality + 1 > GearForge.quality_cap(_progression):
+		_add_line("[b]%s[/b]: el tope de calidad por ahora." % item.quality_name(), 20)
+		_add_note(GearForge.cap_text(_progression))
+		_cost.visible = false
+		_action.disabled = true
+		return
 	var partners := fusion_choice
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -491,6 +498,12 @@ func _build_ascend() -> void:
 	_action.text = "Ascender"
 	if WeaponQuality.is_max(item.quality):
 		_add_line("Ya es [b]Mítica[/b]: su habilidad está al máximo.", 20)
+		_cost.visible = false
+		_action.disabled = true
+		return
+	if item.quality + 1 > GearForge.quality_cap(_progression):
+		_add_line("[b]%s[/b]: el tope de calidad por ahora." % item.quality_name(), 20)
+		_add_note(GearForge.cap_text(_progression))
 		_cost.visible = false
 		_action.disabled = true
 		return
@@ -680,6 +693,12 @@ func _flash() -> void:
 	var tween := create_tween()
 	tween.tween_property(_tile, "scale", Vector2(1.15, 1.15), 0.1)
 	tween.tween_property(_tile, "scale", Vector2.ONE, 0.18)
+
+
+## Rectángulo en pantalla de un modo (para las guías).
+func mode_rect(m: Mode) -> Rect2:
+	var width := _modes.size.x / MODE_TITLES.size()
+	return Rect2(_modes.global_position + Vector2(width * m, 0), Vector2(width, _modes.size.y))
 
 
 func _draw_modes() -> void:

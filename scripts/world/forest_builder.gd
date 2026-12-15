@@ -158,8 +158,8 @@ func training_dummy_points() -> Array[Vector3]:
 	return []
 
 
-func boss_point(_boss_id: StringName) -> Vector3:
-	return Vector3.INF
+func boss_point(boss_id: StringName) -> Vector3:
+	return RegionOne.ROOT_LAIR if boss_id == &"withered_root" else Vector3.INF
 
 
 # --- Color de la región -----------------------------------------------------------
@@ -344,11 +344,13 @@ func _collect_reserved() -> void:
 		if RegionOne.WAYPOINTS[id][0] == RegionOne.FOREST:
 			_glades.append(RegionOne.WAYPOINTS[id][1])
 	_glades.append_array(RegionOne.FIGS)
+	_glades.append(RegionOne.ROOT_LAIR)
 	_reserved = []
 	for table: Dictionary in [RegionOne.SHARDS, RegionOne.CHESTS, RegionOne.SEEDS]:
 		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
 			_reserved.append(table[id][2])
 	_reserved.append_array(RegionOne.CORRUPTION)
+	_reserved.append(RegionOne.ROOT_LAIR)
 	_reserved.append_array(RegionOne.SLUICE_GATES)
 	_reserved.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR, RegionOne.THORN_POCKET, RegionOne.PLAZA_PORTAL])
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):

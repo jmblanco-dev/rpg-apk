@@ -1,8 +1,9 @@
 extends SceneTree
 ## Genera las misiones (resources/story/quests/ y el catálogo).
 ##   Godot --headless --path . -s res://tools/story/make_quests.gd
-## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, subjefe, Raíz Apagada y
-## vuelta por el portal; después, Bram en la Plaza.
+## Prólogo (fase B, docs/STORY.md §6.1 y §11): llegada, el Guardián de gel (jefe del
+## prólogo desde la v0.51.0) y vuelta por el portal; después, Bram en la Plaza.
+## La Raíz Apagada es desde la v0.51.0 el subjefe del bosque (misión «Savia corrupta»).
 ## Capítulo 1 (prompt 4, docs/REGION1.md): el Bosque sin color. La historia secundaria
 ## de las tres higueras abre el templo; el templo da el fragmento; Sefi, las fogatas.
 
@@ -37,48 +38,32 @@ func _initialize() -> void:
 	arrival.reward_gold = 20
 	quests.append(arrival)
 
-	var guard := _quest(&"prologue_gel_guard", "El guardián de gel", "Un limo enorme y apagado cierra el paso.", [
+	# Jefe del prólogo (v0.51.0: antes había un segundo jefe, la Raíz, que ahora es el
+	# subjefe del bosque). Al caer suelta la chispa que enciende el portal.
+	var guard := _quest(&"prologue_gel_guard", "El guardián de gel", "Un limo enorme y apagado guarda el corazón del claro.", [
 		_step(O.DEFEAT_BOSS, &"gel_guard", 1, "Derrota al Guardián de gel"),
 	])
 	guard.chapter = 0
 	guard.prerequisites = [&"prologue_arrival"] as Array[StringName]
 	guard.intro = _lines([
-		[L, "¡Ahí está! Un guardián de gel, gris como todo lo demás."],
+		[L, "¡Ahí está! Un guardián de gel, gris como todo lo demás. Él guarda la luz de este claro."],
 		[L, "Cuando se encoja, va a saltar: verás un círculo rojo en el suelo. ¡Sal de él rodando!"],
 	])
 	guard.outro = _lines([
-		[L, "¡Tu arma brilla más! Has despertado su golpe fuerte: el botón grande con estrella."],
-		[L, "Y lo que sueltan los enemigos es para ti: póntelo desde el menú."],
-	])
-	guard.reward_xp = 60
-	guard.reward_gold = 30
-	guard.milestones = [&"prologue_subboss"] as Array[StringName]
-	quests.append(guard)
-
-	var root := _quest(&"prologue_root", "La Raíz Apagada", "La Penumbra del claro nace de una raíz enorme.", [
-		_step(O.DEFEAT_BOSS, &"withered_root", 1, "Derrota a la Raíz Apagada"),
-	])
-	root.chapter = 0
-	root.prerequisites = [&"prologue_gel_guard"] as Array[StringName]
-	root.intro = _lines([
-		[L, "¿Sientes ese frío? Viene de la Raíz Apagada: de ella sale la Penumbra de este claro."],
-		[L, "Antes de cada ataque marca el suelo. Rojo es un golpe, violeta son raíces. ¡No te quedes dentro!"],
-		[L, "Y cuando se le apague el ojo, está agotada: ¡ese es tu momento!"],
-	])
-	root.outro = _lines([
 		[L, "¡Lo has logrado! Mira esa chispa que ha soltado: es luz del Corazón."],
 		[L, "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: ya puedes repartir puntos en tu ficha."],
 	])
-	root.reward_xp = 150
-	root.reward_gold = 60
-	root.milestones = [&"prologue_boss"] as Array[StringName]
-	quests.append(root)
+	guard.reward_xp = 150
+	guard.reward_gold = 60
+	# La habilidad principal se abre al llegar a nivel 2 (main.gd); aquí, por si aún no.
+	guard.milestones = [&"prologue_subboss", &"prologue_boss"] as Array[StringName]
+	quests.append(guard)
 
 	var portal := _quest(&"prologue_portal", "Hacia el Corazón", "El portal ha recuperado la luz y lleva a la Plaza del Corazón.", [
 		_step(O.REACH, &"portal", 1, "Cruza el portal"),
 	])
 	portal.chapter = 0
-	portal.prerequisites = [&"prologue_root"] as Array[StringName]
+	portal.prerequisites = [&"prologue_gel_guard"] as Array[StringName]
 	portal.reward_xp = 20
 	portal.milestones = [&"reach_plaza", &"map_charted"] as Array[StringName]
 	quests.append(portal)
@@ -188,6 +173,12 @@ func _initialize() -> void:
 
 	var corruption := _quest(&"r1_corruption", "Savia corrupta", "Tres focos de Penumbra envenenan la tercera higuera, en el bosque marchito.", [
 		_step(O.REACH, &"corruption", 3, "Limpia los focos de Penumbra"),
+		# Subjefe del bosque (v0.51.0): la raíz de la que salía la Penumbra.
+		_step(O.DEFEAT_BOSS, &"withered_root", 1, "Derrota a la Raíz Apagada", [
+			[L, "¿Sientes ese frío? Los focos eran sólo sus brotes. Bajo la higuera duerme la Raíz Apagada: de ella sale la Penumbra."],
+			[L, "Antes de cada ataque marca el suelo. Rojo es un golpe, violeta son raíces. ¡No te quedes dentro!"],
+			[L, "Y cuando se le apague el ojo, está agotada: ¡ese es tu momento!"],
+		]),
 		_step(O.REACH, &"fig_2", 1, "Despierta la tercera higuera", [
 			[L, "Ya no queda Penumbra alrededor. ¡Ahora sí, a despertarla!"],
 		]),
@@ -201,8 +192,8 @@ func _initialize() -> void:
 		[L, "¡Las tres higueras despiertas! ¿Has oído eso? Como una puerta de piedra muy lejos…"],
 		[L, "Volvamos con la Abuela Rama."],
 	])
-	corruption.reward_xp = 300
-	corruption.reward_gold = 120
+	corruption.reward_xp = 400
+	corruption.reward_gold = 160
 	quests.append(corruption)
 
 	var clues := _quest(&"r1_clues", "Pistas del fragmento", "Las tres higueras han despertado. Rama sabe algo del templo.", [

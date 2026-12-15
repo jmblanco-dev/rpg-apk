@@ -46,9 +46,6 @@ var boss_kills: Dictionary = {}
 var chests: Dictionary = {}
 ## Gemas de logros y secretos ya cobradas: id → true (lo gestiona GemRewards).
 var gem_awards: Dictionary = {}
-## Venta al recoger: las piezas de esta calidad o menor se venden al caer (-1 = nunca).
-## No vende piezas de conjunto. Ver CharacterProgression.collect_loot.
-var auto_sell_quality: int = -1
 ## Título elegido (GemRewards.TITLES; vacío = ninguno). Se ve bajo el nombre.
 var title: String = ""
 ## Historia: hitos, misiones y diálogos vistos (lo gestiona StoryProgress).
@@ -128,7 +125,6 @@ func to_dict() -> Dictionary:
 		"boss_kills": boss_kills.duplicate(true),
 		"chests": chests.duplicate(true),
 		"gem_awards": gem_awards.duplicate(),
-		"auto_sell_quality": auto_sell_quality,
 		"title": title,
 		"story": story.duplicate(true),
 		"skills": skills.duplicate(true),
@@ -173,7 +169,6 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 		profile.chests = (raw_chests as Dictionary).duplicate(true)
 		if profile.chests.has("seed"):
 			profile.chests["seed"] = int(profile.chests["seed"])
-	profile.auto_sell_quality = clampi(int(data.get("auto_sell_quality", -1)), -1, WeaponQuality.Grade.RARE)
 	profile.title = str(data.get("title", ""))
 	var raw_story: Variant = data.get("story", {})
 	if raw_story is Dictionary:

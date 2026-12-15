@@ -43,6 +43,8 @@ func test_advanced_never_drops_as_loot() -> void:
 
 func test_ascend_with_essence_not_duplicates() -> void:
 	var hero := _hero()
+	# Sin tope de región (v0.51.0): aquí se prueba la mecánica hasta Mítica.
+	hero.story.reach(&"chapter2_done")
 	var reward := BossRewards.claim(hero, &"slime_king")
 	var weapon := reward.weapon
 	weapon.set_tuning(0, &"crit_chance")

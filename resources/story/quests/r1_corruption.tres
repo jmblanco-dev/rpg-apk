@@ -17,20 +17,39 @@ text = "Limpia los focos de Penumbra"
 
 [sub_resource type="Resource" id="Resource_xxlmy"]
 script = ExtResource("1_c1fj5")
-text = "Ya no queda Penumbra alrededor. ¡Ahora sí, a despertarla!"
+text = "¿Sientes ese frío? Los focos eran sólo sus brotes. Bajo la higuera duerme la Raíz Apagada: de ella sale la Penumbra."
 
 [sub_resource type="Resource" id="Resource_7qyn6"]
+script = ExtResource("1_c1fj5")
+text = "Antes de cada ataque marca el suelo. Rojo es un golpe, violeta son raíces. ¡No te quedes dentro!"
+
+[sub_resource type="Resource" id="Resource_y0sxh"]
+script = ExtResource("1_c1fj5")
+text = "Y cuando se le apague el ojo, está agotada: ¡ese es tu momento!"
+
+[sub_resource type="Resource" id="Resource_8y2pu"]
+script = ExtResource("2_ccuxx")
+type = 5
+target = &"withered_root"
+text = "Derrota a la Raíz Apagada"
+intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_xxlmy"), SubResource("Resource_7qyn6"), SubResource("Resource_y0sxh")])
+
+[sub_resource type="Resource" id="Resource_8me1m"]
+script = ExtResource("1_c1fj5")
+text = "Ya no queda Penumbra alrededor. ¡Ahora sí, a despertarla!"
+
+[sub_resource type="Resource" id="Resource_p3uur"]
 script = ExtResource("2_ccuxx")
 type = 2
 target = &"fig_2"
 text = "Despierta la tercera higuera"
-intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_xxlmy")])
+intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_8me1m")])
 
-[sub_resource type="Resource" id="Resource_y0sxh"]
+[sub_resource type="Resource" id="Resource_b6n7g"]
 script = ExtResource("1_c1fj5")
 text = "¡Las tres higueras despiertas! ¿Has oído eso? Como una puerta de piedra muy lejos…"
 
-[sub_resource type="Resource" id="Resource_8y2pu"]
+[sub_resource type="Resource" id="Resource_4jflr"]
 script = ExtResource("1_c1fj5")
 text = "Volvamos con la Abuela Rama."
 
@@ -42,9 +61,9 @@ kind = 1
 title = "Savia corrupta"
 summary = "Tres focos de Penumbra envenenan la tercera higuera, en el bosque marchito."
 giver = &"rama"
-objectives = Array[ExtResource("2_ccuxx")]([SubResource("Resource_phiqc"), SubResource("Resource_7qyn6")])
+objectives = Array[ExtResource("2_ccuxx")]([SubResource("Resource_phiqc"), SubResource("Resource_8y2pu"), SubResource("Resource_p3uur")])
 prerequisites = Array[StringName]([&"r1_vermin"])
 intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_dobty")])
-outro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_y0sxh"), SubResource("Resource_8y2pu")])
-reward_xp = 300
-reward_gold = 120
+outro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_b6n7g"), SubResource("Resource_4jflr")])
+reward_xp = 400
+reward_gold = 160

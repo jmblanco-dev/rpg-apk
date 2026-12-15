@@ -68,8 +68,42 @@ func test_pity_guarantees_a_high_piece() -> void:
 	assert_true(worst <= chest.pity_after, "nunca más de %d seguidas sin pieza Rara (%d)" % [chest.pity_after, worst])
 
 
+## v0.51.0: el cofre Legendario está cerrado hasta acabar la región 1, y ningún cofre da
+## más calidad que el tope de la región.
+func test_region_cap_locks_and_clamps_chests() -> void:
+	var hero := _hero()
+	hero.wallet.add_gems(2000)
+	assert_true(ChestOpening.is_locked(hero, _chest(&"legendary")), "en la región 1 el Legendario está cerrado")
+	assert_false(ChestOpening.check(hero, _chest(&"legendary")).is_empty())
+	assert_true(ChestOpening.open(hero, _chest(&"legendary")) == null and hero.wallet.gems() == 2000, "y no cobra")
+	for i in 40:
+		var result := ChestOpening.open(hero, _chest(&"magic"))
+		assert_true(result.item == null or result.item.quality <= G.EPIC, "el Mágico no pasa de Épica")
+	hero.story.reach(&"chapter1_done")
+	assert_false(ChestOpening.is_locked(hero, _chest(&"legendary")), "al acabar la región se abre")
+
+
+func test_forge_cap_by_region() -> void:
+	var hero := _hero()
+	assert_eq(GearForge.quality_cap(hero), G.EPIC, "región 1: Épica")
+	hero.wallet.add_gold(99999)
+	var base := GearItem.create(&"iron_helm", G.EPIC)
+	for item in [base, GearItem.create(&"iron_helm", G.EPIC), GearItem.create(&"iron_helm", G.EPIC)]:
+		hero.inventory.add(item)
+	assert_false(GearForge.fuse(hero, base).is_empty(), "tres Épicas no se funden en la región 1")
+	assert_eq(base.quality, G.EPIC)
+	hero.story.reach(&"chapter1_done")
+	assert_eq(GearForge.quality_cap(hero), G.LEGENDARY, "acabada la región: Legendaria")
+	assert_eq(GearForge.fuse(hero, base), "")
+	assert_eq(base.quality, G.LEGENDARY)
+	for item in [GearItem.create(&"iron_helm", G.LEGENDARY), GearItem.create(&"iron_helm", G.LEGENDARY)]:
+		hero.inventory.add(item)
+	assert_false(GearForge.fuse(hero, base).is_empty(), "la Mítica no se alcanza aún")
+
+
 func test_legendary_never_gives_advanced_weapons() -> void:
 	var hero := _hero()
+	hero.story.reach(&"chapter1_done")
 	var chest := _chest(&"legendary")
 	hero.wallet.add_gems(80 * 30)
 	for i in 30:
@@ -81,6 +115,7 @@ func test_legendary_never_gives_advanced_weapons() -> void:
 
 func test_fragments_cover_missing_essence() -> void:
 	var hero := _hero()
+	hero.story.reach(&"chapter2_done")
 	var reward := BossRewards.claim(hero, &"slime_king")
 	hero.wallet.add_gold(1000)
 	hero.wallet.add_material(&"royal_essence", 10)
