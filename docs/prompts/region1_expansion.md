@@ -1,4 +1,4 @@
-Trabajamos en Brilloria, un ARPG móvil en horizontal hecho con Godot 4.7, en /Users/jmblanco/Mio/Proyectos/game. La versión publicada es la v0.50.7.
+Trabajamos en Brilloria, un ARPG móvil en horizontal hecho con Godot 4.7, en /Users/jmblanco/Mio/Proyectos/game. La versión publicada es la v0.50.8.
 
 ## Contexto
 
@@ -18,8 +18,9 @@ Antes de tocar nada, inspecciona el proyecto. No reescribas sistemas que funcion
 - scripts/region/region_one.gd (datos de la región)
 - scripts/region/region_director.gd
 - los builders: forest_builder, cave_builder, temple_builder y clearing_builder
+- .claude/skills/brilloria-art/SKILL.md (guía de arte; léela, no la modifiques) y docs/ASSETS.md
 
-## Lo que encontré revisando el código (comprobado en la v0.50.7)
+## Lo que encontré revisando el código (comprobado en la v0.50.8)
 
 - **Mochila.** No tiene límite: `HeroInventory.add` siempre la mete.
   - Lo que vende piezas es la venta automática de `QuickSellPanel` (`profile.auto_sell_quality`), aplicada en `CharacterProgression.collect_loot`.
@@ -35,12 +36,22 @@ Antes de tocar nada, inspecciona el proyecto. No reescribas sistemas que funcion
   - La cueva mide 40×40 m.
   - El templo tiene 3 pisos de 32×32 m, con un puzzle y un campamento por piso.
 - **Prólogo.** Tiene dos jefes: el guardián de gel (el limo grande) y la Raíz Apagada (withered_root).
+- **ROADMAP.** La v0.50.8 (hojas de vista previa, skill de arte, capuchas sin grietas, Colmillos de gel hechos en Blender) está publicada pero no tiene entrada. Añádela al cerrar la fase 1.
+
+## Arte y diseño
+
+Todo lo visual que crees o cambies (enemigos, subjefes, PNJ, armas, prendas, objetos del templo, piezas de escenario) sigue la skill `brilloria-art`:
+- Antes de tocar un modelo, saca su hoja con `tools/preview/render_preview.gd`; después del cambio, otra, y compara. Lo nuevo sin escena todavía se fotografía con `node res://….gd`.
+- La viñeta que manda es la isométrica a tamaño real: si no se lee a ~100 px, no está acabado.
+- Antes de un modelo nuevo, intenta una variante (`BeastModel.Shape`, otros colores en el `.tres`). Formas que las primitivas no dan, en Blender por script (`tools/blender/`, plantilla `royal_fangs.py`).
+- Respeta el presupuesto de la skill y apunta en el resumen de cada fase el coste (triángulos · mallas · materiales) de cada modelo nuevo.
+- Enséñame las hojas de vista previa junto con las capturas de la fase.
 
 ## Lo que quiero, por fases
 
 Haz una fase cada vez. Al acabar cada una:
 1. pasa los tests unitarios y la prueba de humo;
-2. haz capturas;
+2. haz capturas del juego y las hojas de vista previa de cada modelo nuevo o cambiado;
 3. añade la entrada en el ROADMAP;
 4. pregúntame si la publico.
 
@@ -58,6 +69,7 @@ Haz una fase cada vez. Al acabar cada una:
 4. **Jefes.**
    - El jefe del prólogo es sólo el limo grande.
    - La Raíz Apagada sale del prólogo y pasa a ser subjefe del bosque o del templo, con su entrada y nombre. Decide tú dónde encaja mejor y justifícalo.
+   - Como subjefe necesita más presencia: revisa `root_model.gd` con `render_preview.gd -- enemy withered_root` y ajústalo siguiendo la skill (tamaño, acento, lectura desde la cámara alta).
 5. **Progresión de rarezas, difícil al principio como en otros ARPG.**
    - Las épicas, raras.
    - Las legendarias, sólo del jefe final de la región y de algún secreto muy escondido.
@@ -78,12 +90,13 @@ Haz una fase cada vez. Al acabar cada una:
 - Caminos delimitados por acantilados, ríos, zarzas o raíces, con varias subzonas de carácter propio.
 - Atajos que se abren al volver, y secretos fuera del camino.
 - Más enemigos variados, campamentos con algo de dificultad y alguna secundaria más.
+- Cada subzona con su paleta y sus piezas de escenario (en `PropFactory`), legibles contra el suelo verde: revisa cada pieza nueva con `render_preview.gd -- node`.
 
 ### Fase 4: templo tipo mazmorra, al estilo de los templos de los Zelda (en mecánicas, sin copiar nada suyo)
 
 - Más grande, con varias salas por piso conectadas.
 - Llaves pequeñas, una llave del jefe, y mapa y brújula del templo.
-- Un objeto propio del templo que abre caminos nuevos y se usa en los puzzles.
+- Un objeto propio del templo que abre caminos nuevos y se usa en los puzzles. Diseño original, con su hoja de vista previa; si necesita una forma propia, en Blender por script.
 - Puzzles encadenados entre salas, retos de combate, un subjefe a mitad y el jefe al final.
 - Que se tarde de verdad en completarlo.
 
@@ -101,7 +114,7 @@ Haz una fase cada vez. Al acabar cada una:
   - No toques ni subas `.claude/`, `.github/workflows/pages.yml`, `web/` ni el `.github/workflows/android-release.yml` modificado.
   - Los mensajes de commit terminan con la línea Co-Authored-By de siempre.
 - No toques project.godot ni export_presets.cfg. Se mantienen project-aether.apk/.pck y el paquete com.projectaether.game.
-- Descargar cosas requiere mi permiso. Los assets (modelos, sonidos, texturas) se generan por código, como los de tools/.
+- Descargar cosas requiere mi permiso. Los assets (modelos, sonidos, texturas) se generan por código, como los de tools/, o con scripts de Blender en tools/blender/ (Blender en modo `--background`).
 - Nunca toques la partida real: las capturas usan `user://capture_save`.
 - Nada de compras reales, pagos, anuncios, SDK de pago ni pantallas de compra falsas.
 - Rendimiento en móvil: pocos emisores de partículas y materiales compartidos.
