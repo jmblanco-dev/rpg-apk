@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.53.0 — Piezas propias de cada subzona (fase 3 del brief, segunda parte)
+
+- **Piezas nuevas** en `PropFactory`, hechas con el bucle de la skill de arte (hoja antes y
+  después de cada una): **setas gigantes** con lunares, láminas y pie con bulbo (Hondonada),
+  **pino de ceniza** ralo y pajizo con la punta pelada (Cresta), **árbol muerto** retorcido
+  con raíces y ramas que salen del tronco (Ciénaga y bosque marchito), **peñas** de bloques
+  de seis caras para los acantilados (antes, esferas estiradas de 10 m), **charcos** con
+  orilla de barro y reflejo, **espadañas** y **tocones** con raíces y anillo.
+- **Una instancia por pieza**: cada pieza lleva sus colores en los vértices
+  (`PropFactory.painted`), así un pino o un árbol muerto pasan de 4–5 instancias a una.
+- `tools/preview/forest_pieces.gd`: hojas de vista previa de las piezas del bosque con el
+  mismo código que los trozos. Costes en `docs/ASSETS.md`.
+
 ## v0.52.0 — El mapa grande de la región 1 (fase 3 del brief, primera parte)
 
 - **Exterior de 240 × 200 m** (antes 80 × 80) que se carga por trozos de 16 m alrededor del

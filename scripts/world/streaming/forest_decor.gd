@@ -12,11 +12,13 @@ extends RefCounted
 ## hecho en el hilo principal (mallas y los materiales apagables del ForestBuilder) y sus
 ## propias variables locales. Las colisiones se ponen en `finish`, ya en el hilo principal.
 ##
-## Estilo de cada subzona (las piezas propias llegan en la v0.53.0):
-##   bosque y Bosque marchito: pinos (media parte secos), árboles redondos y tocones.
-##   Hondonada húmeda: setas grandes azul-violeta y matas frías. Cresta de ceniza: pinos
-##   secos, rocas grandes y poca hierba. Ciénaga de raíces: árboles muertos, charcos y
-##   juncos. Claro de la higuera: más árboles redondos. Aldea: sin árboles.
+## Estilo de cada subzona (piezas pintadas de PropFactory desde la v0.53.0):
+##   bosque y Bosque marchito: pinos (casi la mitad, árboles muertos), árboles redondos y
+##   tocones con raíces. Hondonada húmeda: setas gigantes con lunares (sombrero azul,
+##   violeta o celeste) y matas frías. Cresta de ceniza: pinos de ceniza (ralos y pajizos),
+##   rocas grandes y poca hierba. Ciénaga de raíces: árboles muertos retorcidos, charcos con
+##   reflejo y espadañas. Claro de la higuera: más árboles redondos. Aldea: sin árboles.
+##   Acantilados y bordes lejanos: peñas de bloques de seis caras.
 
 ## Trozos de 16 m con radio 2 (5 × 5 cargados). Con 32 m y radio 1 se dibujaba el doble
 ## de triángulos y casi las mismas llamadas (medido en la v0.52.0, docs/STREAMING.md).
@@ -24,6 +26,8 @@ const CHUNK := 16.0
 ## Variantes de cada forma (menos variantes, menos lotes por trozo).
 const BLOB_VARIANTS := 2
 const ROCK_VARIANTS := 2
+const DEAD_VARIANTS := 2
+const CRAG_VARIANTS := 2
 const GROUND_STEP := 0.5
 const TREES_PER_M2 := 0.05
 const TUFTS_PER_M2 := 0.17
@@ -92,6 +96,18 @@ func prepare() -> void:
 	_meshes[&"grass"] = PropFactory.grass_tuft()
 	_meshes[&"flower"] = PropFactory.flower()
 	_meshes[&"flagstone"] = PropFactory.flagstone()
+	# Piezas pintadas (v0.53.0): una instancia por pieza, varios colores en los vértices.
+	for i in CAPS.size():
+		_meshes[StringName("mushroom%d" % i)] = PropFactory.giant_mushroom(CAPS[i])
+	_meshes[&"pine"] = PropFactory.pine(false)
+	_meshes[&"dry_pine"] = PropFactory.pine(true)
+	for i in DEAD_VARIANTS:
+		_meshes[StringName("dead%d" % i)] = PropFactory.dead_tree(i)
+	for i in CRAG_VARIANTS:
+		_meshes[StringName("crag%d" % i)] = PropFactory.crag(i)
+	_meshes[&"reeds"] = PropFactory.reeds()
+	_meshes[&"puddle"] = PropFactory.puddle()
+	_meshes[&"stump"] = PropFactory.stump()
 	var contact := PlaneMesh.new()
 	contact.size = Vector2.ONE * 2.0
 	_meshes[&"contact"] = contact
@@ -376,8 +392,11 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 			continue
 		var yaw := rng.randf() * TAU
 		if zone == &"marsh" or river < ForestLayout.RIVER_WIDTH * 0.5 + 1.4:
-			# Juncos: matas altas y estrechas.
-			_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3(0.7, 1.9, 0.7) * rng.randf_range(0.8, 1.2), _vary(rng, REED, 0.04), yaw)
+			# Juncos (uno de cada tres; los demás, hierba).
+			if rng.randf() < 0.33:
+				_add(ctx["batches"], &"reeds", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.85, 1.2), _shade(rng), yaw)
+			else:
+				_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.8, 1.3), _vary(rng, REED, 0.04), yaw)
 		else:
 			_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.8, 1.4), _vary(rng, grass_color, 0.04), yaw)
 	var stones := roundi(CHUNK * CHUNK * STONES_PER_M2 * density * (4.0 if zone == &"ridge" else 1.0))
@@ -424,29 +443,15 @@ func _pine(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator
 	if not dry and rng.randf() < 0.45:
 		_dead_tree(ctx, at, size, rng, solid)
 		return
-	var batches: Dictionary = ctx["batches"]
 	_contact(ctx, at, 1.1 * size)
-	_add(batches, &"trunk", &"solid", at, 0.45 * size, Vector3(0.22, 0.9, 0.22) * size, _vary(rng, DEAD_WOOD_DARK if dry else DEAD_WOOD))
-	var color := _vary(rng, DRY_PINE if dry else ASH_PINE, 0.04)
-	for tier: Array in [[1.25, 1.3, 1.25], [0.98, 1.1, 2.0], [0.68, 0.95, 2.7]]:
-		_add(batches, &"cone", &"foliage", at, float(tier[2]) * size, Vector3(tier[0], tier[1], tier[0]) * size, color, rng.randf() * TAU)
-		color = color.lightened(0.05)
+	_add(ctx["batches"], &"dry_pine" if dry else &"pine", &"foliage", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
 	if solid:
 		_obstacle(ctx, at, 0.45 * size)
 
 
 func _dead_tree(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator, solid: bool = true) -> void:
-	var batches: Dictionary = ctx["batches"]
 	_contact(ctx, at, 0.8 * size)
-	var height := 2.6 * size
-	_add(batches, &"trunk", &"solid", at, height * 0.5, Vector3(0.24 * size, height, 0.24 * size), _vary(rng, DEAD_WOOD))
-	for i in 4:
-		var angle := TAU * i / 4.0 + rng.randf_range(-0.4, 0.4)
-		var up := height * rng.randf_range(0.55, 0.9)
-		var length := rng.randf_range(0.8, 1.3) * size
-		var direction := Vector2(cos(angle), sin(angle))
-		var tilt := Vector3(sin(angle), 0, -cos(angle)) * -0.9
-		_add(batches, &"trunk", &"solid", at + direction * length * 0.4, up + length * 0.3, Vector3(0.07 * size, length, 0.07 * size), _vary(rng, DEAD_WOOD_DARK), 0.0, tilt)
+	_add(ctx["batches"], StringName("dead%d" % (rng.randi() % DEAD_VARIANTS)), &"solid", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
 	if solid:
 		_obstacle(ctx, at, 0.4 * size)
 
@@ -469,26 +474,23 @@ func _bush(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: RandomNu
 
 func _stump(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator) -> void:
 	_contact(ctx, at, 0.9 * size)
-	_add(ctx["batches"], &"trunk", &"solid", at, 0.3 * size, Vector3(0.55, 0.6, 0.55) * size, _vary(rng, DEAD_WOOD))
-	_add(ctx["batches"], &"flagstone", &"flat", at, 0.61 * size, Vector3(0.48, 0.05, 0.48) * size, Color(0.66, 0.6, 0.52))
+	_add(ctx["batches"], &"stump", &"solid", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
 	_obstacle(ctx, at, 0.6 * size)
 
 
 ## Seta grande de la Hondonada: pie claro y sombrero frío; a veces con dos pequeñas al lado.
 func _mushroom(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator) -> void:
 	var batches: Dictionary = ctx["batches"]
-	var cap: Color = CAPS[rng.randi() % CAPS.size()]
+	var cap := StringName("mushroom%d" % (rng.randi() % CAPS.size()))
 	_contact(ctx, at, 0.9 * size)
-	_add(batches, &"trunk", &"solid", at, 0.55 * size, Vector3(0.2, 1.1, 0.2) * size, _vary(rng, STALK, 0.03))
-	_add(batches, StringName("blob%d" % (rng.randi() % BLOB_VARIANTS)), &"solid", at, 1.2 * size, Vector3(1.1, 0.42, 1.1) * size, _vary(rng, cap, 0.04), rng.randf() * TAU)
+	_add(batches, cap, &"solid", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
 	_obstacle(ctx, at, 0.35 * size)
 	if rng.randf() < 0.5:
 		for k in 2:
 			var angle := rng.randf() * TAU
 			var small := size * rng.randf_range(0.3, 0.45)
 			var spot := at + Vector2(cos(angle), sin(angle)) * size * 0.9
-			_add(batches, &"trunk", &"flat", spot, 0.5 * small, Vector3(0.22, 1.0, 0.22) * small, _vary(rng, STALK, 0.03))
-			_add(batches, StringName("blob%d" % (rng.randi() % BLOB_VARIANTS)), &"flat", spot, 1.05 * small, Vector3(1.0, 0.45, 1.0) * small, _vary(rng, cap, 0.05), rng.randf() * TAU)
+			_add(batches, cap, &"flat", spot, 0.0, Vector3.ONE * small, _shade(rng), rng.randf() * TAU)
 
 
 ## Roca grande de la Cresta (con colisión).
@@ -506,16 +508,16 @@ func _rock(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator
 func _cliff_rock(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator, shadow_disc: bool = true) -> void:
 	if shadow_disc:
 		_contact(ctx, at, 1.2 * size)
-	_add(ctx["batches"], StringName("rock%d" % (rng.randi() % ROCK_VARIANTS)), &"solid", at, size * 0.9, Vector3(size, size * 2.0, size * 0.9), _vary(rng, CLIFF, 0.05), rng.randf() * TAU)
+	var tall := rng.randf_range(1.0, 1.3)
+	_add(ctx["batches"], StringName("crag%d" % (rng.randi() % CRAG_VARIANTS)), &"solid", at, -0.15, Vector3(size, size * tall, size), _shade(rng), rng.randf() * TAU)
 
 
 ## Charco de la Ciénaga (sin colisión: se pisa).
 func _puddle(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator) -> void:
-	_add(ctx["batches"], &"flagstone", &"flat", at, 0.03, Vector3(1.4, 0.02, 1.1) * size, _vary(rng, PUDDLE, 0.03), rng.randf() * TAU)
-	for k in 3:
-		var angle := rng.randf() * TAU
-		var spot := at + Vector2(cos(angle), sin(angle)) * size * rng.randf_range(1.0, 1.4)
-		_add(ctx["batches"], &"grass", &"grass", spot, 0.0, Vector3(0.7, 1.9, 0.7) * rng.randf_range(0.8, 1.1), _vary(rng, REED, 0.04), rng.randf() * TAU)
+	_add(ctx["batches"], &"puddle", &"flat", at, 0.0, Vector3(1.3, 1.0, 1.05) * size, _shade(rng, 0.04), rng.randf() * TAU)
+	var angle := rng.randf() * TAU
+	var spot := at + Vector2(cos(angle), sin(angle)) * size * 1.25
+	_add(ctx["batches"], &"reeds", &"grass", spot, 0.0, Vector3.ONE * rng.randf_range(0.9, 1.15), _shade(rng), rng.randf() * TAU)
 
 
 # --- Suelo y lotes -----------------------------------------------------------------------
@@ -620,6 +622,12 @@ func _pack(batches: Dictionary, parent: Node3D) -> void:
 		parent.add_child(instance)
 
 
+## Color de instancia de una pieza pintada: sólo aclara u oscurece un poco.
+static func _shade(rng: RandomNumberGenerator, amount: float = 0.07) -> Color:
+	var value := 1.0 + rng.randf_range(-amount, amount)
+	return Color(value, value, value)
+
+
 static func _vary(rng: RandomNumberGenerator, color: Color, amount: float = 0.06) -> Color:
 	var shift := rng.randf_range(-amount, amount)
 	return Color(color.r + shift, color.g + shift * 0.8, color.b + shift * 0.6)
@@ -684,6 +692,43 @@ func finish(chunk: Dictionary) -> void:
 		shape.position = (entry[0] as Vector3) + Vector3(0, 1.5, 0)
 		body.add_child(shape)
 	root.add_child(body)
+
+
+## Una pieza suelta por nombre (tools/preview/forest_pieces.gd, para las hojas de vista
+## previa): el mismo código que en los trozos.
+func preview_piece(ctx: Dictionary, piece: String, at: Vector2, rng: RandomNumberGenerator) -> void:
+	match piece:
+		"mushroom":
+			_mushroom(ctx, at, 1.2, rng)
+		"pine":
+			_pine(ctx, at, 1.0, rng, &"withered_green")
+		"dry_pine":
+			_pine(ctx, at, 1.0, rng, &"ridge")
+		"dead_tree":
+			_dead_tree(ctx, at, 1.0, rng)
+		"round_tree":
+			_round_tree(ctx, at, 1.0, ASH_LEAF, rng)
+		"bush":
+			_bush(ctx, at, 1.2, ASH_LEAF.darkened(0.12), rng)
+		"stump":
+			_stump(ctx, at, 1.0, rng)
+		"boulder":
+			_boulder(ctx, at, 1.3, rng)
+		"rock":
+			_rock(ctx, at, 1.0, rng)
+		"cliff":
+			_cliff_rock(ctx, at, 2.5, rng)
+		"puddle":
+			_puddle(ctx, at, 1.2, rng)
+		"reeds":
+			_add(ctx["batches"], &"reeds", &"grass", at, 0.0, Vector3.ONE * 1.1, _shade(rng), rng.randf() * TAU)
+		"grass":
+			for k in 6:
+				_add(ctx["batches"], &"grass", &"grass", at + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8)), 0.0, Vector3.ONE * 1.1, _vary(rng, ASH_GRASS, 0.04), rng.randf() * TAU)
+
+
+func pack_into(batches: Dictionary, parent: Node3D) -> void:
+	_pack(batches, parent)
 
 
 ## Una pieza de cada malla con cada material (para precalentar sombreadores al entrar).

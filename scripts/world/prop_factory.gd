@@ -176,3 +176,247 @@ static func flower() -> Mesh:
 			var angle := TAU * i / 5.0
 			parts.append([petal, Transform3D(Basis(), Vector3(cos(angle) * 0.055, 0.12, sin(angle) * 0.055))])
 		return merge(parts))
+
+
+# --- Piezas pintadas (v0.53.0) -------------------------------------------------------------
+# Una sola malla con el color de cada parte en los vértices (ToonMaterials.vertex_colored lo
+# multiplica por el de la instancia): una pieza de varios colores es una sola instancia del
+# MultiMesh. La instancia sólo aclara u oscurece (gris cerca de 1).
+
+## Une partes [malla, Transform3D, Color] en una malla con color de vértice.
+static func painted(parts: Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for part: Array in parts:
+		var arrays := (part[0] as Mesh).surface_get_arrays(0)
+		var xform: Transform3D = part[1]
+		var color: Color = part[2]
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var normal_basis := xform.basis.inverse().transposed()
+		var count := indices.size() if indices.size() > 0 else vertices.size()
+		for k in count:
+			var i := indices[k] if indices.size() > 0 else k
+			tool.set_color(color)
+			tool.set_normal((normal_basis * normals[i]).normalized())
+			tool.add_vertex(xform * vertices[i])
+	return tool.commit()
+
+
+static func _cylinder(top: float, bottom: float, height: float, segments: int, jitter: float = 0.0, jitter_seed: int = 0) -> Mesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top
+	mesh.bottom_radius = bottom
+	mesh.height = height
+	mesh.radial_segments = segments
+	mesh.rings = 1
+	return smooth(mesh, jitter, jitter_seed) if jitter > 0.0 else mesh
+
+
+static func _sphere(segments: int, rings: int, jitter: float = 0.0, jitter_seed: int = 0) -> Mesh:
+	var mesh := SphereMesh.new()
+	mesh.radius = 1.0
+	mesh.height = 2.0
+	mesh.radial_segments = segments
+	mesh.rings = rings
+	return smooth(mesh, jitter, jitter_seed) if jitter > 0.0 else mesh
+
+
+## Rama o tronco de `from` a `to` (cilindro afilado con su eje en el tramo).
+static func _limb(from: Vector3, to: Vector3, bottom: float, top: float, segments: int = 6) -> Array:
+	var axis := to - from
+	var up := axis.normalized()
+	var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
+	var basis := Basis(side, up * axis.length(), side.cross(up))
+	return [_cylinder(top, bottom, 1.0, segments), Transform3D(basis, (from + to) * 0.5)]
+
+
+## Seta gigante de la Hondonada: pie claro con bulbo, sombrero en cúpula con borde, láminas
+## debajo y lunares. Mide ~1,6 m con escala 1. `cap`: color del sombrero.
+static func giant_mushroom(cap: Color) -> Mesh:
+	return _cached("giant_mushroom|%s" % cap.to_html(), func() -> Mesh:
+		var stalk := Color(0.92, 0.88, 0.8)
+		var gills := cap.lerp(Color(0.95, 0.9, 0.85), 0.55)
+		var spot := cap.lerp(Color.WHITE, 0.82)
+		var parts := [
+			[_sphere(7, 3), Transform3D(Basis.from_scale(Vector3(0.26, 0.16, 0.26)), Vector3(0, 0.1, 0)), stalk.darkened(0.06)],
+			[_cylinder(0.12, 0.19, 1.0, 7, 0.05, 3), Transform3D(Basis(), Vector3(0, 0.55, 0)), stalk],
+			[_cylinder(0.16, 0.86, 0.16, 12), Transform3D(Basis(), Vector3(0, 1.02, 0)), gills],
+			[_sphere(12, 5, 0.03, 9), Transform3D(Basis.from_scale(Vector3(0.95, 0.52, 0.95)), Vector3(0, 1.1, 0)), cap],
+		]
+		for i in 5:
+			var angle := TAU * i / 5.0 + 0.4
+			var polar := 0.55 if i % 2 == 0 else 1.0
+			var normal := Vector3(sin(polar) * cos(angle) / 0.95, cos(polar) / 0.52, sin(polar) * sin(angle) / 0.95).normalized()
+			var at := Vector3(sin(polar) * cos(angle) * 0.95, cos(polar) * 0.52, sin(polar) * sin(angle) * 0.95) + Vector3(0, 1.1, 0)
+			var basis := Basis(Quaternion(Vector3.UP, normal)) * Basis.from_scale(Vector3(0.14, 0.04, 0.14) * (1.0 if i % 2 == 0 else 0.75))
+			parts.append([_sphere(5, 2), Transform3D(basis, at), spot])
+		return painted(parts))
+
+
+## Pino de tres pisos con el tronco a la vista. `dry`: pino de ceniza de la Cresta (copas
+## ralas y caídas, color pajizo, la punta pelada).
+static func pine(dry: bool) -> Mesh:
+	return _cached("pine|%s" % dry, func() -> Mesh:
+		var wood := Color(0.44, 0.33, 0.26) if dry else Color(0.6, 0.45, 0.33)
+		var leaf := Color(0.46, 0.5, 0.3) if dry else Color(0.24, 0.56, 0.36)
+		var parts := [[_cylinder(0.08, 0.24, 3.4 if dry else 1.6, 7, 0.04, 5), Transform3D(Basis(), Vector3(0, 1.7 if dry else 0.8, 0)), wood]]
+		var tiers := [[1.25, 1.2, 1.15], [0.98, 1.05, 1.9], [0.68, 0.9, 2.6]]
+		for t in tiers.size():
+			var tier: Array = tiers[t]
+			var width: float = tier[0] * (0.92 if dry else 1.0)
+			var tall: float = tier[1] * (0.72 if dry else 1.0)
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 1.0
+			cone.height = 1.0
+			cone.radial_segments = 7 if dry else 10
+			cone.rings = 1
+			var shape := smooth(cone, 0.16 if dry else 0.05, 40 + t)
+			var color := leaf.lightened(0.06 * t)
+			parts.append([shape, Transform3D(Basis(Vector3.UP, 0.7 * t).scaled(Vector3(width, tall, width)), Vector3(0, float(tier[2]) - (0.15 if dry else 0.0), 0)), color])
+		if dry:
+			var snag := _limb(Vector3(0, 2.4, 0), Vector3(0.55, 2.9, 0.1), 0.05, 0.02, 5)
+			parts.append([snag[0], snag[1], wood])
+		return painted(parts))
+
+
+## Árbol muerto retorcido: tronco en tres tramos, raíces abiertas y ramas que salen del
+## tronco hacia arriba (con una ramita cada una). ~2,8 m.
+static func dead_tree(variant: int) -> Mesh:
+	return _cached("dead_tree%d" % variant, func() -> Mesh:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 300 + variant
+		var wood := Color(0.6, 0.45, 0.33)
+		var dark := Color(0.44, 0.33, 0.26)
+		var parts := []
+		var points: Array[Vector3] = [Vector3.ZERO]
+		for i in 3:
+			points.append(points[-1] + Vector3(rng.randf_range(-0.18, 0.18), 0.95, rng.randf_range(-0.18, 0.18)))
+		var radii := [0.26, 0.19, 0.13, 0.07]
+		for i in 3:
+			var limb := _limb(points[i], points[i + 1], radii[i], radii[i + 1], 7)
+			parts.append([limb[0], limb[1], wood])
+		for i in 4:
+			var angle := TAU * i / 4.0 + rng.randf() * 0.6
+			var foot := Vector3(cos(angle), 0, sin(angle))
+			var limb := _limb(Vector3(0, 0.35, 0) + foot * 0.05, foot * 0.62 + Vector3(0, 0.02, 0), 0.12, 0.04, 5)
+			parts.append([limb[0], limb[1], dark])
+		for i in 4:
+			var level := 1 + (i % 3)
+			var base: Vector3 = points[level].lerp(points[level - 1], rng.randf_range(0.0, 0.4))
+			var angle := TAU * i / 4.0 + rng.randf_range(-0.4, 0.4)
+			var out := Vector3(cos(angle), 0, sin(angle))
+			var tip := base + out * rng.randf_range(0.7, 1.1) + Vector3(0, rng.randf_range(0.45, 0.8), 0)
+			var limb := _limb(base, tip, 0.07, 0.025, 5)
+			parts.append([limb[0], limb[1], dark])
+			var twig_tip := tip.lerp(base, 0.4) + out.rotated(Vector3.UP, 0.9) * 0.4 + Vector3(0, 0.3, 0)
+			var twig := _limb(tip.lerp(base, 0.4), twig_tip, 0.035, 0.015, 4)
+			parts.append([twig[0], twig[1], dark])
+		return painted(parts))
+
+
+## Mata de juncos: hojas altas y finas y tres espadañas con su mazorca marrón. ~1,5 m.
+static func reeds() -> Mesh:
+	return _cached("reeds", func() -> Mesh:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 71
+		var green := Color(0.52, 0.6, 0.3)
+		var parts := []
+		var blade := PrismMesh.new()
+		blade.size = Vector3(0.09, 1.0, 0.03)
+		for i in 8:
+			var angle := TAU * i / 8.0 + rng.randf() * 0.5
+			var height := rng.randf_range(0.9, 1.4)
+			var lean := Basis(Vector3(-sin(angle), 0, cos(angle)), rng.randf_range(0.1, 0.3))
+			var basis := lean * Basis(Vector3.UP, angle) * Basis.from_scale(Vector3(1, height, 1))
+			parts.append([blade, Transform3D(basis, Vector3(cos(angle), 0, sin(angle)) * 0.14 + basis.y * 0.5), green.lightened(rng.randf_range(-0.05, 0.08))])
+		for i in 3:
+			var angle := TAU * i / 3.0 + 0.5
+			var foot := Vector3(cos(angle), 0, sin(angle)) * 0.08
+			var top := foot + Vector3(cos(angle) * 0.12, rng.randf_range(1.35, 1.6), sin(angle) * 0.12)
+			var stem := _limb(foot, top, 0.018, 0.014, 4)
+			parts.append([stem[0], stem[1], green.darkened(0.1)])
+			var head := _limb(top - (top - foot).normalized() * 0.3, top - (top - foot).normalized() * 0.04, 0.055, 0.05, 6)
+			parts.append([head[0], head[1], Color(0.46, 0.3, 0.2)])
+		return painted(parts))
+
+
+## Charco: agua oscura con un reflejo claro y orilla de barro, forma irregular. 1 m de radio.
+static func puddle() -> Mesh:
+	return _cached("puddle", func() -> Mesh:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 12
+		var sides := 14
+		var radii := PackedFloat32Array()
+		for i in sides:
+			radii.append(rng.randf_range(0.8, 1.1))
+		for layer: Array in [[1.18, 0.012, Color(0.36, 0.36, 0.24)], [1.0, 0.024, Color(0.26, 0.36, 0.42)], [0.0, 0.0, Color.BLACK]]:
+			if float(layer[0]) == 0.0:
+				break
+			for i in sides:
+				var a := TAU * i / sides
+				var b := TAU * (i + 1) / sides
+				var p := Vector3(cos(a), 0, sin(a)) * radii[i] * float(layer[0])
+				var q := Vector3(cos(b), 0, sin(b)) * radii[(i + 1) % sides] * float(layer[0])
+				for vertex: Vector3 in [Vector3.ZERO, p, q]:
+					tool.set_color(layer[2])
+					tool.set_normal(Vector3.UP)
+					tool.add_vertex(vertex + Vector3(0, float(layer[1]), 0))
+		# Reflejo: dos franjas claras.
+		for streak: Array in [[Vector3(-0.25, 0, -0.2), 0.42, 0.07], [Vector3(0.12, 0, 0.12), 0.22, 0.05]]:
+			var center: Vector3 = streak[0]
+			var along := Vector3(0.8, 0, -0.6).normalized()
+			var across := Vector3(0.6, 0, 0.8)
+			var corners := [center - along * float(streak[1]) - across * float(streak[2]), center + along * float(streak[1]) - across * float(streak[2]),
+				center + along * float(streak[1]) + across * float(streak[2]), center - along * float(streak[1]) + across * float(streak[2])]
+			for index in [0, 1, 2, 0, 2, 3]:
+				tool.set_color(Color(0.62, 0.76, 0.82))
+				tool.set_normal(Vector3.UP)
+				tool.add_vertex((corners[index] as Vector3) + Vector3(0, 0.032, 0))
+		return tool.commit())
+
+
+## Peña de acantilado: un bloque alto de seis caras algo inclinado con dos más bajos al
+## lado (un grupo, no una torre), la cara de arriba más clara y musgo en el bajo. ~1 m de
+## ancho y ~2 m de alto con escala 1.
+static func crag(variant: int) -> Mesh:
+	return _cached("crag%d" % variant, func() -> Mesh:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 500 + variant
+		var stone := Color(0.58, 0.57, 0.62)
+		var top := stone.lightened(0.18)
+		var parts := []
+		# [radio, alto, desplazamiento, inclinación]
+		var blocks := [[0.62, 2.0, Vector3(0, 0, 0), 0.06], [0.5, 1.15, Vector3(0.62, 0, 0.18), -0.1], [0.38, 0.62, Vector3(-0.36, 0, 0.5), 0.12]]
+		for i in blocks.size():
+			var block: Array = blocks[i]
+			var radius: float = block[0] * rng.randf_range(0.92, 1.08)
+			var height: float = block[1] * rng.randf_range(0.9, 1.1)
+			var lean := Basis(Vector3(1, 0, 0.4).normalized(), float(block[3])) * Basis(Vector3.UP, rng.randf() * TAU)
+			var base: Vector3 = block[2]
+			parts.append([_cylinder(radius * 0.82, radius, height, 6, 0.05, 510 + variant * 7 + i), Transform3D(lean, base + lean.y * height * 0.5), stone.darkened(0.04 * i)])
+			parts.append([_cylinder(radius * 0.8, radius * 0.82, 0.06, 6), Transform3D(lean, base + lean.y * (height + 0.02)), top])
+			if i == 1:
+				parts.append([_sphere(8, 4, 0.12, 520 + variant), Transform3D(lean * Basis.from_scale(Vector3(0.36, 0.1, 0.32)), base + lean.y * (height + 0.06)), Color(0.42, 0.6, 0.34)])
+		return painted(parts))
+
+
+## Tocón con raíces y la cara del corte clara con un anillo.
+static func stump() -> Mesh:
+	return _cached("stump", func() -> Mesh:
+		var wood := Color(0.6, 0.45, 0.33)
+		var parts := [
+			[_cylinder(0.5, 0.6, 0.6, 10, 0.04, 61), Transform3D(Basis(), Vector3(0, 0.3, 0)), wood],
+			[_cylinder(0.48, 0.48, 0.04, 10), Transform3D(Basis(), Vector3(0, 0.61, 0)), Color(0.84, 0.74, 0.58)],
+			[_cylinder(0.26, 0.26, 0.045, 10), Transform3D(Basis(), Vector3(0, 0.615, 0)), Color(0.7, 0.56, 0.42)],
+		]
+		for i in 4:
+			var angle := TAU * i / 4.0 + 0.4
+			var foot := Vector3(cos(angle), 0, sin(angle))
+			var limb := _limb(foot * 0.35 + Vector3(0, 0.28, 0), foot * 0.85 + Vector3(0, 0.02, 0), 0.14, 0.05, 5)
+			parts.append([limb[0], limb[1], wood.darkened(0.12)])
+		return painted(parts))

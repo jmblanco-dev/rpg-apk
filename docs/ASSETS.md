@@ -103,6 +103,33 @@ isométrica del juego a tamaño real en 1080p; con `weapon`, fila 2: el arma sol
 triángulos, mallas y materiales para compararlos con el presupuesto. Necesita ventana (no
 funciona con `--headless`).
 
+Las piezas del bosque de la región 1 se fotografían con el mismo código que los trozos:
+
+```
+PIECES=mushroom godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/forest_pieces.gd
+```
+
+`PIECES`: `mushroom`, `pine`, `dry_pine`, `dead_tree`, `round_tree`, `bush`, `stump`,
+`boulder`, `rock`, `cliff`, `puddle`, `reeds`, `grass` (separadas por comas; sin la variable,
+todas en fila).
+
+### Piezas pintadas del bosque (v0.53.0)
+
+`PropFactory.painted()` une primitivas en una malla con el color de cada parte en los
+vértices: una pieza de varios colores es una sola instancia del MultiMesh (el color de la
+instancia sólo la aclara u oscurece). Coste de cada una (sin la sombra de contacto):
+
+| Pieza | Dónde | Triángulos | Antes |
+|---|---|---|---|
+| `giant_mushroom(color)` (3 sombreros) | Hondonada húmeda | 464 | 2 instancias, 456 (un disco) |
+| `pine(false)` | bosque, Claro | 192 | 4 instancias, 438 |
+| `pine(true)`: pino de ceniza | Cresta de ceniza | 177 | (el mismo pino en otro color) |
+| `dead_tree(variante)` (2) | Ciénaga, bosque marchito | 462 | 5 instancias, 300 (ramas sueltas) |
+| `crag(variante)` (2) | acantilados y bordes norte y oeste | 296 | 1 esfera estirada, 396 |
+| `puddle()` | Ciénaga | 32 | disco plano |
+| `reeds()` | Ciénaga, orillas del río | 244 | hierba estirada |
+| `stump()` | bosque | 300 | 2 instancias, 156 |
+
 La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
 `.claude/skills/brilloria-art/SKILL.md`.
 

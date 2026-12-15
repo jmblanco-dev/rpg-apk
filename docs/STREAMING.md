@@ -135,6 +135,7 @@ frente a 13 000 con el mapa grande de golpe.
 |---|---|---|---|---|---|---|---|---|
 | Bosque hasta la v0.51.0 (80 × 80, todo al entrar) | 757 ms | — | 0 | — | 4,64 M | 19,1 MB | — | — |
 | Bosque v0.52.0 (240 × 200, por trozos) | 202 ms | 7,6 · 19,9 | 1 (57 ms) | 109 | 290 000 | 23,2 MB | 87 ms | 6,3 · 11,1 ms |
+| Bosque v0.53.0 (piezas pintadas) | 352 ms | 4,7 · 17,4 | 1 (52 ms) | 123 | 267 000 | 24,8 MB | — | 6,6 · 11,6 ms |
 
 ### Las demás zonas: lotes por celdas
 
@@ -152,5 +153,9 @@ los pequeños siguen en uno (partirlos todos triplicaba las llamadas de dibujo).
 Lo que más pesa en la Plaza y el claro son las copas y rocas (`PropFactory.blob`, 396
 triángulos cada una, con contorno y sombra): aligerarlas es trabajo de las piezas de la
 v0.53.0.
+
+v0.53.0: las piezas pintadas bajan triángulos e instancias, pero hay más mallas distintas por
+trozo (setas de tres colores, dos árboles muertos, dos peñas…) y suben un poco las llamadas
+de dibujo. Entrar tarda más porque se precalientan más combinaciones de malla y material.
 
 Pendiente: medir en un móvil de gama media (no se ha podido aquí).
