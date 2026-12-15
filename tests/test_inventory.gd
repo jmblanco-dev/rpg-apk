@@ -140,6 +140,42 @@ func test_boots_and_pants_are_separate_halves_of_the_leg() -> void:
 	assert_true(shell.get_faces().size() > 0, "la capucha tiene tela")
 
 
+## En las costuras de UV un mismo punto de la capucha está repetido con normales
+## distintas. Al inflarla, todas sus copias tienen que acabar en el mismo sitio:
+## si se separan, se abren rajas en la nuca y el costado.
+func test_hood_seams_stay_closed_when_inflated() -> void:
+	var source := Wardrobe._source_mesh(&"rogue", "Head").mesh as Mesh
+	var shell := Wardrobe.parts(&"hood")[0].mesh as Mesh
+	assert_eq(shell.get_surface_count(), source.get_surface_count(), "una superficie de tela por cada una de la cabeza")
+	if shell.get_surface_count() != source.get_surface_count():
+		return
+	var seams := 0
+	var widest := 0.0
+	for surface in shell.get_surface_count():
+		var before: PackedVector3Array = source.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		var arrays := shell.surface_get_arrays(surface)
+		var after: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var used := {}
+		for index: int in arrays[Mesh.ARRAY_INDEX]:
+			used[index] = true
+		# Copias de cada punto original (sólo las que forman parte de la tela).
+		var copies := {}
+		for index: int in used:
+			var key := Wardrobe._weld_key(before[index])
+			if not copies.has(key):
+				copies[key] = []
+			copies[key].append(index)
+		for key: Vector3i in copies:
+			var group: Array = copies[key]
+			if group.size() < 2:
+				continue
+			seams += 1
+			for index: int in group:
+				widest = maxf(widest, after[index].distance_to(after[group[0]]))
+	assert_true(seams > 0, "la capucha tiene costuras que comprobar")
+	assert_true(widest < 0.001, "las copias de un punto no se separan (máx. %.4f m)" % widest)
+
+
 func test_rogue_and_shadow_are_one_class() -> void:
 	assert_false(HeroAppearance.PATHS.has("rogue_hooded"), "ya no se elige aparte")
 	var old := CharacterProfile.create("Vieja", CharacterProfile.Sex.FEMALE, "rogue_hooded")
