@@ -24,9 +24,15 @@ void vertex() {
 	}
 }
 
-// El color de vértice/instancia llega en sRGB; la iluminación trabaja en lineal.
+// El color de vértice/instancia llega en sRGB; la iluminación trabaja en lineal. En el
+// renderizador de compatibilidad (OpenGL: los móviles sin Vulkan) ya llega en lineal:
+// convertirlo otra vez dejaba casi negro todo lo pintado por vértice (v0.61.0).
 vec3 srgb_to_linear(vec3 c) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return c;
+#else
 	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+#endif
 }
 
 void fragment() {

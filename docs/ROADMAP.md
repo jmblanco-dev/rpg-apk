@@ -572,6 +572,43 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.61.0 — Pulido: agua, puentes, luz, rocas y entradas
+
+Lo que se vio probando en el móvil:
+
+- **Ya no se cruza el río por el agua junto al puente.** Cada cruce abría un hueco seco de
+  9 m de ancho, y el puente mide 2,6 m. Ahora el hueco es una franja con el ancho de lo que
+  se pisa: el puente hasta sus barandillas, el tronco y el puente de raíces lo que miden, y
+  los vados sus piedras (más anchos, porque se cruzan en diagonal).
+- **Las peñas de los acantilados paran al héroe en la piedra.** Antes sólo chocaban con una
+  franja estrecha a lo largo del acantilado y el héroe se metía dentro de la roca. Ahora cada
+  peña tiene colisión con la forma de sus tres bloques. Junto a los derrumbes del cántaro las
+  peñas se encogen para no tapar el paso, y el test del trazado cuenta las peñas.
+- **Brillos amarillos y blancos.** Había dos causas:
+  - Los móviles sin Vulkan usan OpenGL (el renderizador de compatibilidad). Ahí el sol se suma
+    de otra manera y los caminos, la piedra y las fogatas se quemaban de blanco y amarillo.
+    Además, lo pintado por vértice (rocas, puente, casas) salía casi negro. Los sombreadores
+    lo corrigen sólo en ese renderizador, y con OpenGL el juego se ve ya como con Vulkan.
+  - Las luces de fogatas, cofres y portales aportaban luz también fuera de su alcance y eran
+    demasiado fuertes. Ahora se apagan con la distancia y se quedan en el 70 %. El velo de
+    los portales también es más suave.
+  - El registro de partida apunta con qué dibuja el móvil (Vulkan u OpenGL) y su tarjeta
+    gráfica.
+- **Agua más real.** El río es más hondo y oscuro en medio, y más claro y turquesa en las
+  orillas. Tiene manchas que bajan con la corriente (más rápida en el centro), rizos finos,
+  destellos sueltos y espuma rota en las orillas. Debajo hay un lecho de barro que asoma como
+  orilla mojada. Los vados tienen menos piedras y más sueltas.
+- **Entrada de la cueva**: ya no es el arco de los portales. Es una boca oscura metida en un
+  montículo de peñas, con dintel de roca, colmillos de piedra, raíces colgando, musgo, setas
+  de luz a los lados y tierra pisada.
+- **Entrada del templo**: hueco oscuro de la puerta, basas y capiteles, entablamento y
+  cornisa, alas a los lados, el emblema de la hoja sobre la puerta, dos pebeteros con llama
+  verde, hiedra que cuelga, una columna rota y losas hasta el camino.
+- **Estabilidad**: el smoke fallaba a veces en el Salto del Juicio, porque el limo saltaba
+  justo cuando caía el héroe. Ahora se queda quieto en esa prueba.
+- Otro arreglo de carga: el test del trazado y los trozos del bosque preguntan miles de veces
+  si un punto está en un cruce. La lista de cruces se guarda en caché.
+
 ## v0.60.0 — Secundarias y la Prueba de la Penumbra (fase 5 del brief, segunda parte)
 
 - **Tres misiones secundarias del final** (`SideQuests`, `SideProps`):

@@ -93,6 +93,8 @@ func restart() -> void:
 		data = {"format": FORMAT, "created": Time.get_datetime_string_from_system(false, true).left(16), "play_s": 0.0,
 			"zones": {}, "quests": {}, "levels": [], "milestones": [], "deaths": [], "events": [], "loads": 0}
 	data["device"] = "%s · %s" % [OS.get_model_name(), OS.get_name()]
+	# v0.61.0: con qué dibuja (Vulkan o OpenGL de reserva) y la tarjeta gráfica.
+	data["renderer"] = "%s · %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()]
 	data["screen"] = "%d×%d" % [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y]
 	data["version"] = UpdateChecker.current_version()
 	data["quality"] = "alta" if GameSettings.quality == GameSettings.Quality.HIGH else "baja"
@@ -251,6 +253,7 @@ static func summary(source: Dictionary) -> String:
 	var lines: Array[String] = []
 	lines.append("REGISTRO DE PARTIDA · Brilloria v%s" % source.get("version", "?"))
 	lines.append("Móvil: %s · pantalla %s · calidad %s" % [source.get("device", "?"), source.get("screen", "?"), source.get("quality", "?")])
+	lines.append("Gráficos: %s" % source.get("renderer", "?"))
 	lines.append("Desde %s · %s de juego · cargas de escena: %d" % [source.get("created", "?"), clock(float(source.get("play_s", 0.0))), int(source.get("loads", 0))])
 	lines.append("")
 	lines.append("RENDIMIENTO POR LUGAR")

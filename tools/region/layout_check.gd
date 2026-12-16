@@ -9,6 +9,31 @@ extends RefCounted
 
 const STEP := 1.0
 const CLEARANCE := 0.5
+## Semilla del decorado del bosque (ForestBuilder.layout_seed): sus peñas tienen colisión
+## desde la v0.61.0 y no pueden tapar los pasos.
+const FOREST_SEED := 31
+
+static var _rock_cells: Dictionary = {}
+
+
+## Celdas de la rejilla que tapan las peñas de los acantilados (con la holgura del héroe).
+static func rock_cells(step: float = STEP, clearance: float = CLEARANCE) -> Dictionary:
+	var key := "%s|%s" % [step, clearance]
+	if _rock_cells.has(key):
+		return _rock_cells[key]
+	var cells := {}
+	for crag: Dictionary in ForestDecor.crags(FOREST_SEED):
+		for circle: Array in ForestDecor.crag_footprint(crag):
+			var center: Vector2 = circle[0]
+			var reach: float = float(circle[1]) + clearance
+			var low := Vector2i(floori((center.x - reach) / step), floori((center.y - reach) / step))
+			var high := Vector2i(ceili((center.x + reach) / step), ceili((center.y + reach) / step))
+			for x in range(low.x, high.x + 1):
+				for y in range(low.y, high.y + 1):
+					if Vector2(x, y) * step - center == Vector2.ZERO or (Vector2(x, y) * step).distance_to(center) < reach:
+						cells[Vector2i(x, y)] = true
+	_rock_cells[key] = cells
+	return cells
 
 
 ## Celdas a las que se llega andando desde `start` {Vector2i: true}.
@@ -20,6 +45,7 @@ static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARAN
 	reached[first] = true
 	var head := 0
 	var limit := Vector2i(int(half.x / step), int(half.y / step))
+	var rocks := rock_cells(step, clearance)
 	while head < queue.size():
 		var cell := queue[head]
 		head += 1
@@ -27,7 +53,7 @@ static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARAN
 			var next := cell + offset
 			if reached.has(next) or absi(next.x) > limit.x or absi(next.y) > limit.y:
 				continue
-			if ForestLayout.blocked(Vector2(next) * step, clearance):
+			if ForestLayout.blocked(Vector2(next) * step, clearance) or rocks.has(next):
 				continue
 			if ForestLayout.gate_blocked(Vector2(next) * step, open, clearance):
 				continue

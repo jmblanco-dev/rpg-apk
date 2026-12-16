@@ -28,6 +28,18 @@ func _init() -> void:
 			SideProps._dusk_circle(forest, built)
 			at = SideQuests.DUSK_CENTER
 	forest._batch.commit(forest)
+	if OS.get_environment("NO_OUTLINE") == "1":
+		for child in forest.get_children():
+			if child is MultiMeshInstance3D:
+				var material := (child.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+				material.next_pass = null
+				child.material_override = material
+	if OS.get_environment("NO_PENUMBRA") == "1":
+		for child in forest.get_children():
+			if child is MultiMeshInstance3D:
+				var material := (child.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+				material.set_shader_parameter(&"penumbra", 0.0)
+				child.material_override = material
 	# Lo que va al lote del bosque (MultiMesh: render_preview no lo cuenta).
 	var tris := 0
 	var lots := 0

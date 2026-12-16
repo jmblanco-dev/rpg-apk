@@ -16,7 +16,12 @@ extends RefCounted
 
 ## Ancho del agua del río y hueco seco en los cruces (puente y vados).
 const RIVER_WIDTH := 5.0
-const CROSSING_GAP := 4.5
+## Medio ancho del paso seco de cada cruce, medido a lo largo del río (v0.61.0: antes era
+## un círculo de 4,5 m y se podía andar por el agua junto al puente). Puente: hasta sus
+## barandillas; vado: sus cinco filas de piedras (se cruza en diagonal); tronco y puente de raíces: lo que pisan.
+const CROSSING_HALF := {&"bridge": 1.2, &"ford": 3.0, &"log": 0.9, &"roots": 0.9}
+## Hasta dónde llega el cruce desde el centro del río (la orilla y un poco más).
+const CROSSING_REACH := 4.5
 ## Grosor de la colisión de acantilados y raíces.
 const CLIFF_THICKNESS := 2.6
 const ROOT_THICKNESS := 1.4
@@ -29,7 +34,7 @@ const PATH_OUTER := 1.5
 ## Caminos: polilíneas en XZ.
 const PATHS: Array = [
 	# Principal: portal → aldea → puente → Bosque marchito.
-	[Vector2(93, 77), Vector2(85, 74.5), Vector2(72, 60), Vector2(60, 50), Vector2(44, 44), Vector2(28, 37.5)],
+	[Vector2(93, 77), Vector2(85, 74.5), Vector2(72, 60), Vector2(64.5, 49.3), Vector2(60, 50), Vector2(55.5, 50.7), Vector2(44, 44), Vector2(28, 37.5)],
 	# Bosque marchito → Hondonada húmeda (segunda higuera).
 	[Vector2(28, 37.5), Vector2(12, 48), Vector2(-2, 57), Vector2(-6, 62), Vector2(-20, 70)],
 	# Bosque marchito → Claro de la higuera.
@@ -249,22 +254,55 @@ static func river_distance(point: Vector2) -> float:
 
 
 ## Puentes, vados y los cruces del atajo del tronco y del puente de raíces del cántaro:
-## donde el agua no tiene colisión propia.
+## donde el agua no tiene colisión propia. Cada uno: [punto, medio ancho a lo largo del río,
+## dirección del río].
+static var _crossings: Array = []
+
+
 static func crossings() -> Array:
-	var list: Array = BRIDGES + FORDS
+	if not _crossings.is_empty():
+		return _crossings
+	var list: Array = []
+	for spot: Vector2 in BRIDGES:
+		list.append([spot, CROSSING_HALF[&"bridge"]])
+	for spot: Vector2 in FORDS:
+		list.append([spot, CROSSING_HALF[&"ford"]])
 	for id: StringName in SHORTCUTS:
 		if SHORTCUTS[id].has("cross"):
-			list.append(SHORTCUTS[id]["cross"])
-	list.append_array(SapSpots.river_crossings())
+			list.append([SHORTCUTS[id]["cross"], CROSSING_HALF[&"log"]])
+	for spot: Vector2 in SapSpots.river_crossings():
+		list.append([spot, CROSSING_HALF[&"roots"]])
+	# Con la dirección del río en cada uno (at_crossing se llama muchísimo).
+	for entry: Array in list:
+		entry.append(river_direction(entry[0]))
+	_crossings = list
 	return list
 
 
-## ¿Está junto a un puente o un vado? (por ahí el río se cruza)
+## ¿Está sobre un puente o un vado? (por ahí el río se cruza). Es una franja que atraviesa
+## el río: estrecha a lo largo del agua y hasta las orillas de ancho.
 static func at_crossing(point: Vector2, extra: float = 0.0) -> bool:
-	for spot: Vector2 in crossings():
-		if point.distance_to(spot) < CROSSING_GAP + extra:
+	for entry: Array in crossings():
+		var spot: Vector2 = entry[0]
+		if point.distance_squared_to(spot) > 49.0 + extra * extra * 4.0 + extra * 28.0:
+			continue
+		var along: Vector2 = entry[2]
+		var offset := point - spot
+		if absf(offset.dot(along)) < float(entry[1]) + extra and absf(offset.dot(along.orthogonal())) < CROSSING_REACH + extra:
 			return true
 	return false
+
+
+## Dirección del río (unitaria, aguas abajo) en el tramo más cercano a `at`.
+static func river_direction(at: Vector2) -> Vector2:
+	var best := INF
+	var direction := Vector2.DOWN
+	for i in RIVER.size() - 1:
+		var closest := Geometry2D.get_closest_point_to_segment(at, RIVER[i], RIVER[i + 1])
+		if at.distance_to(closest) < best:
+			best = at.distance_to(closest)
+			direction = ((RIVER[i + 1] as Vector2) - (RIVER[i] as Vector2)).normalized()
+	return direction
 
 
 ## ¿No se puede estar aquí (con `clearance` de holgura)? Fuera del mapa, en el río (salvo

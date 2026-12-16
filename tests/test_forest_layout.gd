@@ -56,6 +56,39 @@ func test_river_blocks_except_at_crossings() -> void:
 	assert_true(ForestLayout.blocked(Vector2(RegionOne.HALF_EXTENTS.x + 1.0, 0.0)), "fuera del mapa no")
 
 
+## v0.61.0: el paso seco es el ancho del puente; a su lado el agua no se pisa.
+func test_bridge_crossing_is_only_the_bridge() -> void:
+	var bridge: Vector2 = ForestLayout.BRIDGES[0]
+	var along := ForestLayout.river_direction(bridge)
+	assert_false(ForestLayout.blocked(bridge, 0.0), "por el puente se cruza")
+	assert_false(ForestLayout.blocked(bridge + along * 0.8, 0.0), "por todo su ancho")
+	for side: float in [-1.0, 1.0]:
+		assert_true(ForestLayout.blocked(bridge + along * side * 2.2, 0.0), "junto al puente es agua (%s)" % side)
+		assert_true(ForestLayout.blocked(bridge + along * side * 3.5, 0.0), "y más allá también")
+
+
+## v0.61.0: las peñas de los acantilados tienen colisión con su forma (antes el héroe se
+## metía en la piedra hasta la línea del acantilado).
+func test_cliff_crags_have_their_footprint() -> void:
+	var decor := _decor()
+	var crags := ForestDecor.crags(decor.world_seed)
+	assert_true(crags.size() > 100, "hay peñas en los acantilados y los bordes (%d)" % crags.size())
+	var crag: Dictionary = crags[0]
+	var at: Vector2 = crag["at"]
+	var coord := Vector2i(floori(at.x / ForestDecor.CHUNK), floori(at.y / ForestDecor.CHUNK))
+	var chunk := decor.build(coord)
+	var found := 0
+	for circle: Array in ForestDecor.crag_footprint(crag):
+		for entry: Array in chunk["obstacles"]:
+			var point: Vector3 = entry[0]
+			if Vector2(point.x, point.z).distance_to(circle[0]) < 0.01 and absf(float(entry[1]) - float(circle[1])) < 0.01:
+				found += 1
+				break
+	assert_eq(found, 3, "los tres bloques de la peña tienen colisión")
+	assert_true(float(ForestDecor.crag_footprint(crag)[0][1]) > 1.0, "y es del tamaño de la piedra")
+	(chunk["node"] as Node).free()
+
+
 func test_chunks_are_deterministic_and_keep_clear() -> void:
 	var decor := _decor()
 	# Un trozo del Bosque marchito con camino, uno del río (puente) y uno de la Hondonada.

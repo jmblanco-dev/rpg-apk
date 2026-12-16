@@ -448,6 +448,11 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	var on_hit := func(_enemy: Enemy, _critical: bool, _killed: bool) -> void: struck[0] += 1
 	player.combat.hit_dealt.connect(on_hit)
 	player.skills.skill_failed.connect(on_fail)
+	# El Salto del Juicio golpea donde cae: si el limo salta justo entonces (su propio salto)
+	# queda fuera del área y la prueba fallaba a veces. Se queda quieto hasta el impacto.
+	var held := skill is JudgmentLeapSkill and enemy != null and is_instance_valid(enemy)
+	if held:
+		enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	player.request_skill(slot)
 	await _frames(2)
 	player.skills.skill_failed.disconnect(on_fail)
@@ -514,6 +519,8 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		var shield_lit := player.model.offhand.find_children("*", "MeshInstance3D", true, false).any(func(mesh: MeshInstance3D) -> bool: return mesh.material_overlay == glow)
 		var left := current_scene.get_children().filter(func(node: Node) -> bool: return node is ShieldBashFX).size()
 		_check(left == 0 and not shield_lit, "Embestida: el efecto y el brillo del escudo se quitan (%d, %s)" % [left, shield_lit])
+	if held and is_instance_valid(enemy):
+		enemy.process_mode = Node.PROCESS_MODE_INHERIT
 	if skill is JudgmentLeapSkill:
 		_check(seen["marker"] == 1 and seen["seal"] == 1, "Salto del Juicio: marca de caída y sello (%d, %d)" % [seen["marker"], seen["seal"]])
 		# Se espera a que se vayan (hasta 4 s de física) en vez de 40 fotogramas fijos, que en

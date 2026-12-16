@@ -58,14 +58,14 @@ func light(animated: bool = true) -> void:
 	if not animated:
 		material.albedo_color = WARM_FLAME
 		_flame.scale = Vector3(0.5, 1.3, 0.5)
-		_light.light_energy = 1.5
+		_light.light_energy = 1.1
 		for rune in _runes:
 			rune.visible = true
 		return
 	var tween := create_tween().set_parallel(true)
 	tween.tween_property(material, "albedo_color", WARM_FLAME, 0.6)
 	tween.tween_property(_flame, "scale", Vector3(0.5, 1.3, 0.5), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_light, "light_energy", 1.5, 0.8)
+	tween.tween_property(_light, "light_energy", 1.1, 0.8)
 	for rune in _runes:
 		rune.visible = true
 	CombatFX.burst(global_position + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 22, 4.0, 0.12, 0.8, 0.0, 180.0)

@@ -4,7 +4,10 @@
 //   kind 0 = estanque: ondas que salen de `origin` y espuma en el borde (`radius`).
 //   kind 1 = canal: corriente que avanza en la dirección `flow` (xz) con brillos.
 //   kind 2 = cascada: hilos que caen y espuma abajo.
-//   kind 3 = río (v0.52.0): como el canal, pero ancho: corrientes largas y suaves.
+//   kind 3 = río (v0.52.0): como el canal, pero ancho: corrientes largas y suaves. Desde
+//   la v0.61.0 tiene fondo (más oscuro en medio, claro y turquesa en las orillas), manchas
+//   que bajan con la corriente, rizos alargados y espuma rota en las orillas. Cada tramo
+//   dice su centro (`origin`) y su medio ancho (`radius`).
 // `tint` es el color (gris con la Penumbra, azul al volver la vida); `tint.a` lo
 // usa el vaciado del estanque para apagarla.
 shader_type spatial;
@@ -24,6 +27,26 @@ void vertex() {
 
 float hash(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
+}
+
+float hash2(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Ruido de valor suave (dos octavas bastan: es agua vista desde arriba).
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash2(i);
+	float b = hash2(i + vec2(1.0, 0.0));
+	float c = hash2(i + vec2(0.0, 1.0));
+	float d = hash2(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm(vec2 p) {
+	return vnoise(p) * 0.65 + vnoise(p * 2.3 + vec2(5.2, 1.3)) * 0.35;
 }
 
 // Brillos que serpentean: dos senos cruzados, sólo las crestas.
@@ -57,10 +80,28 @@ void fragment() {
 		vec2 dir = normalize(flow);
 		vec2 side = vec2(-dir.y, dir.x);
 		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
-		float lanes = sin(p.x * 1.1 + sin(p.y * 0.35) * 1.2);
-		float streak = smoothstep(0.84, 0.97, sin(p.y * 0.9 - t * 2.2 + lanes * 2.0) * 0.5 + 0.5) * smoothstep(-0.2, 0.6, lanes);
-		light = max(streak * 0.45, glints(p * vec2(0.9, 0.35) + vec2(0.0, -t * 1.2), t) * 0.4);
-		color *= 0.9;
+		// 0 en el centro del cauce, 1 en la orilla.
+		float edge = clamp(abs(dot(world.xz - origin.xz, side)) / max(radius, 0.1), 0.0, 1.0);
+		// Corriente: la de en medio va más deprisa que la de las orillas.
+		float speed = mix(1.5, 0.6, edge);
+		vec2 q = p - vec2(0.0, t * speed);
+		float body = fbm(q * vec2(0.55, 0.22));
+		// Fondo: hondo y oscuro en medio, claro y algo turquesa en la orilla.
+		vec3 deep = tint.rgb * vec3(0.62, 0.74, 0.86);
+		vec3 shallow = mix(tint.rgb, vec3(0.62, 0.86, 0.82) * max(tint.b, 0.4) * 1.25, 0.4);
+		color = mix(deep, shallow, smoothstep(0.25, 0.92, edge));
+		color *= 0.9 + body * 0.2;
+		// Rizos alargados que bajan con el agua (finos, no franjas blancas).
+		float ripple = vnoise(q * vec2(1.6, 0.35) + vec2(body * 2.0, 0.0));
+		float crest = smoothstep(0.72, 0.8, ripple) * (1.0 - smoothstep(0.8, 0.9, ripple));
+		// Destellos pequeños sueltos.
+		float sparkle = smoothstep(0.86, 0.93, vnoise(q * vec2(2.4, 1.1) + vec2(t * 0.3, 0.0))) * 0.6;
+		// Espuma rota en las orillas.
+		float foam = smoothstep(0.78, 0.96, edge + (fbm(q * vec2(1.4, 0.7)) - 0.5) * 0.35);
+		light = crest * 0.32 + sparkle * 0.35;
+		color = mix(color, vec3(0.94, 0.97, 1.0), foam * 0.7);
+		alpha = mix(alpha + 0.12, alpha - 0.05, smoothstep(0.3, 1.0, edge));
+		alpha = mix(alpha, min(1.0, alpha + 0.25), foam);
 	} else {
 		// Hilos verticales: cada columna cae a su ritmo; abajo, espuma.
 		float column = floor(world.x * 7.0 + world.z * 7.0);

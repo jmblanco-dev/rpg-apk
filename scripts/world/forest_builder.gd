@@ -27,6 +27,8 @@ const HUT_ROOF := Color(0.5, 0.42, 0.4)
 const CLIFF := Color(0.55, 0.54, 0.58)
 const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
 const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
+## Lecho del río y orilla mojada (v0.61.0).
+const RIVERBED := Color(0.36, 0.33, 0.27)
 ## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
 const WATER_SHADER := preload("res://shaders/water.gdshader")
 enum Water { POOL, CHANNEL, FALL, RIVER }
@@ -772,11 +774,44 @@ func _build_cave_door() -> void:
 	cave_door.position = RegionOne.CAVE_DOOR
 	cave_door.rotation.y = PI * 0.5
 	add_child(cave_door)
-	cave_door.setup("Entrar en la cueva", Color(0.55, 0.95, 0.6))
+	cave_door.setup("Entrar en la cueva", Color(0.55, 0.95, 0.6), &"cave")
 	cave_door.light(false)
 	_add_obstacle(RegionOne.CAVE_DOOR, 1.2)
+	_build_cave_mouth()
+
+
+## La boca de la cueva (v0.61.0): un montículo de peñas con un dintel de roca, colmillos de
+## piedra, raíces colgando, musgo, setas de luz a los lados y tierra oscura a la entrada.
+## Antes era el arco de piedra de los portales entre dos rocas. Mira hacia +X (el bosque).
+func _build_cave_mouth() -> void:
+	var door := RegionOne.CAVE_DOOR
+	var turn := Basis(Vector3.UP, PI * 0.5)
+	var at := func(local: Vector3) -> Vector3: return door + turn * local
+	# Peñas del montículo: a los lados de la boca y detrás, más altas al fondo.
+	for spot: Array in [[Vector3(-2.5, 0, -0.5), 2.3, 0.4], [Vector3(2.5, 0, -0.5), 2.4, 2.2], [Vector3(-1.4, 0, -2.2), 3.0, 1.1],
+			[Vector3(1.5, 0, -2.3), 3.1, 3.4], [Vector3(0.0, 0, -3.4), 3.4, 5.0], [Vector3(-3.6, 0, -2.0), 2.6, 0.7], [Vector3(3.7, 0, -2.0), 2.5, 2.9]]:
+		var size: float = spot[1]
+		_put(PropFactory.crag(int(spot[2] * 10.0) % 2), at.call(spot[0]) + Vector3(0, -0.15, 0), Vector3(size, size * 1.15, size), _vary(Color.WHITE, 0.04), spot[2])
 	for side: float in [-1.0, 1.0]:
-		_add_cliff_rock(RegionOne.CAVE_DOOR + Vector3(-0.8, 0, side * 2.6), 2.4)
+		_add_obstacle(at.call(Vector3(side * 2.5, 0, -0.5)), 1.5)
+	# Dintel: una losa de roca sobre la boca, con musgo encima.
+	_put(PropFactory.blob(2, 0.2), at.call(Vector3(0, 2.75, -0.45)), Vector3(3.6, 0.85, 1.5), _vary(CLIFF.darkened(0.05), 0.03), 0.1)
+	for k in 4:
+		_put(PropFactory.blob(k % 4, 0.3), at.call(Vector3(-1.2 + k * 0.8, 3.3, -0.4 + (k % 2) * 0.3)), Vector3(0.7, 0.22, 0.6), _vary(MOSS, 0.05), k * 1.3, false)
+	# Colmillos de piedra bajo el dintel y raíces que cuelgan.
+	for x: float in [-1.05, -0.45, 0.35, 1.0]:
+		_put(PropFactory.cone(5), at.call(Vector3(x, 2.4, -0.25)), Vector3(0.22, 0.55 + absf(x) * 0.15, 0.22), _vary(CLIFF.darkened(0.12), 0.03), x, false, Vector3(PI, 0, 0))
+	for x: float in [-1.35, -0.75, 0.75, 1.3]:
+		var length := 0.9 + absf(sin(x * 3.0)) * 0.6
+		_put(PropFactory.trunk(), at.call(Vector3(x, 2.5 - length * 0.5, -0.05)), Vector3(0.05, length, 0.05), DEAD_WOOD_DARK, 0.0, false, Vector3(0.1 * x, 0, 0.12))
+	# Setas de luz a los lados (como las de dentro) y piedras sueltas.
+	for spot: Array in [[Vector3(-1.9, 0, 0.6), 0.55], [Vector3(-2.3, 0, 1.1), 0.38], [Vector3(2.0, 0, 0.7), 0.5], [Vector3(1.7, 0, 1.3), 0.32]]:
+		var size: float = spot[1]
+		_put(PropFactory.giant_mushroom(Color(0.42, 0.9, 0.78)), at.call(spot[0]), Vector3.ONE * size, Color.WHITE, size * 7.0, false)
+	for spot: Vector3 in [Vector3(-1.3, 0, 1.6), Vector3(1.2, 0, 2.0), Vector3(2.8, 0, 1.0), Vector3(-2.9, 0, 0.8)]:
+		_put(PropFactory.blob(int(spot.x * 3.0) & 3, 0.24), at.call(spot) + Vector3(0, 0.12, 0), Vector3(0.45, 0.3, 0.4), _vary(STONE_DARK, 0.05), spot.z, false)
+	# Tierra oscura y pisada a la entrada.
+	_put(PropFactory.blob(1, 0.05), at.call(Vector3(0, 0.02, 0.6)), Vector3(2.6, 0.02, 1.8), Color(0.32, 0.29, 0.25), 0.0, false)
 
 
 ## El templo: fachada de piedra con columnas y escalinata. Hasta despertar las tres
@@ -790,6 +825,7 @@ func _build_temple_door() -> void:
 	for x: float in [-3.6, -1.9, 1.9, 3.6]:
 		_put(PropFactory.prism_column(int(x) % 3), door + Vector3(x, 1.8, -0.2), Vector3(0.36, 3.6, 0.36), _vary(STONE, 0.04))
 	_collider(door + Vector3(0, 0, -1.4), Vector3(9.0, 4, 1.6))
+	_build_temple_facade(door)
 	temple_door = PortalArch.new()
 	temple_door.name = "TempleDoor"
 	temple_door.position = door
@@ -810,6 +846,48 @@ func _build_temple_door() -> void:
 		root.rotation.z = 0.5 if i % 2 == 0 else -0.5
 		_temple_seal.add_child(root)
 	_temple_seal_shapes.append(_collider(door + Vector3(0, 0, 1.0), Vector3(5.0, 3, 1.0)))
+
+
+## Más templo en la fachada (v0.61.0): el hueco oscuro de la puerta, basas y capiteles,
+## entablamento y cornisa, alas a los lados, el emblema de la hoja sobre la puerta, dos
+## pebeteros con llama verde, hiedra que cuelga, una columna rota y losas hasta el camino.
+func _build_temple_facade(door: Vector3) -> void:
+	var trim := STONE.lightened(0.06)
+	_put(PropFactory.box(), door + Vector3(0, 1.75, -0.58), Vector3(3.5, 3.5, 0.1), Color(0.17, 0.16, 0.19), 0.0, false)
+	for x: float in [-3.6, -1.9, 1.9, 3.6]:
+		_put(PropFactory.box(), door + Vector3(x, 0.14, -0.2), Vector3(0.7, 0.28, 0.7), _vary(trim, 0.03))
+		_put(PropFactory.box(), door + Vector3(x, 3.6, -0.2), Vector3(0.66, 0.26, 0.66), _vary(trim, 0.03))
+	_put(PropFactory.box(), door + Vector3(0, 3.95, -0.6), Vector3(9.6, 0.46, 2.2), _vary(STONE, 0.02))
+	_put(PropFactory.box(), door + Vector3(0, 4.25, -0.65), Vector3(10.1, 0.18, 2.5), _vary(trim, 0.02), 0.0, false)
+	for side: float in [-1.0, 1.0]:
+		var wing := door + Vector3(side * 5.7, 0, -2.0)
+		_put(PropFactory.box(), wing + Vector3(0, 1.8, 0), Vector3(2.6, 3.6, 1.6), _vary(STONE_DARK, 0.03))
+		_put(PropFactory.box(), wing + Vector3(0, 3.7, 0.05), Vector3(2.8, 0.22, 1.8), _vary(trim, 0.02), 0.0, false)
+		_collider(wing, Vector3(2.6, 4, 1.6))
+		# Pebetero al pie de la escalinata: pie de piedra, cuenco y llama verde.
+		var brazier := door + Vector3(side * 3.4, 0, 2.5)
+		_put(PropFactory.prism_column(1), brazier + Vector3(0, 0.45, 0), Vector3(0.28, 0.9, 0.28), _vary(STONE, 0.03))
+		_put(PropFactory.cone(8), brazier + Vector3(0, 1.22, 0), Vector3(0.5, 0.36, 0.5), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(PI, 0, 0))
+		_put(PropFactory.crystal(), brazier + Vector3(0, 1.3, 0), Vector3(0.22, 0.42, 0.22), Color(0.5, 1.0, 0.62), side, false)
+		_add_obstacle(brazier, 0.4)
+		# Hiedra que cuelga de la cornisa y musgo en las esquinas.
+		for k in 3:
+			var x := side * (2.7 + k * 0.55)
+			var length := 1.0 + k * 0.45
+			_put(PropFactory.trunk(), door + Vector3(x, 4.1 - length * 0.5, 0.48), Vector3(0.06, length, 0.06), _vary(MOSS.darkened(0.15), 0.04), 0.0, false)
+			_put(PropFactory.blob(k, 0.3), door + Vector3(x, 4.1 - length, 0.5), Vector3(0.26, 0.2, 0.18), _vary(LEAF, 0.05), k, false)
+		_put(PropFactory.blob(2, 0.3), door + Vector3(side * 4.4, 4.4, -0.3), Vector3(1.1, 0.3, 0.9), _vary(MOSS, 0.05), side, false)
+	# El emblema: una hoja de cristal sobre la puerta.
+	_put(PropFactory.crystal(), door + Vector3(0, 4.7, 0.25), Vector3(0.34, 0.62, 0.16), Color(0.5, 1.0, 0.62), 0.0, false, Vector3(0, 0, PI * 0.25))
+	# Columna rota a un lado y su tambor caído.
+	_put(PropFactory.prism_column(2), door + Vector3(-6.6, 0.7, 1.0), Vector3(0.36, 1.4, 0.36), _vary(STONE, 0.04))
+	_put(PropFactory.prism_column(2), door + Vector3(-5.6, 0.3, 2.3), Vector3(0.36, 1.1, 0.36), _vary(STONE, 0.04), 0.6, true, Vector3(0, 0, PI * 0.5))
+	_add_obstacle(door + Vector3(-6.6, 0, 1.0), 0.45)
+	# Losas que llevan de la escalinata al camino.
+	for k in 5:
+		var z := 2.8 + k * 0.95
+		for x: float in [-0.75, 0.75]:
+			_put(PropFactory.flagstone(), door + Vector3(x + sin(k * 1.7 + x) * 0.15, 0.03, z), Vector3(0.62, 0.05, 0.42), _vary(STONE, 0.05), k * 0.4 + x, false)
 
 
 ## Recinto de rocas con una sola entrada cubierta de espinas (zona de habilidad).
@@ -892,11 +970,18 @@ func _build_river() -> void:
 		water.position = Vector3(mid.x, 0.06, mid.y)
 		water.rotation.y = atan2(b.x - a.x, b.y - a.y) - PI * 0.5
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# El agua se aclara hacia las orillas y hace espuma: el shader mide desde el centro.
+		water.set_instance_shader_parameter(&"origin", Vector3(mid.x, 0.0, mid.y))
+		water.set_instance_shader_parameter(&"radius", ForestLayout.RIVER_WIDTH * 0.5)
 		add_child(water)
 		_river_water.append(water)
+		# Lecho y orilla mojada (v0.61.0): barro oscuro bajo el agua que asoma 0,4 m a cada
+		# lado. Antes el agua flotaba sobre la hierba.
+		_put(PropFactory.box(), Vector3(mid.x, 0.015, mid.y), Vector3(a.distance_to(b) + 1.6, 0.02, ForestLayout.RIVER_WIDTH + 0.8), _vary(RIVERBED, 0.02), water.rotation.y, false)
 		# Colisión por tramos secos: se corta donde hay un cruce.
 		var length := a.distance_to(b)
-		var steps := ceili(length)
+		# Cada 25 cm: los pasos secos son estrechos (el ancho del puente).
+		var steps := ceili(length * 4.0)
 		var run_start := -1
 		for k in steps + 1:
 			var t := float(k) / steps
@@ -915,15 +1000,7 @@ func _build_river() -> void:
 
 
 func _river_direction(at: Vector2) -> Vector2:
-	var line: Array = ForestLayout.RIVER
-	var best := INF
-	var direction := Vector2.DOWN
-	for i in line.size() - 1:
-		var closest := Geometry2D.get_closest_point_to_segment(at, line[i], line[i + 1])
-		if at.distance_to(closest) < best:
-			best = at.distance_to(closest)
-			direction = ((line[i + 1] as Vector2) - (line[i] as Vector2)).normalized()
-	return direction
+	return ForestLayout.river_direction(at)
 
 
 func _build_bridge(at: Vector2) -> void:
@@ -953,7 +1030,10 @@ func _build_ford(at: Vector2) -> void:
 	var count := 6
 	for k in count:
 		var offset := across * (-ForestLayout.RIVER_WIDTH * 0.5 - 0.6 + k * (ForestLayout.RIVER_WIDTH + 1.2) / (count - 1))
-		for s_: float in [-0.7, 0.7]:
+		for s_: float in [-2.4, -1.2, 0.0, 1.2, 2.4]:
+			# Piedras sueltas, no un empedrado: la del medio casi siempre, las de fuera menos.
+			if _rng.randf() < (0.15 if s_ == 0.0 else 0.5):
+				continue
 			var spot := at + offset + across.orthogonal() * s_ + Vector2(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.2, 0.2))
 			_put(PropFactory.blob(_rng.randi() % 4, 0.22), Vector3(spot.x, 0.1, spot.y), Vector3(0.62, 0.22, 0.55), _vary(STONE, 0.05), _rng.randf() * TAU, false)
 

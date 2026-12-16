@@ -80,6 +80,10 @@ en una fogata o al morir.
   cascada), **acantilados** (la Cresta con tres subidas, el escarpe entre Ciénaga y Cascada y
   la pared de la cascada), **raíces gigantes** caídas y **zarzas** de Penumbra (hacen daño
   andando; rodando no) que cierran un atajo.
+  Desde la v0.61.0 cada cruce del río es una franja seca del ancho de lo que se pisa
+  (`ForestLayout.CROSSING_HALF`: puente 1,2 m a cada lado, vados 3 m, tronco y puente de
+  raíces 0,9 m). Las peñas de los acantilados (`ForestDecor.crags`) chocan con la forma de
+  sus tres bloques, y `layout_check` también las cuenta.
 - **Rutas**: aldea → puente → Bosque marchito; de ahí al norte (Cascada), al oeste (Claro →
   cueva), al noroeste (Ciénaga → Templo) y al sur (Hondonada, que vuelve al Claro). Al templo
   también se llega desde la cueva por el oeste. La Cresta, por el camino del este (sin cruzar

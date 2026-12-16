@@ -112,6 +112,7 @@ func prepare() -> void:
 	contact.size = Vector2.ONE * 2.0
 	_meshes[&"contact"] = contact
 	ForestLayout.glades()
+	crags(world_seed)
 	_reserved.clear()
 	for point in ForestLayout.reserved_points():
 		_reserved.append(Vector2(point.x, point.z))
@@ -187,62 +188,112 @@ func build(coord: Vector2i) -> Dictionary:
 	return {"node": root, "coord": coord, "obstacles": ctx["obstacles"]}
 
 
-## Acantilados del interior (rocas en fila a lo largo de cada tramo). Cada roca es del
-## trozo donde cae su centro, y su forma sale de su sitio en el tramo, no del trozo: así
+## Acantilados del interior y bordes lejanos: las peñas que caen en el trozo (con su
+## colisión, v0.61.0). Cada peña sale de su sitio en el tramo o en el borde, no del trozo:
 ## los trozos vecinos no las repiten ni las cambian.
 func _cliff_rocks(ctx: Dictionary) -> void:
 	var rect: Rect2 = ctx["rect"]
+	for crag: Dictionary in crags(world_seed):
+		if rect.has_point(crag["at"]):
+			_cliff_rock(ctx, crag)
+
+
+## Todas las peñas del exterior, una vez por semilla: [{at, size, tall, variant, color,
+## yaw, shadow}]. Las usan los trozos y el test del trazado (que no tapen los pasos).
+static var _crags: Dictionary = {}
+
+
+static func crags(seed_: int) -> Array:
+	if _crags.has(seed_):
+		return _crags[seed_]
+	var list: Array = []
 	for line_index in ForestLayout.CLIFFS.size():
 		var line: Array = ForestLayout.CLIFFS[line_index]
 		for i in line.size() - 1:
 			var a: Vector2 = line[i]
 			var b: Vector2 = line[i + 1]
-			if not Rect2(a, Vector2.ZERO).expand(b).grow(3.0).intersects(rect, true):
-				continue
 			var count := maxi(1, ceili(a.distance_to(b) / CLIFF_STEP))
 			var side := (b - a).normalized().orthogonal()
 			for k in count + 1:
 				var rock := RandomNumberGenerator.new()
-				rock.seed = hash([world_seed, 7, line_index, i, k])
+				rock.seed = hash([seed_, 7, line_index, i, k])
 				var point := a.lerp(b, float(k) / count) + side * rock.randf_range(-0.6, 0.6)
-				if rect.has_point(point):
-					_cliff_rock(ctx, point, rock.randf_range(2.0, 3.0), rock)
+				list.append(_crag(point, rock.randf_range(2.0, 3.0), rock, true))
+	# Bordes lejanos (norte y oeste): acantilado fuera del borde jugable.
+	var half := RegionOne.HALF_EXTENTS
+	for side in 2:
+		var normal: Vector2 = [Vector2(0, -1), Vector2(-1, 0)][side]
+		var tangent := Vector2(absf(normal.y), absf(normal.x))
+		var edge := half.y if side == 0 else half.x
+		var length := (half.x if side == 0 else half.y) + OUTER
+		var count := ceili(length * 2.0 / CLIFF_STEP)
+		for k in count + 1:
+			var piece := RandomNumberGenerator.new()
+			piece.seed = hash([seed_, 11, side, k])
+			var along := -length + k * CLIFF_STEP
+			var point := tangent * along + normal * (edge + piece.randf_range(0.5, 1.6))
+			if ForestLayout.river_distance(point) < ForestLayout.RIVER_WIDTH * 0.5 + 1.5:
+				continue
+			if side == 1 and absf(point.y - RegionOne.CAVE_DOOR.z) < 3.0:
+				continue
+			list.append(_crag(point, piece.randf_range(2.2, 3.4), piece, false))
+	_crags[seed_] = list
+	return list
 
 
-## Bordes del mapa: al norte y al oeste (lados lejanos) acantilado; al sur y al este (lados
-## de la cámara) una hilera baja de rocas y matas. Fuera, bosque: alto sólo en los lados
-## lejanos, para no tapar al héroe.
+static func _crag(at: Vector2, size: float, rng: RandomNumberGenerator, shadow_disc: bool) -> Dictionary:
+	# El mismo orden de tiradas que antes de la v0.61.0: las peñas no cambian de forma.
+	var tall := rng.randf_range(1.0, 1.3)
+	var variant := rng.randi() % CRAG_VARIANTS
+	var color := _shade(rng)
+	var yaw := rng.randf() * TAU
+	# Junto a un paso del cántaro en un acantilado (derrumbe), la peña se encoge para no
+	# tapar el hueco (su pie llega a unas 1,15 veces su tamaño).
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		var gate: Vector3 = SapSpots.SPOTS[id]["gate"]
+		var room := at.distance_to(Vector2(gate.x, gate.z)) - SapSpots.OUTDOOR_GAP * 0.5 - 0.3
+		size = minf(size, maxf(0.6, room / 1.15))
+	return {"at": at, "size": size, "tall": tall, "variant": variant, "color": color, "yaw": yaw, "shadow": shadow_disc}
+
+
+## Pie de una peña (los tres bloques de PropFactory.crag): [[centro Vector2, radio]…]. Un
+## poco más estrecho que lo que se ve: el héroe se para justo en la piedra, no dentro.
+static func crag_footprint(crag: Dictionary) -> Array:
+	var size: float = crag["size"]
+	var at: Vector2 = crag["at"]
+	var result: Array = []
+	for block: Array in [[Vector3(0, 0, 0), 0.62], [Vector3(0.62, 0, 0.18), 0.5], [Vector3(-0.36, 0, 0.5), 0.38]]:
+		var offset := (block[0] as Vector3).rotated(Vector3.UP, crag["yaw"]) * size
+		result.append([at + Vector2(offset.x, offset.z), float(block[1]) * size * 0.9])
+	return result
+
+
+## Bordes del mapa: al sur y al este (lados de la cámara) una hilera baja de rocas y matas
+## (las peñas de los lados lejanos las pone `_cliff_rocks`). Fuera, bosque: alto sólo en
+## los lados lejanos, para no tapar al héroe.
 func _border(ctx: Dictionary) -> void:
 	var rect: Rect2 = ctx["rect"]
 	var half := RegionOne.HALF_EXTENTS
 	var inner := Rect2(-half, half * 2.0)
 	if inner.grow(-3.0).encloses(rect):
 		return
-	# Hileras a lo largo de cada lado: [normal hacia fuera, distancia del borde].
-	for side in 4:
+	for side in [2, 3]:
 		var normal: Vector2 = [Vector2(0, -1), Vector2(-1, 0), Vector2(0, 1), Vector2(1, 0)][side]
 		var tangent := Vector2(absf(normal.y), absf(normal.x))
 		var edge := half.y if side % 2 == 0 else half.x
 		var length := (half.x if side % 2 == 0 else half.y) + OUTER
-		var far := side < 2
-		var step := CLIFF_STEP if far else EDGE_STEP
-		var count := ceili(length * 2.0 / step)
+		var count := ceili(length * 2.0 / EDGE_STEP)
 		for k in count + 1:
 			var piece := RandomNumberGenerator.new()
 			piece.seed = hash([world_seed, 11, side, k])
-			var along := -length + k * step
+			var along := -length + k * EDGE_STEP
 			var point := tangent * along + normal * (edge + piece.randf_range(0.5, 1.6))
 			if not rect.has_point(point) or ForestLayout.river_distance(point) < ForestLayout.RIVER_WIDTH * 0.5 + 1.5:
 				continue
-			if far and side == 1 and absf(point.y - RegionOne.CAVE_DOOR.z) < 3.0:
-				continue
-			if far:
-				_cliff_rock(ctx, point, piece.randf_range(2.2, 3.4), piece, false)
-			else:
-				_rock(ctx, point, piece.randf_range(0.75, 1.1), piece)
-				var back := point + normal * 1.4 + tangent * step * 0.5
-				if rect.has_point(back):
-					_bush(ctx, back, piece.randf_range(1.0, 1.4), ASH_LEAF.darkened(0.12), piece)
+			_rock(ctx, point, piece.randf_range(0.75, 1.1), piece)
+			var back := point + normal * 1.4 + tangent * EDGE_STEP * 0.5
+			if rect.has_point(back):
+				_bush(ctx, back, piece.randf_range(1.0, 1.4), ASH_LEAF.darkened(0.12), piece)
 
 
 func _trees(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -505,11 +556,14 @@ func _rock(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator
 	_add(ctx["batches"], &"stone", &"solid", at, size * 0.25, Vector3(size, size * 0.7, size * 0.85), _vary(rng, STONE_DARK, 0.06), rng.randf() * TAU)
 
 
-func _cliff_rock(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator, shadow_disc: bool = true) -> void:
-	if shadow_disc:
+func _cliff_rock(ctx: Dictionary, crag: Dictionary) -> void:
+	var at: Vector2 = crag["at"]
+	var size: float = crag["size"]
+	if crag["shadow"]:
 		_contact(ctx, at, 1.2 * size)
-	var tall := rng.randf_range(1.0, 1.3)
-	_add(ctx["batches"], StringName("crag%d" % (rng.randi() % CRAG_VARIANTS)), &"solid", at, -0.15, Vector3(size, size * tall, size), _shade(rng), rng.randf() * TAU)
+	_add(ctx["batches"], StringName("crag%d" % crag["variant"]), &"solid", at, -0.15, Vector3(size, size * float(crag["tall"]), size), crag["color"], crag["yaw"])
+	for circle: Array in crag_footprint(crag):
+		_obstacle(ctx, circle[0], circle[1])
 
 
 ## Charco de la Ciénaga (sin colisión: se pisa).
@@ -717,7 +771,7 @@ func preview_piece(ctx: Dictionary, piece: String, at: Vector2, rng: RandomNumbe
 		"rock":
 			_rock(ctx, at, 1.0, rng)
 		"cliff":
-			_cliff_rock(ctx, at, 2.5, rng)
+			_cliff_rock(ctx, _crag(at, 2.5, rng, true))
 		"puddle":
 			_puddle(ctx, at, 1.2, rng)
 		"reeds":

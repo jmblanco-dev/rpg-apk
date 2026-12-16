@@ -170,6 +170,9 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Derrumbe del bosque con raíz (con semillero) | bloques caídos y raíz en arco para trepar | 2 246 · 6 · 3 |
 | Sima de la cueva (cerrada / con raíz) | corro de piedras, agujero y tocón seco; la raíz baja enroscada | 1 364 · 5 · 3 / 2 432 · 7 · 4 |
 | Corazón de raíz (Raíces hondas) | siete raíces gruesas alrededor de un fruto de savia que brilla | 396 · 1 · 1 (más el lote) |
+| Boca de la cueva (v0.61.0) | siete peñas en montículo, dintel con musgo, cuatro colmillos, raíces, cuatro setas de luz y la boca oscura (el velo del portal) | lote del bosque (unas 30 piezas) |
+| Fachada del templo (v0.61.0) | hueco de la puerta, basas y capiteles, entablamento, alas, emblema, dos pebeteros, hiedra, columna rota y losas | lote del bosque (unas 60 piezas) |
+| Lecho del río (v0.61.0) | una caja plana de barro por tramo, bajo el agua | lote del bosque (10 piezas) |
 | Compuerta del canal (v0.60.0) | dos pilares, losa que sube y palanca sobre una roca | 72 · 2 · 2 (más 676 en el lote del bosque) |
 | Mirador de Sefi | losas, poste y banderín azul que gira al encontrarlo | 48 · 1 · 1 (más 936 en el lote) |
 | Círculo de la Penumbra | suelo oscuro, seis piedras con runas, la piedra de la Prueba con su cristal, y barrotes | 1 712 · 5 · 3 |

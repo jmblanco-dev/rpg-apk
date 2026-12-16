@@ -162,11 +162,12 @@ func _add_thorns(at: Vector3, radius: float) -> void:
 		add_child(tip)
 
 
-## Luz cálida de un punto (pocas: móvil).
+## Luz cálida de un punto (pocas: móvil). Dentro son la luz de relleno de la sala: no se
+## quedan en el 70 % de las luces puntuales del exterior (toon_light, v0.61.0).
 func _add_light(at: Vector3, color: Color, energy: float = 1.0, range_: float = 7.0) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.light_color = color
-	light.light_energy = energy
+	light.light_energy = energy / 0.7
 	light.omni_range = range_
 	light.position = at
 	add_child(light)

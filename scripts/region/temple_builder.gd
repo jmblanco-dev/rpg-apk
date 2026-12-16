@@ -495,7 +495,7 @@ func show_torches(puzzle: RegionPuzzles.TorchPuzzle, failed: bool = false) -> vo
 		torches[i].enabled = not on and not puzzle.solved
 		if on:
 			count += 1
-	_torch_light.light_energy = 0.35 * count
+	_torch_light.light_energy = 0.5 * count
 
 
 func _symbol(symbol: StringName, at: Vector3, size: float) -> void:
