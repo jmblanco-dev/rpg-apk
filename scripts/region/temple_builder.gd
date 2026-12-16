@@ -1,8 +1,10 @@
 class_name TempleBuilder
 extends InteriorBuilder
 ## Templo del Bosque (región 1, docs/REGION1.md): tres pisos, uno por carga
-## (`temple_floor`, lo fija main.gd antes de construir). Cada piso tiene su puzzle
-## (RegionPuzzles) y una parte sellada en la esquina lejana que el puzzle abre:
+## (`temple_floor`, lo fija main.gd antes de construir). Desde la v0.55.0 cada piso es una
+## mazmorra de 3 × 3 salas (TempleLayout) con puertas abiertas, con candado, del jefe y
+## selladas (TempleDoor). Cada piso tiene su puzzle (RegionPuzzles) en una sala, y su sello
+## abre el camino:
 ##   1. Antorchas en orden: el mural del muro oeste cuenta una historia en cuatro
 ##      símbolos; cada pebetero lleva tallado uno. Fallar las apaga todas. Abre la sala
 ##      de la escalera (cofre épico y esquirla).
@@ -13,7 +15,7 @@ extends InteriorBuilder
 ##      llevarlo al receptor. Pista: surcos de raíz en el suelo por donde corría la luz.
 ##      Abre la sala del corazón: el Ciervo de Ceniza y el Cristal de Vida en el altar.
 ## Los muros interiores son bajos (cámara desde +X+Z). Este nodo sólo dibuja y avisa;
-## la lógica y los avisos a la historia los lleva RegionDirector.
+## la lógica (llaves, retos, jefes) y los avisos a la historia los lleva RegionDirector.
 
 const STONE_TEMPLE := Color(0.62, 0.64, 0.6)
 const MOSS_TEMPLE := Color(0.42, 0.56, 0.36)
@@ -25,10 +27,13 @@ var temple_floor := 1
 ## Escalera al piso de arriba (pisos 1 y 2).
 var stairs_up: Interactable
 var _stairs_arch: PortalArch
-## Puerta de la parte sellada.
-var _seal: Node3D
-var _seal_shapes: Array[CollisionShape3D] = []
+## Puertas del piso: id → TempleDoor (TempleLayout.DOORS).
+var doors: Dictionary = {}
+## Sello del puzzle del piso abierto.
 var seal_open := false
+## Lo que pinta el mapa del templo (lo pone RegionDirector): salas pisadas, mapa, brújula,
+## llaves. {"seen": {celda: true}, "map": bool, "compass": bool, "keys": int, "big": bool}
+var map_state := {"seen": {}, "map": false, "compass": false, "keys": 0, "big": false}
 # Piso 1
 var torches: Array[Interactable] = []
 var _torch_flames: Array[MeshInstance3D] = []
@@ -68,10 +73,11 @@ func build() -> void:
 	if _floor == 3:
 		_build_beam()
 		_build_altar()
-	_build_seal()
+	_build_doors()
 	_build_decor()
 	_batch.commit(self)
-	_add_light(Vector3(8, 3.5, 8), Color(1.0, 0.82, 0.55), 0.7, 12.0)
+	for cell: Vector2i in [Vector2i(2, 2), Vector2i(1, 1), Vector2i(0, 0)]:
+		_add_light(TempleLayout.center(cell) + Vector3(0, 3.5, 0), Color(1.0, 0.82, 0.55), 0.6, 13.0)
 
 
 func arrival_point() -> Vector3:
@@ -95,25 +101,36 @@ func _process(delta: float) -> void:
 		_crystal_mesh.rotation.y += delta * 0.7
 
 
-## ¿Está el punto dentro de la parte sellada?
-static func in_sealed_part(point: Vector3, floor_: int) -> bool:
-	if floor_ == 3:
-		return point.x < RegionOne.SEAL_LINE
-	return point.x < RegionOne.SEAL_LINE and point.z < RegionOne.SEAL_LINE
+## Sala del templo en la que está un punto.
+static func room_of(point: Vector3) -> Vector2i:
+	return TempleLayout.cell_at(point)
 
 
 # --- Salas -------------------------------------------------------------------------
 
+## Muros bajos entre salas vecinas, con el hueco de su puerta si la hay.
+const DOOR_GAP := 4.0
+
+
 func _build_halls() -> void:
-	var line := RegionOne.SEAL_LINE
 	var edge := half_size
-	if _floor == 3:
-		_low_wall(Vector3(line, 0, -edge), Vector3(line, 0, edge), [RegionOne.BEAM_DOOR], 2.8)
-	else:
-		_low_wall(Vector3(line, 0, -edge), Vector3(line, 0, line), [RegionOne.SEAL_DOOR], 2.8)
-		_low_wall(Vector3(-edge, 0, line), Vector3(line, 0, line))
+	var room := TempleLayout.ROOM
+	for k in TempleLayout.GRID - 1:
+		var line := -edge + room * (k + 1)
+		for r in TempleLayout.GRID:
+			var from := -edge + room * r
+			# Muro x = line, entre las columnas k y k + 1.
+			var gaps: Array = []
+			if TempleLayout.door_between(_floor, Vector2i(k, r), Vector2i(k + 1, r)) != &"":
+				gaps.append(Vector3(line, 0, from + room * 0.5))
+			_low_wall(Vector3(line, 0, from), Vector3(line, 0, from + room), gaps, DOOR_GAP)
+			# Muro z = line, entre las filas k y k + 1.
+			gaps = []
+			if TempleLayout.door_between(_floor, Vector2i(r, k), Vector2i(r, k + 1)) != &"":
+				gaps.append(Vector3(from + room * 0.5, 0, line))
+			_low_wall(Vector3(from, 0, line), Vector3(from + room, 0, line), gaps, DOOR_GAP)
 	# Columnas en los muros lejanos.
-	for i in 7:
+	for i in int(edge * 2.0 / 4.6):
 		var t := -edge + 2.0 + i * 4.6
 		for at: Vector3 in [Vector3(t, 0, -edge + 0.6), Vector3(-edge + 0.6, 0, t)]:
 			_put(PropFactory.prism_column(i % 3), at + Vector3(0, 2.2, 0), Vector3(0.6, 4.4, 0.6), _vary(STONE_TEMPLE, 0.03))
@@ -123,28 +140,24 @@ func _build_halls() -> void:
 				_put(PropFactory.trunk(), at + Vector3(0.35, 2.0, 0.35), Vector3(0.05, 3.2, 0.05), _vary(MOSS_TEMPLE, 0.05), 0.0, false, Vector3(0.1, 0, -0.1))
 
 
-func _build_seal() -> void:
-	var door := RegionOne.BEAM_DOOR if _floor == 3 else RegionOne.SEAL_DOOR
-	_seal = Node3D.new()
-	_seal.name = "Seal"
-	_seal.position = door
-	add_child(_seal)
-	var roots := ToonMaterials.toon(Color(0.36, 0.3, 0.26), 0.3, true)
-	for i in 5:
-		var bar := MeshInstance3D.new()
-		bar.mesh = PropFactory.trunk()
-		bar.material_override = roots
-		bar.scale = Vector3(0.14, 1.6, 0.14)
-		bar.position = Vector3(0, 0.8, -1.1 + i * 0.55)
-		bar.rotation.x = 0.25 if i % 2 == 0 else -0.25
-		_seal.add_child(bar)
-	var rune := MeshInstance3D.new()
-	rune.mesh = PropFactory.crystal()
-	rune.material_override = ToonMaterials.toon(Color(0.5, 1.0, 0.65), 0.4, false, Color(0.5, 1.0, 0.65), 0.6)
-	rune.scale = Vector3(0.14, 0.24, 0.14)
-	rune.position = Vector3(0.1, 1.7, 0)
-	_seal.add_child(rune)
-	_seal_shapes.append(_box_collider(door, Vector3(0.8, 3.0, 2.8)))
+func _build_doors() -> void:
+	for id in TempleLayout.doors_of(_floor):
+		var door := TempleDoor.new()
+		door.name = "Door_%s" % id
+		door.setup(id, TempleLayout.DOORS[id][3])
+		door.position = TempleLayout.door_point(id)
+		if TempleLayout.door_across_x(id):
+			door.rotation.y = PI * 0.5
+		add_child(door)
+		doors[id] = door
+
+
+## La puerta sellada del puzzle de este piso (o null).
+func seal_door() -> TempleDoor:
+	for id: StringName in doors:
+		if (doors[id] as TempleDoor).kind == &"seal":
+			return doors[id]
+	return null
 
 
 ## El puzzle del piso está resuelto: se retiran las raíces de la puerta.
@@ -152,15 +165,15 @@ func open_seal(animated: bool = true) -> void:
 	if seal_open:
 		return
 	seal_open = true
-	for shape in _seal_shapes:
-		shape.disabled = true
-	if not animated:
-		_seal.visible = false
-		return
-	CombatFX.burst(_seal.global_position + Vector3(0, 1.2, 0), Color(0.8, 1.6, 0.8), 24, 4.0, 0.12, 0.8, 0.0, 180.0)
-	var tween := create_tween()
-	tween.tween_property(_seal, "scale", Vector3(1, 0.02, 1), 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tween.tween_callback(func() -> void: _seal.visible = false)
+	var door := seal_door()
+	if door:
+		door.open(animated)
+
+
+## Barrotes en todas las puertas de una sala (reto o jefe).
+func bar_room(cell: Vector2i, on: bool) -> void:
+	for id in TempleLayout.doors_of_room(_floor, cell):
+		(doors[id] as TempleDoor).set_barred(on)
 
 
 func _build_stairs() -> void:
@@ -522,7 +535,7 @@ func take_crystal() -> void:
 func _build_decor() -> void:
 	if _floor >= 2:
 		_build_ruins()
-	for i in int(40 * decor_density):
+	for i in int(120 * decor_density):
 		var at := Vector3(_rng.randf_range(-half_size + 1.5, half_size - 1.5), 0, _rng.randf_range(-half_size + 1.5, half_size - 1.5))
 		if not is_free(at, 1.2) or _busy(at):
 			continue
@@ -537,14 +550,14 @@ func _build_decor() -> void:
 ## luces ni partículas) y respeta los puzzles, cofres y esquirlas (`_busy`). Las columnas
 ## caídas sí estorban: llevan obstáculo para no atravesarlas.
 func _build_ruins() -> void:
-	var tries := int(70 * decor_density)
+	var tries := int(200 * decor_density)
 	var fallen := 0
 	for i in tries:
 		var at := Vector3(_rng.randf_range(-half_size + 2.0, half_size - 2.0), 0, _rng.randf_range(-half_size + 2.0, half_size - 2.0))
 		if _busy(at) or not is_free(at, 1.6) or at.distance_to(RegionOne.TEMPLE_ARRIVAL) < 3.5:
 			continue
 		var roll := _rng.randf()
-		if roll < 0.12 and fallen < 4:
+		if roll < 0.12 and fallen < 10:
 			fallen += 1
 			var yaw := _rng.randf() * TAU
 			_put(PropFactory.prism_column(_rng.randi() % 3), at + Vector3(0, 0.32, 0), Vector3(0.55, 2.6, 0.55), _vary(STONE_TEMPLE.darkened(0.08), 0.04), yaw, true, Vector3(PI * 0.5, 0, 0))
@@ -567,12 +580,25 @@ func _build_ruins() -> void:
 
 
 func _busy(at: Vector3) -> bool:
-	if _floor == 2 and Rect2(-3.5, -3.5, 13.0, 13.0).has_point(Vector2(at.x, at.z)):
+	var flat := Vector2(at.x, at.z)
+	# Rejillas de los puzzles y sus alrededores.
+	if _floor == 1 and flat.distance_to(Vector2(-1, -1)) < 7.5:
 		return true
-	if _floor == 3 and Rect2(-3.5, -4.0, 14.0, 12.0).has_point(Vector2(at.x, at.z)):
+	if _floor == 2 and Rect2(RegionOne.BLOCK_ORIGIN.x - 7.5, RegionOne.BLOCK_ORIGIN.z - 7.5, 15.0, 15.0).has_point(flat):
 		return true
-	if absf(at.x - RegionOne.SEAL_LINE) < 1.4 or (_floor != 3 and absf(at.z - RegionOne.SEAL_LINE) < 1.4):
+	if _floor == 3 and Rect2(RegionOne.BEAM_ORIGIN.x - 8.0, RegionOne.BEAM_ORIGIN.z - 8.0, 16.0, 16.0).has_point(flat):
 		return true
+	# Muros entre salas y huecos de las puertas.
+	for k in TempleLayout.GRID - 1:
+		var line := -half_size + TempleLayout.ROOM * (k + 1)
+		if absf(at.x - line) < 1.4 or absf(at.z - line) < 1.4:
+			return true
+	for id in TempleLayout.doors_of(_floor):
+		if Vector2(at.x, at.z).distance_to(Vector2(TempleLayout.door_point(id).x, TempleLayout.door_point(id).z)) < 3.5:
+			return true
+	for spot: Vector3 in [RegionOne.TEMPLE_ARRIVAL, RegionOne.TEMPLE_STAIRS, RegionOne.ALTAR, RegionOne.waypoint_position(&"temple")]:
+		if flat.distance_to(Vector2(spot.x, spot.z)) < 4.0:
+			return true
 	for table: Dictionary in [RegionOne.SHARDS, RegionOne.CHESTS]:
 		for id: StringName in RegionOne.here(table, RegionOne.TEMPLE, _floor):
 			if Vector2(at.x - table[id][2].x, at.z - table[id][2].z).length() < 1.8:

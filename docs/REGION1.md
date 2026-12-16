@@ -166,6 +166,22 @@ Secundarias de la v0.54.0 (`ForestExtras`):
 
 Tomar el cristal devuelve a la aldea; entregarlo a Rama restaura el bosque y abre los portales.
 
+### Mazmorra (v0.55.0)
+
+Cada piso es una rejilla de 3 × 3 salas de 18 m (`TempleLayout`, `TempleBuilder`,
+`TempleRooms`). Celdas (columna, fila); la (2, 2) es la llegada y la (0, 0) la escalera.
+
+| Piso | Recorrido |
+|---|---|
+| 1 | Vestíbulo → **reto de los guardianes** (llave) → candado → antorchas. Galería → **mapa** → candado → **brújula** y segunda llave. El sello de las antorchas abre la sala sellada (esquirla, cofre épico) y la escalera. |
+| 2 | **Reto de las vasijas** (llave) → candado → tesoro (llave) → paso de raíces → antesala. Los bloques abren la antesala desde el otro lado. Candado → sala del Rey Limo (llave de la escalera, cofre épico, esquirla). Sala de los ecos: jefe de grupo y botín. |
+| 3 | **Reto de la prueba** (llave, tres oleadas) → sala de la luz. Su sello abre la cámara de la **llave grande** y la esquirla. **Puerta del jefe** → sala del corazón. El candado lleva al ala opcional (mirador y nido de cuervos, jefe de grupo y cofre raro). |
+
+Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
+`r1_tcompass`, `r1_troom_<piso>_<c>_<f>` y `r1_tch_<reto>`. Los cofres de reto usan la
+condición `ch_<reto>`. Un candado cuya condición ya se cumple (Rey o Ciervo vencidos en una
+partida anterior) se abre solo.
+
 ## Logros y títulos
 
 | Logro | Gemas | Título |

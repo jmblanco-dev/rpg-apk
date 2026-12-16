@@ -1,0 +1,198 @@
+class_name TempleRooms
+extends RefCounted
+## El templo como mazmorra (v0.55.0), aparte de RegionDirector: puertas con candado y del
+## jefe, llaves, mapa y brújula del templo, salas pisadas (para el mapa) y salas de reto que
+## se cierran con barrotes hasta acabar con sus oleadas. Las salas de jefe también se
+## cierran mientras dura la pelea.
+
+const WAVE_PAUSE := 0.8
+const ITEM_COLOR := Color(1.0, 0.85, 0.4)
+
+var director: RegionDirector
+var room := Vector2i(-1, -1)
+## Reto en marcha (&"" = ninguno), oleada y enemigos vivos de la oleada.
+var challenge: StringName = &""
+var wave := -1
+var alive: Array[Enemy] = []
+var _wave_wait := 0.0
+var _boss_room := false
+
+
+func _init(owner: RegionDirector) -> void:
+	director = owner
+
+
+func _temple() -> TempleBuilder:
+	return director.arena as TempleBuilder
+
+
+func _floor() -> int:
+	return director.temple_floor
+
+
+func setup() -> void:
+	var temple := _temple()
+	for id: StringName in temple.doors:
+		var door: TempleDoor = temple.doors[id]
+		if door.kind in [&"lock", &"boss"]:
+			if director.state.is_temple_door_open(id):
+				door.open(false)
+			door.interactable.interacted.connect(func(_who: Player) -> void: _try_door(id))
+	refresh_map()
+
+
+## Cada fotograma (RegionDirector._process en el templo).
+func process(delta: float) -> void:
+	var cell := TempleBuilder.room_of(director.player.global_position)
+	if cell != room and inside(cell, director.player.global_position):
+		room = cell
+		_enter_room(cell)
+	if challenge != &"":
+		_run_challenge(delta)
+	elif _boss_room and not _boss_alive():
+		_boss_room = false
+		_temple().bar_room(room, false)
+
+
+## ¿Bien dentro de la sala? (lejos de sus puertas: los barrotes no atrapan al héroe en el
+## hueco)
+static func inside(cell: Vector2i, point: Vector3, margin: float = 2.5) -> bool:
+	var offset := point - TempleLayout.center(cell)
+	var reach := TempleLayout.ROOM * 0.5 - margin
+	return absf(offset.x) < reach and absf(offset.z) < reach
+
+
+func _boss_alive() -> bool:
+	var boss: Enemy = director.main.boss
+	return boss != null and is_instance_valid(boss) and boss.is_alive()
+
+
+func _enter_room(cell: Vector2i) -> void:
+	if director.state.see_room(_floor(), cell):
+		refresh_map()
+	var id := TempleLayout.challenge_in(_floor(), cell)
+	if id != &"" and not director.state.challenge_done(id) and challenge == &"":
+		_start_challenge(id)
+
+
+# --- Puertas y objetos ----------------------------------------------------------------
+
+func _try_door(id: StringName) -> void:
+	var door: TempleDoor = _temple().doors[id]
+	var reason := director.state.open_temple_door(id)
+	if reason != "":
+		Sfx.play(Sfx.SKILL_FAIL)
+		director.hud.show_toast(reason, Color(0.9, 0.85, 0.75), 2.0)
+		return
+	door.open(true)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	if door.kind == &"boss":
+		director.hud.show_toast("La llave grande gira… la puerta del corazón se abre", ITEM_COLOR, 2.6)
+	else:
+		director.hud.show_toast("Abres el candado (llaves: %d)" % director.state.small_keys(), ITEM_COLOR, 2.0)
+	refresh_map()
+	GameSession.save_now()
+
+
+## Un cofre del templo con objeto: lo da en vez del botín. true si lo era.
+func take_chest_item(chest_id: StringName) -> bool:
+	var item: StringName = TempleLayout.CHEST_ITEMS.get(chest_id, &"")
+	if item == &"":
+		return false
+	director.state.take_temple_item(item)
+	Sfx.play(Sfx.LEVEL_UP)
+	var text: String = TempleLayout.ITEM_NAMES[item]
+	match item:
+		&"small_key":
+			text = "¡Llave pequeña! (llaves: %d)" % director.state.small_keys()
+		&"big_key":
+			text = "¡La llave grande! Abre la puerta del corazón del templo"
+		&"map":
+			text = "¡Mapa del templo! Ya ves todas las salas"
+		&"compass":
+			text = "¡Brújula del templo! Marca los cofres y el jefe"
+	director.hud.banner.show_ribbon(String(TempleLayout.ITEM_NAMES[item]).to_upper(), text, ITEM_COLOR, 2.4)
+	refresh_map()
+	return true
+
+
+## Lo que pinta el mapa: salas pisadas, mapa, brújula y llaves; y qué cofres se marcan.
+func refresh_map() -> void:
+	var temple := _temple()
+	var state := director.state
+	var seen := {}
+	for cell: Vector2i in TempleLayout.ROOMS.get(_floor(), {}):
+		if state.is_room_seen(_floor(), cell):
+			seen[cell] = true
+	temple.map_state = {"seen": seen, "map": state.has_temple_map(), "compass": state.has_compass(), "keys": state.small_keys(), "big": state.has_big_key()}
+	for id: StringName in director._chests:
+		var chest: RegionChest = director._chests[id]
+		if is_instance_valid(chest):
+			chest.set_marked(state.has_compass() or seen.has(TempleBuilder.room_of(chest.global_position)))
+
+
+# --- Salas de reto -------------------------------------------------------------------------
+
+func _start_challenge(id: StringName) -> void:
+	challenge = id
+	wave = -1
+	_wave_wait = WAVE_PAUSE
+	_temple().bar_room(room, true)
+	Sfx.play(Sfx.BOSS_DIE)
+	director.hud.banner.show_ribbon("¡SALA DE RETO!", "Las puertas se cierran: acaba con todos", Color(1.0, 0.6, 0.35), 2.2)
+
+
+func _run_challenge(delta: float) -> void:
+	var still: Array[Enemy] = []
+	for enemy in alive:
+		if is_instance_valid(enemy) and enemy.is_alive():
+			still.append(enemy)
+	alive = still
+	if not alive.is_empty():
+		return
+	_wave_wait -= delta
+	if _wave_wait > 0.0:
+		return
+	var waves: Array = TempleLayout.CHALLENGES[challenge][2]
+	wave += 1
+	if wave >= waves.size():
+		_win_challenge()
+		return
+	var members: Array = waves[wave]
+	var center := TempleLayout.center(TempleLayout.CHALLENGES[challenge][1])
+	for k in members.size():
+		var scene: PackedScene = director.spawner.camp_scenes.get(members[k])
+		if scene == null:
+			continue
+		var angle := TAU * k / members.size() + wave * 0.7
+		var at := center + Vector3(cos(angle), 0, sin(angle)) * 4.5
+		alive.append(director.spawner.spawn_special(scene, 0.0, at, true))
+	_wave_wait = WAVE_PAUSE
+	if wave > 0:
+		director.hud.show_toast("Oleada %d de %d" % [wave + 1, waves.size()], Color(1.0, 0.75, 0.45), 1.6)
+
+
+func _win_challenge() -> void:
+	var id := challenge
+	challenge = &""
+	wave = -1
+	_temple().bar_room(TempleLayout.CHALLENGES[id][1], false)
+	if director.state.win_challenge(id):
+		Sfx.play(Sfx.LEVEL_UP)
+		director.hud.show_toast("¡Reto superado! Algo aparece en la sala", Color(0.7, 1.0, 0.6), 2.4)
+		director._refresh_chests(true)
+		refresh_map()
+		GameSession.save_now()
+
+
+## Al despertar un jefe en su sala: se cierra hasta que caiga.
+func on_boss_spawned() -> void:
+	_boss_room = true
+	_temple().bar_room(room, true)
+
+
+## El jefe cae: los barrotes bajan ya (sin esperar al siguiente fotograma de juego).
+func on_boss_down() -> void:
+	if _boss_room:
+		_boss_room = false
+		_temple().bar_room(room, false)

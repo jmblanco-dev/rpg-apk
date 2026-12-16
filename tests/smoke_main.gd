@@ -769,6 +769,31 @@ func _check_temple() -> void:
 	# Piso 1: antorchas.
 	var builder := temple.arena as TempleBuilder
 	var player := temple.get_node("Player") as Player
+	# v0.55.0, mazmorra: candado, sala de reto, cofre de llave.
+	var rooms := temple.region.temple_rooms as TempleRooms
+	var lock := builder.doors[&"t1_g_t"] as TempleDoor
+	_check(builder.doors.size() == TempleLayout.doors_of(1).size() and rooms.room == Vector2i(2, 2), "piso 1: nueve salas con sus puertas; se llega al vestíbulo")
+	player.global_position = lock.global_position + Vector3(1.2, 0, 0)
+	lock.interactable.interact(player)
+	_check(not lock.is_open, "sin llave el candado no se abre")
+	player.global_position = TempleLayout.center(Vector2i(1, 2)) + Vector3(2.0, 0, 2.0)
+	await _frames(8)
+	_check(rooms.challenge == &"t1_guard" and lock.barred, "la sala de los guardianes se cierra con barrotes al entrar")
+	for k in 60:
+		for enemy: Enemy in rooms.alive:
+			if is_instance_valid(enemy) and enemy.is_alive():
+				enemy.take_hit(999999, enemy.global_position + Vector3(1, 0, 0), 0.0, false)
+		await _frames(4)
+		if rooms.challenge == &"":
+			break
+	_check(temple.region.state.challenge_done(&"t1_guard") and not lock.barred and temple.region._chests.has(&"t_key1a"), "vencidas las oleadas se abren los barrotes y aparece el cofre de la llave")
+	if temple.region._chests.has(&"t_key1a"):
+		temple.region._on_chest(temple.region._chests[&"t_key1a"], LootRoll.Drop.new())
+	player.global_position = lock.global_position + Vector3(0, 0, 1.2)
+	lock.interactable.interact(player)
+	await _frames(2)
+	_check(lock.is_open and temple.region.state.small_keys() == 0 and story.flag("r1_tdoor_t1_g_t", false), "con la llave pequeña el candado se abre y se guarda")
+	_check(temple.region.state.is_room_seen(1, Vector2i(1, 2)) and builder.map_state["seen"].has(Vector2i(1, 2)), "el mapa apunta las salas pisadas")
 	player.global_position = RegionOne.TORCHES[0] + Vector3(1.0, 0, 1.0)
 	builder.torches[0].interacted.emit(player)
 	_check(not temple.region.torch_puzzle.is_lit(0), "el orden equivocado apaga las antorchas")
@@ -799,11 +824,13 @@ func _check_temple() -> void:
 	player.global_position = RegionOne.KING_HALL + Vector3(2.0, 0, 2.0)
 	await _frames(5)
 	_check(temple.boss != null and temple.boss.data.id == &"slime_king", "el Rey Limo despierta al entrar en su sala")
+	_check((builder.doors[&"t2_a_k"] as TempleDoor).barred, "la sala del Rey se cierra mientras dura la pelea")
 	if temple.boss:
 		temple.boss.take_hit(999999, temple.boss.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(10)
 	temple.hud.dialogue.skip_all()
 	_check(temple.region.state.has_key() and builder.stairs_up.enabled and temple.region._chests.has(&"e_king"), "el Rey suelta la llave: escalera abierta y cofre épico")
+	_check(not (builder.doors[&"t2_a_k"] as TempleDoor).barred, "vencido el Rey, los barrotes bajan")
 	# Piso 3: luz, Ciervo y cristal.
 	temple = await _travel_temple(temple, func() -> void: builder.stairs_up.interact(temple.get_node("Player")), func() -> void: temple.get_node("Player").global_position = RegionOne.TEMPLE_STAIRS + Vector3(1.6, 0, 1.6))
 	if temple == null:

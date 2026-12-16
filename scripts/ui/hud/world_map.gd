@@ -110,6 +110,11 @@ func _build() -> void:
 	var place := UiStyle.make_label(place_name(_arena), 18, Color(0.85, 0.86, 0.96), 5)
 	place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(place)
+	if _arena is TempleBuilder:
+		var items := UiStyle.make_label(temple_items_text((_arena as TempleBuilder).map_state), 16, UiStyle.GOLD, 4)
+		items.name = "TempleItems"
+		items.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(items)
 	for entry: Array in LEGEND:
 		column.add_child(_legend_row(entry[0], entry[1]))
 	# Marcadores por tipo (prompt 4): sólo los que hay en este mapa.
@@ -164,6 +169,61 @@ static func draw_forest_layout(canvas: CanvasItem, to_map: Callable, scale: floa
 
 
 ## Nombre del lugar que se enseña (región y subzona o piso).
+func _temple_room_shown(point: Vector3) -> bool:
+	var state: Dictionary = (_arena as TempleBuilder).map_state
+	return state.get("map", false) or (state.get("seen", {}) as Dictionary).has(TempleLayout.cell_at(point))
+
+
+## Llaves, llave grande, mapa y brújula del templo, en una línea.
+static func temple_items_text(state: Dictionary) -> String:
+	var parts: Array[String] = ["Llaves: %d" % int(state.get("keys", 0))]
+	if state.get("big", false):
+		parts.append("llave grande")
+	if state.get("map", false):
+		parts.append("mapa")
+	if state.get("compass", false):
+		parts.append("brújula")
+	return " · ".join(parts)
+
+
+const ROOM_SEEN := Color(0.42, 0.44, 0.4, 0.95)
+const ROOM_MAPPED := Color(0.26, 0.28, 0.3, 0.85)
+const DOOR_COLORS := {&"open": Color(0.42, 0.44, 0.4), &"lock": Color(1.0, 0.78, 0.3), &"boss": Color(0.95, 0.3, 0.25), &"seal": Color(0.5, 1.0, 0.65)}
+
+
+## Planta del piso del templo (v0.55.0): las salas pisadas, o todas con el mapa; las puertas
+## por tipo (las abiertas, del color de la sala) y la sala del jefe con la brújula.
+static func draw_temple(canvas: CanvasItem, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary) -> void:
+	var seen: Dictionary = state.get("seen", {})
+	var mapped: bool = state.get("map", false)
+	var inset := 1.2
+	for cell: Vector2i in TempleLayout.ROOMS.get(floor_, {}):
+		if not seen.has(cell) and not mapped:
+			continue
+		var center := TempleLayout.center(cell)
+		var half := TempleLayout.ROOM * 0.5 - inset
+		var points := PackedVector2Array()
+		for corner: Vector3 in [Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(half, 0, half), Vector3(-half, 0, half)]:
+			points.append(to_map.call(center + corner))
+		canvas.draw_colored_polygon(points, ROOM_SEEN if seen.has(cell) else ROOM_MAPPED)
+		if state.get("compass", false) and TempleLayout.boss_in(floor_, cell) != &"":
+			var at: Vector2 = to_map.call(center)
+			canvas.draw_circle(at, 13.0, UiStyle.INK)
+			canvas.draw_circle(at, 10.0, DOOR_COLORS[&"boss"])
+	for id in TempleLayout.doors_of(floor_):
+		var door: Array = TempleLayout.DOORS[id]
+		if not (seen.has(door[1]) or seen.has(door[2]) or mapped):
+			continue
+		var kind: StringName = door[3]
+		var opened := doors.has(id) and (doors[id] as TempleDoor).is_open
+		var color: Color = DOOR_COLORS[&"open"] if opened else DOOR_COLORS[kind]
+		var point := TempleLayout.door_point(id)
+		var along := Vector3(0, 0, 1.6) if TempleLayout.door_across_x(id) else Vector3(1.6, 0, 0)
+		var across := Vector3(1.4, 0, 0) if TempleLayout.door_across_x(id) else Vector3(0, 0, 1.4)
+		var quad := PackedVector2Array([to_map.call(point - along - across), to_map.call(point + along - across), to_map.call(point + along + across), to_map.call(point - along + across)])
+		canvas.draw_colored_polygon(quad, color)
+
+
 static func place_name(arena: ArenaBuilder) -> String:
 	if arena is ForestBuilder:
 		return "Región 1 · Bosque sin color"
@@ -201,12 +261,18 @@ func _draw_map() -> void:
 		var corners := PackedVector2Array()
 		for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
 			corners.append(c + world_to_map(corner))
-		_map.draw_colored_polygon(corners, Color(0.3, 0.5, 0.28, 0.6))
+		# El templo se ve sala a sala (draw_temple): el fondo, a oscuras.
+		_map.draw_colored_polygon(corners, Color(0.1, 0.1, 0.12, 0.8) if _arena is TempleBuilder else Color(0.3, 0.5, 0.28, 0.6))
 		corners.append(corners[0])
 		_map.draw_polyline(corners, Color(0.95, 0.82, 0.55, 0.9), 4.0, true)
 		if _arena is ForestBuilder:
 			draw_forest_layout(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), _scale, Color(0.86, 0.76, 0.56, 0.7))
+		if _arena is TempleBuilder:
+			var temple := _arena as TempleBuilder
+			draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors)
 		for obstacle: Dictionary in _arena.obstacles:
+			if _arena is TempleBuilder and not _temple_room_shown(obstacle["position"]):
+				continue
 			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
 			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
 	if _arena is ForestBuilder:
@@ -218,6 +284,9 @@ func _draw_map() -> void:
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy and enemy.is_alive():
+			# En el templo, sólo los de las salas ya pisadas (el mapa no los delata).
+			if _arena is TempleBuilder and not ((_arena as TempleBuilder).map_state.get("seen", {}) as Dictionary).has(TempleLayout.cell_at(enemy.global_position)):
+				continue
 			var p := c + world_to_map(enemy.global_position)
 			_map.draw_circle(p, 8.0, UiStyle.INK)
 			_map.draw_circle(p, 5.5, LEGEND[1][1])

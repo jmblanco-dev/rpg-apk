@@ -53,6 +53,12 @@ func _ready() -> void:
 var _marker: MinimapMarker
 
 
+## Marca en el mapa (el templo la enciende con la brújula o al pisar la sala).
+func set_marked(on: bool) -> void:
+	if _marker:
+		_marker.visible = on
+
+
 func _process(_delta: float) -> void:
 	if _marker == null or _marker.visible:
 		return

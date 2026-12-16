@@ -65,7 +65,7 @@ const WAYPOINTS := {
 	&"ridge": [FOREST, Vector3(80.0, 0.0, -22.0), "Cresta de ceniza", 0],
 	&"marsh": [FOREST, Vector3(-28.0, 0.0, -14.0), "Ciénaga de raíces", 0],
 	&"cave": [CAVE, Vector3(11.0, 0.0, 11.5), "Cueva de raíces", 0],
-	&"temple": [TEMPLE, Vector3(9.5, 0.0, 8.5), "Templo del Bosque", 1],
+	&"temple": [TEMPLE, Vector3(13.0, 0.0, 22.0), "Templo del Bosque", 1],
 }
 const VILLAGE_WAYPOINT := &"village"
 ## Distancia a la que una fogata se descubre (y se enciende) sola.
@@ -127,31 +127,26 @@ const CAVE_THORNS := Rect2(3.5, -9.5, 4.0, 4.0)
 
 # --- Templo del Bosque (interior, un piso por carga) ---------------------------------
 
-const TEMPLE_HALF := 16.0
-const TEMPLE_ARRIVAL := Vector3(12.0, 0.0, 12.0)
-const TEMPLE_STAIRS := Vector3(-12.5, 0.0, -12.5)
-## Cada piso tiene una parte sellada en la esquina lejana (x y z menores que SEAL_LINE en
-## los pisos 1 y 2; x menor que SEAL_LINE en el 3) que abre su puzzle. Los muros
-## interiores son bajos: la cámara mira desde +X+Z y no deben tapar al héroe.
-const SEAL_LINE := -5.0
-## Hueco de la puerta de la parte sellada (pisos 1 y 2: en el muro x = SEAL_LINE).
-const SEAL_DOOR := Vector3(-5.0, 0.0, -10.5)
-## Piso 1 · antorchas en orden (TorchPuzzle).
+## v0.55.0: cada piso es una mazmorra de 3 × 3 salas (TempleLayout). Llegada en la sala
+## (2, 2), escalera en la (0, 0). Los muros interiores son bajos: la cámara mira desde +X+Z.
+const TEMPLE_HALF := TempleLayout.HALF
+const TEMPLE_ARRIVAL := Vector3(21.0, 0.0, 21.0)
+const TEMPLE_STAIRS := Vector3(-21.0, 0.0, -21.0)
+## Piso 1 · antorchas en orden (TorchPuzzle), en la sala central (1, 1).
 const TORCHES: Array[Vector3] = [Vector3(-5.0, 0, -1.0), Vector3(-1.0, 0, -5.0), Vector3(3.0, 0, -1.0), Vector3(-1.0, 0, 3.0)]
-const MURAL := Vector3(-9.0, 0.0, 3.5)
-## Piso 2 · bloques de presión (BlockPuzzle): centro de la rejilla y celda.
-const BLOCK_ORIGIN := Vector3(3.0, 0.0, 3.0)
+const MURAL := Vector3(-7.4, 0.0, 4.0)
+## Piso 2 · bloques de presión (BlockPuzzle) en la sala (1, 2): centro de la rejilla y celda.
+const BLOCK_ORIGIN := Vector3(0.0, 0.0, 18.0)
 const BLOCK_CELL := 2.0
-## Sala del Rey Limo (piso 2), tras la puerta de las placas: aparece aquí al entrar.
-const KING_HALL := Vector3(-10.5, 0.0, -10.0)
-## Piso 3 · espejos de luz (BeamPuzzle): centro de la rejilla y celda.
-const BEAM_ORIGIN := Vector3(3.5, 0.0, 1.5)
+## Sala del Rey Limo (piso 2, sala (0, 1)): aparece aquí al entrar.
+const KING_HALL := Vector3(-16.0, 0.0, 0.0)
+## Piso 3 · espejos de luz (BeamPuzzle) en la sala central: centro de la rejilla y celda.
+const BEAM_ORIGIN := Vector3(0.0, 0.0, 0.0)
 const BEAM_CELL := 2.6
-## Piso 3: el muro x = SEAL_LINE se abre por aquí cuando la luz llega al receptor.
-const BEAM_DOOR := Vector3(-5.0, 0.0, 6.7)
-## Sala del corazón: el Ciervo de Ceniza aparece aquí; el cristal está en el altar.
-const HEART_ROOM := Vector3(-10.0, 0.0, 0.0)
-const ALTAR := Vector3(-12.0, 0.0, -12.0)
+## Sala del corazón (piso 3, sala (0, 0)): el Ciervo de Ceniza aparece aquí; el cristal está
+## en el altar.
+const HEART_ROOM := Vector3(-15.0, 0.0, -15.0)
+const ALTAR := Vector3(-22.0, 0.0, -22.0)
 
 # --- Esquirlas (12) -------------------------------------------------------------------
 
@@ -167,9 +162,9 @@ const SHARDS := {
 	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
 	&"shard_alcove": [CAVE, 0, Vector3(17.0, 0.0, -4.0), "Rincón de la cueva"],
 	&"shard_deep": [CAVE, 0, Vector3(15.0, 0.0, -16.0), "Cámara honda"],
-	&"shard_torches": [TEMPLE, 1, Vector3(-13.0, 0.0, -8.5), "Sala de las antorchas"],
-	&"shard_blocks": [TEMPLE, 2, Vector3(-14.0, 0.0, -7.0), "Sala del Rey"],
-	&"shard_light": [TEMPLE, 3, Vector3(-14.0, 0.0, 6.0), "Sala de la luz"],
+	&"shard_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, 4.0), "Sala de las antorchas"],
+	&"shard_blocks": [TEMPLE, 2, Vector3(-22.0, 0.0, 5.0), "Sala del Rey"],
+	&"shard_light": [TEMPLE, 3, Vector3(-22.0, 0.0, 5.0), "Sala de la luz"],
 }
 ## Se ven (y quedan marcadas en el mapa) al pasar a menos de esto.
 const SHARD_REVEAL := 9.0
@@ -189,7 +184,7 @@ const CHESTS := {
 	&"c_glade": [FOREST, 0, Vector3(-74.5, 0.0, 52.5), Chest.COMMON, &""],
 	&"c_waterfall": [FOREST, 0, Vector3(53.0, 0.0, -78.0), Chest.COMMON, &""],
 	&"c_cave": [CAVE, 0, Vector3(2.0, 0.0, 15.0), Chest.COMMON, &""],
-	&"c_temple": [TEMPLE, 1, Vector3(12.0, 0.0, -7.0), Chest.COMMON, &""],
+	&"c_temple": [TEMPLE, 1, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
 	&"r_fig_1": [FOREST, 0, FIGS[0] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_0"],
 	&"r_fig_2": [FOREST, 0, FIGS[1] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_1"],
 	&"r_fig_3": [FOREST, 0, FIGS[2] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_2"],
@@ -197,9 +192,24 @@ const CHESTS := {
 	&"r_alcove": [CAVE, 0, Vector3(17.0, 0.0, -1.5), Chest.RARE, &""],
 	&"e_fall": [FOREST, 0, Vector3(38.0, 0.0, -85.5), Chest.EPIC, &"sluice"],
 	&"e_ledge": [CAVE, 0, Vector3(-15.5, 0.0, 11.0), Chest.EPIC, &""],
-	&"e_torches": [TEMPLE, 1, Vector3(-9.5, 0.0, -13.5), Chest.EPIC, &"torches"],
-	&"e_king": [TEMPLE, 2, Vector3(-8.5, 0.0, -14.0), Chest.EPIC, &"king"],
-	&"l_stag": [TEMPLE, 3, Vector3(-8.0, 0.0, -13.5), Chest.LEGENDARY, &"stag"],
+	&"e_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, -4.0), Chest.EPIC, &"torches"],
+	&"e_king": [TEMPLE, 2, Vector3(-22.0, 0.0, -5.0), Chest.EPIC, &"king"],
+	&"l_stag": [TEMPLE, 3, Vector3(-12.0, 0.0, -23.0), Chest.LEGENDARY, &"stag"],
+	# v0.55.0, el templo como mazmorra: cofres de llaves, mapa, brújula y llave grande
+	# (TempleLayout.CHEST_ITEMS: dan el objeto, no botín) y algo de botín por las salas.
+	# Condición "ch_<reto>": aparece al ganar esa sala de reto.
+	&"t_key1a": [TEMPLE, 1, Vector3(0.0, 0.0, 22.0), Chest.COMMON, &"ch_t1_guard"],
+	&"t_key1b": [TEMPLE, 1, Vector3(4.0, 0.0, -22.0), Chest.COMMON, &""],
+	&"t_map": [TEMPLE, 1, Vector3(21.0, 0.0, -21.0), Chest.COMMON, &""],
+	&"t_compass": [TEMPLE, 1, Vector3(-4.0, 0.0, -22.0), Chest.COMMON, &""],
+	&"t_key2a": [TEMPLE, 2, Vector3(22.0, 0.0, 0.0), Chest.COMMON, &"ch_t2_jars"],
+	&"t_key2b": [TEMPLE, 2, Vector3(21.0, 0.0, -21.0), Chest.COMMON, &""],
+	&"c_temple2": [TEMPLE, 2, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
+	&"r_temple2": [TEMPLE, 2, Vector3(0.0, 0.0, -22.0), Chest.RARE, &""],
+	&"t_key3a": [TEMPLE, 3, Vector3(0.0, 0.0, 22.0), Chest.COMMON, &"ch_t3_trial"],
+	&"t_bigkey": [TEMPLE, 3, Vector3(-22.0, 0.0, -4.0), Chest.COMMON, &""],
+	&"c_temple3": [TEMPLE, 3, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
+	&"r_temple3": [TEMPLE, 3, Vector3(21.0, 0.0, -21.0), Chest.RARE, &""],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
 	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
@@ -275,9 +285,21 @@ const CAMPS := {
 		{"at": Vector3(-14.0, 0, 9.0), "members": [&"shroom", &"shroom"]},
 		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 	],
-	"temple_1": [{"at": Vector3(6.0, 0, 6.0), "members": [&"wraith", &"wolf"]}],
-	"temple_2": [{"at": Vector3(-10.0, 0, 8.0), "members": [&"beetle", &"shroom"]}],
-	"temple_3": [{"at": Vector3(11.0, 0, -10.0), "members": [&"wraith", &"wraith"]}],
+	"temple_1": [
+		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wolf"]},
+		{"at": Vector3(-18.0, 0, 16.0), "members": [&"shroom", &"shroom"]},
+		{"at": Vector3(18.0, 0, -16.0), "members": [&"beetle", &"wolf"]},
+	],
+	"temple_2": [
+		{"at": Vector3(0.0, 0, 0.0), "members": [&"beetle", &"shroom"]},
+		{"at": Vector3(-18.0, 0, 16.0), "members": [&"wraith", &"wraith"], "leader": LEADER_WRAITH},
+		{"at": Vector3(0.0, 0, -16.0), "members": [&"wolf", &"wolf", &"shroom"]},
+	],
+	"temple_3": [
+		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wraith", &"beetle"]},
+		{"at": Vector3(0.0, 0, -18.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
+		{"at": Vector3(-18.0, 0, 16.0), "members": [&"beetle", &"shroom"]},
+	],
 }
 ## Franja de niveles de cada lugar (EnemyScaling): lleva al héroe al nivel ~10–12.
 const LEVELS := {

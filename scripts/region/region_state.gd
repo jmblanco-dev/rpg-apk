@@ -13,6 +13,11 @@ extends RefCounted
 ##   r1_key             llave del piso 3 (la suelta el Rey Limo)
 ##   r1_floor           piso del templo en el que se está (1–3)
 ##   r1_arrive          fogata o puerta donde aparecer en la próxima carga
+##   r1_tkeys           llaves pequeñas del templo en mano (v0.55.0)
+##   r1_tdoor_<id>      puerta con candado o del jefe abierta
+##   r1_tbig / r1_tmap / r1_tcompass   llave grande, mapa y brújula del templo
+##   r1_troom_<p>_<c>_<f>  sala del templo ya pisada (mapa)
+##   r1_tch_<id>        sala de reto ganada
 ##   tracked            misión seguida (QuestLog → «Seguir»)
 
 const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
@@ -152,6 +157,8 @@ func condition_met(condition: StringName) -> bool:
 			return story.is_done(&"r1_heart") or _is("r1_stag_down")
 		&"fig_0", &"fig_1", &"fig_2":
 			return is_fig_restored(int(String(condition).right(1)))
+	if String(condition).begins_with("ch_"):
+		return challenge_done(StringName(String(condition).substr(3)))
 	return is_solved(condition)
 
 
@@ -227,6 +234,99 @@ func take_key() -> void:
 	_set_true("r1_key")
 
 
+# --- Templo como mazmorra (v0.55.0, TempleLayout) --------------------------------------
+
+func small_keys() -> int:
+	return int(story.flag("r1_tkeys", 0))
+
+
+func add_small_key() -> void:
+	story.set_flag("r1_tkeys", small_keys() + 1)
+
+
+## Abre una puerta del templo: con candado gasta una llave pequeña; la del jefe pide la
+## llave grande (no se gasta). Devuelve "" si se abre o el motivo si no.
+func open_temple_door(id: StringName) -> String:
+	if not TempleLayout.DOORS.has(id):
+		return "no existe"
+	if is_temple_door_open(id):
+		return ""
+	match TempleLayout.DOORS[id][3]:
+		&"lock":
+			if small_keys() <= 0:
+				return "Necesitas una llave pequeña"
+			story.set_flag("r1_tkeys", small_keys() - 1)
+		&"boss":
+			if not has_big_key():
+				return "Necesitas la llave grande"
+		_:
+			return "no tiene cerradura"
+	_set_true("r1_tdoor_%s" % id)
+	return ""
+
+
+## ¿Se pasa por la puerta? Huecos siempre; sellos con su puzzle; candados y la del jefe
+## abiertas (o ya superadas antes de la v0.55.0: su condición).
+func is_temple_door_open(id: StringName) -> bool:
+	var door: Array = TempleLayout.DOORS[id]
+	match door[3]:
+		&"open":
+			return true
+		&"seal":
+			return condition_met(door[4])
+	if _is("r1_tdoor_%s" % id):
+		return true
+	return door[4] != &"" and condition_met(door[4])
+
+
+func has_big_key() -> bool:
+	return _is("r1_tbig")
+
+
+func has_temple_map() -> bool:
+	return _is("r1_tmap")
+
+
+func has_compass() -> bool:
+	return _is("r1_tcompass")
+
+
+## Da el objeto de un cofre del templo (TempleLayout.CHEST_ITEMS).
+func take_temple_item(item: StringName) -> void:
+	match item:
+		&"small_key":
+			add_small_key()
+		&"big_key":
+			_set_true("r1_tbig")
+		&"map":
+			_set_true("r1_tmap")
+		&"compass":
+			_set_true("r1_tcompass")
+
+
+func is_room_seen(floor_: int, cell: Vector2i) -> bool:
+	return _is("r1_troom_%d_%d_%d" % [floor_, cell.x, cell.y])
+
+
+## Devuelve true si es la primera vez.
+func see_room(floor_: int, cell: Vector2i) -> bool:
+	if is_room_seen(floor_, cell):
+		return false
+	_set_true("r1_troom_%d_%d_%d" % [floor_, cell.x, cell.y])
+	return true
+
+
+func challenge_done(id: StringName) -> bool:
+	return _is("r1_tch_%s" % id)
+
+
+func win_challenge(id: StringName) -> bool:
+	if challenge_done(id):
+		return false
+	_set_true("r1_tch_%s" % id)
+	return true
+
+
 func temple_floor() -> int:
 	return clampi(int(story.flag("r1_floor", 1)), 1, RegionOne.TEMPLE_FLOORS)
 
@@ -265,4 +365,10 @@ func complete_story() -> void:
 		solve(puzzle)
 	take_key()
 	_set_true("r1_stag_down")
+	_set_true("r1_tbig")
+	for id: StringName in TempleLayout.CHALLENGES:
+		win_challenge(id)
+	for id: StringName in TempleLayout.DOORS:
+		if TempleLayout.DOORS[id][3] in [&"lock", &"boss"]:
+			_set_true("r1_tdoor_%s" % id)
 	discover(RegionOne.VILLAGE_WAYPOINT)

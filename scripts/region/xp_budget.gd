@@ -64,6 +64,11 @@ static func stages() -> Array:
 	forest += RegionOne.CORRUPTION.size() * 2 * xp_of("root_wraith")
 	var temple: int = quest_xp["temple"] + xp_of("slime_king") + xp_of("ash_stag")
 	temple += roundi(camps_xp(["temple_1", "temple_2", "temple_3"]) * (1 + TEMPLE_SWEEPS))
+	# Salas de reto del templo (v0.55.0): una vez.
+	for id: StringName in TempleLayout.CHALLENGES:
+		for wave: Array in TempleLayout.CHALLENGES[id][2]:
+			for member: StringName in wave:
+				temple += xp_of(NAMES[member])
 	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple]]
 
 

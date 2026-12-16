@@ -147,6 +147,15 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | `toadstool(color)`: corro de un destello (7 setas) | delata los destellos escondidos de cerca | 1 120 · 1 · 1 |
 | `toadstool(color)`: seta de luz | lo que se recoge en «Luz para la Hondonada» | 160 · 1 · 1 |
 | Corona de jefe de grupo (`BeastModel`) | aro y cinco púas de brasa dorada sobre la cabeza | +260 · +6 · +1 |
+| Puerta del templo (`TempleDoor`): marco | dos pilares con capitel a los lados del hueco | 304 · 1 · 1 |
+| … portón con candado (`lock`) | tres tablas, dos bandas de hierro y un candado dorado por cara | +180 · +1 |
+| … puerta del jefe (`boss`) | losa oscura con marco dorado, astas de brasa y candado rojo | +324 · +1 |
+| … sello de raíces (`seal`) | cinco raíces cruzadas y una runa verde | +324 · +1 |
+| … barrotes (`bars`) | dos filas de barrotes de piedra que suben del suelo (salas de reto y de jefe) | +144 · +1 |
+
+Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
+un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
+Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/temple_pieces.gd`.
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo
 coloso 4 066 (1,63 m), champiñón anciano 1 794 (1,85 m) y espectro mayor 3 294 (3,01 m).

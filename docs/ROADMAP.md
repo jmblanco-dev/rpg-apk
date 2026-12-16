@@ -572,6 +572,27 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.55.0 — El templo como mazmorra (fase 4 del brief, primera parte)
+
+- **Pisos de 54 × 54 m con nueve salas** (rejilla de 3 × 3, `TempleLayout`) unidas por
+  puertas en muros bajos: se llega a la sala más cercana a la cámara y la escalera está en
+  la del fondo. Cada sala tiene nombre en el mapa.
+- **Llaves pequeñas, llave grande, mapa y brújula** en cofres propios. Las llaves abren
+  portones con candado (se gastan); la grande, la puerta del Ciervo de Ceniza. El mapa del
+  templo dibuja todas las salas (sin él, sólo las pisadas) y la brújula marca los cofres y
+  la sala del jefe. El panel del mapa dice qué se lleva.
+- **Salas de reto**: una por piso; al entrar se cierran con barrotes de piedra hasta vencer
+  dos o tres oleadas, y entonces aparece su cofre (la llave del piso). Las salas del Rey Limo
+  y del Ciervo también se cierran mientras dura la pelea.
+- **Los tres puzzles** (antorchas, bloques, luz) pasan a su sala y su sello es una puerta de
+  raíces; los jefes despiertan al entrar en su sala. Nueve campamentos (dos con jefe de
+  grupo) y cofres extra por las salas.
+- **Sin atascos**: un test recorre todos los órdenes posibles de gastar las llaves de cada
+  piso. Las partidas de antes conservan lo hecho (las puertas de lo ya vencido se abren
+  solas) y la flecha de guía va de puerta en puerta.
+- Piezas nuevas (`TempleDoor`): portón con candado, puerta del jefe con astas de brasa y
+  barrotes; tres mallas y un material por puerta. Hojas con `tools/preview/temple_pieces.gd`.
+
 ## v0.54.0 — Contenido y dificultad del bosque (fase 3 del brief, tercera parte)
 
 - **Jefes de grupo**: 7 campamentos llevan al frente un jefe con corona de brasas (lobo alfa,

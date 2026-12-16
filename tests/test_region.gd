@@ -336,3 +336,74 @@ func test_new_side_quests_exist_with_their_targets() -> void:
 		assert_false(quest.auto_start, "%s empieza al hablar o al verlo" % id)
 	assert_eq(catalog.find(&"r1_shortcuts").objectives[0].count, ForestLayout.SHORTCUTS.size(), "un paso por atajo")
 	assert_true(catalog.find(&"r1_glowcaps").objectives[0].count <= RegionOne.GLOWCAPS.size(), "hay setas para todas")
+
+
+# --- v0.55.0: el templo como mazmorra -----------------------------------------------
+
+## Cofres con objeto de ese piso del templo → su sala.
+func _temple_chest_cells(floor_: int) -> Dictionary:
+	var cells := {}
+	for id: StringName in RegionOne.here(RegionOne.CHESTS, RegionOne.TEMPLE, floor_):
+		cells[id] = TempleLayout.cell_at(RegionOne.CHESTS[id][2])
+	return cells
+
+
+func test_temple_floors_never_lock_the_player_out() -> void:
+	var puzzles := {&"torches": TempleLayout.cell_at(RegionOne.TORCHES[0]), &"blocks": TempleLayout.cell_at(RegionOne.BLOCK_ORIGIN), &"beam": TempleLayout.cell_at(RegionOne.BEAM_ORIGIN)}
+	assert_eq(puzzles[&"torches"], Vector2i(1, 1))
+	for floor_ in RegionOne.TEMPLE_FLOORS:
+		var f := floor_ + 1
+		var goal := TempleLayout.cell_at(RegionOne.TEMPLE_STAIRS) if f < RegionOne.TEMPLE_FLOORS else TempleLayout.cell_at(RegionOne.HEART_ROOM)
+		var problems := TempleLayout.solve(f, _temple_chest_cells(f), goal, puzzles)
+		assert_eq(problems.size(), 0, "piso %d sin atascos: %s" % [f, "; ".join(problems)])
+	# Sin la llave grande no se llega al Ciervo.
+	var without := _temple_chest_cells(3)
+	without.erase(&"t_bigkey")
+	assert_false(TempleLayout.solve(3, without, TempleLayout.cell_at(RegionOne.HEART_ROOM), puzzles).is_empty(), "el Ciervo pide la llave grande")
+
+
+func test_temple_rooms_have_doors_and_things_sit_inside_rooms() -> void:
+	for floor_ in RegionOne.TEMPLE_FLOORS:
+		var f := floor_ + 1
+		for cell: Vector2i in TempleLayout.ROOMS[f]:
+			assert_false(TempleLayout.doors_of_room(f, cell).is_empty(), "piso %d: la sala %s tiene puerta" % [f, cell])
+		var spots: Array = []
+		for table: Dictionary in [RegionOne.CHESTS, RegionOne.SHARDS]:
+			for id: StringName in RegionOne.here(table, RegionOne.TEMPLE, f):
+				spots.append([id, table[id][2]])
+		for camp: Dictionary in RegionOne.camps_for(RegionOne.TEMPLE, f):
+			spots.append(["campamento", camp["at"]])
+		for spot: Array in spots:
+			var at: Vector3 = spot[1]
+			assert_true(TempleRooms.inside(TempleLayout.cell_at(at), at, 1.5), "piso %d: %s dentro de su sala, lejos de los muros" % [f, spot[0]])
+	for id: StringName in TempleLayout.CHEST_ITEMS:
+		assert_eq(RegionOne.CHESTS[id][0], RegionOne.TEMPLE, "%s es un cofre del templo" % id)
+	for id: StringName in TempleLayout.CHALLENGES:
+		var reward := StringName("ch_%s" % id)
+		var found := false
+		for chest: StringName in RegionOne.CHESTS:
+			found = found or RegionOne.CHESTS[chest][4] == reward
+		assert_true(found, "el reto %s da un cofre" % id)
+
+
+func test_temple_doors_use_keys() -> void:
+	var hero := _hero()
+	var state := RegionState.new(hero.story)
+	assert_true(state.open_temple_door(&"t1_g_t") != "", "sin llave no se abre")
+	state.take_temple_item(&"small_key")
+	assert_eq(state.small_keys(), 1)
+	assert_eq(state.open_temple_door(&"t1_g_t"), "", "con llave sí")
+	assert_true(state.is_temple_door_open(&"t1_g_t") and state.small_keys() == 0, "y la llave se gasta")
+	assert_true(state.open_temple_door(&"t3_k_h") != "", "la del jefe pide la llave grande")
+	state.take_temple_item(&"big_key")
+	assert_eq(state.open_temple_door(&"t3_k_h"), "")
+	assert_false(state.is_temple_door_open(&"t1_t_s"), "el sello espera a su puzzle")
+	state.solve(&"torches")
+	assert_true(state.is_temple_door_open(&"t1_t_s"))
+	assert_false(state.chest_available(&"t_key1a"), "el cofre del reto no está hasta ganarlo")
+	state.win_challenge(&"t1_guard")
+	assert_true(state.chest_available(&"t_key1a"))
+	# Partidas que ya habían vencido al Rey: su puerta está abierta.
+	var old := RegionState.new(_hero().story)
+	old.take_key()
+	assert_true(old.is_temple_door_open(&"t2_a_k"))

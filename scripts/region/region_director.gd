@@ -55,6 +55,8 @@ var _climbing := false
 var _at_base := false
 ## Atajos, destellos, setas de luz y las secundarias de la v0.54.0.
 var extras: ForestExtras
+## Llaves, puertas, salas de reto y mapa del templo (v0.55.0).
+var temple_rooms: TempleRooms
 
 
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
@@ -227,6 +229,8 @@ func _setup_temple() -> void:
 			temple.crystal.interacted.connect(_on_crystal)
 			if story.is_done(&"r1_temple"):
 				temple.take_crystal()
+	temple_rooms = TempleRooms.new(self)
+	temple_rooms.setup()
 
 
 func _connect_campfires() -> void:
@@ -248,6 +252,7 @@ func _process(delta: float) -> void:
 	if place == RegionOne.FOREST:
 		_check_root()
 	if place == RegionOne.TEMPLE:
+		temple_rooms.process(delta)
 		_check_boss_rooms()
 		if temple_floor == 2:
 			_check_blocks(delta)
@@ -492,6 +497,8 @@ func refresh() -> void:
 		extras.refresh()
 	_place_seeds()
 	_refresh_chests(true)
+	if temple_rooms:
+		temple_rooms.refresh_map()
 
 
 func _on_quest_started(quest: QuestData) -> void:
@@ -720,6 +727,8 @@ func on_enemy_killed(enemy: Enemy) -> void:
 	if enemy in _vermin:
 		_vermin.erase(enemy)
 		story.notify(QuestObjective.Type.KILL, &"vermin")
+	if place == RegionOne.TEMPLE and temple_rooms and enemy.data.id in [&"slime_king", &"ash_stag"]:
+		temple_rooms.on_boss_down()
 	match enemy.data.id:
 		&"slime_king":
 			if place == RegionOne.TEMPLE and not state.has_key():
@@ -810,6 +819,9 @@ func _ready_for_fx() -> bool:
 
 func _on_chest(chest: RegionChest, drop: LootRoll.Drop) -> void:
 	if not state.open_chest(chest.id):
+		return
+	if temple_rooms and temple_rooms.take_chest_item(chest.id):
+		GameSession.save_now()
 		return
 	var kept := player.progression.collect_loot(drop)
 	# Si del cofre sube el nombre de una pieza (RegionChest._reveal), ese es el aviso.
@@ -987,12 +999,19 @@ func _check_root() -> void:
 func _check_boss_rooms() -> void:
 	if main.boss and is_instance_valid(main.boss):
 		return
-	if not TempleBuilder.in_sealed_part(player.global_position, temple_floor):
+	var cell := TempleBuilder.room_of(player.global_position)
+	if not TempleRooms.inside(cell, player.global_position):
 		return
-	if temple_floor == 2 and block_puzzle.is_solved() and not state.has_key():
-		main.spawn_boss(&"slime_king")
-	elif temple_floor == 3 and beam_puzzle.is_solved() and not story.flag("r1_stag_down", false):
-		main.spawn_boss(&"ash_stag")
+	var spawned: Enemy = null
+	match TempleLayout.boss_in(temple_floor, cell):
+		&"slime_king":
+			if not state.has_key():
+				spawned = main.spawn_boss(&"slime_king")
+		&"ash_stag":
+			if not story.flag("r1_stag_down", false):
+				spawned = main.spawn_boss(&"ash_stag")
+	if spawned:
+		temple_rooms.on_boss_spawned()
 
 
 func _on_crystal(_who: Player) -> void:
@@ -1111,11 +1130,12 @@ func _route(spot: Array) -> Vector3:
 				return RegionOne.CAVE_CLIMB_LOW if CaveBuilder.is_upper(goal) else RegionOne.CAVE_CLIMB_HIGH
 			return goal
 		RegionOne.TEMPLE:
+			var goal := (arena as InteriorBuilder).exit_door.global_position
 			if where == RegionOne.TEMPLE and (floor_ <= 0 or floor_ == temple_floor):
-				return at
-			if where == RegionOne.TEMPLE and floor_ > temple_floor:
-				return RegionOne.TEMPLE_STAIRS
-			return (arena as InteriorBuilder).exit_door.global_position
+				goal = at
+			elif where == RegionOne.TEMPLE and floor_ > temple_floor:
+				goal = RegionOne.TEMPLE_STAIRS
+			return TempleLayout.next_step(temple_floor, player.global_position, goal)
 	return Vector3.INF
 
 
