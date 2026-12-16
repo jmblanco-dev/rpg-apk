@@ -153,9 +153,21 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | … sello de raíces (`seal`) | cinco raíces cruzadas y una runa verde | +324 · +1 |
 | … barrotes (`bars`) | dos filas de barrotes de piedra que suben del suelo (salas de reto y de jefe) | +144 · +1 |
 
+| Cántaro de savia (`SapJugModel`) | barro achatado con faja, asa, tapón con hoja y ventana con el núcleo de savia | 1 480 · 2 · 2 |
+| Semillero (`Seedbed`) | tierra en un corro de piedras con un brote; regado, reverdece y su yema brilla | 606 · 2 · 1 (regado 654 · 3 · 2) |
+| Sima (`TempleDoor`, `pit`) | hueco negro con borde de losas rotas | +1 160 · +2 · +1 |
+| Muro derrumbado (`ledge`) | bloques caídos que tapan el hueco | +96 · +1 |
+| Roca (`stone`) | roca redonda con musgo | +576 · +1 |
+| Reja (`grate`) | reja de hierro con tres travesaños | +120 · +1 |
+| Raíz crecida (sima, muro, roca, reja) | puente, arco para trepar, empujón o espirales por los pilares | +1 840, +1 490, +700, +1 840 · +1 |
+| Raíces que atan (`RootBind`) | cuatro raíces que brotan alrededor del enemigo | ≈ 900 · 1 · 1 (compartida) |
+
 Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
 un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
-Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/temple_pieces.gd`.
+Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/temple_pieces.gd`
+y, para el cántaro, `PIECES=jug|seedbed|seedbed_grown|pit|pit_open|ledge|ledge_open|stone|stone_open|grate|grate_open`
+con `tools/preview/sap_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
+uno o dos por piso).
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo
 coloso 4 066 (1,63 m), champiñón anciano 1 794 (1,85 m) y espectro mayor 3 294 (3,01 m).

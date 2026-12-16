@@ -8,6 +8,11 @@ extends Node3D
 ##            grande).
 ##   &"seal": raíces cruzadas con una runa verde (las retira el puzzle de su sala).
 ##   &"open": sólo el hueco.
+##   v0.56.0, pasos del Cántaro de savia (`grow` los abre; la raíz sale de su semillero):
+##   &"pit": sima ante el hueco → puente de tres raíces con travesaños.
+##   &"ledge": muro derrumbado → una raíz en arco por la que se trepa (`climb`).
+##   &"stone": roca que tapa el hueco → la raíz la empuja a un lado.
+##   &"grate": reja de hierro → las raíces trepan por los pilares y la levantan.
 ## Cualquiera puede cerrarse con **barrotes** de piedra que suben del suelo mientras dura
 ## una sala de reto o la pelea con un jefe (`set_barred`).
 ## Mira a lo largo de su X local; el TempleBuilder la gira según el muro.
@@ -28,6 +33,10 @@ var is_open := false
 var barred := false
 var interactable: Interactable
 
+## Semillero de su raíz (posición global) y la raíz crecida.
+var seed_point := Vector3.INF
+var climb: Interactable
+var _root: Node3D
 var _gate: Node3D
 var _bars: Node3D
 var _body: StaticBody3D
@@ -35,10 +44,15 @@ var _gate_shape: CollisionShape3D
 var _bar_shape: CollisionShape3D
 
 
-func setup(door_id: StringName, door_kind: StringName) -> void:
+func setup(door_id: StringName, door_kind: StringName, seed_at: Vector3 = Vector3.INF) -> void:
 	id = door_id
 	kind = door_kind
 	is_open = kind == &"open"
+	seed_point = seed_at
+
+
+const PIT_SIZE := Vector3(3.4, 3.0, 7.2)
+static var _void_material: Material
 
 
 ## Mallas por tipo, compartidas entre todas las puertas (tres por puerta: marco, portón y
@@ -52,7 +66,7 @@ func _ready() -> void:
 	_body.collision_layer = 1
 	_body.collision_mask = 0
 	add_child(_body)
-	_gate_shape = _shape(Vector3(WIDTH, 3.0, 0.8))
+	_gate_shape = _shape(PIT_SIZE if kind == &"pit" else Vector3(WIDTH, 3.0, 1.6 if kind in [&"ledge", &"stone"] else 0.8))
 	_bar_shape = _shape(Vector3(WIDTH, 3.0, 0.8))
 	_bar_shape.disabled = true
 	_gate_shape.disabled = is_open
@@ -63,6 +77,17 @@ func _ready() -> void:
 	add_child(_gate)
 	if kind != &"open":
 		_add_mesh(_gate, _mesh_for(kind), material)
+	if kind == &"pit":
+		if _void_material == null:
+			_void_material = ToonMaterials.unshaded(Color(0.04, 0.03, 0.07))
+		var hole := MeshInstance3D.new()
+		var plane := BoxMesh.new()
+		plane.size = Vector3(PIT_SIZE.x - 0.3, 0.04, PIT_SIZE.z - 0.3)
+		hole.mesh = plane
+		hole.material_override = _void_material
+		hole.position.y = 0.02
+		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_gate.add_child(hole)
 	_bars = Node3D.new()
 	_bars.name = "Bars"
 	_bars.position = Vector3(0, -2.4, 0)
@@ -113,6 +138,14 @@ static func _mesh_for(part: StringName) -> Mesh:
 				_seal(parts)
 			&"bars":
 				_bar_parts(parts)
+			&"pit":
+				_pit(parts)
+			&"ledge":
+				_ledge(parts)
+			&"stone":
+				_stone(parts)
+			&"grate":
+				_grate(parts)
 		_meshes[part] = PropFactory.painted(parts)
 	return _meshes[part]
 
@@ -172,6 +205,47 @@ static func _seal(parts: Array) -> void:
 	parts.append(_at(PropFactory.crystal(), Vector3(0, 1.7, 0.1), Vector3(0.18, 0.3, 0.18), RUNE))
 
 
+## Borde de la sima: losas rotas alrededor del hueco negro.
+static func _pit(parts: Array) -> void:
+	var ball := SapRoots.leaf()
+	for k in 9:
+		var t := float(k) / 8.0
+		var z := lerpf(-PIT_SIZE.z * 0.5, PIT_SIZE.z * 0.5, t)
+		for side: float in [-1.0, 1.0]:
+			parts.append(_at(ball, Vector3(side * (PIT_SIZE.x * 0.5 - 0.05), 0.05, z), Vector3(0.3, 0.13, 0.5) * (1.0 + 0.2 * ((k + int(side)) % 3)), STONE.darkened(0.1 + 0.06 * (k % 2))))
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			parts.append(_at(ball, Vector3(-1.1 + k * 1.1, 0.05, side * (PIT_SIZE.z * 0.5 - 0.05)), Vector3(0.6, 0.13, 0.3), STONE.darkened(0.12)))
+
+
+## Muro derrumbado: bloques caídos que tapan el hueco hasta media altura de un pilar.
+static func _ledge(parts: Array) -> void:
+	var blocks := [
+		[Vector3(-0.8, 0.45, 0.2), Vector3(1.3, 0.9, 1.2), 0.1], [Vector3(0.7, 0.4, -0.15), Vector3(1.4, 0.8, 1.3), -0.15],
+		[Vector3(-0.1, 1.15, 0.0), Vector3(1.6, 0.7, 1.1), 0.25], [Vector3(0.9, 1.1, 0.25), Vector3(0.9, 0.6, 0.8), -0.3],
+		[Vector3(-0.9, 1.3, -0.2), Vector3(0.8, 0.7, 0.9), 0.4], [Vector3(0.2, 1.8, 0.1), Vector3(1.1, 0.5, 0.8), -0.2],
+		[Vector3(0.0, 0.15, 0.9), Vector3(0.7, 0.3, 0.6), 0.6], [Vector3(-0.5, 0.12, -0.95), Vector3(0.6, 0.25, 0.5), -0.5],
+	]
+	for i in blocks.size():
+		var block: Array = blocks[i]
+		parts.append(_at(PropFactory.box(), block[0], block[1], STONE.darkened(0.05 * (i % 3)), Vector3(0, block[2], block[2] * 0.3)))
+
+
+## Roca redonda que tapa el hueco.
+static func _stone(parts: Array) -> void:
+	parts.append(_at(SapJugModel._ball(), Vector3(0, 1.05, 0), Vector3(1.35, 1.1, 1.15), STONE.darkened(0.12)))
+	parts.append(_at(SapJugModel._ball(), Vector3(0.5, 1.6, 0.3), Vector3(0.5, 0.35, 0.45), Color(0.4, 0.55, 0.32)))
+	parts.append(_at(SapJugModel._ball(), Vector3(-0.6, 0.4, -0.5), Vector3(0.45, 0.3, 0.4), Color(0.4, 0.55, 0.32)))
+
+
+## Reja de hierro con una cruceta.
+static func _grate(parts: Array) -> void:
+	for i in 7:
+		parts.append(_at(PropFactory.box(), Vector3(-1.2 + i * 0.4, 1.15, 0), Vector3(0.09, 2.3, 0.09), IRON))
+	for y: float in [0.35, 1.25, 2.2]:
+		parts.append(_at(PropFactory.box(), Vector3(0, y, 0), Vector3(WIDTH - 0.1, 0.1, 0.12), IRON.lightened(0.08)))
+
+
 ## Barrotes de piedra (salas de reto y de jefe): escondidos bajo el suelo.
 static func _bar_parts(parts: Array) -> void:
 	# Una fila a cada lado del hueco: delante del portón o de las raíces, se ven igual.
@@ -184,6 +258,9 @@ static func _bar_parts(parts: Array) -> void:
 ## Abre la puerta (sin animación al cargar una ya abierta).
 func open(animated: bool) -> void:
 	if is_open:
+		return
+	if kind in TempleLayout.SAP_KINDS:
+		grow(animated)
 		return
 	is_open = true
 	_gate_shape.set_deferred(&"disabled", true)
@@ -224,3 +301,121 @@ func set_barred(on: bool, animated: bool = true) -> void:
 		tween.tween_callback(func() -> void: _bars.visible = false)
 
 
+
+
+# --- Pasos del Cántaro de savia (v0.56.0) ----------------------------------------------
+
+## Lado (±1 en Z local) del semillero: de ahí sale la raíz.
+func _seed_side() -> float:
+	if seed_point == Vector3.INF or not is_inside_tree():
+		return 1.0
+	return 1.0 if to_local(seed_point).z >= 0.0 else -1.0
+
+
+func _seed_local() -> Vector3:
+	if seed_point == Vector3.INF or not is_inside_tree():
+		return Vector3(0, 0, 4.0)
+	var local := to_local(seed_point)
+	return Vector3(local.x, 0.15, local.z)
+
+
+## La raíz del semillero crece y abre el paso.
+func grow(animated: bool) -> void:
+	if is_open or not kind in TempleLayout.SAP_KINDS:
+		return
+	is_open = true
+	var side := _seed_side()
+	var start := _seed_local()
+	var parts: Array = []
+	match kind:
+		&"pit":
+			var near := Vector3(0, 0.15, side * (PIT_SIZE.z * 0.5 + 0.2))
+			parts.append_array(SapRoots.vine(SapRoots.arc(start, near, 0.25, 5), 0.16, 0.14))
+			for x: float in [-0.6, 0.0, 0.6]:
+				parts.append_array(SapRoots.vine(SapRoots.arc(Vector3(x, 0.12, near.z), Vector3(x, 0.12, -near.z), 0.25, 8, 0.05), 0.13, 0.11, SapRoots.ROOT_LIVE, 3))
+			for k in 8:
+				var z := -PIT_SIZE.z * 0.5 + 0.5 + k * (PIT_SIZE.z - 1.0) / 7.0
+				var lift := sin(PI * (z / PIT_SIZE.z + 0.5)) * 0.25
+				parts.append([PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.6, 0.07, 0.24)), Vector3(0, 0.22 + lift, z)), SapRoots.ROOT])
+		&"ledge":
+			var foot := Vector3(0.3, 0.1, side * 1.4)
+			parts.append_array(SapRoots.vine(SapRoots.arc(start, foot, 0.2, 4), 0.18, 0.16))
+			parts.append_array(SapRoots.vine(climb_points(side), 0.17, 0.12))
+			parts.append_array(SapRoots.vine(SapRoots.arc(Vector3(-0.4, 0.1, side * 1.3), Vector3(-0.4, 0.1, -side * 1.6), 2.3, 9, 0.12), 0.09, 0.06))
+		&"stone":
+			parts.append_array(SapRoots.vine(SapRoots.arc(start, Vector3(0, 0.45, side * 0.2), 0.3, 6), 0.24, 0.16))
+			parts.append_array(SapRoots.vine(SapRoots.arc(start + Vector3(0.4, 0, 0), Vector3(0.6, 0.2, side * 0.6), 0.5, 5), 0.11, 0.07))
+		&"grate":
+			for x: float in [-1.0, 1.0]:
+				var pillar := Vector3(x * (WIDTH * 0.5 + PILLAR * 0.8), 0, 0)
+				var base := pillar + Vector3(0, 0.1, side * 0.6)
+				parts.append_array(SapRoots.vine(SapRoots.arc(start, base, 0.2, 4), 0.13, 0.11))
+				var spiral: Array = [base]
+				for k in 10:
+					var angle := k * 0.9 + (0.0 if x > 0 else PI)
+					spiral.append(pillar + Vector3(cos(angle) * 0.5, 0.2 + k * 0.24, sin(angle) * 0.5))
+				spiral.append(Vector3(x * 0.6, 2.55, 0))
+				parts.append_array(SapRoots.vine(spiral, 0.11, 0.07, SapRoots.ROOT_LIVE, 3))
+	# Las raíces salen de su semillero: el nodo está en él y crece desde ahí.
+	for part: Array in parts:
+		var xform: Transform3D = part[1]
+		part[1] = Transform3D(xform.basis, xform.origin - start)
+	_root = Node3D.new()
+	_root.name = "Root"
+	_root.position = start
+	add_child(_root)
+	_add_mesh(_root, PropFactory.painted(parts), ToonMaterials.vertex_colored(0.3, true))
+	_gate_shape.set_deferred(&"disabled", kind != &"ledge")
+	if kind == &"ledge":
+		climb = Interactable.new()
+		climb.name = "Climb"
+		climb.prompt = "Trepar por la raíz"
+		climb.radius = 2.9
+		climb.glint = true
+		climb.glint_radius = 0.6
+		climb.position = Vector3(0, 0, 0)
+		add_child(climb)
+	if not animated:
+		_finish_growth(side, false)
+		return
+	Sfx.play(Sfx.LEAVES)
+	_root.scale = Vector3.ONE * 0.05
+	var tween := create_tween()
+	tween.tween_property(_root, ^"scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_callback(_finish_growth.bind(side, true))
+	CombatFX.burst(to_global(start) + Vector3(0, 0.4, 0), Color(0.7, 1.5, 0.75), 18, 3.5, 0.1, 0.8, -3.0, 160.0)
+
+
+## Lo que hace la raíz al terminar de crecer: aparta la roca, levanta la reja.
+func _finish_growth(side: float, animated: bool) -> void:
+	match kind:
+		&"stone":
+			var target := Vector3(1.9, 0, -side * 2.6)
+			if animated:
+				var tween := create_tween()
+				tween.tween_property(_gate, ^"position", target, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tween.parallel().tween_property(_gate, ^"rotation:x", -side * 1.6, 0.7)
+				CombatFX.burst(global_position + Vector3(0, 0.4, 0), Color(0.75, 0.7, 0.6), 14, 3.0, 0.12, 0.6, -4.0, 80.0)
+			else:
+				_gate.position = target
+				_gate.rotation.x = -side * 1.6
+		&"grate":
+			if animated:
+				create_tween().tween_property(_gate, ^"position:y", 2.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				_gate.position.y = 2.25
+
+
+## Puntos (locales) de la raíz por la que se trepa el muro, desde el lado `side`.
+func climb_points(side: float) -> Array:
+	return SapRoots.arc(Vector3(0.3, 0.1, side * 1.4), Vector3(0.3, 0.1, -side * 1.7), 2.6, 10, 0.06)
+
+
+## Camino global para trepar desde donde está `from` hasta el otro lado.
+func climb_path(from: Vector3) -> Array[Vector3]:
+	var side := 1.0 if to_local(from).z >= 0.0 else -1.0
+	var path: Array[Vector3] = []
+	for point: Vector3 in climb_points(side):
+		path.append(to_global(point))
+	path.append(to_global(Vector3(0.3, 0, -side * 3.0)))
+	return path

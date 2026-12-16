@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.56.0 — El Cántaro de savia (fase 4 del brief, segunda parte)
+
+- **El objeto del templo**: un cántaro de barro con una ventana por la que brilla su
+  núcleo de savia. Lo guarda el Rey Limo: al vencerlo aparece en un pedestal de su sala.
+  Tiene botón propio junto a la esquiva (tecla F en escritorio).
+- **Semilleros**: regados con el cántaro (con el botón o tocándolos), crece una raíz viva
+  que abre el paso de al lado:
+  - una **sima**: puente de raíces;
+  - un **muro derrumbado**: una raíz en arco por la que se trepa;
+  - una **roca**: la raíz la aparta;
+  - una **reja**: las raíces trepan por los pilares y la levantan.
+- **Vuelta atrás**: en el piso 1 la sala de las columnas queda tras una sima (con un cofre
+  raro nuevo) y la galería gana un atajo con reja hasta las antorchas. En el piso 2 la sala
+  de los ecos queda tras un muro. En el piso 3 el camino principal pasa por una roca y el
+  ala opcional por una sima (otro cofre raro).
+- **En combate**: el chorro ata con raíces a los enemigos de delante unos segundos y rompe
+  la coraza de los escarabajos del piso 3, que paran la mitad del daño mientras la tienen.
+- **Partidas de antes**: quien ya venció al Rey encuentra el cántaro en su pedestal, y quien
+  venció al Ciervo ya lo tiene. El test sin atascos ahora sabe del cántaro: los pisos 1 y 2
+  se acaban sin él; el 3, no.
+- Piezas nuevas con su hoja (`tools/preview/sap_pieces.gd`): cántaro, semillero, sima,
+  muro derrumbado, roca, reja y raíces que atan.
+
 ## v0.55.0 — El templo como mazmorra (fase 4 del brief, primera parte)
 
 - **Pisos de 54 × 54 m con nueve salas** (rejilla de 3 × 3, `TempleLayout`) unidas por

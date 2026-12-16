@@ -14,6 +14,10 @@ signal hit_reacted(push: Vector3, critical: bool)
 @onready var model: Node3D = $Model
 @onready var brain: EnemyBrain = $AI
 
+## Coraza (v0.56.0): parte del daño que para (0–1). La rompe la savia (`break_armor`).
+var armor := 0.0
+var _armor_broken := 0.0
+var _armor_note := 0.0
 var _knockback: Vector3 = Vector3.ZERO
 var _dead: bool = false
 var _pop_tween: Tween
@@ -59,6 +63,11 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 ## un destello blanco más largo y un rebote del cuerpo para que se distinga.
 ## `number` (CombatFX.Hit): color del número; -1 = normal o crítico según `critical`.
 func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false, number: int = -1) -> void:
+	if armor > 0.0 and _armor_broken <= 0.0 and not _dead:
+		amount = maxi(1, roundi(amount * (1.0 - armor)))
+		if _armor_note <= 0.0:
+			_armor_note = 2.5
+			CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), "¡Coraza!", Color(0.8, 0.8, 0.85))
 	if _dead or not health.take_damage(amount, source_position):
 		return
 	PerfMonitor.mark(&"golpe")
@@ -93,17 +102,34 @@ func _skill_pop() -> void:
 	_pop_tween.tween_property(model, "scale", base, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
+## La savia ablanda la coraza `duration` segundos.
+func break_armor(duration: float) -> void:
+	if _dead or armor <= 0.0:
+		return
+	if _armor_broken <= 0.0:
+		CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 1.0, 0), "¡Coraza rota!", Color(0.6, 1.0, 0.6))
+	_armor_broken = duration
+	if model.has_method("flash"):
+		model.call("flash", Color(0.6, 1.0, 0.6, 1.0), 0.35)
+
+
+func armor_active() -> bool:
+	return armor > 0.0 and _armor_broken <= 0.0
+
+
 ## Aturde al enemigo `duration` segundos (si su IA lo admite en ese momento).
-func stun(duration: float) -> void:
+func stun(duration: float, text: String = "¡Aturdido!") -> void:
 	if _dead or not brain.stun(duration):
 		return
-	CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), "¡Aturdido!", Color(1.0, 0.9, 0.35))
+	CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), text, Color(1.0, 0.9, 0.35))
 	CombatFX.burst(global_position + Vector3(0, data.bar_height, 0), Color(1.4, 1.25, 0.5), 8, 2.0, 0.1, 0.5, 0.0, 30.0)
 
 
 func _physics_process(delta: float) -> void:
 	if _dead:
 		return
+	_armor_broken = maxf(0.0, _armor_broken - delta)
+	_armor_note = maxf(0.0, _armor_note - delta)
 	var desired := brain.physics_tick(delta)
 	velocity = desired + _knockback
 	velocity.y = 0.0

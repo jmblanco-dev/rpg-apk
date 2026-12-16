@@ -210,6 +210,9 @@ const CHESTS := {
 	&"t_bigkey": [TEMPLE, 3, Vector3(-22.0, 0.0, -4.0), Chest.COMMON, &""],
 	&"c_temple3": [TEMPLE, 3, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
 	&"r_temple3": [TEMPLE, 3, Vector3(21.0, 0.0, -21.0), Chest.RARE, &""],
+	# v0.56.0, detrás de los pasos del Cántaro de savia (hay que volver con él).
+	&"r_columns": [TEMPLE, 1, Vector3(-21.0, 0.0, 13.0), Chest.RARE, &""],
+	&"r_nest": [TEMPLE, 3, Vector3(4.0, 0.0, -23.0), Chest.RARE, &""],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
 	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],

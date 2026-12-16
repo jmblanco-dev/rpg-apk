@@ -356,6 +356,12 @@ func test_temple_floors_never_lock_the_player_out() -> void:
 		var goal := TempleLayout.cell_at(RegionOne.TEMPLE_STAIRS) if f < RegionOne.TEMPLE_FLOORS else TempleLayout.cell_at(RegionOne.HEART_ROOM)
 		var problems := TempleLayout.solve(f, _temple_chest_cells(f), goal, puzzles)
 		assert_eq(problems.size(), 0, "piso %d sin atascos: %s" % [f, "; ".join(problems)])
+	# El cántaro sale en el piso 2 (Rey Limo): los pisos 1 y 2 se acaban sin él; el 3, no.
+	for f in [1, 2]:
+		var goal := TempleLayout.cell_at(RegionOne.TEMPLE_STAIRS)
+		assert_eq(TempleLayout.solve(f, _temple_chest_cells(f), goal, puzzles, 0, false, false).size(), 0, "piso %d sin el cántaro" % f)
+	assert_false(TempleLayout.solve(3, _temple_chest_cells(3), TempleLayout.cell_at(RegionOne.HEART_ROOM), puzzles, 0, false, false).is_empty(), "el piso 3 pide el cántaro")
+	assert_eq(TempleLayout.cell_at(RegionOne.KING_HALL), TempleLayout.BOSS_ROOMS[&"slime_king"][1])
 	# Sin la llave grande no se llega al Ciervo.
 	var without := _temple_chest_cells(3)
 	without.erase(&"t_bigkey")
@@ -407,3 +413,27 @@ func test_temple_doors_use_keys() -> void:
 	var old := RegionState.new(_hero().story)
 	old.take_key()
 	assert_true(old.is_temple_door_open(&"t2_a_k"))
+
+
+# --- v0.56.0: el Cántaro de savia ------------------------------------------------------
+
+func test_sap_jug_grows_seedbeds_that_open_paths() -> void:
+	var state := RegionState.new(_hero().story)
+	assert_false(state.grow_seed(&"sd_boulder"), "sin el cántaro no se riega")
+	assert_false(state.is_temple_door_open(&"t3_c_l"), "la roca tapa el paso")
+	assert_true(state.take_jug() and state.has_jug())
+	assert_true(state.grow_seed(&"sd_boulder"), "con el cántaro, sí")
+	assert_false(state.grow_seed(&"sd_boulder"), "una sola vez")
+	assert_true(state.is_temple_door_open(&"t3_c_l"), "la raíz aparta la roca")
+	for id: StringName in TempleLayout.DOORS:
+		var door: Array = TempleLayout.DOORS[id]
+		if door[3] in TempleLayout.SAP_KINDS:
+			var seed: Array = TempleLayout.SEEDS[door[4]]
+			assert_eq(int(seed[0]), int(door[0]), "%s: su semillero está en su piso" % id)
+			var cell := TempleLayout.cell_at(seed[1])
+			assert_true(cell == door[1] or cell == door[2], "%s: el semillero junto al paso" % id)
+			assert_true(TempleRooms.inside(cell, seed[1], 0.8), "%s: el semillero dentro de la sala" % id)
+	# Quien ya venció al Ciervo lo tiene.
+	var old := RegionState.new(_hero().story)
+	old.story.set_flag("r1_stag_down", true)
+	assert_true(old.has_jug())

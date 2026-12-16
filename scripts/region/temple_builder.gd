@@ -29,6 +29,12 @@ var stairs_up: Interactable
 var _stairs_arch: PortalArch
 ## Puertas del piso: id → TempleDoor (TempleLayout.DOORS).
 var doors: Dictionary = {}
+## Semilleros del piso (v0.56.0): id → Seedbed.
+var seedbeds: Dictionary = {}
+## Pedestal del Cántaro de savia (piso 2, sala del Rey): lo enseña RegionDirector cuando el
+## Rey ha caído y aún no se ha cogido.
+var jug_stand: Node3D
+var jug_pickup: Interactable
 ## Sello del puzzle del piso abierto.
 var seal_open := false
 ## Lo que pinta el mapa del templo (lo pone RegionDirector): salas pisadas, mapa, brújula,
@@ -74,6 +80,9 @@ func build() -> void:
 		_build_beam()
 		_build_altar()
 	_build_doors()
+	_build_seedbeds()
+	if _floor == 2:
+		_build_jug_stand()
 	_build_decor()
 	_batch.commit(self)
 	for cell: Vector2i in [Vector2i(2, 2), Vector2i(1, 1), Vector2i(0, 0)]:
@@ -144,12 +153,68 @@ func _build_doors() -> void:
 	for id in TempleLayout.doors_of(_floor):
 		var door := TempleDoor.new()
 		door.name = "Door_%s" % id
-		door.setup(id, TempleLayout.DOORS[id][3])
+		var kind: StringName = TempleLayout.DOORS[id][3]
+		door.setup(id, kind, TempleLayout.SEEDS[TempleLayout.DOORS[id][4]][1] if kind in TempleLayout.SAP_KINDS else Vector3.INF)
 		door.position = TempleLayout.door_point(id)
 		if TempleLayout.door_across_x(id):
 			door.rotation.y = PI * 0.5
 		add_child(door)
 		doors[id] = door
+
+
+func _build_seedbeds() -> void:
+	for id: StringName in TempleLayout.SEEDS:
+		if int(TempleLayout.SEEDS[id][0]) != _floor:
+			continue
+		var bed := Seedbed.new()
+		bed.name = "Seed_%s" % id
+		bed.setup(id, false)
+		bed.position = TempleLayout.SEEDS[id][1]
+		add_child(bed)
+		seedbeds[id] = bed
+		_add_obstacle(bed.position, 0.75)
+
+
+## Pedestal de piedra con el cántaro encima (escondido hasta que caiga el Rey).
+const JUG_STAND := Vector3(-22.5, 0.0, 0.0)
+
+
+func _build_jug_stand() -> void:
+	jug_stand = Node3D.new()
+	jug_stand.name = "JugStand"
+	jug_stand.position = JUG_STAND
+	add_child(jug_stand)
+	var stone := ToonMaterials.toon(STONE_TEMPLE.lightened(0.05), 0.3, true)
+	for k in 2:
+		var step := MeshInstance3D.new()
+		step.mesh = PropFactory.prism_column(k)
+		step.material_override = stone
+		step.scale = Vector3(0.75 - k * 0.2, 0.35 + k * 0.5, 0.75 - k * 0.2)
+		step.position.y = step.scale.y * 0.5 + k * 0.35
+		jug_stand.add_child(step)
+	var jug := SapJugModel.new()
+	jug.name = "Jug"
+	jug.position.y = 1.2
+	jug.scale = Vector3.ONE * 1.5
+	jug.rotation.y = PI * 0.25
+	jug_stand.add_child(jug)
+	jug_pickup = Interactable.new()
+	jug_pickup.name = "TakeJug"
+	jug_pickup.prompt = "Tomar el Cántaro de savia"
+	jug_pickup.radius = 2.4
+	jug_pickup.glint = true
+	jug_pickup.glint_radius = 0.8
+	jug_pickup.position = Vector3(1.4, 0, 0)
+	jug_stand.add_child(jug_pickup)
+	_add_obstacle(JUG_STAND, 0.8)
+	jug_stand.visible = false
+	jug_pickup.enabled = false
+
+
+func show_jug(on: bool) -> void:
+	if jug_stand:
+		jug_stand.visible = on
+		jug_pickup.enabled = on
 
 
 ## La puerta sellada del puzzle de este piso (o null).
@@ -594,8 +659,15 @@ func _busy(at: Vector3) -> bool:
 		if absf(at.x - line) < 1.4 or absf(at.z - line) < 1.4:
 			return true
 	for id in TempleLayout.doors_of(_floor):
-		if Vector2(at.x, at.z).distance_to(Vector2(TempleLayout.door_point(id).x, TempleLayout.door_point(id).z)) < 3.5:
+		var reach := 5.0 if TempleLayout.DOORS[id][3] == &"pit" else 3.5
+		if Vector2(at.x, at.z).distance_to(Vector2(TempleLayout.door_point(id).x, TempleLayout.door_point(id).z)) < reach:
 			return true
+	for id: StringName in TempleLayout.SEEDS:
+		var bed: Vector3 = TempleLayout.SEEDS[id][1]
+		if int(TempleLayout.SEEDS[id][0]) == _floor and flat.distance_to(Vector2(bed.x, bed.z)) < 2.0:
+			return true
+	if _floor == 2 and flat.distance_to(Vector2(JUG_STAND.x, JUG_STAND.z)) < 2.5:
+		return true
 	for spot: Vector3 in [RegionOne.TEMPLE_ARRIVAL, RegionOne.TEMPLE_STAIRS, RegionOne.ALTAR, RegionOne.waypoint_position(&"temple")]:
 		if flat.distance_to(Vector2(spot.x, spot.z)) < 4.0:
 			return true

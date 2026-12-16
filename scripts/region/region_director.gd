@@ -57,6 +57,8 @@ var _at_base := false
 var extras: ForestExtras
 ## Llaves, puertas, salas de reto y mapa del templo (v0.55.0).
 var temple_rooms: TempleRooms
+## El Cántaro de savia (v0.56.0): su botón, regar semilleros y atar enemigos.
+var sap_jug: SapJug
 
 
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
@@ -79,6 +81,16 @@ func setup(main_node: Node) -> void:
 			_setup_cave()
 		RegionOne.TEMPLE:
 			_setup_temple()
+	sap_jug = SapJug.new(self)
+	sap_jug.setup()
+	if place == RegionOne.TEMPLE:
+		var temple := arena as TempleBuilder
+		for id: StringName in temple.doors:
+			var door: TempleDoor = temple.doors[id]
+			if door.kind in TempleLayout.SAP_KINDS and state.is_temple_door_open(id):
+				door.open(false)
+				if door.climb:
+					door.climb.interacted.connect(func(_who: Player) -> void: climb_root(door))
 	_connect_campfires()
 	_start_ambience()
 	_place_shards()
@@ -251,6 +263,7 @@ func _process(delta: float) -> void:
 	_check_thorns(delta)
 	if place == RegionOne.FOREST:
 		_check_root()
+	sap_jug.process(delta)
 	if place == RegionOne.TEMPLE:
 		temple_rooms.process(delta)
 		_check_boss_rooms()
@@ -388,7 +401,6 @@ const CLIMB_STEP := 0.55
 func _climb(up: bool, text: String) -> void:
 	if _climbing or player.health.is_dead:
 		return
-	_climbing = true
 	var ends := CaveBuilder.climb_vine_ends()
 	var path: Array[Vector3] = [player.global_position * Vector3(1, 0, 1)]
 	var vine: Array[Vector3] = []
@@ -398,6 +410,21 @@ func _climb(up: bool, text: String) -> void:
 		vine.reverse()
 	path.append_array(vine)
 	path.append(RegionOne.CAVE_CLIMB_HIGH + Vector3(-1.6, 0, 0) if up else RegionOne.CAVE_CLIMB_LOW + Vector3(1.6, 0, 0))
+	_climb_along(path, text)
+
+
+## Trepar por la raíz de un muro derrumbado del templo (Cántaro de savia).
+func climb_root(door: TempleDoor) -> void:
+	if _climbing or player.health.is_dead:
+		return
+	var path: Array[Vector3] = [player.global_position * Vector3(1, 0, 1)]
+	path.append_array(door.climb_path(player.global_position))
+	_climb_along(path, "Trepas por la raíz y saltas al otro lado")
+
+
+## Recorre `path` (el primero, donde está el héroe) andando por la raíz.
+func _climb_along(path: Array[Vector3], text: String) -> void:
+	_climbing = true
 	var lengths: Array[float] = [0.0]
 	for i in range(1, path.size()):
 		lengths.append(lengths[i - 1] + path[i - 1].distance_to(path[i]))
@@ -471,6 +498,8 @@ func is_climbing() -> bool:
 
 ## Lo que depende del estado de la historia (se llama cada vez que cambia).
 func refresh() -> void:
+	if sap_jug:
+		sap_jug.refresh()
 	if place == RegionOne.FOREST:
 		var forest := arena as ForestBuilder
 		forest.sefi_model.set_mark(story.can_start(story.catalog.find(&"r1_sefi")) or _objective_is(QuestObjective.Type.TALK, &"sefi"))

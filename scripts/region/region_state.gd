@@ -18,6 +18,8 @@ extends RefCounted
 ##   r1_tbig / r1_tmap / r1_tcompass   llave grande, mapa y brújula del templo
 ##   r1_troom_<p>_<c>_<f>  sala del templo ya pisada (mapa)
 ##   r1_tch_<id>        sala de reto ganada
+##   r1_jug             Cántaro de savia (v0.56.0; lo guarda el Rey Limo)
+##   r1_sd_<id>         semillero regado (su raíz abre un paso del templo)
 ##   tracked            misión seguida (QuestLog → «Seguir»)
 
 const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
@@ -159,6 +161,8 @@ func condition_met(condition: StringName) -> bool:
 			return is_fig_restored(int(String(condition).right(1)))
 	if String(condition).begins_with("ch_"):
 		return challenge_done(StringName(String(condition).substr(3)))
+	if String(condition).begins_with("sd_"):
+		return is_seed_grown(condition)
 	return is_solved(condition)
 
 
@@ -272,11 +276,35 @@ func is_temple_door_open(id: StringName) -> bool:
 	match door[3]:
 		&"open":
 			return true
-		&"seal":
+		&"seal", &"pit", &"ledge", &"stone", &"grate":
 			return condition_met(door[4])
 	if _is("r1_tdoor_%s" % id):
 		return true
 	return door[4] != &"" and condition_met(door[4])
+
+
+## El Cántaro de savia. Quien ya venció al Ciervo antes de la v0.56.0 también lo tiene.
+func has_jug() -> bool:
+	return _is("r1_jug") or _is("r1_stag_down")
+
+
+func take_jug() -> bool:
+	if _is("r1_jug"):
+		return false
+	_set_true("r1_jug")
+	return true
+
+
+func is_seed_grown(id: StringName) -> bool:
+	return _is("r1_%s" % id)
+
+
+## Riega un semillero (con el cántaro). true si es la primera vez.
+func grow_seed(id: StringName) -> bool:
+	if not has_jug() or is_seed_grown(id):
+		return false
+	_set_true("r1_%s" % id)
+	return true
 
 
 func has_big_key() -> bool:
@@ -366,6 +394,9 @@ func complete_story() -> void:
 	take_key()
 	_set_true("r1_stag_down")
 	_set_true("r1_tbig")
+	_set_true("r1_jug")
+	for id: StringName in TempleLayout.SEEDS:
+		_set_true("r1_%s" % id)
 	for id: StringName in TempleLayout.CHALLENGES:
 		win_challenge(id)
 	for id: StringName in TempleLayout.DOORS:

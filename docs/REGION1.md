@@ -177,8 +177,23 @@ Cada piso es una rejilla de 3 × 3 salas de 18 m (`TempleLayout`, `TempleBuilder
 | 2 | **Reto de las vasijas** (llave) → candado → tesoro (llave) → paso de raíces → antesala. Los bloques abren la antesala desde el otro lado. Candado → sala del Rey Limo (llave de la escalera, cofre épico, esquirla). Sala de los ecos: jefe de grupo y botín. |
 | 3 | **Reto de la prueba** (llave, tres oleadas) → sala de la luz. Su sello abre la cámara de la **llave grande** y la esquirla. **Puerta del jefe** → sala del corazón. El candado lleva al ala opcional (mirador y nido de cuervos, jefe de grupo y cofre raro). |
 
+**Cántaro de savia (v0.56.0, `SapJug`)**: lo deja el Rey Limo en su pedestal. Los pasos
+de savia son puertas de `TempleLayout.DOORS` de tipo `pit`, `ledge`, `stone` o `grate`;
+su condición es el semillero (`TempleLayout.SEEDS`, bandera `r1_sd_<id>`).
+
+| Piso | Semillero | Paso | Detrás |
+|---|---|---|---|
+| 1 | `sd_columns` (sala de los guardianes) | sima → columnas caídas | cofre común y cofre raro nuevo |
+| 1 | `sd_gallery` (galería) | reja → sala de las antorchas | atajo |
+| 2 | `sd_echoes` (sala de los bloques) | muro derrumbado → sala de los ecos | jefe de grupo y cofre |
+| 3 | `sd_boulder` (sala de la prueba) | roca → sala de la luz | el camino principal |
+| 3 | `sd_nest` (mirador) | sima → nido de cuervos | jefe de grupo y cofre raro |
+
+En combate, el chorro (cono de 4,6 m) ata a los enemigos 2,4 s y rompe 8 s la coraza de los
+escarabajos del piso 3 (paran el 50 % del daño).
+
 Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
-`r1_tcompass`, `r1_troom_<piso>_<c>_<f>` y `r1_tch_<reto>`. Los cofres de reto usan la
+`r1_tcompass`, `r1_troom_<piso>_<c>_<f>`, `r1_tch_<reto>`, `r1_jug` y `r1_sd_<semillero>`. Los cofres de reto usan la
 condición `ch_<reto>`. Un candado cuya condición ya se cumple (Rey o Ciervo vencidos en una
 partida anterior) se abre solo.
 

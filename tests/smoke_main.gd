@@ -831,12 +831,55 @@ func _check_temple() -> void:
 	temple.hud.dialogue.skip_all()
 	_check(temple.region.state.has_key() and builder.stairs_up.enabled and temple.region._chests.has(&"e_king"), "el Rey suelta la llave: escalera abierta y cofre épico")
 	_check(not (builder.doors[&"t2_a_k"] as TempleDoor).barred, "vencido el Rey, los barrotes bajan")
+	# v0.56.0: el Cántaro de savia.
+	var jug := temple.region.sap_jug as SapJug
+	_check(builder.jug_stand.visible and builder.jug_pickup.enabled and not jug.button.visible, "el Rey deja el Cántaro de savia en su pedestal")
+	player.global_position = TempleBuilder.JUG_STAND + Vector3(1.4, 0, 0.6)
+	builder.jug_pickup.interact(player)
+	await _frames(3)
+	temple.hud.dialogue.skip_all()
+	_check(temple.region.state.has_jug() and jug.button.visible and not builder.jug_stand.visible, "se coge el cántaro: aparece su botón")
+	var echoes_bed := builder.seedbeds[&"sd_echoes"] as Seedbed
+	player.global_position = echoes_bed.global_position + Vector3(1.2, 0, 0)
+	player.facing = Vector3(-1, 0, 0)
+	jug.use()
+	await _frames(70)
+	var ledge := builder.doors[&"t2_b_e"] as TempleDoor
+	_check(echoes_bed.grown and ledge.is_open and ledge.climb != null and story.flag("r1_sd_echoes", false), "la savia riega el semillero y crece la raíz del muro")
+	temple.region.climb_root(ledge)
+	for i in 240:
+		await _frames(1)
+		if not temple.region.is_climbing():
+			break
+	_check(TempleLayout.cell_at(player.global_position) == Vector2i(0, 2), "por la raíz se trepa a la sala de los ecos")
 	# Piso 3: luz, Ciervo y cristal.
 	temple = await _travel_temple(temple, func() -> void: builder.stairs_up.interact(temple.get_node("Player")), func() -> void: temple.get_node("Player").global_position = RegionOne.TEMPLE_STAIRS + Vector3(1.6, 0, 1.6))
 	if temple == null:
 		return
 	builder = temple.arena as TempleBuilder
 	player = temple.get_node("Player") as Player
+	jug = temple.region.sap_jug as SapJug
+	var boulder := builder.doors[&"t3_c_l"] as TempleDoor
+	_check(not boulder.is_open and not temple.region.state.is_temple_door_open(&"t3_c_l"), "piso 3: una roca tapa el camino")
+	var armored: Enemy = null
+	for node in temple.get_tree().get_nodes_in_group(&"enemies"):
+		if (node as Enemy).data.id == &"armored_beetle":
+			armored = node
+	_check(armored != null and armored.armor_active(), "los escarabajos del piso 3 llevan coraza")
+	if armored:
+		player.global_position = armored.global_position + Vector3(2.0, 0, 0)
+		player.facing = Vector3(-1, 0, 0)
+		jug._cooldown = 0.0
+		jug.use()
+		await _frames(3)
+		_check(not armored.armor_active() and armored.find_children("*", "RootBind", false, false).size() == 1, "la savia ata al escarabajo y le rompe la coraza")
+	var boulder_bed := builder.seedbeds[&"sd_boulder"] as Seedbed
+	player.global_position = boulder_bed.global_position + Vector3(0, 0, 1.0)
+	player.facing = Vector3(0, 0, -1)
+	jug._cooldown = 0.0
+	jug.use()
+	await _frames(90)
+	_check(boulder.is_open and temple.region.state.is_temple_door_open(&"t3_c_l"), "la raíz aparta la roca")
 	for i in builder.discs.size():
 		builder.discs[i].interacted.emit(player)
 	await _frames(2)

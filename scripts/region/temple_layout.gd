@@ -18,12 +18,17 @@ const DOOR_WIDTH := 2.8
 ##   &"open": hueco libre.  &"lock": llave pequeña.  &"seal": la abre el puzzle de la
 ##   condición.  &"boss": llave grande.  La condición de &"lock" y &"boss" es para las
 ##   partidas que ya habían pasado por ahí antes de la v0.55.0 (vencido el jefe).
+##   v0.56.0, pasos del Cántaro de savia (la condición es su semillero, SEEDS):
+##   &"pit": sima ante el hueco (crece un puente de raíz).  &"ledge": muro derrumbado
+##   (crece una raíz para trepar).  &"stone": roca en el hueco (la raíz la empuja).
+##   &"grate": reja (la raíz la levanta).
 const DOORS := {
 	# Piso 1 · antorchas.
 	&"t1_v_g": [1, Vector2i(2, 2), Vector2i(1, 2), &"open", &""],
 	&"t1_v_w": [1, Vector2i(2, 2), Vector2i(2, 1), &"open", &""],
 	&"t1_g_t": [1, Vector2i(1, 2), Vector2i(1, 1), &"lock", &""],
-	&"t1_g_c": [1, Vector2i(1, 2), Vector2i(0, 2), &"open", &""],
+	&"t1_g_c": [1, Vector2i(1, 2), Vector2i(0, 2), &"pit", &"sd_columns"],
+	&"t1_w_t": [1, Vector2i(2, 1), Vector2i(1, 1), &"grate", &"sd_gallery"],
 	&"t1_w_m": [1, Vector2i(2, 1), Vector2i(2, 0), &"open", &""],
 	&"t1_m_b": [1, Vector2i(2, 0), Vector2i(1, 0), &"lock", &""],
 	&"t1_b_t": [1, Vector2i(1, 0), Vector2i(1, 1), &"open", &""],
@@ -36,16 +41,16 @@ const DOORS := {
 	&"t2_t_r": [2, Vector2i(2, 0), Vector2i(1, 0), &"open", &""],
 	&"t2_r_a": [2, Vector2i(1, 0), Vector2i(1, 1), &"open", &""],
 	&"t2_b_a": [2, Vector2i(1, 2), Vector2i(1, 1), &"seal", &"blocks"],
-	&"t2_b_e": [2, Vector2i(1, 2), Vector2i(0, 2), &"open", &""],
+	&"t2_b_e": [2, Vector2i(1, 2), Vector2i(0, 2), &"ledge", &"sd_echoes"],
 	&"t2_a_k": [2, Vector2i(1, 1), Vector2i(0, 1), &"lock", &"king"],
 	&"t2_k_u": [2, Vector2i(0, 1), Vector2i(0, 0), &"open", &""],
 	# Piso 3 · luz y Ciervo de Ceniza.
 	&"t3_v_c": [3, Vector2i(2, 2), Vector2i(1, 2), &"open", &""],
 	&"t3_v_g": [3, Vector2i(2, 2), Vector2i(2, 1), &"open", &""],
-	&"t3_c_l": [3, Vector2i(1, 2), Vector2i(1, 1), &"open", &""],
+	&"t3_c_l": [3, Vector2i(1, 2), Vector2i(1, 1), &"stone", &"sd_boulder"],
 	&"t3_c_a": [3, Vector2i(1, 2), Vector2i(0, 2), &"open", &""],
 	&"t3_g_x": [3, Vector2i(2, 1), Vector2i(2, 0), &"lock", &""],
-	&"t3_x_y": [3, Vector2i(2, 0), Vector2i(1, 0), &"open", &""],
+	&"t3_x_y": [3, Vector2i(2, 0), Vector2i(1, 0), &"pit", &"sd_nest"],
 	&"t3_l_k": [3, Vector2i(1, 1), Vector2i(0, 1), &"seal", &"beam"],
 	&"t3_k_h": [3, Vector2i(0, 1), Vector2i(0, 0), &"boss", &"stag"],
 }
@@ -61,6 +66,19 @@ const ROOMS := {
 	3: {Vector2i(2, 2): "Rellano alto", Vector2i(1, 2): "Sala de la prueba", Vector2i(0, 2): "Almacén",
 		Vector2i(2, 1): "Guardia", Vector2i(1, 1): "Sala de la luz", Vector2i(0, 1): "Cámara de la llave",
 		Vector2i(2, 0): "Mirador", Vector2i(1, 0): "Nido de cuervos", Vector2i(0, 0): "Sala del corazón"},
+}
+
+## Tipos de paso que abre el Cántaro de savia.
+const SAP_KINDS: Array[StringName] = [&"pit", &"ledge", &"stone", &"grate"]
+
+## Semilleros (v0.56.0): id → [piso, posición]. Regado con el cántaro, crece la raíz que abre
+## el paso cuya condición es este id. Siempre del lado por el que se llega primero.
+const SEEDS := {
+	&"sd_columns": [1, Vector3(-4.5, 0.0, 22.5)],
+	&"sd_gallery": [1, Vector3(13.5, 0.0, 3.0)],
+	&"sd_echoes": [2, Vector3(-7.6, 0.0, 13.0)],
+	&"sd_boulder": [3, Vector3(3.0, 0.0, 13.5)],
+	&"sd_nest": [3, Vector3(13.5, 0.0, -21.0)],
 }
 
 ## Salas de reto: id → [piso, sala, oleadas]. Al entrar se cierran con barrotes hasta acabar
@@ -151,7 +169,7 @@ static func room_name(floor_: int, cell: Vector2i) -> String:
 ##   `chest_cells`: id de cofre → celda (sólo los de este piso).
 ##   `goal`: celda que hay que alcanzar (escalera o sala del jefe).
 ##   `puzzle_cells`: condición de sello → celda del puzzle.
-static func solve(floor_: int, chest_cells: Dictionary, goal: Vector2i, puzzle_cells: Dictionary, keys: int = 0, big_key := false) -> Array[String]:
+static func solve(floor_: int, chest_cells: Dictionary, goal: Vector2i, puzzle_cells: Dictionary, keys: int = 0, big_key := false, jug := true) -> Array[String]:
 	var problems: Array[String] = []
 	var start := {"open": [], "keys": keys, "taken": [], "big": big_key}
 	var stack: Array = [start]
@@ -164,7 +182,7 @@ static func solve(floor_: int, chest_cells: Dictionary, goal: Vector2i, puzzle_c
 		var reach: Dictionary = {}
 		while changed:
 			changed = false
-			reach = _reach(floor_, state["open"], puzzle_cells)
+			reach = _reach(floor_, state["open"], puzzle_cells, jug)
 			for id: StringName in chest_cells:
 				if id in state["taken"] or not reach.has(chest_cells[id]):
 					continue
@@ -205,7 +223,7 @@ static func solve(floor_: int, chest_cells: Dictionary, goal: Vector2i, puzzle_c
 
 ## Salas alcanzables desde la llegada con esas puertas abiertas (y los sellos cuyo puzzle
 ## está en una sala alcanzada).
-static func _reach(floor_: int, opened: Array, puzzle_cells: Dictionary) -> Dictionary:
+static func _reach(floor_: int, opened: Array, puzzle_cells: Dictionary, jug := true) -> Dictionary:
 	var reach := {Vector2i(2, 2): true}
 	var changed := true
 	while changed:
@@ -214,6 +232,8 @@ static func _reach(floor_: int, opened: Array, puzzle_cells: Dictionary) -> Dict
 			var door: Array = DOORS[id]
 			var passable: bool = door[3] == &"open" or id in opened
 			if door[3] == &"seal" and reach.has(puzzle_cells.get(door[4], Vector2i(-1, -1))):
+				passable = true
+			if door[3] in SAP_KINDS and jug and reach.has(cell_at(SEEDS[door[4]][1])):
 				passable = true
 			if not passable:
 				continue
