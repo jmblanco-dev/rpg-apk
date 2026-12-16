@@ -53,6 +53,8 @@ var _heavy_hint := false
 var _zone_poll := 0.0
 var _climbing := false
 var _at_base := false
+## Atajos, destellos, setas de luz y las secundarias de la v0.54.0.
+var extras: ForestExtras
 
 
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
@@ -66,6 +68,7 @@ func setup(main_node: Node) -> void:
 	state = RegionState.new(story)
 	place = main.location
 	temple_floor = state.temple_floor() if place == RegionOne.TEMPLE else 0
+	extras = ForestExtras.new(self)
 	_restore_puzzles()
 	match place:
 		RegionOne.FOREST:
@@ -162,6 +165,7 @@ func _setup_forest() -> void:
 		_corruption[i] = node
 	if story.is_done(&"r1_heart"):
 		forest.restore_forest(false)
+	extras.setup()
 
 
 func _setup_cave() -> void:
@@ -254,6 +258,7 @@ func _process(delta: float) -> void:
 			var at := player.global_position
 			if RegionOne.zone_at(at) == &"fig_glade":
 				story.notify(QuestObjective.Type.REACH, &"fig_glade")
+			extras.poll(at)
 			var in_village := RegionOne.in_village(at)
 			if in_village != _at_base:
 				_at_base = in_village
@@ -484,6 +489,7 @@ func refresh() -> void:
 		_mark(forest.cave_door, MinimapMarker.Kind.POINT_OF_INTEREST, true)
 		if _objective_is(QuestObjective.Type.KILL, &"vermin") and not _vermin_placed:
 			_place_vermin()
+		extras.refresh()
 	_place_seeds()
 	_refresh_chests(true)
 
@@ -494,6 +500,7 @@ func _on_quest_started(quest: QuestData) -> void:
 		var found := state.discovered().size()
 		if found > 0:
 			story.notify(QuestObjective.Type.REACH, &"waypoint", found)
+	extras.on_quest_started(quest)
 	_catch_up()
 
 
@@ -617,6 +624,8 @@ func _temple_open() -> bool:
 func _on_rama_talk(_who: Player) -> void:
 	if story.notify(QuestObjective.Type.TALK, &"rama"):
 		return
+	if extras.on_rama_talk():
+		return
 	var line := "Tres higueras sagradas sostienen este bosque. Mientras duerman, el gris seguirá avanzando."
 	if story.is_done(&"r1_heart"):
 		line = "Mira cómo brilla todo, pequeño farol. Este bosque te debe la vida."
@@ -633,6 +642,8 @@ func _on_sefi_talk(_who: Player) -> void:
 	if story.notify(QuestObjective.Type.TALK, &"sefi"):
 		return
 	if story.start(&"r1_sefi"):
+		return
+	if extras.on_sefi_talk():
 		return
 	var line := "Shh, estoy midiendo… Habla con la Abuela Rama, luego hablamos tú y yo."
 	if story.is_done(&"r1_sefi"):
@@ -1020,6 +1031,9 @@ func objective_point() -> Vector3:
 ## Dónde está lo que pide el objetivo: lista de [lugar, piso (0 = da igual), posición].
 func _target_spots(objective: QuestObjective) -> Array:
 	var target := objective.target
+	var extra: Variant = extras.target_spots(target)
+	if extra != null:
+		return extra
 	var forest := func(at: Vector3) -> Array: return [[RegionOne.FOREST, 0, at]]
 	match target:
 		&"rama":

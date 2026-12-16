@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_eqwcv"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_gokqn"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_ssr6b"]
+
+[sub_resource type="Resource" id="Resource_qdmqx"]
+script = ExtResource("1_eqwcv")
+text = "¿Ves eso? El camino sigue al otro lado, pero está cortado. Desde aquí no se abre…"
+
+[sub_resource type="Resource" id="Resource_yw1g3"]
+script = ExtResource("1_eqwcv")
+text = "Hay tres sitios así en el bosque. Si damos la vuelta y llegamos por el otro lado, ¡la próxima vez iremos en un momento!"
+
+[sub_resource type="Resource" id="Resource_s8grs"]
+script = ExtResource("2_gokqn")
+type = 2
+target = &"shortcut"
+count = 3
+text = "Abre los atajos del bosque"
+
+[sub_resource type="Resource" id="Resource_xlw50"]
+script = ExtResource("1_eqwcv")
+text = "¡Los tres abiertos! Ahora el bosque es mucho más pequeño… bueno, más cómodo."
+
+[resource]
+script = ExtResource("3_ssr6b")
+id = &"r1_shortcuts"
+chapter = 1
+kind = 1
+title = "Atajos del bosque"
+summary = "Raíces secas y un tronco muerto cortan caminos. Desde el lado bueno se abren."
+objectives = Array[ExtResource("2_gokqn")]([SubResource("Resource_s8grs")])
+prerequisites = Array[StringName]([&"forest_call"])
+auto_start = false
+intro = Array[ExtResource("1_eqwcv")]([SubResource("Resource_qdmqx"), SubResource("Resource_yw1g3")])
+outro = Array[ExtResource("1_eqwcv")]([SubResource("Resource_xlw50")])
+reward_xp = 150
+reward_gold = 120

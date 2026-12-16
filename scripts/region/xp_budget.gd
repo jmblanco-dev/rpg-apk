@@ -1,0 +1,77 @@
+class_name XpBudget
+extends RefCounted
+## Cuánta experiencia da la región 1 por tramos (v0.54.0), para ajustar el ritmo sin tocar
+## la curva (ProgressionConfig.xp_to_next es de docs/PENDING.md: «curva fina de XP»).
+##
+## Tramos: prólogo (el claro), bosque (todo lo del exterior hasta abrir el templo, con la
+## cueva), templo y vuelta con Rama. En cada tramo cuenta sus misiones, sus jefes, los
+## enemigos de la historia y sus campamentos `1 + sweeps` veces (descansar en una fogata
+## o morir los hace volver). Los jefes de grupo dan EnemyData.LEADER_XP veces más.
+##
+## Lo usa el test del ritmo y tools/region/xp_budget.gd (la tabla de docs/REGION1.md).
+
+## Pasadas de más por los campamentos en cada tramo: lo normal jugando es volver a pasar
+## por media región después de descansar (0,5 = la mitad de los campamentos otra vez).
+const FOREST_SWEEPS := 0.5
+const CAVE_SWEEPS := 0.5
+const TEMPLE_SWEEPS := 0.5
+
+const NAMES := {&"slime": "dim_slime", &"spore": "dim_spore", &"wolf": "ash_wolf", &"beetle": "armored_beetle", &"shroom": "hop_shroom", &"wraith": "root_wraith"}
+const TEMPLE_QUESTS := [&"r1_temple", &"r1_heart"]
+
+
+static func xp_of(id: String) -> int:
+	return (load("res://resources/enemies/%s.tres" % id) as EnemyData).xp_reward
+
+
+## XP de una pasada por los campamentos de esas claves de RegionOne.CAMPS.
+static func camps_xp(keys: Array) -> int:
+	var total := 0
+	for key: String in keys:
+		for camp: Dictionary in RegionOne.CAMPS.get(key, []):
+			var members: Array = camp["members"]
+			for k in members.size():
+				var xp := xp_of(NAMES[members[k]])
+				if k == 0 and camp.has("leader"):
+					xp = roundi(xp * EnemyData.LEADER_XP)
+				total += xp
+	return total
+
+
+## [[nombre del tramo, XP del tramo], …] en orden de juego.
+static func stages() -> Array:
+	var quest_xp := {"prologue": 0, "forest": 0, "temple": 0}
+	for quest in QuestCatalog.get_default().quests:
+		var id := String(quest.id)
+		if id.begins_with("prologue_"):
+			quest_xp["prologue"] += quest.reward_xp
+		elif quest.id in TEMPLE_QUESTS:
+			quest_xp["temple"] += quest.reward_xp
+		elif id.begins_with("forest_") or id.begins_with("r1_"):
+			quest_xp["forest"] += quest.reward_xp
+	var prologue: int = quest_xp["prologue"] + xp_of("gel_guard")
+	var clearing := ClearingBuilder.new()
+	for camp: Dictionary in clearing.camp_layout():
+		for member: StringName in camp["members"]:
+			prologue += xp_of(NAMES[member])
+	clearing.free()
+	var forest: int = quest_xp["forest"] + xp_of("withered_root")
+	forest += roundi(camps_xp([RegionOne.FOREST]) * (1 + FOREST_SWEEPS))
+	forest += roundi(camps_xp([RegionOne.CAVE]) * (1 + CAVE_SWEEPS))
+	# Historia: las alimañas del nido y dos apagados por foco de Penumbra.
+	for k in RegionOne.VERMIN_COUNT:
+		forest += xp_of(NAMES[RegionDirector.VERMIN_MEMBERS[k % RegionDirector.VERMIN_MEMBERS.size()]])
+	forest += RegionOne.CORRUPTION.size() * 2 * xp_of("root_wraith")
+	var temple: int = quest_xp["temple"] + xp_of("slime_king") + xp_of("ash_stag")
+	temple += roundi(camps_xp(["temple_1", "temple_2", "temple_3"]) * (1 + TEMPLE_SWEEPS))
+	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple]]
+
+
+## Nivel (y XP sobrante) con `total` de experiencia desde el nivel 1.
+static func level_for(total: int) -> Vector2i:
+	var config := load("res://resources/progression/progression_config.tres") as ProgressionConfig
+	var level := 1
+	while total >= config.xp_to_next(level):
+		total -= config.xp_to_next(level)
+		level += 1
+	return Vector2i(level, total)

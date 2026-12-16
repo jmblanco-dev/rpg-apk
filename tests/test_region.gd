@@ -204,7 +204,7 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 270, "logros 170 + esquirlas 60 + secretos 40 (v0.51.0: el hueco de la grieta)")
+	assert_eq(total, 285, "logros 170 + esquirlas 60 + secretos 55 (v0.54.0: tres destellos del bosque de 5)")
 	var magic := ChestCatalog.get_default().find(&"magic")
 	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
 	for property in ["reward_gems", "gems"]:
@@ -292,3 +292,47 @@ func test_chest_reveals_best_item() -> void:
 func test_cave_route_climbs_first() -> void:
 	assert_true(CaveBuilder.is_upper(RegionOne.SEEDS[&"seed_cave"][2]), "la semilla de la cueva está en la galería alta")
 	assert_true(CaveBuilder.is_upper(RegionOne.CAVE_CLIMB_HIGH) and not CaveBuilder.is_upper(RegionOne.CAVE_CLIMB_LOW), "las raíces unen las dos alturas")
+
+
+# --- v0.54.0: jefes de grupo, atajos y secundarias nuevas ---------------------------
+
+func test_group_leaders_are_tougher_copies_of_the_base_beast() -> void:
+	var wolf := load("res://resources/enemies/ash_wolf.tres") as EnemyData
+	var alpha := wolf.as_leader(RegionOne.LEADER_WOLF)
+	assert_eq(alpha.id, wolf.id, "mismo id: las misiones de bajas lo cuentan")
+	assert_true(alpha.leader and alpha.rank == EnemyData.Rank.ELITE, "jefe de grupo de rango élite")
+	assert_eq(alpha.display_name, "Lobo alfa")
+	assert_true(alpha.max_health > wolf.max_health * 2 and alpha.xp_reward > wolf.xp_reward * 3, "más vida y más experiencia")
+	assert_true(alpha.model_scale > wolf.model_scale, "y se ve más grande")
+	assert_false(wolf.leader, "el recurso original no cambia")
+	var leaders := 0
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
+		if camp.has("leader"):
+			leaders += 1
+	assert_true(RegionOne.camps_for(RegionOne.FOREST, 0).size() >= 18 and leaders >= 5, "18+ campamentos y 5+ jefes en el bosque")
+
+
+func test_shortcuts_open_once_and_are_saved() -> void:
+	var hero := _hero()
+	var state := RegionState.new(hero.story)
+	assert_eq(state.shortcuts_open(), 0)
+	assert_true(state.open_shortcut(&"sc_log"), "se abre")
+	assert_false(state.open_shortcut(&"sc_log"), "sólo una vez")
+	assert_true(RegionState.new(hero.story).is_shortcut_open(&"sc_log"), "y queda guardado")
+	var gate: Dictionary = ForestLayout.SHORTCUTS[&"sc_log"]
+	var cross: Vector2 = gate["cross"]
+	assert_true(ForestLayout.gate_blocked(cross), "cerrado, el tronco no deja cruzar")
+	assert_false(ForestLayout.gate_blocked(cross, [&"sc_log"]), "abierto, sí")
+	assert_false(ForestLayout.blocked(cross, 0.4), "y el río se cruza por él")
+
+
+func test_new_side_quests_exist_with_their_targets() -> void:
+	var catalog := QuestCatalog.get_default()
+	var expected := {&"r1_leaders": &"leader", &"r1_glowcaps": &"glowcap", &"r1_shortcuts": &"shortcut"}
+	for id: StringName in expected:
+		var quest := catalog.find(id)
+		assert_true(quest != null, "existe %s" % id)
+		assert_eq(quest.objectives[0].target, expected[id])
+		assert_false(quest.auto_start, "%s empieza al hablar o al verlo" % id)
+	assert_eq(catalog.find(&"r1_shortcuts").objectives[0].count, ForestLayout.SHORTCUTS.size(), "un paso por atajo")
+	assert_true(catalog.find(&"r1_glowcaps").objectives[0].count <= RegionOne.GLOWCAPS.size(), "hay setas para todas")

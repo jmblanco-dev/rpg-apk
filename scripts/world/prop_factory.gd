@@ -183,7 +183,8 @@ static func flower() -> Mesh:
 # multiplica por el de la instancia): una pieza de varios colores es una sola instancia del
 # MultiMesh. La instancia sólo aclara u oscurece (gris cerca de 1).
 
-## Une partes [malla, Transform3D, Color] en una malla con color de vértice.
+## Une partes [malla, Transform3D, Color] en una malla con color de vértice. Si la malla ya
+## trae color de vértice (otra pieza pintada), se multiplica por el de la parte.
 static func painted(parts: Array) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -194,11 +195,12 @@ static func painted(parts: Array) -> ArrayMesh:
 		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 		var normal_basis := xform.basis.inverse().transposed()
 		var count := indices.size() if indices.size() > 0 else vertices.size()
 		for k in count:
 			var i := indices[k] if indices.size() > 0 else k
-			tool.set_color(color)
+			tool.set_color(color * colors[i] if colors.size() > i else color)
 			tool.set_normal((normal_basis * normals[i]).normalized())
 			tool.add_vertex(xform * vertices[i])
 	return tool.commit()
@@ -252,6 +254,21 @@ static func giant_mushroom(cap: Color) -> Mesh:
 			var at := Vector3(sin(polar) * cos(angle) * 0.95, cos(polar) * 0.52, sin(polar) * sin(angle) * 0.95) + Vector3(0, 1.1, 0)
 			var basis := Basis(Quaternion(Vector3.UP, normal)) * Basis.from_scale(Vector3(0.14, 0.04, 0.14) * (1.0 if i % 2 == 0 else 0.75))
 			parts.append([_sphere(5, 2), Transform3D(basis, at), spot])
+		return painted(parts))
+
+
+## Seta pequeña y barata (v0.54.0): pie, sombrero en cúpula y dos motas. Para los corros
+## de los destellos y las setas de luz. Mide 1 m; se escala al ponerla.
+static func toadstool(cap: Color) -> Mesh:
+	return _cached("toadstool|%s" % cap.to_html(), func() -> Mesh:
+		var stalk := Color(0.92, 0.88, 0.8)
+		var spot := cap.lerp(Color.WHITE, 0.82)
+		var parts := [
+			[_cylinder(0.14, 0.2, 0.62, 6), Transform3D(Basis(), Vector3(0, 0.31, 0)), stalk],
+			[_sphere(8, 3), Transform3D(Basis.from_scale(Vector3(0.55, 0.36, 0.55)), Vector3(0, 0.66, 0)), cap],
+			[_sphere(5, 2), Transform3D(Basis.from_scale(Vector3(0.12, 0.05, 0.12)), Vector3(0.2, 0.93, 0.08)), spot],
+			[_sphere(5, 2), Transform3D(Basis.from_scale(Vector3(0.09, 0.04, 0.09)), Vector3(-0.14, 0.95, -0.14)), spot],
+		]
 		return painted(parts))
 
 

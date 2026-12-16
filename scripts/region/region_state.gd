@@ -33,6 +33,28 @@ func _set_true(key: String) -> void:
 	story.set_flag(key, true)
 
 
+# --- Atajos (v0.54.0) ---------------------------------------------------------------------
+
+func is_shortcut_open(id: StringName) -> bool:
+	return _is("r1_sc_%s" % id)
+
+
+## Devuelve true si se acaba de abrir.
+func open_shortcut(id: StringName) -> bool:
+	if is_shortcut_open(id):
+		return false
+	_set_true("r1_sc_%s" % id)
+	return true
+
+
+func shortcuts_open() -> int:
+	var count := 0
+	for id: StringName in ForestLayout.SHORTCUTS:
+		if is_shortcut_open(id):
+			count += 1
+	return count
+
+
 # --- Fogatas -----------------------------------------------------------------------------
 
 func is_discovered(waypoint: StringName) -> bool:

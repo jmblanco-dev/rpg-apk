@@ -527,41 +527,15 @@ func test_equipping_a_weapon_changes_the_scaling() -> void:
 
 # --- Ritmo de la región 1 (prompt de combate) ---------------------------------------
 
-## Experiencia de la región 1 (prólogo, exterior, cueva y templo, prompt 4): todas las
-## misiones, los cuatro jefes, los enemigos de la historia (alimañas y apagados de los
-## focos), cada campamento una vez y REGION1_SWEEPS pasadas más (volver tras morir o
-## descansar, que los hace volver). Debe dejar al héroe en el nivel ~10–12.
-const REGION1_SWEEPS := 3
-
-
+## Experiencia de la región 1 por tramos (XpBudget, v0.54.0): misiones, jefes, enemigos
+## de la historia y cada campamento una vez y media (con jefes de grupo). El bosque (con
+## la cueva) deja al héroe en el nivel 7–8 y la región entera en el 10–12.
 func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
-	var xp_of := func(id: String) -> int: return (load("res://resources/enemies/%s.tres" % id) as EnemyData).xp_reward
+	var stages := XpBudget.stages()
+	var forest := XpBudget.level_for(int(stages[0][1]) + int(stages[1][1])).x
+	assert_true(forest >= 7 and forest <= 8, "el bosque deja al héroe en el nivel %d" % forest)
 	var total := 0
-	for quest in QuestCatalog.get_default().quests:
-		var id := String(quest.id)
-		if id.begins_with("prologue_") or id.begins_with("forest_") or id.begins_with("r1_"):
-			total += quest.reward_xp
-	for boss in ["gel_guard", "withered_root", "slime_king", "ash_stag"]:
-		total += xp_of.call(boss)
-	var names := {&"slime": "dim_slime", &"spore": "dim_spore", &"wolf": "ash_wolf", &"beetle": "armored_beetle", &"shroom": "hop_shroom", &"wraith": "root_wraith"}
-	var clearing := ClearingBuilder.new()
-	for camp: Dictionary in clearing.camp_layout():
-		for member: StringName in camp["members"]:
-			total += xp_of.call(names[member])
-	clearing.free()
-	var sweep := 0
-	for key: String in RegionOne.CAMPS:
-		for camp: Dictionary in RegionOne.CAMPS[key]:
-			for member: StringName in camp["members"]:
-				sweep += xp_of.call(names[member])
-	total += sweep * (1 + REGION1_SWEEPS)
-	# Historia: seis alimañas (escarabajos y lobos) y dos apagados por foco de Penumbra.
-	for k in RegionOne.VERMIN_COUNT:
-		total += xp_of.call(names[RegionDirector.VERMIN_MEMBERS[k % RegionDirector.VERMIN_MEMBERS.size()]])
-	total += RegionOne.CORRUPTION.size() * 2 * xp_of.call("root_wraith")
-	var config := load("res://resources/progression/progression_config.tres") as ProgressionConfig
-	var level := 1
-	while total >= config.xp_to_next(level):
-		total -= config.xp_to_next(level)
-		level += 1
+	for stage: Array in stages:
+		total += int(stage[1])
+	var level := XpBudget.level_for(total).x
 	assert_true(level >= 10 and level <= 12, "la región 1 deja al héroe en el nivel %d" % level)

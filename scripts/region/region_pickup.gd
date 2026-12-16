@@ -1,6 +1,7 @@
 class_name RegionPickup
 extends Node3D
-## Algo que se recoge en la región 1: una esquirla del Corazón o una semilla de higuera.
+## Algo que se recoge en la región 1: una esquirla del Corazón, una semilla de higuera o
+## una seta de luz (v0.54.0, «Luz para la Hondonada»).
 ## Invisible hasta que el héroe pasa a menos de `reveal_radius`: entonces aparece con un
 ## destello y queda marcada en el mapa (`revealed`). Se recoge con el botón de
 ## interacción. main.gd decide qué da.
@@ -8,10 +9,13 @@ extends Node3D
 signal revealed(pickup: RegionPickup)
 signal collected(pickup: RegionPickup)
 
-enum Kind { SHARD, SEED }
+enum Kind { SHARD, SEED, GLOWCAP }
 
 const SHARD_COLOR := Color(1.0, 0.55, 0.85)
 const SEED_COLOR := Color(1.0, 0.85, 0.4)
+const GLOWCAP_COLOR := Color(0.45, 0.95, 1.0)
+const COLORS := [SHARD_COLOR, SEED_COLOR, GLOWCAP_COLOR]
+const PROMPTS := ["Recoger esquirla", "Recoger semilla", "Recoger seta de luz"]
 
 var id: StringName
 var kind: Kind = Kind.SHARD
@@ -31,12 +35,21 @@ func setup(pickup_id: StringName, pickup_kind: Kind, already_seen: bool = false)
 
 
 func _ready() -> void:
-	var color := SHARD_COLOR if kind == Kind.SHARD else SEED_COLOR
+	var color: Color = COLORS[kind]
 	_gem = MeshInstance3D.new()
-	_gem.mesh = PropFactory.crystal() if kind == Kind.SHARD else PropFactory.blob(1, 0.05)
-	_gem.material_override = ToonMaterials.toon(color, 0.5, true, color, 0.9)
-	_gem.scale = Vector3(0.22, 0.42, 0.22) if kind == Kind.SHARD else Vector3(0.24, 0.3, 0.24)
-	_gem.position = Vector3(0, 0.9, 0)
+	match kind:
+		Kind.SHARD:
+			_gem.mesh = PropFactory.crystal()
+			_gem.scale = Vector3(0.22, 0.42, 0.22)
+		Kind.SEED:
+			_gem.mesh = PropFactory.blob(1, 0.05)
+			_gem.scale = Vector3(0.24, 0.3, 0.24)
+		Kind.GLOWCAP:
+			# Seta pequeña de sombrero luminoso: no flota ni gira, crece del suelo.
+			_gem.mesh = PropFactory.toadstool(color)
+			_gem.scale = Vector3.ONE * 0.5
+	_gem.material_override = ToonMaterials.toon(color, 0.5, true, color, 0.9) if kind != Kind.GLOWCAP else ToonMaterials.vertex_colored(0.5, true)
+	_gem.position = Vector3(0, 0.9, 0) if kind != Kind.GLOWCAP else Vector3.ZERO
 	add_child(_gem)
 	_glow = OmniLight3D.new()
 	_glow.light_color = color
@@ -46,7 +59,7 @@ func _ready() -> void:
 	add_child(_glow)
 	interactable = Interactable.new()
 	interactable.name = "Interact"
-	interactable.prompt = "Recoger esquirla" if kind == Kind.SHARD else "Recoger semilla"
+	interactable.prompt = PROMPTS[kind]
 	interactable.radius = 1.9
 	interactable.glint = true
 	interactable.glint_radius = 0.7
@@ -61,8 +74,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_gem.rotation.y += delta * 1.4
-	_gem.position.y = 0.9 + sin(_time * 2.2) * 0.1
+	if kind != Kind.GLOWCAP:
+		_gem.rotation.y += delta * 1.4
+		_gem.position.y = 0.9 + sin(_time * 2.2) * 0.1
 	if not is_revealed:
 		var player := get_tree().get_first_node_in_group(&"player") as Node3D
 		if player and Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() <= reveal_radius:
@@ -78,7 +92,7 @@ func _show(on: bool, animated: bool) -> void:
 	marker.visible = on
 	if on and animated:
 		Sfx.play(Sfx.UI_TAP)
-		CombatFX.burst(global_position + Vector3(0, 1.0, 0), SHARD_COLOR if kind == Kind.SHARD else SEED_COLOR, 16, 3.0, 0.08, 0.6, 0.0, 180.0)
+		CombatFX.burst(global_position + Vector3(0, 1.0, 0), COLORS[kind], 16, 3.0, 0.08, 0.6, 0.0, 180.0)
 
 
 func _on_interacted(_player: Player) -> void:

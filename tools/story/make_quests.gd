@@ -291,6 +291,71 @@ func _initialize() -> void:
 	sefi.reward_gold = 90
 	quests.append(sefi)
 
+	# v0.54.0: tres secundarias más del bosque.
+	var leaders := _quest(&"r1_leaders", "Jefes de manada", "Sefi ha visto bestias con corona de brasas al frente de los campamentos.", [
+		_step(O.KILL, &"leader", 4, "Derrota a jefes de grupo (los de corona dorada)"),
+		_step(O.TALK, &"sefi", 1, "Cuéntaselo a Sefi", [
+			[L, "¡Cuatro coronas apagadas! Sefi querrá tacharlas del mapa."],
+		]),
+	])
+	leaders.chapter = 1
+	leaders.kind = QuestData.Kind.REGION
+	leaders.giver = S
+	leaders.auto_start = false
+	leaders.prerequisites = [&"r1_sefi"] as Array[StringName]
+	leaders.intro = _lines([
+		[S, "Desde lo alto he visto algo raro: en algunos campamentos manda una bestia más grande, con una corona de brasas."],
+		[S, "Mientras ellos sigan ahí, los demás no se dispersan. Derrota a cuatro y mi mapa será mucho más tranquilo."],
+		[L, "Coronas doradas… Las veremos de lejos. ¡Y seguro que guardan algo bueno!"],
+	])
+	leaders.outro = _lines([
+		[S, "¡Cuatro! Ya veo las manadas desperdigadas. Toma, para tu bolsa, y gracias por las alas que me ahorras."],
+	])
+	leaders.reward_xp = 200
+	leaders.reward_gold = 140
+	quests.append(leaders)
+
+	var glowcaps := _quest(&"r1_glowcaps", "Luz para la Hondonada", "Rama necesita setas de luz para que la Hondonada no se quede a oscuras.", [
+		_step(O.COLLECT, &"glowcap", 5, "Recoge setas de luz en la Hondonada"),
+		_step(O.TALK, &"rama", 1, "Lleva las setas a la Abuela Rama", [
+			[L, "¡Cinco! Brillan como linternitas. A Rama le van a encantar."],
+		]),
+	])
+	glowcaps.chapter = 1
+	glowcaps.kind = QuestData.Kind.REGION
+	glowcaps.giver = R
+	glowcaps.auto_start = false
+	glowcaps.prerequisites = [&"r1_vermin"] as Array[StringName]
+	glowcaps.intro = _lines([
+		[R, "La Penumbra se come la luz de la Hondonada. Allí crecían setas que brillan solas, azules como el agua."],
+		[R, "Tráeme cinco y las plantaré junto a las raíces. Con un poco de luz, el bosque recuerda cómo era."],
+	])
+	glowcaps.outro = _lines([
+		[R, "Mira cómo laten… Ya noto menos frío en la Hondonada. Eres buena compañía, farolillo."],
+	])
+	glowcaps.reward_xp = 150
+	glowcaps.reward_gold = 120
+	quests.append(glowcaps)
+
+	var shortcuts := _quest(&"r1_shortcuts", "Atajos del bosque", "Raíces secas y un tronco muerto cortan caminos. Desde el lado bueno se abren.", [
+		_step(O.REACH, &"shortcut", 3, "Abre los atajos del bosque"),
+	])
+	shortcuts.chapter = 1
+	shortcuts.kind = QuestData.Kind.REGION
+	shortcuts.giver = L
+	shortcuts.auto_start = false
+	shortcuts.prerequisites = [&"forest_call"] as Array[StringName]
+	shortcuts.intro = _lines([
+		[L, "¿Ves eso? El camino sigue al otro lado, pero está cortado. Desde aquí no se abre…"],
+		[L, "Hay tres sitios así en el bosque. Si damos la vuelta y llegamos por el otro lado, ¡la próxima vez iremos en un momento!"],
+	])
+	shortcuts.outro = _lines([
+		[L, "¡Los tres abiertos! Ahora el bosque es mucho más pequeño… bueno, más cómodo."],
+	])
+	shortcuts.reward_xp = 150
+	shortcuts.reward_gold = 120
+	quests.append(shortcuts)
+
 	var catalog := QuestCatalog.new()
 	for quest in quests:
 		var path := "res://resources/story/quests/%s.tres" % quest.id

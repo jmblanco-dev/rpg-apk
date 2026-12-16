@@ -43,6 +43,10 @@ const SECRETS := {
 	&"arena_corner": ["Rincón olvidado", 10],
 	# Región 1 (v0.51.0): al fondo de la grieta de la cueva; abre el cofre del gran secreto.
 	&"r1_cave_hollow": ["El hueco de la grieta", 10],
+	# v0.54.0: destellos escondidos del bosque.
+	&"r1_alpha_den": ["La guarida del alfa", 5],
+	&"r1_hollow_stump": ["El tocón hueco", 5],
+	&"r1_old_fire": ["La hoguera vieja", 5],
 }
 
 

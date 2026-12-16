@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_f4771"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_6j2s6"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_sufhp"]
+
+[sub_resource type="Resource" id="Resource_ulvbu"]
+script = ExtResource("1_f4771")
+speaker = &"rama"
+text = "La Penumbra se come la luz de la Hondonada. Allí crecían setas que brillan solas, azules como el agua."
+
+[sub_resource type="Resource" id="Resource_7yvyh"]
+script = ExtResource("1_f4771")
+speaker = &"rama"
+text = "Tráeme cinco y las plantaré junto a las raíces. Con un poco de luz, el bosque recuerda cómo era."
+
+[sub_resource type="Resource" id="Resource_cgc7h"]
+script = ExtResource("2_6j2s6")
+type = 1
+target = &"glowcap"
+count = 5
+text = "Recoge setas de luz en la Hondonada"
+
+[sub_resource type="Resource" id="Resource_yde1l"]
+script = ExtResource("1_f4771")
+text = "¡Cinco! Brillan como linternitas. A Rama le van a encantar."
+
+[sub_resource type="Resource" id="Resource_44an0"]
+script = ExtResource("2_6j2s6")
+type = 3
+target = &"rama"
+text = "Lleva las setas a la Abuela Rama"
+intro = Array[ExtResource("1_f4771")]([SubResource("Resource_yde1l")])
+
+[sub_resource type="Resource" id="Resource_kilq6"]
+script = ExtResource("1_f4771")
+speaker = &"rama"
+text = "Mira cómo laten… Ya noto menos frío en la Hondonada. Eres buena compañía, farolillo."
+
+[resource]
+script = ExtResource("3_sufhp")
+id = &"r1_glowcaps"
+chapter = 1
+kind = 1
+title = "Luz para la Hondonada"
+summary = "Rama necesita setas de luz para que la Hondonada no se quede a oscuras."
+giver = &"rama"
+objectives = Array[ExtResource("2_6j2s6")]([SubResource("Resource_cgc7h"), SubResource("Resource_44an0")])
+prerequisites = Array[StringName]([&"r1_vermin"])
+auto_start = false
+intro = Array[ExtResource("1_f4771")]([SubResource("Resource_ulvbu"), SubResource("Resource_7yvyh")])
+outro = Array[ExtResource("1_f4771")]([SubResource("Resource_kilq6")])
+reward_xp = 150
+reward_gold = 120

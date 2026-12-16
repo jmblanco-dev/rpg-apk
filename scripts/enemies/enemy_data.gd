@@ -54,6 +54,35 @@ enum Rank { NORMAL, ELITE, BOSS }
 @export var accent_color: Color = Color(0.3, 0.65, 0.25)
 
 
+## Jefe de grupo (v0.54.0): el miembro más fuerte de un campamento. Mismo tipo y mismo
+## id (las misiones de bajas lo cuentan igual), pero más grande, con corona de brasas, más
+## vida y daño, y rango ELITE (barra arriba con su nombre y botín de subjefe).
+@export var leader: bool = false
+
+const LEADER_HEALTH := 2.6
+const LEADER_DAMAGE := 1.3
+const LEADER_XP := 3.5
+const LEADER_SCALE := 1.3
+
+
 ## Subjefe o jefe: el HUD lo destaca arriba al centro.
 func is_important() -> bool:
 	return rank != Rank.NORMAL
+
+
+## Copia convertida en jefe de grupo con ese nombre.
+func as_leader(title: String) -> EnemyData:
+	var copy := duplicate() as EnemyData
+	copy.leader = true
+	copy.rank = Rank.ELITE
+	copy.display_name = title
+	copy.max_health = roundi(max_health * LEADER_HEALTH)
+	copy.attack_damage = roundi(attack_damage * LEADER_DAMAGE)
+	copy.xp_reward = roundi(xp_reward * LEADER_XP)
+	copy.model_scale = model_scale * LEADER_SCALE
+	copy.body_radius = body_radius * LEADER_SCALE
+	copy.bar_height = bar_height * LEADER_SCALE
+	copy.knockback_scale = 0.0
+	copy.body_color = body_color.darkened(0.12)
+	copy.accent_color = accent_color.lightened(0.15)
+	return copy

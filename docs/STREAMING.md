@@ -136,6 +136,7 @@ frente a 13 000 con el mapa grande de golpe.
 | Bosque hasta la v0.51.0 (80 × 80, todo al entrar) | 757 ms | — | 0 | — | 4,64 M | 19,1 MB | — | — |
 | Bosque v0.52.0 (240 × 200, por trozos) | 202 ms | 7,6 · 19,9 | 1 (57 ms) | 109 | 290 000 | 23,2 MB | 87 ms | 6,3 · 11,1 ms |
 | Bosque v0.53.0 (piezas pintadas) | 352 ms | 4,7 · 17,4 | 1 (52 ms) | 123 | 267 000 | 24,8 MB | — | 6,6 · 11,6 ms |
+| Bosque v0.54.0 (jefes, atajos, murallas de raíces) | 308 ms | 8,3 · 10,7 (topado a 120 Hz) | 1 (42 ms) | 121 | 244 000 | 25,1 MB | — | 8,8 · 18,2 ms |
 
 ### Las demás zonas: lotes por celdas
 

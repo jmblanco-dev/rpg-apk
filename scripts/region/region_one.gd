@@ -205,7 +205,12 @@ const CHESTS := {
 	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
 	# El gran secreto: sólo aparece al examinar el destello escondido al fondo de la grieta.
 	&"l_secret": [CAVE, 0, Vector3(2.0, 0.0, -16.0), Chest.LEGENDARY, &"cave_secret"],
+	# v0.54.0, fuera del camino (escondidos: el mapa no los marca hasta pasar cerca).
+	&"r_west_bank": [FOREST, 0, Vector3(50.0, 0.0, 95.0), Chest.RARE, &""],
+	&"r_marsh_pocket": [FOREST, 0, Vector3(-80.0, 0.0, -50.0), Chest.RARE, &""],
+	&"e_alpha_den": [FOREST, 0, Vector3(108.0, 0.0, -66.0), Chest.EPIC, &""],
 }
+const HIDDEN_CHESTS: Array[StringName] = [&"r_west_bank", &"r_marsh_pocket", &"e_alpha_den"]
 ## Pieza única fija de algunos cofres: id → [pieza, calidad] (sólo sale de ahí;
 ## tools/items/make_armor.gd).
 const UNIQUE_ITEMS := {
@@ -215,11 +220,31 @@ const UNIQUE_ITEMS := {
 }
 ## Destello del gran secreto (GemRewards.SECRETS): al examinarlo aparece el cofre.
 const CAVE_SECRET := &"r1_cave_hollow"
+## Destellos del bosque (v0.54.0, GemRewards.SECRETS): fuera de los caminos, sin marca;
+## un corro de piedras o setas alrededor los delata de cerca.
+const FOREST_SECRETS := {
+	&"r1_alpha_den": Vector3(112.0, 0.0, -60.0),
+	&"r1_hollow_stump": Vector3(-46.0, 0.0, 86.0),
+	&"r1_old_fire": Vector3(-14.0, 0.0, -80.0),
+}
+## Setas de luz de «Luz para la Hondonada» (v0.54.0): sólo están mientras se buscan.
+const GLOWCAPS := {
+	&"glow_0": Vector3(-28.0, 0.0, 57.0),
+	&"glow_1": Vector3(-1.0, 0.0, 80.0),
+	&"glow_2": Vector3(-38.0, 0.0, 76.0),
+	&"glow_3": Vector3(-14.0, 0.0, 88.0),
+	&"glow_4": Vector3(7.0, 0.0, 63.0),
+}
 
 # --- Enemigos -----------------------------------------------------------------------------
 
 ## Campamentos fijos por lugar (y piso). Vuelven al descansar en una fogata.
-## Sólo los cuatro tipos base del bosque (decisión del prompt 4).
+## Sólo los cuatro tipos base del bosque (decisión del prompt 4). Con "leader", el primer
+## miembro es el jefe de grupo de ese nombre (v0.54.0: EnemyData.as_leader).
+const LEADER_WOLF := "Lobo alfa"
+const LEADER_BEETLE := "Escarabajo coloso"
+const LEADER_SHROOM := "Champiñón anciano"
+const LEADER_WRAITH := "Espectro mayor"
 const CAMPS := {
 	"forest": [
 		{"at": Vector3(-36.0, 0, -19.5), "members": [&"wolf", &"wolf", &"wolf"]},
@@ -229,21 +254,26 @@ const CAMPS := {
 		{"at": Vector3(-52.0, 0, 54.0), "members": [&"wolf", &"wolf"]},
 		{"at": Vector3(-69.0, 0, 24.5), "members": [&"shroom", &"beetle"]},
 		{"at": Vector3(48.0, 0, -79.0), "members": [&"beetle", &"wolf"]},
-		{"at": Vector3(31.0, 0, -80.0), "members": [&"wraith", &"wraith"]},
-		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom"]},
+		{"at": Vector3(31.0, 0, -80.0), "members": [&"wraith", &"wraith", &"shroom"], "leader": LEADER_WRAITH},
+		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom", &"wolf"], "leader": LEADER_BEETLE},
 		{"at": Vector3(-100.0, 0, -26.0), "members": [&"wolf", &"wolf", &"wraith"]},
-		# v0.52.0: las subzonas nuevas (los jefes de grupo llegan en la v0.54.0).
-		{"at": Vector3(-10.0, 0, 67.0), "members": [&"shroom", &"shroom", &"shroom"]},
+		# v0.52.0: las subzonas nuevas.
+		{"at": Vector3(-10.0, 0, 67.0), "members": [&"shroom", &"shroom", &"shroom"], "leader": LEADER_SHROOM},
 		{"at": Vector3(-29.0, 0, 80.0), "members": [&"shroom", &"beetle"]},
-		{"at": Vector3(86.0, 0, -27.0), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(86.0, 0, -27.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 		{"at": Vector3(97.0, 0, -44.0), "members": [&"wolf", &"beetle"]},
-		{"at": Vector3(-52.0, 0, -38.0), "members": [&"wraith", &"wraith"]},
+		{"at": Vector3(-52.0, 0, -38.0), "members": [&"wraith", &"wraith", &"beetle"], "leader": LEADER_WRAITH},
+		# v0.54.0: el camino del tronco, el camino del oeste, el del este y el vado del norte.
+		{"at": Vector3(34.0, 0, 83.0), "members": [&"wolf", &"wolf", &"shroom"], "leader": LEADER_WOLF},
+		{"at": Vector3(-95.0, 0, -50.0), "members": [&"wraith", &"wolf", &"wolf"]},
+		{"at": Vector3(100.0, 0, 24.0), "members": [&"beetle", &"wraith"]},
+		{"at": Vector3(70.0, 0, -55.0), "members": [&"beetle", &"shroom", &"shroom"]},
 	],
 	"cave": [
 		{"at": Vector3(5.0, 0, 6.0), "members": [&"wraith", &"wraith"]},
 		{"at": Vector3(12.0, 0, -1.0), "members": [&"beetle", &"shroom"]},
 		{"at": Vector3(-14.0, 0, 9.0), "members": [&"shroom", &"shroom"]},
-		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 	],
 	"temple_1": [{"at": Vector3(6.0, 0, 6.0), "members": [&"wraith", &"wolf"]}],
 	"temple_2": [{"at": Vector3(-10.0, 0, 8.0), "members": [&"beetle", &"shroom"]}],

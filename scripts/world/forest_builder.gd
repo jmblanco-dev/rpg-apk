@@ -73,6 +73,8 @@ var decor: ForestDecor
 var _river_water: Array[MeshInstance3D] = []
 ## Partículas de ambiente que siguen al héroe (el mapa es demasiado grande para llenarlo).
 var _followers: Array[Node3D] = []
+## Atajos (v0.54.0): id → ShortcutGate. RegionDirector los abre y guarda.
+var shortcuts: Dictionary = {}
 
 
 func build() -> void:
@@ -171,6 +173,8 @@ func is_free(point: Vector3, clearance: float) -> bool:
 	if not super.is_free(point, clearance):
 		return false
 	if ForestLayout.blocked(Vector2(point.x, point.z), clearance):
+		return false
+	if ForestLayout.gate_blocked(Vector2(point.x, point.z), open_shortcuts(), clearance):
 		return false
 	return not (decor and decor.hits_obstacle(point, clearance))
 
@@ -952,6 +956,21 @@ func _build_barriers() -> void:
 	for bramble: Array in ForestLayout.BRAMBLES:
 		var at: Vector2 = bramble[0]
 		_add_thorns(Vector3(at.x, 0, at.y), bramble[1])
+	for id: StringName in ForestLayout.SHORTCUTS:
+		var gate := ShortcutGate.new()
+		gate.name = "Shortcut_%s" % id
+		gate.setup(id, tint_material(ToonMaterials.Sway.NONE, true))
+		add_child(gate)
+		shortcuts[id] = gate
+
+
+## Ids de los atajos ya abiertos.
+func open_shortcuts() -> Array:
+	var list: Array = []
+	for id: StringName in shortcuts:
+		if (shortcuts[id] as ShortcutGate).is_open:
+			list.append(id)
+	return list
 
 
 ## Raíz caída: tronco tumbado con dos arcos que se hunden en el suelo.

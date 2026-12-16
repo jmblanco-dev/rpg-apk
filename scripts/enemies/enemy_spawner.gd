@@ -34,7 +34,8 @@ var paused: bool = false
 var _regular: Array[Enemy] = []
 ## id de enemigo de los campamentos → escena (lo da main.gd según el mapa).
 var camp_scenes: Dictionary = {}
-## Campamentos del mapa: [{"at": Vector3, "members": [id, …]}] (ArenaBuilder.camp_layout).
+## Campamentos del mapa: [{"at": Vector3, "members": [id, …], "leader": nombre?}]
+## (ArenaBuilder.camp_layout). Con "leader", el primer miembro es jefe de grupo.
 var camps: Array = []
 ## Enemigos vivos de cada campamento (mismo orden que `camps`).
 var _camp_alive: Array = []
@@ -115,6 +116,9 @@ func spawn_camps() -> void:
 			var angle := TAU * k / maxf(1.0, members.size()) + i * 1.3
 			var at := _free_near(camp["at"] + Vector3(cos(angle), 0, sin(angle)) * (CAMP_SPREAD if members.size() > 1 else 0.0))
 			var enemy := scene.instantiate() as Enemy
+			# Jefe de grupo (v0.54.0): el primero del campamento, si el campamento lo nombra.
+			if k == 0 and camp.has("leader") and enemy.data:
+				enemy.data = enemy.data.as_leader(String(camp["leader"]))
 			add_child(enemy)
 			enemy.global_position = at
 			enemy.died.connect(_on_camp_enemy_died.bind(i))

@@ -572,6 +572,23 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.54.0 — Contenido y dificultad del bosque (fase 3 del brief, tercera parte)
+
+- **Jefes de grupo**: 7 campamentos llevan al frente un jefe con corona de brasas (lobo alfa,
+  escarabajo coloso, champiñón anciano, espectro mayor): más vida, daño y experiencia, rango
+  élite y su botín. Variantes de los cuatro tipos base, sin especies nuevas.
+- **19 campamentos** en el exterior (4 nuevos) y 4 en la cueva.
+- **Atajos que se abren al volver**: un tronco que cae sobre el río y dos raíces secas que se
+  queman con el farol, cada una entre murallas de raíces. Sólo se abren desde su lado.
+- **Secretos fuera del camino**: tres destellos con su corro de setas y tres cofres que el
+  mapa no marca hasta pasar cerca.
+- **Tres secundarias**: *Jefes de manada* (Sefi), *Luz para la Hondonada* (Rama, con setas de
+  luz) y *Atajos del bosque* (Lumo).
+- **Ritmo**: `XpBudget` suma la experiencia por tramos; los enemigos base dan la mitad y el
+  bosque deja al héroe en el nivel 8 y la región en el 10 (la curva no cambia).
+- Herramientas: `render_preview.gd --leader`, `tools/preview/region_extras.gd` y
+  `tools/region/xp_budget.gd`. Detalle en `docs/REGION1.md` y costes en `docs/ASSETS.md`.
+
 ## v0.53.0 — Piezas propias de cada subzona (fase 3 del brief, segunda parte)
 
 - **Piezas nuevas** en `PropFactory`, hechas con el bucle de la skill de arte (hoja antes y

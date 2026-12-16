@@ -42,10 +42,23 @@ func _ready() -> void:
 	interactable.glint_radius = 1.0
 	add_child(interactable)
 	interactable.interacted.connect(_on_interacted)
-	var marker := MinimapMarker.new()
-	marker.kind = MinimapMarker.Kind.CHEST
-	marker.pin_to_edge = false
-	add_child(marker)
+	_marker = MinimapMarker.new()
+	_marker.kind = MinimapMarker.Kind.CHEST
+	_marker.pin_to_edge = false
+	add_child(_marker)
+	# Cofres escondidos (v0.54.0): no salen en el mapa hasta pasar cerca.
+	_marker.visible = not RegionOne.HIDDEN_CHESTS.has(id)
+
+
+var _marker: MinimapMarker
+
+
+func _process(_delta: float) -> void:
+	if _marker == null or _marker.visible:
+		return
+	var player := get_tree().get_first_node_in_group(&"player") as Node3D
+	if player and Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() <= RegionOne.SHARD_REVEAL:
+		_marker.visible = true
 
 
 ## Lo que da un cofre de este tipo. `legendary_item`: la pieza única (legendarios).

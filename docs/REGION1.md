@@ -90,9 +90,50 @@ en una fogata o al morir.
   `tests/test_forest_layout.gd`. `tools/region/layout_map.gd` dibuja la planta en
   `.preview/region/layout.png`.
 - **Campamentos**: 15 (los 10 de antes repartidos y 5 en las subzonas nuevas). Los jefes de
-  grupo y el ajuste de experiencia llegan en la v0.54.0.
+  grupo y el ajuste de experiencia llegan en la v0.54.0 (ver «Contenido y dificultad»).
 - **Decorado**: por trozos de 16 m (`ForestDecor`), con estilo propio por subzona usando las
   piezas que ya había; las piezas nuevas llegan en la v0.53.0.
+
+### Contenido y dificultad (v0.54.0)
+
+- **Campamentos**: 19 en el exterior (cuatro nuevos: camino del tronco, camino del oeste,
+  camino del este y el vado del norte) y 4 en la cueva. Sólo los cuatro tipos base.
+- **Jefes de grupo**: en 7 campamentos (6 del exterior y 1 de la cueva) el primer miembro es
+  un jefe (`EnemyData.as_leader`): mismo tipo y mismo id (cuenta para las misiones de bajas),
+  ×2,6 de vida, ×1,3 de daño, ×3,5 de experiencia, ×1,3 de tamaño, sin retroceso, rango
+  élite (barra arriba con su nombre, botín de subjefe) y una **corona de brasas dorada**
+  (`BeastModel`) que se ve de lejos incluso en la Penumbra. Nombres: *Lobo alfa*,
+  *Escarabajo coloso*, *Champiñón anciano* y *Espectro mayor*.
+- **Atajos que se abren al volver** (`ForestLayout.SHORTCUTS`, `ShortcutGate`): cerrados,
+  obligan a dar la vuelta; sólo se abren desde su lado bueno (desde el otro, Lumo avisa).
+  Quedan abiertos en la partida (`r1_sc_<id>`).
+
+  | Atajo | Barrera | Se abre desde | Ahorra |
+  |---|---|---|---|
+  | Tronco sobre el río | árbol muerto en la orilla: se empuja y cae sobre el río | la Hondonada (oeste) | 76 m → 10 m entre la Hondonada y la aldea |
+  | Raíz seca del sur | raíz gris con brasas, entre dos murallas de raíces: se prende con el farol | la Ciénaga | 92 m → 4 m entre el camino de la cueva y la Ciénaga |
+  | Raíz seca del oeste | igual, con muralla al norte y al sur | el camino del oeste | 53 m → 3 m entre el camino del oeste y la Ciénaga |
+
+  `layout_check` cuenta los atajos como cerrados (todo se alcanza sin ellos) y mira que cada
+  uno ahorre al menos 40 m y que abierto una sus dos lados.
+- **Secretos fuera del camino**: tres destellos escondidos (`RegionOne.FOREST_SECRETS`, 5
+  gemas cada uno: *La guarida del alfa*, *El tocón hueco*, *La hoguera vieja*), cada uno
+  dentro de un corro de setas que sólo se ve de cerca, y tres cofres escondidos
+  (`RegionOne.HIDDEN_CHESTS`: dos raros y uno épico) que el mapa no marca hasta pasar cerca.
+- **Experiencia por tramos** (`XpBudget`, `tools/region/xp_budget.gd`): misiones, jefes,
+  enemigos de la historia y cada campamento una vez y media (lo normal: volver a pasar por
+  media región tras descansar). La curva no cambia (es de `docs/PENDING.md`); bajan las
+  recompensas: lobo 26 → 13, escarabajo 55 → 28, champiñón 20 → 10, espectro 38 → 19, Raíz
+  Apagada 450 → 350.
+
+  | Tramo | XP | Acumulado | Nivel al acabar |
+  |---|---|---|---|
+  | Prólogo | 696 | 696 | 4 |
+  | Bosque y cueva | 4 142 | 4 838 | 8 |
+  | Templo y Rama | 2 362 | 7 200 | 10 |
+
+  Una pasada por los 19 campamentos del exterior da 1 012 XP; la cueva, 168. El test del
+  ritmo pide nivel 7–8 al salir del bosque y 10–12 al acabar la región.
 
 ## Misiones
 
@@ -106,6 +147,14 @@ Secundarias encadenadas, la historia de las higueras (abre el templo):
 5. `r1_clues` — *Pistas del fragmento*: Rama explica el templo; se abre la puerta.
 
 Aparte, `r1_sefi` (*El mapa de Sefi*): encender fogatas. Sefi da pistas de las esquirlas que faltan.
+
+Secundarias de la v0.54.0 (`ForestExtras`):
+
+- `r1_leaders` — *Jefes de manada* (Sefi, al hablar con ella tras su mapa): derrotar cuatro
+  jefes de grupo y volver con ella. 200 XP.
+- `r1_glowcaps` — *Luz para la Hondonada* (Rama, tras las alimañas): cinco setas de luz que
+  sólo crecen mientras se buscan, y llevárselas. 150 XP.
+- `r1_shortcuts` — *Atajos del bosque* (Lumo, al ver el primer atajo): abrir los tres. 150 XP.
 
 ## Templo
 
@@ -129,6 +178,7 @@ Tomar el cristal devuelve a la aldea; entregarlo a Rama restaura el bosque y abr
 | Haz girar el molino de la cascada | 10 | — |
 | Enciende todas las fogatas | 15 | Caminante del bosque |
 | Cada esquirla | 5 | — |
+| Cada destello escondido del bosque (v0.54.0, tres) | 5 | — |
 
 ## Código
 

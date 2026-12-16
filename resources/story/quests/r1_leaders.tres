@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_vs416"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_y7lh6"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_xfi4d"]
+
+[sub_resource type="Resource" id="Resource_mku5o"]
+script = ExtResource("1_vs416")
+speaker = &"sefi"
+text = "Desde lo alto he visto algo raro: en algunos campamentos manda una bestia más grande, con una corona de brasas."
+
+[sub_resource type="Resource" id="Resource_khe1h"]
+script = ExtResource("1_vs416")
+speaker = &"sefi"
+text = "Mientras ellos sigan ahí, los demás no se dispersan. Derrota a cuatro y mi mapa será mucho más tranquilo."
+
+[sub_resource type="Resource" id="Resource_ev4e3"]
+script = ExtResource("1_vs416")
+text = "Coronas doradas… Las veremos de lejos. ¡Y seguro que guardan algo bueno!"
+
+[sub_resource type="Resource" id="Resource_doky4"]
+script = ExtResource("2_y7lh6")
+target = &"leader"
+count = 4
+text = "Derrota a jefes de grupo (los de corona dorada)"
+
+[sub_resource type="Resource" id="Resource_kp64q"]
+script = ExtResource("1_vs416")
+text = "¡Cuatro coronas apagadas! Sefi querrá tacharlas del mapa."
+
+[sub_resource type="Resource" id="Resource_dg6f0"]
+script = ExtResource("2_y7lh6")
+type = 3
+target = &"sefi"
+text = "Cuéntaselo a Sefi"
+intro = Array[ExtResource("1_vs416")]([SubResource("Resource_kp64q")])
+
+[sub_resource type="Resource" id="Resource_jg46o"]
+script = ExtResource("1_vs416")
+speaker = &"sefi"
+text = "¡Cuatro! Ya veo las manadas desperdigadas. Toma, para tu bolsa, y gracias por las alas que me ahorras."
+
+[resource]
+script = ExtResource("3_xfi4d")
+id = &"r1_leaders"
+chapter = 1
+kind = 1
+title = "Jefes de manada"
+summary = "Sefi ha visto bestias con corona de brasas al frente de los campamentos."
+giver = &"sefi"
+objectives = Array[ExtResource("2_y7lh6")]([SubResource("Resource_doky4"), SubResource("Resource_dg6f0")])
+prerequisites = Array[StringName]([&"r1_sefi"])
+auto_start = false
+intro = Array[ExtResource("1_vs416")]([SubResource("Resource_mku5o"), SubResource("Resource_khe1h"), SubResource("Resource_ev4e3")])
+outro = Array[ExtResource("1_vs416")]([SubResource("Resource_jg46o")])
+reward_xp = 200
+reward_gold = 140

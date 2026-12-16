@@ -2,14 +2,16 @@ extends RefCounted
 ## Comprobaciones del trazado del exterior (ForestLayout): lo usan tests/test_forest_layout.gd
 ## y tools/region/layout_map.gd. Recorre el mapa en una rejilla desde la llegada y mira que
 ## se pueda llegar a todo lo que importa (fogatas, puertas, higueras, cofres, esquirlas,
-## campamentos…) sin atravesar el río, acantilados ni raíces.
+## campamentos…) sin atravesar el río, acantilados ni raíces. Los atajos (v0.54.0) cuentan
+## como cerrados: todo se alcanza sin ellos, y cada uno tiene su lado bueno (donde se abre)
+## y su otro lado al alcance.
 
 const STEP := 1.0
 const CLEARANCE := 0.5
 
 
 ## Celdas a las que se llega andando desde `start` {Vector2i: true}.
-static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARANCE) -> Dictionary:
+static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARANCE, open: Array = []) -> Dictionary:
 	var half := RegionOne.HALF_EXTENTS
 	var reached := {}
 	var first := Vector2i(roundi(start.x / step), roundi(start.y / step))
@@ -25,6 +27,8 @@ static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARAN
 			if reached.has(next) or absi(next.x) > limit.x or absi(next.y) > limit.y:
 				continue
 			if ForestLayout.blocked(Vector2(next) * step, clearance):
+				continue
+			if ForestLayout.gate_blocked(Vector2(next) * step, open, clearance):
 				continue
 			reached[next] = true
 			queue.append(next)
@@ -54,7 +58,51 @@ static func targets() -> Array:
 	list.append(["portal", RegionOne.ENTRY])
 	list.append(["Rama", RegionOne.RAMA + Vector3(0.6, 0, 1.6)])
 	list.append(["Sefi", RegionOne.SEFI + Vector3(1.0, 0, 1.0)])
+	for id: StringName in ForestLayout.SHORTCUTS:
+		for side: String in ["lever", "back"]:
+			var at: Vector2 = ForestLayout.SHORTCUTS[id][side]
+			list.append(["%s (%s)" % [id, side], Vector3(at.x, 0, at.y)])
+	for id: StringName in RegionOne.FOREST_SECRETS:
+		list.append([String(id), RegionOne.FOREST_SECRETS[id]])
+	for id: StringName in RegionOne.GLOWCAPS:
+		list.append([String(id), RegionOne.GLOWCAPS[id]])
 	return list
+
+
+## Celdas a menos de 2 pasos de `point` alcanzadas en `reached`.
+static func _near(reached: Dictionary, point: Vector2) -> bool:
+	var cell := Vector2i(roundi(point.x / STEP), roundi(point.y / STEP))
+	for dz in range(-2, 3):
+		for dx in range(-2, 3):
+			if reached.has(cell + Vector2i(dx, dz)):
+				return true
+	return false
+
+
+## Metros andando de `a` a `b` (rejilla de STEP, INF si no se llega).
+static func walk_distance(a: Vector2, b: Vector2, open: Array) -> float:
+	var half := RegionOne.HALF_EXTENTS
+	var limit := Vector2i(int(half.x / STEP), int(half.y / STEP))
+	var first := Vector2i(roundi(a.x / STEP), roundi(a.y / STEP))
+	var goal := Vector2i(roundi(b.x / STEP), roundi(b.y / STEP))
+	var dist := {first: 0}
+	var queue: Array[Vector2i] = [first]
+	var head := 0
+	while head < queue.size():
+		var cell := queue[head]
+		head += 1
+		if (cell - goal).length_squared() <= 4:
+			return float(dist[cell]) * STEP
+		for offset: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next := cell + offset
+			if dist.has(next) or absi(next.x) > limit.x or absi(next.y) > limit.y:
+				continue
+			var point := Vector2(next) * STEP
+			if ForestLayout.blocked(point, CLEARANCE) or ForestLayout.gate_blocked(point, open, CLEARANCE):
+				continue
+			dist[next] = int(dist[cell]) + 1
+			queue.append(next)
+	return INF
 
 
 ## Problemas encontrados (vacío = todo bien).
@@ -67,14 +115,22 @@ static func problems() -> Array[String]:
 		if ForestLayout.blocked(point, 0.3):
 			list.append("%s está dentro de un obstáculo (%s)" % [target[0], point])
 			continue
-		var cell := Vector2i(roundi(point.x / STEP), roundi(point.y / STEP))
-		var found := false
-		for dz in range(-2, 3):
-			for dx in range(-2, 3):
-				if reached.has(cell + Vector2i(dx, dz)):
-					found = true
-		if not found:
+		if not _near(reached, point):
 			list.append("no se llega a %s (%s)" % [target[0], point])
+	# Cada atajo cerrado corta de verdad: entre su palanca y su otro lado, sin él, hay que
+	# dar un rodeo largo (o no se llega); abierto, están a un paso.
+	for id: StringName in ForestLayout.SHORTCUTS:
+		var gate: Dictionary = ForestLayout.SHORTCUTS[id]
+		var lever: Vector2 = gate["lever"]
+		var back: Vector2 = gate["back"]
+		if ForestLayout.gate_blocked(lever, [], 0.3) or ForestLayout.gate_blocked(back, [], 0.3):
+			list.append("la palanca o el otro lado de %s caen en la barrera" % id)
+		var closed := walk_distance(lever, back, [])
+		var opened := walk_distance(lever, back, [id])
+		if opened > 20.0:
+			list.append("abierto, %s no une sus dos lados (%.0f m)" % [id, opened])
+		if closed < opened + 40.0:
+			list.append("cerrado, %s no ahorra camino (%.0f m frente a %.0f m)" % [id, closed, opened])
 	# Ningún camino cruza un obstáculo (salvo el río en sus cruces).
 	for path: Array in ForestLayout.PATHS:
 		for i in path.size() - 1:

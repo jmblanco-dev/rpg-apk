@@ -161,7 +161,7 @@ func build(coord: Vector2i) -> Dictionary:
 		"paths": ForestLayout.segments_near(rect, ForestLayout.PATHS, 2.5),
 		"river": ForestLayout.segments_near(rect, [ForestLayout.RIVER], ForestLayout.RIVER_WIDTH + 3.0),
 		"cliffs": ForestLayout.segments_near(rect, ForestLayout.CLIFFS, 4.0),
-		"roots": _near_pairs(rect, ForestLayout.ROOTS, 3.0),
+		"roots": _near_pairs(rect, ForestLayout.ROOTS + ForestLayout.gate_pairs(), 3.0),
 		"channel": _near_pairs(rect, _channel, 3.0),
 		"glades": _near_points(rect, ForestLayout.glades(), ForestLayout.GLADE_RADIUS + 2.0),
 		"reserved": _near_points(rect, _reserved, 4.0),

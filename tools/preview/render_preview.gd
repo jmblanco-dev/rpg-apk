@@ -22,6 +22,7 @@ extends SceneTree
 ##   --anim <clip>          pose (clip de HeroClips; por defecto la espera del arma)
 ##   --time <s>             instante del clip (por defecto 0)
 ##   --female               rostro de heroína
+##   --leader               enemy: como jefe de grupo (EnemyData.as_leader, v0.54.0)
 ##   --cell <px>            lado de cada viñeta (por defecto 384)
 ##   --out <carpeta>        dónde guardar (por defecto res://.preview/)
 ##
@@ -72,7 +73,7 @@ func _initialize() -> void:
 		var arg := args[i]
 		if arg.begins_with("--"):
 			var key := arg.substr(2)
-			if key == "female":
+			if key == "female" or key == "leader":
 				_opts[key] = true
 			elif i + 1 < args.size():
 				_opts[key] = args[i + 1]
@@ -224,12 +225,14 @@ func _shoot_enemy(id: String) -> void:
 	body.remove_child(model)
 	body.free()
 	_stage.add_child(model)
+	if data and _opts.get("leader", false):
+		data = data.as_leader("Jefe")
 	if data:
 		if model.has_method("apply_data"):
 			model.call("apply_data", data)
 		model.scale = Vector3.ONE * data.model_scale
 	await _settle()
-	_save_sheet("enemy_%s" % id, [await _orbit_row(_meshes_of(model), model)])
+	_save_sheet("enemy_%s%s" % [id, "_leader" if _opts.get("leader", false) else ""], [await _orbit_row(_meshes_of(model), model)])
 	_clear_stage()
 
 

@@ -130,6 +130,27 @@ instancia sólo la aclara u oscurece). Coste de cada una (sin la sombra de conta
 | `reeds()` | Ciénaga, orillas del río | 244 | hierba estirada |
 | `stump()` | bosque | 300 | 2 instancias, 156 |
 
+### Piezas de la v0.54.0 (atajos, secretos y jefes de grupo)
+
+```
+PIECES=root godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/region_extras.gd
+godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --leader
+```
+
+`PIECES` de `region_extras.gd`: `root`, `root_open`, `log`, `log_open`, `ring`, `glowcap`.
+`--leader` fotografía el enemigo como jefe de grupo (`EnemyData.as_leader`).
+
+| Pieza | Qué es | Triángulos · mallas · materiales |
+|---|---|---|
+| Raíz seca (`ShortcutGate`, `root`) | tronco pálido con dos arcos y cinco brasas que laten | 420 · 6 · 2 |
+| Tronco del río (`ShortcutGate`, `log`) | árbol muerto alto de la orilla; cae de orilla a orilla | 702 · 1 · 1 |
+| `toadstool(color)`: corro de un destello (7 setas) | delata los destellos escondidos de cerca | 1 120 · 1 · 1 |
+| `toadstool(color)`: seta de luz | lo que se recoge en «Luz para la Hondonada» | 160 · 1 · 1 |
+| Corona de jefe de grupo (`BeastModel`) | aro y cinco púas de brasa dorada sobre la cabeza | +260 · +6 · +1 |
+
+Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo
+coloso 4 066 (1,63 m), champiñón anciano 1 794 (1,85 m) y espectro mayor 3 294 (3,01 m).
+
 La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
 `.claude/skills/brilloria-art/SKILL.md`.
 

@@ -227,6 +227,8 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	hud.register_kill()
 	story.reach(&"first_kill")
 	story.notify(QuestObjective.Type.KILL, enemy.data.id)
+	if enemy.data.leader:
+		story.notify(QuestObjective.Type.KILL, &"leader")
 	# Jefes y subjefes.
 	if enemy.data.is_important():
 		story.notify(QuestObjective.Type.DEFEAT_BOSS, enemy.data.id)

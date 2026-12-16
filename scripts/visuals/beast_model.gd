@@ -21,6 +21,7 @@ var arms: Array[Node3D] = []
 var _meshes: Array[MeshInstance3D] = []
 var _main := Color(0.35, 0.33, 0.36)
 var _accent := Color(1.0, 0.55, 0.2)
+var _leader := false
 var _built := false
 
 
@@ -32,6 +33,7 @@ func _ready() -> void:
 func apply_data(data: EnemyData) -> void:
 	_main = data.body_color
 	_accent = data.accent_color
+	_leader = data.leader
 	if _built:
 		for child in get_children():
 			child.free()
@@ -73,6 +75,35 @@ func _build() -> void:
 		Shape.WRAITH:
 			add_child(ToonMaterials.make_blob_shadow(0.6))
 			_build_wraith()
+	if _leader:
+		_build_crown()
+
+
+## Jefe de grupo (v0.54.0): corona de cinco púas de brasa dorada sobre la cabeza; se lee de
+## lejos y no se confunde con las brasas del lomo del lobo.
+const CROWN := Color(1.0, 0.78, 0.3)
+const CROWN_HEIGHT := {Shape.WOLF: 0.2, Shape.BEETLE: 0.22, Shape.SHROOM: 0.52, Shape.WRAITH: 0.32}
+const CROWN_RADIUS := {Shape.WOLF: 0.14, Shape.BEETLE: 0.17, Shape.SHROOM: 0.2, Shape.WRAITH: 0.17}
+
+
+func _build_crown() -> void:
+	var gold := ToonMaterials.toon(CROWN, 0.4, true, CROWN, 0.9, 0.6)
+	var crown := _pivot(head, "Crown", Vector3(0, CROWN_HEIGHT[shape], 0))
+	var radius: float = CROWN_RADIUS[shape]
+	_part(crown, _cylinder_ring(radius), gold, Vector3.ZERO)
+	for i in 5:
+		var angle := TAU * i / 5.0
+		_part(crown, _cone(0.045, 0.2 if i % 2 == 0 else 0.14), gold, Vector3(cos(angle) * radius, 0.08, sin(angle) * radius), Vector3.ONE, Vector3(sin(angle) * 0.25, 0, -cos(angle) * 0.25))
+
+
+static func _cylinder_ring(radius: float) -> Mesh:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius * 1.08
+	mesh.height = 0.06
+	mesh.radial_segments = 10
+	mesh.rings = 1
+	return mesh
 
 
 # --- Lobo de ceniza: cuerpo gris ceniza, brasas en el lomo y ojos encendidos --------

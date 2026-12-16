@@ -56,6 +56,13 @@ const PATHS: Array = [
 	[Vector2(49.5, -71.5), Vector2(61, -60), Vector2(76, -48), Vector2(90, -32)],
 	# Ciénaga → Cascada (por el escarpe).
 	[Vector2(-28, -14), Vector2(-10, -40), Vector2(10, -60), Vector2(30, -74)],
+	# v0.54.0, atajos (cerrados hasta abrirlos desde su lado; ver SHORTCUTS):
+	# Hondonada → tronco sobre el río → aldea.
+	[Vector2(-6, 62), Vector2(8, 72), Vector2(30, 80), Vector2(50, 84), Vector2(64, 84), Vector2(74, 82), Vector2(85, 74.5)],
+	# Camino de la cueva → raíz seca del sur → Ciénaga.
+	[Vector2(-80, 20), Vector2(-70, 4), Vector2(-48, -20), Vector2(-40, -28)],
+	# Camino del oeste (cueva → templo) → raíz seca del oeste → Ciénaga.
+	[Vector2(-96, -40), Vector2(-78, -36), Vector2(-52, -36), Vector2(-40, -28)],
 ]
 
 ## Río: baja del acantilado del norte y sale por el sur, entre el bosque y la aldea.
@@ -81,11 +88,21 @@ const CLIFFS: Array = [
 	[Vector2(12, -58), Vector2(26, -52)],
 ]
 
-## Raíces gigantes caídas (no se pasan por encima): [inicio, fin].
+## Raíces gigantes caídas (no se pasan por encima): [inicio, fin]. Las dos que cierran
+## atajos están en SHORTCUTS; a cada lado de ellas, una muralla de raíces vivas obliga a
+## dar la vuelta mientras siguen cerradas.
 const ROOTS: Array = [
-	[Vector2(-62, -14), Vector2(-54, -6)],
-	[Vector2(-62, -40), Vector2(-60, -28)],
 	[Vector2(-36, -46), Vector2(-28, -50.5)],
+	# Muralla de la raíz seca del sur.
+	[Vector2(-63, -15), Vector2(-74, -26)],
+	[Vector2(-74, -26), Vector2(-84, -32)],
+	[Vector2(-53, -5), Vector2(-44, 4)],
+	[Vector2(-44, 4), Vector2(-38, 14)],
+	# Muralla de la raíz seca del oeste.
+	[Vector2(-60, -27), Vector2(-60, -21)],
+	[Vector2(-60, -21), Vector2(-66, -18)],
+	[Vector2(-62.2, -41), Vector2(-64, -52)],
+	[Vector2(-64, -52), Vector2(-63, -57)],
 	[Vector2(-30, -6), Vector2(-20, -2)],
 ]
 
@@ -94,6 +111,24 @@ const ROOTS: Array = [
 const BRAMBLES: Array = [
 	[Vector2(-27.2, -49.3), 2.0],
 ]
+
+## Atajos (v0.54.0): un tramo de camino cerrado por una barrera que sólo se abre desde
+## un lado («se abren al volver»). id → {
+##   "name": nombre, "kind": &"root" (raíz seca: se quema con el farol) o &"log" (un árbol
+##   muerto en la orilla que se empuja y cae sobre el río),
+##   "barrier": [a, b] lo que corta el paso mientras está cerrado,
+##   "lever": dónde se abre (en el lado bueno), "back": un punto del otro lado (para el aviso
+##   «se abre desde el otro lado»), "cross": cruce del río (sólo el tronco) }
+## Abiertos, se guardan como bandera `r1_sc_<id>` (RegionState).
+const SHORTCUTS := {
+	&"sc_log": {"name": "Tronco sobre el río", "kind": &"log", "barrier": [Vector2(64, 79.2), Vector2(64, 88.8)],
+		"lever": Vector2(59.6, 85.6), "back": Vector2(68.5, 83.0), "cross": Vector2(64, 84)},
+	&"sc_root_south": {"name": "Raíz seca del sur", "kind": &"root", "barrier": [Vector2(-62, -14), Vector2(-54, -6)],
+		"lever": Vector2(-55.9, -11.4), "back": Vector2(-59.2, -7.9)},
+	&"sc_root_west": {"name": "Raíz seca del oeste", "kind": &"root", "barrier": [Vector2(-62, -40), Vector2(-60, -28)],
+		"lever": Vector2(-63.6, -36.0), "back": Vector2(-58.8, -36.0)},
+}
+const SHORTCUT_WIDTH := {&"root": 1.4, &"log": 1.2}
 
 static var _glades: Array[Vector2] = []
 
@@ -167,9 +202,18 @@ static func river_distance(point: Vector2) -> float:
 	return polyline_distance(point, RIVER)
 
 
+## Puentes, vados y el cruce del atajo del tronco: donde el agua no tiene colisión propia.
+static func crossings() -> Array:
+	var list: Array = BRIDGES + FORDS
+	for id: StringName in SHORTCUTS:
+		if SHORTCUTS[id].has("cross"):
+			list.append(SHORTCUTS[id]["cross"])
+	return list
+
+
 ## ¿Está junto a un puente o un vado? (por ahí el río se cruza)
 static func at_crossing(point: Vector2, extra: float = 0.0) -> bool:
-	for spot: Vector2 in BRIDGES + FORDS:
+	for spot: Vector2 in crossings():
 		if point.distance_to(spot) < CROSSING_GAP + extra:
 			return true
 	return false
@@ -191,6 +235,26 @@ static func blocked(point: Vector2, clearance: float = 0.0) -> bool:
 		if point.distance_to(closest) < ROOT_THICKNESS * 0.5 + clearance:
 			return true
 	return false
+
+
+## ¿Lo corta la barrera de un atajo cerrado? `open`: ids de los atajos ya abiertos.
+static func gate_blocked(point: Vector2, open: Array = [], clearance: float = 0.0) -> bool:
+	for id: StringName in SHORTCUTS:
+		if id in open:
+			continue
+		var gate: Dictionary = SHORTCUTS[id]
+		var closest := Geometry2D.get_closest_point_to_segment(point, gate["barrier"][0], gate["barrier"][1])
+		if point.distance_to(closest) < float(SHORTCUT_WIDTH[gate["kind"]]) * 0.5 + clearance:
+			return true
+	return false
+
+
+## Barreras de los atajos como pares [a, b] (para que el decorado no las tape).
+static func gate_pairs() -> Array:
+	var list: Array = []
+	for id: StringName in SHORTCUTS:
+		list.append(SHORTCUTS[id]["barrier"])
+	return list
 
 
 ## Subzona cuyo estilo de decorado manda en un punto (&"" = bosque entre subzonas) y cuánto
@@ -224,6 +288,11 @@ static func reserved_points() -> Array[Vector3]:
 	list.append_array(RegionOne.VILLAGE_HUTS)
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
 		list.append(camp["at"])
+	list.append_array(RegionOne.FOREST_SECRETS.values())
+	list.append_array(RegionOne.GLOWCAPS.values())
+	for id: StringName in SHORTCUTS:
+		var lever: Vector2 = SHORTCUTS[id]["lever"]
+		list.append(Vector3(lever.x, 0, lever.y))
 	return list
 
 
