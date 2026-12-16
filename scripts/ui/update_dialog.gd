@@ -3,7 +3,12 @@ extends Control
 ## Aviso de actualización. Pausa el juego mientras está abierto.
 ##
 ##   OFFER        novedades, tamaño y tipo de actualización.
-##   DOWNLOADING  barra de progreso; se puede cancelar.
+##   DOWNLOADING  barra de progreso. En Android la lleva el DownloadManager:
+##                sigue aunque se salga del juego; «Seguir jugando» la deja
+##                terminar sola y «Cancelar» la anula. Si no, el descargador
+##                propio: sigue en su hilo, continúa donde iba si Android la
+##                corta, y «Pausar» conserva lo bajado (ver UpdateDownloader).
+##                Si había una a medias, «Continuar».
 ##   READY        parche: se aplicará al volver a abrir el juego.
 ##                APK: se abre el instalador de Android (hay que confirmar).
 ##   FAILED       motivo y "Reintentar".
@@ -69,13 +74,22 @@ func _show(step: Step, detail: String = "") -> void:
 		Step.OFFER:
 			_message.text = _offer_text()
 			_add_button("Más tarde", Color(0.42, 0.42, 0.56), close)
-			_add_button("Actualizar", UiStyle.GOLD, _start)
+			_add_button("Continuar" if _partial_bytes() > 0 else "Actualizar", UiStyle.GOLD, _start)
 		Step.DOWNLOADING:
-			_message.text = "Descargando la actualización…"
-			_on_progress(0, _info.size)
-			_add_button("Cancelar", Color(0.42, 0.42, 0.56), func() -> void:
+			if _downloader.is_system_download():
+				_message.text = "Descargando la actualización…\nPuedes salir del juego: Android sigue descargando (mira la notificación)."
+			else:
+				_message.text = "Descargando la actualización…\nPuedes salir del juego: seguirá donde se quedó."
+			_on_progress(_partial_bytes(), _info.size)
+			# La del sistema no se puede pausar: se anula. La propia conserva lo bajado.
+			_add_button("Cancelar" if _downloader.is_system_download() else "Pausar", Color(0.42, 0.42, 0.56), func() -> void:
 				_downloader.cancel()
 				_show(Step.OFFER))
+			if _downloader.is_system_download():
+				# Android la termina solo; al volver a abrir el juego, «Continuar» la recoge.
+				_add_button("Seguir jugando", UiStyle.GOLD, func() -> void:
+					_downloader.detach()
+					close())
 		Step.READY:
 			if _info.kind == UpdateChecker.Kind.PATCH:
 				_message.text = "¡Listo! La versión %s se aplicará la próxima vez que abras el juego." % _info.version
@@ -92,6 +106,9 @@ func _show(step: Step, detail: String = "") -> void:
 
 
 func _offer_text() -> String:
+	var partial := _partial_bytes()
+	if partial > 0 and _info.size > 0:
+		return "Tienes la descarga a medias (%s de %s). Continuará donde se quedó." % [_megabytes(partial), _megabytes(_info.size)]
 	match _info.kind:
 		UpdateChecker.Kind.PATCH:
 			return "Actualización rápida%s. Se aplica al volver a abrir el juego, sin reinstalar." % _size_suffix()
@@ -102,6 +119,23 @@ func _offer_text() -> String:
 
 func _size_suffix() -> String:
 	return "" if _info.size <= 0 else " · %s" % _megabytes(_info.size)
+
+
+## Destino de la descarga ("" si no se descarga nada).
+func _download_path() -> String:
+	match _info.kind:
+		UpdateChecker.Kind.APK:
+			return UpdateStore.apk_path(_info.version)
+		UpdateChecker.Kind.PATCH:
+			return UpdateStore.patch_download_path(_info.version)
+	return ""
+
+
+func _partial_bytes() -> int:
+	var path := _download_path()
+	if path.is_empty():
+		return 0
+	return UpdateDownloader.partial_bytes(_info.download_url, path, _info.size, _info.sha256)
 
 
 func _start() -> void:
@@ -115,11 +149,11 @@ func _start() -> void:
 			if not _info.sha256.is_empty() and UpdateDownloader.verify(apk, _info.size, _info.sha256).is_empty():
 				_on_download_finished("")
 			else:
-				_show(Step.DOWNLOADING)
 				_downloader.start(_info.download_url, apk, _info.size, _info.sha256)
+				_show(Step.DOWNLOADING)
 		UpdateChecker.Kind.PATCH:
+			_downloader.start(_info.download_url, _download_path(), _info.size, _info.sha256)
 			_show(Step.DOWNLOADING)
-			_downloader.start(_info.download_url, UpdateStore.base_dir.path_join("download.pck"), _info.size, _info.sha256)
 
 
 func _on_progress(downloaded: int, total: int) -> void:
@@ -137,7 +171,7 @@ func _on_download_finished(error_message: String) -> void:
 		_show(Step.FAILED, error_message)
 		return
 	if _info.kind == UpdateChecker.Kind.PATCH:
-		var error := UpdateStore.install_patch(UpdateStore.base_dir.path_join("download.pck"), _info.version, _info.native_build)
+		var error := UpdateStore.install_patch(_download_path(), _info.version, _info.native_build)
 		if error != OK:
 			_show(Step.FAILED, "No se pudo guardar la actualización (error %d)." % error)
 			return

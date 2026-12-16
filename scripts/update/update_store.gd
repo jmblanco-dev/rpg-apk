@@ -4,13 +4,18 @@ extends RefCounted
 ##   state.json             estado del parche instalado (lo lee scripts/boot/boot.gd)
 ##   patch-<versión>.pck    parche de contenido que se monta al arrancar
 ##   update-<versión>.apk   APK descargado, pendiente de instalar
-##   *.part                 descargas en curso
+##   download-<versión>.pck parche descargado, antes de instalarlo
+##   *.part, *.part.json    descargas a medias y lo que se espera de ellas
+##                          (se conservan para continuar donde se quedaron)
+##   *.dm.json              descarga encargada al sistema (DownloadManager):
+##                          su id y dónde deja el archivo
 ##
 ## El formato de state.json es un contrato con boot.gd, que se ejecuta desde
 ## el APK (sin parches): mantenerlo compatible hacia atrás.
 
 const PATCH_PREFIX := "patch-"
 const APK_PREFIX := "update-"
+const DOWNLOAD_PREFIX := "download-"
 
 ## Carpeta base. Los tests la cambian para no tocar los datos reales.
 static var base_dir := "user://updates"
@@ -26,6 +31,11 @@ static func patch_path(version: String) -> String:
 
 static func apk_path(version: String) -> String:
 	return base_dir.path_join("%s%s.apk" % [APK_PREFIX, version])
+
+
+## Donde se descarga un parche antes de instalarlo.
+static func patch_download_path(version: String) -> String:
+	return base_dir.path_join("%s%s.pck" % [DOWNLOAD_PREFIX, version])
 
 
 static func read_state() -> Dictionary:
@@ -88,18 +98,45 @@ static func confirm_boot() -> void:
 		write_state(state)
 
 
-## Borra descargas a medias y APK que ya no son más nuevos que `current_version`.
+## Borra APK, parches descargados y descargas a medias que ya no son más
+## nuevos que `current_version`. Las de versiones nuevas se conservan para
+## continuar donde se quedaron.
 static func cleanup(current_version: String) -> void:
 	var dir := DirAccess.open(base_dir)
 	if dir == null:
 		return
 	for file in dir.get_files():
-		if file.ends_with(".part"):
+		var version := download_version(file)
+		if version == "-":
+			continue
+		if version.is_empty() or not UpdateChecker.is_newer(version, current_version):
+			if file.ends_with(".dm.json"):
+				_remove_system_file(base_dir.path_join(file))
 			dir.remove(file)
-		elif file.begins_with(APK_PREFIX) and file.ends_with(".apk"):
-			var version := file.trim_prefix(APK_PREFIX).trim_suffix(".apk")
-			if not UpdateChecker.is_newer(version, current_version):
-				dir.remove(file)
+
+
+## Versión de un archivo de descarga ("update-1.2.0.apk", "download-1.2.0.pck.part"…).
+## "" si es una descarga sin versión (antigua); "-" si no es una descarga.
+static func download_version(file: String) -> String:
+	var name := file.trim_suffix(".json")
+	var partial := name.ends_with(".part") or name.ends_with(".dm")
+	name = name.trim_suffix(".dm")
+	name = name.trim_suffix(".part")
+	if name.begins_with(APK_PREFIX) and name.ends_with(".apk"):
+		return name.trim_prefix(APK_PREFIX).trim_suffix(".apk")
+	if name.begins_with(DOWNLOAD_PREFIX) and name.ends_with(".pck"):
+		return name.trim_prefix(DOWNLOAD_PREFIX).trim_suffix(".pck")
+	return "" if partial else "-"
+
+
+## Borra el archivo que dejó el DownloadManager (fuera de user://). La entrada
+## del sistema la quita UpdateDownloader cuando la recupera o termina.
+static func _remove_system_file(meta_path: String) -> void:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+	if data is Dictionary:
+		var path := str(data.get("path", ""))
+		if path.get_file().begins_with("brilloria-") and FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 
 
 static func _remove_matching(prefix: String, suffix: String, keep: String) -> void:

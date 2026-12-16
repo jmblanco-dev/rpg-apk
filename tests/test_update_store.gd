@@ -68,7 +68,43 @@ func test_cleanup_keeps_only_newer_apks() -> void:
 	UpdateStore.cleanup("0.2.0")
 	assert_false(FileAccess.file_exists(UpdateStore.apk_path("0.1.0")))
 	assert_true(FileAccess.file_exists(UpdateStore.apk_path("0.3.0")), "un APK pendiente de instalar se conserva")
-	assert_false(FileAccess.file_exists(DIR.path_join("download.pck.part")))
+	assert_false(FileAccess.file_exists(DIR.path_join("download.pck.part")), "descarga a medias sin versión (antigua)")
+
+
+func test_cleanup_keeps_partial_downloads_of_newer_versions() -> void:
+	var new_apk := UpdateStore.apk_path("0.3.0") + ".part"
+	var new_pck := UpdateStore.patch_download_path("0.3.0") + ".part"
+	var old_pck := UpdateStore.patch_download_path("0.2.0") + ".part"
+	for path in [new_apk, new_apk + ".json", new_pck, new_pck + ".json", old_pck, old_pck + ".json"]:
+		_write(path, "x")
+	_write(UpdateStore.state_path(), "{}")
+	UpdateStore.cleanup("0.2.0")
+	for path in [new_apk, new_apk + ".json", new_pck, new_pck + ".json"]:
+		assert_true(FileAccess.file_exists(path), "se conserva para continuar: %s" % path.get_file())
+	assert_false(FileAccess.file_exists(old_pck), "ya instalada: se borra")
+	assert_false(FileAccess.file_exists(old_pck + ".json"))
+	assert_true(FileAccess.file_exists(UpdateStore.state_path()), "state.json no es una descarga")
+
+
+func test_cleanup_removes_old_system_downloads_and_their_file() -> void:
+	var outside := ProjectSettings.globalize_path(DIR.path_join("brilloria-update-0.2.0.apk"))
+	_write(outside, "apk viejo")
+	_write(UpdateStore.apk_path("0.2.0") + ".dm.json", JSON.stringify({"id": 3, "path": outside}))
+	_write(UpdateStore.apk_path("0.3.0") + ".dm.json", JSON.stringify({"id": 4, "path": "x"}))
+	UpdateStore.cleanup("0.2.0")
+	assert_false(FileAccess.file_exists(UpdateStore.apk_path("0.2.0") + ".dm.json"))
+	assert_false(FileAccess.file_exists(outside), "también el archivo que dejó el DownloadManager")
+	assert_true(FileAccess.file_exists(UpdateStore.apk_path("0.3.0") + ".dm.json"), "una nueva se conserva")
+
+
+func test_download_version_reads_file_names() -> void:
+	assert_eq(UpdateStore.download_version("update-1.2.0.apk.dm.json"), "1.2.0")
+	assert_eq(UpdateStore.download_version("update-1.2.0.apk"), "1.2.0")
+	assert_eq(UpdateStore.download_version("update-1.2.0.apk.part"), "1.2.0")
+	assert_eq(UpdateStore.download_version("download-1.2.0.pck.part.json"), "1.2.0")
+	assert_eq(UpdateStore.download_version("download.pck.part"), "")
+	assert_eq(UpdateStore.download_version("patch-1.2.0.pck"), "-")
+	assert_eq(UpdateStore.download_version("state.json"), "-")
 
 
 func test_verify_checks_size_and_hash() -> void:

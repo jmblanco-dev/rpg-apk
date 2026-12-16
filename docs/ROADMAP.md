@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.58.0 — Descargas de actualización que sobreviven al segundo plano
+
+- **En Android, el `DownloadManager` del sistema** (llamado desde GDScript con
+  `JavaClassWrapper`): la descarga del APK o del parche sigue aunque el jugador minimice, bloquee
+  el móvil o Android congele o cierre el juego, con su notificación de progreso. Al volver, el
+  diálogo enseña el progreso real; si el juego se cerró, «Continuar» recupera la misma descarga.
+  «Seguir jugando» la deja terminar sola. Misma comprobación de SHA-256 de `update.json`.
+- **Respaldo propio reanudable** (PC, o si el sistema falla): hilo propio, archivo parcial y
+  cabecera `Range`; un corte o un cierre ya no obligan a empezar de cero. Reintentos solos y
+  reconexión inmediata al volver a la app. «Pausar» conserva lo bajado.
+- Sin cambios nativos ni de manifiesto: se distribuye como parche. El código Java sólo se ha
+  probado con un `DownloadManager` falso: **probar en un móvil** antes de dar por cerrada la tarea.
+
 ## v0.57.2 — Pelea con el Ciervo más ligera (rendimiento)
 
 - **Enemigos con menos mallas**: las piezas que cuelgan del mismo pivote y comparten material

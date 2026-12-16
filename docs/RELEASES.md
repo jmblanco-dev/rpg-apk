@@ -22,7 +22,73 @@
 | Release sin archivos | nada | Se abre la página de la release. |
 
 `UpdateDialog` muestra novedades, tipo y tamaño, y una barra de progreso durante la descarga
-(cancelable, con reintento). Toda descarga se verifica (tamaño y SHA-256) antes de usarse.
+(se puede pausar, con reintento). Toda descarga se verifica (tamaño y SHA-256) antes de usarse.
+
+### Descargas en segundo plano y reanudables (`UpdateDownloader`)
+
+El jugador puede minimizar el juego o bloquear el móvil a mitad de descarga.
+
+#### En Android: el `DownloadManager` del sistema (`AndroidDownloads`)
+
+La descarga se encarga al `DownloadManager` de Android, que la hace fuera del proceso del juego:
+sigue aunque Android congele o mate el juego o se apague la pantalla, reintenta y reanuda solo,
+y enseña su notificación con el progreso.
+
+- Se llama desde GDScript con `JavaClassWrapper` y el singleton `AndroidRuntime` (Godot 4.4+).
+  **No hace falta plugin, permisos nuevos ni tocar el manifiesto**: sólo `INTERNET`. No cambia
+  la huella nativa, así que llega en un parche. Los constructores de clases anidadas se llaman
+  con el último trozo del nombre (`DownloadManager$Request`); `remove(long...)` recibe un
+  `PackedInt64Array`.
+- El archivo va a la carpeta externa propia de la app
+  (`Android/data/com.projectaether.game/files/Download/brilloria-<destino>`), que el juego lee
+  sin permisos. Al terminar se comprueban tamaño y SHA-256 y se mueve (o copia) a
+  `user://updates`; después se quita la descarga del sistema.
+- El id se guarda en `<destino>.dm.json` (con URL, tamaño, hash, ruta y los últimos bytes
+  vistos). Si el juego se cierra, al volver a abrirlo el aviso ofrece «Continuar» y se recupera
+  esa misma descarga (puede que ya haya terminado) en lugar de encargar otra.
+- En el diálogo: «Seguir jugando» la deja terminar sola, «Cancelar» la anula (el sistema no
+  deja pausarla).
+- El progreso se consulta cada 0,5 s (`DownloadManager.query`, sin filtro: sólo devuelve las
+  descargas de esta app). Al volver a la app se consulta en el acto.
+- Si el `DownloadManager` no está disponible, no acepta la descarga o falla (por ejemplo, no
+  puede reanudar), se sigue con el descargador propio. Un SHA-256 que no cuadra es un error,
+  como siempre.
+- `SystemDownloads` es la interfaz; los tests usan un `DownloadManager` falso. El código JNI
+  real sólo se puede probar en un móvil.
+
+#### Respaldo: el descargador propio
+
+En PC, o si el sistema no puede:
+
+- **Hilo propio.** La transferencia usa `HTTPClient` en un `Thread`, no el bucle del juego. Android
+  para el bucle (`_process`) al salir de la app, pero el hilo sigue bajando mientras el sistema
+  no congele o mate el proceso. Si termina en segundo plano, se verifica y se guarda allí mismo;
+  el diálogo pasa a «Listo» (o abre el instalador) al volver.
+- **Archivo parcial + Range.** Los datos van a `<destino>.part` y lo que se espera a
+  `<destino>.part.json` (URL, tamaño y SHA-256 de `update.json`). Cada intento pide sólo lo que
+  falta (`Range: bytes=N-`) desde la URL original, siguiendo otra vez la redirección de GitHub
+  (las URL firmadas del CDN caducan). Respuestas: `206` con `Content-Range` que empieza donde
+  pedimos → se añade; `200` → el servidor ignoró el Range, se reescribe desde cero; `416` → ya
+  está completo, se verifica; `206` que no cuadra → se descarta lo parcial.
+- **Reintentos solos.** Un corte o 20 s sin datos cierran la conexión y se reintenta con esperas
+  de 1, 2, 4, 8, 15 y 30 s. En primer plano se rinde tras 6 intentos seguidos sin recibir nada
+  (el diálogo ofrece «Reintentar», que continúa donde iba); en segundo plano no se rinde.
+  Al volver a la app (`NOTIFICATION_APPLICATION_RESUMED`) reconecta en el acto si estaba parado.
+- **Si Android mata el proceso**, lo bajado sigue en disco: al abrir el juego, el aviso dice
+  «Tienes la descarga a medias (X de Y)» y el botón «Continuar» sigue desde ahí. «Pausar» y
+  «Más tarde» también conservan lo descargado. Si la versión que se ofrece cambia (otro
+  SHA-256 o tamaño), lo parcial se descarta.
+- **Pantalla encendida** mientras descarga (`DisplayServer.screen_set_keep_on`, sin permisos),
+  para que no se bloquee sola a mitad.
+- `UpdateStore.cleanup()` conserva `update-<v>.apk(.part|.dm.json)` y
+  `download-<v>.pck(.part|.dm.json)` de versiones más nuevas que la instalada y borra el resto
+  (con un `.dm.json` viejo, también el archivo que dejó el `DownloadManager`). Los parches se descargan como
+  `download-<versión>.pck` antes de instalarse.
+
+El descargador propio corre dentro del proceso del juego: Android lo congela en segundo plano al
+cabo de un rato (el *cached apps freezer* de Android 14+ en segundos o minutos, antes Doze/App
+Standby con la pantalla apagada; depende del fabricante). Mientras está congelado no baja nada;
+al volver continúa donde se quedó. Por eso en Android va primero el `DownloadManager`.
 
 ### Huella nativa
 
@@ -60,7 +126,7 @@ Android, Godot convierte las rutas locales en un URI de su `FileProvider` y lanz
 sistema; el permiso `REQUEST_INSTALL_PACKAGES` está en `permissions/custom_permissions` del preset.
 La primera vez Android pide permitir "instalar apps desconocidas" **a Brilloria**. Si el
 jugador pospone la instalación, el APK descargado se reutiliza; se borra cuando ya no es más nuevo
-que la versión instalada.
+que la versión instalada. Igual con una descarga a medias (`update-<versión>.apk.part`).
 
 ## Publicar una versión
 
@@ -104,6 +170,13 @@ versión con el sistema nuevo, las siguientes ya se descargan dentro del juego.
 - **Haz una copia de seguridad** de `signing/` en un sitio seguro fuera de este ordenador
   (gestor de contraseñas o almacenamiento cifrado).
 - El identificador del paquete `com.projectaether.game` tampoco puede cambiar sin romper las actualizaciones.
+
+## Alternativas descartadas (requieren código nativo)
+
+| Opción | Cómo | Pros | Contras |
+|---|---|---|---|
+| Servicio en primer plano (plugin nativo) | Plugin Android (AAR) con un `Service` tipo `dataSync` y notificación; permisos `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC` y `POST_NOTIFICATIONS`. | Control total; el proceso del juego sigue vivo. | Cambia `export_presets.cfg` y el manifiesto → **APK nuevo** (reinstalar); build con Gradle; Android 14+ limita `dataSync` a 6 h/día y Google Play revisa su uso. |
+| `WorkManager` (plugin nativo) | Trabajo en segundo plano con red garantizada. | Sobrevive a reinicios del móvil. | Mismo coste que el anterior (plugin + APK) y Android puede retrasarlo. |
 
 ## Limitaciones
 
