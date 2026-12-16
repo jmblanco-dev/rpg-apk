@@ -130,7 +130,8 @@ en una fogata o al morir.
   |---|---|---|---|
   | Prólogo | 696 | 696 | 4 |
   | Bosque y cueva | 4 142 | 4 838 | 8 |
-  | Templo y Rama | 2 362 | 7 200 | 10 |
+  | Templo y Rama | 3 408 | 8 246 | 10 |
+  | Cántaro y Raíces hondas (v0.59.0) | 449 | 8 695 | 11 |
 
   Una pasada por los 19 campamentos del exterior da 1 012 XP; la cueva, 168. El test del
   ritmo pide nivel 7–8 al salir del bosque y 10–12 al acabar la región.
@@ -216,6 +217,25 @@ Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
 `r1_skylight` y `r1_drain`. Los cofres de reto usan la
 condición `ch_<reto>`. Un candado cuya condición ya se cumple (Rey o Ciervo vencidos en una
 partida anterior) se abre solo.
+
+**El cántaro fuera del templo (v0.59.0, `SapSpots`)**: siete semilleros más, guardados
+igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hueco de 4,4 m):
+
+| Semillero | Sitio | Paso | Guarda |
+|---|---|---|---|
+| `sd_bend` | Recodo del río (orilla este, cercada de raíces) | `river`: puente de raíces | `r_river_bend` (raro) |
+| `sd_marsh` | Cámara sellada de la Ciénaga (raíces) | `stone` | `e_marsh_seal` (épico) |
+| `sd_crest` | Cornisa de la Cresta (tras su cara sur) | `ledge` | `r_crest_ledge` (raro) |
+| `sd_falls` | Lo alto de la cascada | `ledge` | `e_falls_top` (épico) |
+| `sd_sink` | Sima de la cámara honda (cueva) | `shaft`: baja a las Raíces hondas | — |
+| `sd_deep_pit` | Raíces hondas, llegada → sala de las raíces | `pit` | `r_depths` (reto `c_depths`) |
+| `sd_deep_root` | Raíces hondas, sala de las raíces → reja de la llegada | `grate` (dos pasos) | `e_root_heart` (épico) |
+
+Los recintos del bosque los cierran raíces gigantes y acantilados de `ForestLayout`; el paso
+cerrado corta como los atajos (`ForestLayout.sap_blocked`). Las **Raíces hondas** son el piso
+1 de la cueva (`r1_cave_floor`), niveles 9–12: sala de reto `c_depths` (`CaveDepths`, tres
+oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y el destello
+`r1_root_heart` (10 gemas).
 
 ## Logros y títulos
 

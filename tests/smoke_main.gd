@@ -516,8 +516,14 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		_check(left == 0 and not shield_lit, "Embestida: el efecto y el brillo del escudo se quitan (%d, %s)" % [left, shield_lit])
 	if skill is JudgmentLeapSkill:
 		_check(seen["marker"] == 1 and seen["seal"] == 1, "Salto del Juicio: marca de caída y sello (%d, %d)" % [seen["marker"], seen["seal"]])
-		await _frames(40)
-		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node.name == &"LeapMarker" or node is JudgmentSealFX).is_empty(), "Salto del Juicio: marca y sello desaparecen")
+		# Se espera a que se vayan (hasta 4 s de física) en vez de 40 fotogramas fijos, que en
+		# headless a veces no llegaban a cubrir la vida del sello.
+		var leap_left := func() -> int: return current_scene.get_children().filter(func(node: Node) -> bool: return node.name == &"LeapMarker" or node is JudgmentSealFX).size()
+		for i in 240:
+			if leap_left.call() == 0:
+				break
+			await physics_frame
+		_check(leap_left.call() == 0, "Salto del Juicio: marca y sello desaparecen (%d)" % leap_left.call())
 	if skill is SeismicSlamSkill:
 		_check(seen["fissure"] == 1, "Golpe sísmico: grietas en el suelo")
 		if (skill as SeismicSlamSkill).aftershock_duration > 0.0:
@@ -939,10 +945,77 @@ func _check_temple() -> void:
 	await _frames(2)
 	forest_main.hud.dialogue.skip_all()
 	_check(story.is_done(&"r1_heart") and forest.restored and story.is_unlocked(StoryFeatures.PORTALS), "Rama recibe el cristal: el bosque florece y se abren los portales")
-	var bloom_id := forest_main.get_instance_id()
-	forest_main.travel(StoryProgress.PLAZA)
+	# v0.59.0: el cántaro fuera del templo. El puente de raíces del recodo del río.
+	var bend_bed: Seedbed = forest.sap_beds[&"sd_bend"]
+	var bend_gate: TempleDoor = forest.sap_gates[&"sd_bend"]
+	_check(not bend_gate.is_open and not forest.is_free(SapSpots.SPOTS[&"sd_bend"]["gate"], 0.3), "el recodo del río, cerrado sin raíz")
+	hero.global_position = bend_bed.global_position + Vector3(-1.4, 0, 0)
+	hero.facing = Vector3(1, 0, 0)
+	var forest_jug := forest_main.region.sap_jug as SapJug
+	forest_jug._cooldown = 0.0
+	forest_jug.use()
+	await _frames(3)
+	forest_main.hud.dialogue.skip_all()
+	_check(bend_gate.is_open and story.flag("r1_sd_bend", false) and forest.is_free(SapSpots.SPOTS[&"sd_bend"]["gate"] + Vector3(0, 0, 0.6), 0.3), "el cántaro tiende un puente de raíces sobre el río")
+	# La sima de la cámara honda baja a las Raíces hondas.
+	var cave_main := await _travel_region(forest_main, func() -> void: forest.cave_door.interactable.interacted.emit(hero), CaveBuilder)
+	if cave_main == null:
+		return
+	var cave := cave_main.arena as CaveBuilder
+	var caver := cave_main.get_node("Player") as Player
+	_check(cave.cave_floor == 0 and cave.sap_gates.has(&"sd_sink"), "la cueva tiene su sima con semillero")
+	cave_main.region.sap_jug.water(cave.sap_beds[&"sd_sink"])
+	await _frames(3)
+	cave_main.hud.dialogue.skip_all()
+	var shaft: TempleDoor = cave.sap_gates[&"sd_sink"]
+	_check(shaft.is_open and shaft.climb != null, "regada, una raíz baja por la sima")
+	caver.global_position = shaft.global_position + Vector3(1.5, 0, 1.5)
+	var depths_main := await _travel_region(cave_main, func() -> void: shaft.climb.interacted.emit(caver), CaveBuilder)
+	if depths_main == null:
+		return
+	var depths := depths_main.arena as CaveBuilder
+	var delver := depths_main.get_node("Player") as Player
+	_check(depths.cave_floor == 1 and depths_main.region.depths != null, "se baja a las Raíces hondas")
+	_check(RegionOne.CAVE_DEPTHS_A.has_point(Vector2(delver.global_position.x, delver.global_position.z)), "se llega junto a la raíz para subir")
+	depths_main.region.sap_jug.water(depths.sap_beds[&"sd_deep_pit"])
+	await _frames(3)
+	depths_main.hud.dialogue.skip_all()
+	_check((depths.sap_gates[&"sd_deep_pit"] as TempleDoor).is_open, "el primer semillero tiende el puente sobre la sima")
+	delver.global_position = CaveDepths.HALL + Vector3(2.0, 0, 3.0)
+	await _frames(20)
+	depths_main.hud.dialogue.skip_all()
+	_check(depths_main.region.depths.running and (depths.sap_gates[&"sd_deep_pit"] as TempleDoor).barred, "la sala de las raíces es una sala de reto: barrotes en el puente")
+	for node in depths_main.get_tree().get_nodes_in_group(&"enemies"):
+		(node as Enemy).queue_free()
+	depths_main.region.depths._win()
+	await _frames(3)
+	depths_main.hud.dialogue.skip_all()
+	_check(depths_main.region._chests.has(&"r_depths") and not (depths.sap_gates[&"sd_deep_pit"] as TempleDoor).barred, "reto ganado: cofre y barrotes abajo")
+	depths_main.region.sap_jug.water(depths.sap_beds[&"sd_deep_root"])
+	await _frames(3)
+	depths_main.hud.dialogue.skip_all()
+	_check((depths.sap_gates[&"sd_deep_root"] as TempleDoor).is_open, "el segundo semillero levanta la reja del corazón (dos pasos)")
+	var bloom_id := depths_main.get_instance_id()
+	depths_main.travel(StoryProgress.PLAZA)
 	await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != bloom_id, 400)
 	await _frames(5)
+
+
+## Cambia de lugar dentro de la región (puerta, sima…) y espera la escena nueva del tipo
+## de escenario `kind` (o null).
+func _travel_region(from: Node, cross: Callable, kind: Variant) -> Node:
+	var old_id := from.get_instance_id()
+	cross.call()
+	for i in 20:
+		from.hud.dialogue.skip_all()
+		await _frames(5)
+	var next := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 600)
+	_check(next != null and is_instance_of(next.get("arena"), kind), "se llega al nuevo lugar")
+	if next == null or not is_instance_of(next.get("arena"), kind):
+		return null
+	await _frames(100)
+	next.hud.dialogue.skip_all()
+	return next
 
 
 ## Cruza una puerta o escalera del templo y espera la escena nueva (o null).
@@ -1178,11 +1251,17 @@ func _check_ranged(main: Node, player: Player) -> void:
 	await _frames(2)
 	_check(not WorldQuery.has_line_of_sight(player, player.global_position, caster.global_position), "la columna corta la línea de visión")
 	var life := player.health.current
-	EnemyProjectile.fire(caster, caster.global_position, Vector3(0, 0, -1))
+	var spore := EnemyProjectile.fire(caster, caster.global_position, Vector3(0, 0, -1))
 	var caster_life := caster.health.current
 	MagicProjectile.launch(player.combat, staff.projectile, player.global_position + Vector3(0, 0, 0.6), Vector3(0, 0, 1), 1.0, 0.0, CharacterStats.DamageKind.MAGIC)
-	await _frames(120)
-	_check(player.health.current == life, "la espora enemiga no atraviesa la columna")
+	# Se sigue la espora en sí (antes se miraba la vida del héroe, y cualquier otro daño
+	# en esos dos segundos hacía fallar la comprobación).
+	var spore_min_z := INF
+	for i in 120:
+		if is_instance_valid(spore):
+			spore_min_z = minf(spore_min_z, spore.global_position.z)
+		await process_frame
+	_check(not is_instance_valid(spore) and spore_min_z > 1.5, "la espora enemiga no atraviesa la columna (llega a z=%.1f)" % spore_min_z)
 	_check(caster.health.current == caster_life, "el disparo del bastón no atraviesa la columna")
 	# Sin obstáculos sí impactan.
 	player.global_position = Vector3(0, player.global_position.y, -2.0)

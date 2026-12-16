@@ -7,6 +7,9 @@ extends RefCounted
 ## - los enemigos del cono quedan atados por raíces BIND_TIME s (si su IA lo admite) y a los
 ##   acorazados se les rompe la coraza ARMOR_BREAK s.
 ## También se riega tocando el semillero. Sin cántaro, Lumo da una pista.
+## v0.59.0: también fuera del templo (SapSpots): los semilleros del bosque y de la cueva
+## abren su paso (TempleDoor fuera del templo: puente sobre el río, derrumbe para trepar,
+## roca, la raíz que baja por la sima y la reja de las Raíces hondas).
 
 const COOLDOWN := 1.6
 const WATER_REACH := 3.6
@@ -35,14 +38,29 @@ func setup() -> void:
 	button.pressed.connect(use)
 	(frame if frame else director.hud).add_child(button)
 	refresh()
-	var temple := director.arena as TempleBuilder
-	if temple == null:
-		return
-	for id: StringName in temple.seedbeds:
-		var bed: Seedbed = temple.seedbeds[id]
+	var beds := beds()
+	for id: StringName in beds:
+		var bed: Seedbed = beds[id]
 		if director.state.is_seed_grown(id):
 			bed.grow(false)
 		bed.watered.connect(func(which: Seedbed) -> void: water(which))
+	# Pasos de fuera del templo: abiertos si su semillero ya se regó. Con el cántaro, los
+	# que faltan salen en el mapa (Sefi los apuntó en el suyo).
+	var gates := _outdoor_gates()
+	for id: StringName in gates:
+		var door: TempleDoor = gates[id]
+		if director.state.is_seed_grown(id):
+			door.open(false)
+			_connect_climb(door)
+		elif director.state.has_jug() and beds.has(id):
+			var marker := MinimapMarker.new()
+			marker.name = "SapMarker"
+			marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
+			marker.pin_to_edge = false
+			(beds[id] as Seedbed).add_child(marker)
+	var temple := director.arena as TempleBuilder
+	if temple == null:
+		return
 	if temple.jug_pickup:
 		temple.jug_pickup.interacted.connect(func(_who: Player) -> void: take())
 	# Los escarabajos del piso 3 llevan coraza de corteza.
@@ -50,6 +68,32 @@ func setup() -> void:
 		director.get_tree().node_added.connect(_armor_up)
 		for node in director.get_tree().get_nodes_in_group(&"enemies"):
 			_armor_up(node)
+
+
+## Semilleros de esta carga: id → Seedbed (los del templo o los de SapSpots).
+func beds() -> Dictionary:
+	var temple := director.arena as TempleBuilder
+	if temple:
+		return temple.seedbeds
+	var list = director.arena.get("sap_beds")
+	return list if list is Dictionary else {}
+
+
+func _outdoor_gates() -> Dictionary:
+	if director.arena is TempleBuilder:
+		return {}
+	var list = director.arena.get("sap_gates")
+	return list if list is Dictionary else {}
+
+
+## La raíz de trepar lleva al otro lado; la de la sima baja a las Raíces hondas.
+func _connect_climb(door: TempleDoor) -> void:
+	if door.climb == null:
+		return
+	if door.kind == &"shaft":
+		door.climb.interacted.connect(func(_who: Player) -> void: director.descend_shaft())
+	else:
+		door.climb.interacted.connect(func(_who: Player) -> void: director.climb_root(door))
 
 
 func _armor_up(node: Node) -> void:
@@ -72,15 +116,38 @@ func process(delta: float) -> void:
 		button.cooldown_ratio = _cooldown / COOLDOWN
 		if director.player.health.is_dead:
 			button.visible = false
-	var temple := director.arena as TempleBuilder
-	if temple == null or director.state.has_jug():
+	if director.state.has_jug():
+		_outdoor_hint()
 		return
 	# Sin cántaro, Lumo comenta el primer paso de savia al que se acerque.
-	for id: StringName in temple.seedbeds:
-		var bed: Seedbed = temple.seedbeds[id]
+	var beds := beds()
+	for id: StringName in beds:
+		var bed: Seedbed = beds[id]
 		if not _hinted.has(id) and bed.global_position.distance_to(director.player.global_position) < 3.0:
 			_hinted[id] = true
 			director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Un semillero seco… Si tuviéramos algo con que regarlo, la raíz que duerme ahí abriría el paso."))
+			return
+
+
+## Fuera del templo y con el cántaro: la primera vez que se ve un semillero seco, Lumo
+## lo señala; de cada uno, al acercarse, dice qué abriría.
+func _outdoor_hint() -> void:
+	if director.arena is TempleBuilder or _hinted.size() >= SapSpots.SPOTS.size():
+		return
+	var beds := beds()
+	for id: StringName in beds:
+		var bed: Seedbed = beds[id]
+		if bed.grown or _hinted.has(id):
+			continue
+		var distance := bed.global_position.distance_to(director.player.global_position)
+		if not director.story.flag("r1_sap_out", false) and distance < 12.0:
+			director.story.set_flag("r1_sap_out", true)
+			_hinted[id] = true
+			director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡Un semillero seco, aquí fuera! Con el cántaro, su raíz llegaría a «%s». Sefi los tiene todos en su mapa." % SapSpots.SPOTS[id]["name"]))
+			return
+		if distance < 5.0:
+			_hinted[id] = true
+			director.hud.show_toast("Semillero: %s" % SapSpots.SPOTS[id]["name"], Color(0.6, 1.0, 0.6), 2.0)
 			return
 
 
@@ -129,13 +196,11 @@ func use() -> void:
 
 
 func _bed_in_front(from: Vector3, facing: Vector3) -> Seedbed:
-	var temple := director.arena as TempleBuilder
-	if temple == null:
-		return null
+	var beds := beds()
 	var best: Seedbed = null
 	var best_distance := INF
-	for id: StringName in temple.seedbeds:
-		var bed: Seedbed = temple.seedbeds[id]
+	for id: StringName in beds:
+		var bed: Seedbed = beds[id]
 		if bed.grown:
 			continue
 		var offset := bed.global_position - from
@@ -158,7 +223,12 @@ func water(bed: Seedbed) -> void:
 	if not director.state.grow_seed(bed.id):
 		return
 	bed.grow(true)
+	Sfx.play(Sfx.BLOOM_FIG)
 	var temple := director.arena as TempleBuilder
+	if temple == null:
+		_grow_outdoor(bed)
+		GameSession.save_now()
+		return
 	var here := false
 	for id: StringName in temple.doors:
 		var door: TempleDoor = temple.doors[id]
@@ -167,7 +237,6 @@ func water(bed: Seedbed) -> void:
 			door.open(true)
 			if door.climb:
 				door.climb.interacted.connect(func(_who: Player) -> void: director.climb_root(door))
-	Sfx.play(Sfx.BLOOM_FIG)
 	if here:
 		director.hud.show_toast("¡La raíz crece y abre el paso!", Color(0.6, 1.0, 0.6), 2.2)
 	else:
@@ -175,6 +244,32 @@ func water(bed: Seedbed) -> void:
 		director.hud.show_toast("La raíz se hunde en el suelo…\nalgo cruje en el piso de abajo", Color(0.6, 1.0, 0.6), 2.6)
 	director.temple_rooms.refresh_map()
 	GameSession.save_now()
+
+
+## Fuera del templo: abre el paso de SapSpots de ese semillero.
+func _grow_outdoor(bed: Seedbed) -> void:
+	var door: TempleDoor = _outdoor_gates().get(bed.id)
+	if door == null:
+		return
+	door.open(true)
+	_connect_climb(door)
+	var marker := bed.get_node_or_null(^"SapMarker")
+	if marker:
+		marker.queue_free()
+	var spot: Dictionary = SapSpots.SPOTS[bed.id]
+	var text := "¡La raíz crece y abre el paso!"
+	match spot["kind"]:
+		&"river":
+			text = "¡Las raíces cruzan el río!"
+		&"ledge":
+			text = "¡Una raíz trepa por las rocas!"
+		&"shaft":
+			text = "La raíz baja por la sima…\n¿qué habrá ahí abajo?"
+	# Dos pasos (la reja del corazón): la raíz trepa por la pared hasta la entrada.
+	if bed.global_position.distance_to(door.global_position) > 8.0:
+		text = "La raíz trepa por la pared…\nalgo cruje junto a la entrada"
+	director.hud.show_toast(text, Color(0.6, 1.0, 0.6), 2.6)
+	director.on_sap_grown(bed.id)
 
 
 ## Ata al enemigo con raíces un momento y le rompe la coraza.

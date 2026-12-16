@@ -22,6 +22,8 @@ extends RefCounted
 ##   r1_sd_<id>         semillero regado (su raíz abre un paso del templo)
 ##   r1_skylight        tragaluz del piso 3 abierto (manivela del mirador; v0.57.0)
 ##   r1_drain           sumidero del piso 2 abierto: la poza del piso 1 se vacía
+##   r1_cave_floor      piso de la cueva en el que se está (0 la cueva, 1 las Raíces
+##                      hondas; v0.59.0). Los semilleros de SapSpots usan r1_sd_<id>.
 ##   tracked            misión seguida (QuestLog → «Seguir»)
 
 const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
@@ -392,6 +394,24 @@ func set_temple_floor(value: int) -> void:
 
 
 ## Dónde aparecer en la próxima carga: una fogata (id) o una puerta ("door:<lugar>").
+func cave_floor() -> int:
+	return clampi(int(story.flag("r1_cave_floor", 0)), 0, RegionOne.CAVE_FLOORS - 1)
+
+
+func set_cave_floor(value: int) -> void:
+	story.set_flag("r1_cave_floor", clampi(value, 0, RegionOne.CAVE_FLOORS - 1))
+
+
+## Piso de `place` en el que se está (el templo y la cueva; el exterior es el 0).
+func floor_in(place: String) -> int:
+	match place:
+		RegionOne.TEMPLE:
+			return temple_floor()
+		RegionOne.CAVE:
+			return cave_floor()
+	return 0
+
+
 func arrival() -> String:
 	return String(story.flag("r1_arrive", ""))
 

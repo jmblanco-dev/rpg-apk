@@ -4,7 +4,7 @@ extends RefCounted
 ## la curva (ProgressionConfig.xp_to_next es de docs/PENDING.md: «curva fina de XP»).
 ##
 ## Tramos: prólogo (el claro), bosque (todo lo del exterior hasta abrir el templo, con la
-## cueva), templo y vuelta con Rama. En cada tramo cuenta sus misiones, sus jefes, los
+## cueva), templo y vuelta con Rama, y (v0.59.0) la vuelta con el cántaro: las Raíces hondas. En cada tramo cuenta sus misiones, sus jefes, los
 ## enemigos de la historia y sus campamentos `1 + sweeps` veces (descansar en una fogata
 ## o morir los hace volver). Los jefes de grupo dan EnemyData.LEADER_XP veces más.
 ##
@@ -67,14 +67,23 @@ static func stages() -> Array:
 	# Salas de reto del templo (v0.55.0): una vez.
 	for id: StringName in TempleLayout.CHALLENGES:
 		var challenge: Array = TempleLayout.CHALLENGES[id]
-		var leaders: Dictionary = challenge[3] if challenge.size() > 3 else {}
-		var waves: Array = challenge[2]
-		for w in waves.size():
-			var wave: Array = waves[w]
-			for k in wave.size():
-				var xp := xp_of(NAMES[wave[k]])
-				temple += roundi(xp * EnemyData.LEADER_XP) if k == 0 and leaders.has(w) else xp
-	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple]]
+		temple += waves_xp(challenge[2], challenge[3] if challenge.size() > 3 else {})
+	# v0.59.0, con el cántaro fuera del templo: las Raíces hondas (sus guardianes, una vez
+	# y media, y su sala de reto, una vez). Los sitios del bosque sólo dan cofres.
+	var sap := roundi(camps_xp([RegionOne.camp_key(RegionOne.CAVE, 1)]) * (1 + CAVE_SWEEPS))
+	sap += waves_xp(CaveDepths.WAVES, CaveDepths.LEADERS)
+	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap]]
+
+
+## XP de unas oleadas (la primera de cada oleada con jefe de grupo da más).
+static func waves_xp(waves: Array, leaders: Dictionary) -> int:
+	var total := 0
+	for w in waves.size():
+		var wave: Array = waves[w]
+		for k in wave.size():
+			var xp := xp_of(NAMES[wave[k]])
+			total += roundi(xp * EnemyData.LEADER_XP) if k == 0 and leaders.has(w) else xp
+	return total
 
 
 ## Nivel (y XP sobrante) con `total` de experiencia desde el nivel 1.

@@ -93,7 +93,8 @@ func _enter_tree() -> void:
 	# El lugar se decide antes de que se construya: el claro o la arena (Plaza).
 	in_prologue = GameSession.progression.story.in_prologue()
 	location = GameSession.progression.story.location()
-	EnemyScaling.zone_levels = PROLOGUE_LEVELS if in_prologue else RegionOne.LEVELS.get(location, Vector2i.ZERO)
+	var region_floor := 0 if in_prologue or not RegionOne.is_location(location) else RegionState.new(GameSession.progression.story).floor_in(location)
+	EnemyScaling.zone_levels = PROLOGUE_LEVELS if in_prologue else RegionOne.levels_for(location, region_floor)
 	if in_prologue:
 		$Arena.set_script(CLEARING_SCRIPT)
 		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
@@ -101,7 +102,9 @@ func _enter_tree() -> void:
 	elif RegionOne.is_location(location):
 		$Arena.set_script(REGION_SCRIPTS[location])
 		if location == RegionOne.TEMPLE:
-			$Arena.set("temple_floor", RegionState.new(GameSession.progression.story).temple_floor())
+			$Arena.set("temple_floor", region_floor)
+		elif location == RegionOne.CAVE:
+			$Arena.set("cave_floor", region_floor)
 		# Sin aparición constante (restricción del prompt): sólo campamentos fijos.
 		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
 		$EnemySpawner.camp_scenes = {&"slime": FOREST_ENEMIES[0], &"spore": FOREST_ENEMIES[1]}
@@ -621,7 +624,7 @@ func _zone_label() -> String:
 	match location:
 		StoryProgress.PLAZA: return "Plaza"
 		RegionOne.FOREST: return "Bosque"
-		RegionOne.CAVE: return "Cueva"
+		RegionOne.CAVE: return "Cueva · Raíces hondas" if int($Arena.get("cave_floor")) == 1 else "Cueva"
 		RegionOne.TEMPLE: return "Templo · piso %d" % int($Arena.get("temple_floor"))
 	return location
 

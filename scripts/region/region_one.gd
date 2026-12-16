@@ -124,6 +124,17 @@ const CAVE_CLIMB_LOW := Vector3(-5.0, 0.0, 3.0)
 const CAVE_CLIMB_HIGH := Vector3(-11.5, 0.0, 3.0)
 ## Pasillo de espinas entre la caverna baja y la cámara honda.
 const CAVE_THORNS := Rect2(3.5, -9.5, 4.0, 4.0)
+## v0.59.0, las Raíces hondas (piso 1 de la cueva, bajo la sima de la cámara honda;
+## SapSpots.sd_sink): la raíz para subir (sala A), la sala de las raíces (B, sala de reto
+## CaveDepths) y el corazón de raíz (C), con su destello escondido detrás.
+const CAVE_FLOORS := 2
+const CAVE_DEPTHS_UP := Vector3(14.0, 0.0, 14.0)
+const CAVE_DEPTHS_A := Rect2(0.0, 0.0, 20.0, 20.0)
+const CAVE_DEPTHS_B := Rect2(-20.0, -20.0, 20.0, 40.0)
+const CAVE_DEPTHS_C := Rect2(0.0, -20.0, 20.0, 20.0)
+const ROOT_HEART := Vector3(11.0, 0.0, -11.0)
+const ROOT_HEART_SECRET := &"r1_root_heart"
+const ROOT_HEART_SPOT := Vector3(17.5, 0.0, -17.5)
 
 # --- Templo del Bosque (interior, un piso por carga) ---------------------------------
 
@@ -231,6 +242,14 @@ const CHESTS := {
 	&"r_west_bank": [FOREST, 0, Vector3(50.0, 0.0, 95.0), Chest.RARE, &""],
 	&"r_marsh_pocket": [FOREST, 0, Vector3(-80.0, 0.0, -50.0), Chest.RARE, &""],
 	&"e_alpha_den": [FOREST, 0, Vector3(108.0, 0.0, -66.0), Chest.EPIC, &""],
+	# v0.59.0, tras los pasos del cántaro fuera del templo (SapSpots): se ven desde fuera.
+	&"r_river_bend": [FOREST, 0, Vector3(67.0, 0.0, 31.0), Chest.RARE, &""],
+	&"e_marsh_seal": [FOREST, 0, Vector3(-28.0, 0.0, -42.0), Chest.EPIC, &""],
+	&"r_crest_ledge": [FOREST, 0, Vector3(105.5, 0.0, -12.5), Chest.RARE, &""],
+	&"e_falls_top": [FOREST, 0, Vector3(25.0, 0.0, -95.5), Chest.EPIC, &""],
+	# Las Raíces hondas: el reto de la sala de las raíces y el corazón de raíz.
+	&"r_depths": [CAVE, 1, Vector3(-14.0, 0.0, -14.0), Chest.RARE, &"ch_c_depths"],
+	&"e_root_heart": [CAVE, 1, Vector3(15.0, 0.0, -6.0), Chest.EPIC, &""],
 }
 const HIDDEN_CHESTS: Array[StringName] = [&"r_west_bank", &"r_marsh_pocket", &"e_alpha_den"]
 ## Pieza única fija de algunos cofres: id → [pieza, calidad] (sólo sale de ahí;
@@ -297,6 +316,10 @@ const CAMPS := {
 		{"at": Vector3(-14.0, 0, 9.0), "members": [&"shroom", &"shroom"]},
 		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 	],
+	# v0.59.0: los guardianes del corazón de raíz (Raíces hondas).
+	"cave_1": [
+		{"at": Vector3(6.0, 0, -13.0), "members": [&"wraith", &"wraith", &"beetle"], "leader": LEADER_WRAITH},
+	],
 	"temple_1": [
 		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wolf"]},
 		{"at": Vector3(-18.0, 0, 16.0), "members": [&"shroom", &"shroom"]},
@@ -315,7 +338,14 @@ const LEVELS := {
 	"forest": Vector2i(2, 9),
 	"cave": Vector2i(5, 10),
 	"temple": Vector2i(7, 12),
+	# v0.59.0: las Raíces hondas son de después del templo.
+	"cave_1": Vector2i(9, 12),
 }
+
+
+## Franja de niveles de un lugar y piso (la del piso si la tiene; si no, la del lugar).
+static func levels_for(place: String, floor_: int) -> Vector2i:
+	return LEVELS.get(camp_key(place, floor_), LEVELS.get(place, Vector2i.ZERO))
 
 
 static func is_location(place: String) -> bool:
@@ -328,7 +358,9 @@ static func is_interior(place: String) -> bool:
 
 ## Clave de campamentos y niveles del lugar (el templo, por piso).
 static func camp_key(place: String, floor_: int) -> String:
-	return "temple_%d" % floor_ if place == TEMPLE else place
+	if place == TEMPLE:
+		return "temple_%d" % floor_
+	return "%s_%d" % [place, floor_] if floor_ > 0 else place
 
 
 static func camps_for(place: String, floor_: int) -> Array:
@@ -356,7 +388,7 @@ static func here(table: Dictionary, place: String, floor_: int) -> Array[StringN
 	var ids: Array[StringName] = []
 	for id: StringName in table:
 		var entry: Array = table[id]
-		if entry[0] == place and (place != TEMPLE or int(entry[1]) == floor_):
+		if entry[0] == place and (place == FOREST or int(entry[1]) == floor_):
 			ids.append(id)
 	return ids
 

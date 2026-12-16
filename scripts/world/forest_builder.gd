@@ -75,6 +75,10 @@ var _river_water: Array[MeshInstance3D] = []
 var _followers: Array[Node3D] = []
 ## Atajos (v0.54.0): id → ShortcutGate. RegionDirector los abre y guarda.
 var shortcuts: Dictionary = {}
+## Pasos del Cántaro de savia (v0.59.0, SapSpots): id del semillero → Seedbed y su paso
+## (TempleDoor fuera del templo). El SapJug los riega y abre.
+var sap_beds: Dictionary = {}
+var sap_gates: Dictionary = {}
 
 
 func build() -> void:
@@ -164,9 +168,10 @@ func _warm_up(target: Node3D) -> void:
 	for i in 3:
 		await get_tree().process_frame
 	samples.queue_free()
-	for geometry: GeometryInstance3D in margins:
+	# Sin tipo: algo puede haberse liberado en esos fotogramas (y el bucle tipado falla).
+	for geometry in margins:
 		if is_instance_valid(geometry):
-			geometry.extra_cull_margin = margins[geometry]
+			(geometry as GeometryInstance3D).extra_cull_margin = margins[geometry]
 
 
 func is_free(point: Vector3, clearance: float) -> bool:
@@ -175,6 +180,8 @@ func is_free(point: Vector3, clearance: float) -> bool:
 	if ForestLayout.blocked(Vector2(point.x, point.z), clearance):
 		return false
 	if ForestLayout.gate_blocked(Vector2(point.x, point.z), open_shortcuts(), clearance):
+		return false
+	if ForestLayout.sap_blocked(Vector2(point.x, point.z), grown_sap(), clearance):
 		return false
 	return not (decor and decor.hits_obstacle(point, clearance))
 
@@ -333,8 +340,13 @@ func _bloom_moment(center: Vector3, reach: float, time: float, strength: float) 
 	add_child(petals)
 	petals.global_position = center + Vector3(0, 5.0, 0)
 	petals.emitting = true
-	get_tree().create_timer(time + 1.0).timeout.connect(func() -> void: petals.emitting = false)
-	get_tree().create_timer(time + 1.0 + petals.lifetime).timeout.connect(petals.queue_free)
+	# Si se cambia de lugar antes, los pétalos ya no están: se miran antes de tocarlos.
+	get_tree().create_timer(time + 1.0).timeout.connect(func() -> void:
+		if is_instance_valid(petals):
+			petals.emitting = false)
+	get_tree().create_timer(time + 1.0 + petals.lifetime).timeout.connect(func() -> void:
+		if is_instance_valid(petals):
+			petals.queue_free())
 
 
 func _show_chunk_blooms() -> void:
@@ -962,6 +974,30 @@ func _build_barriers() -> void:
 		gate.setup(id, tint_material(ToonMaterials.Sway.NONE, true))
 		add_child(gate)
 		shortcuts[id] = gate
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		var spot: Dictionary = SapSpots.SPOTS[id]
+		var door := TempleDoor.new()
+		door.name = "Sap_%s" % id
+		door.setup(id, spot["kind"], spot["bed"], true)
+		door.position = spot["gate"]
+		door.rotation.y = spot["yaw"]
+		add_child(door)
+		sap_gates[id] = door
+		var bed := Seedbed.new()
+		bed.name = "Seedbed_%s" % id
+		bed.setup(id, false)
+		bed.position = spot["bed"]
+		add_child(bed)
+		sap_beds[id] = bed
+
+
+## Semilleros del cántaro ya regados (sus pasos están abiertos).
+func grown_sap() -> Array:
+	var list: Array = []
+	for id: StringName in sap_gates:
+		if (sap_gates[id] as TempleDoor).is_open:
+			list.append(id)
+	return list
 
 
 ## Ids de los atajos ya abiertos.

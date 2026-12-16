@@ -47,6 +47,8 @@ const SECRETS := {
 	&"r1_alpha_den": ["La guarida del alfa", 5],
 	&"r1_hollow_stump": ["El tocón hueco", 5],
 	&"r1_old_fire": ["La hoguera vieja", 5],
+	# v0.59.0: tras el corazón de raíz de las Raíces hondas (piso 1 de la cueva).
+	&"r1_root_heart": ["Bajo el corazón de raíz", 10],
 }
 
 

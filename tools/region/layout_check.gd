@@ -4,14 +4,15 @@ extends RefCounted
 ## se pueda llegar a todo lo que importa (fogatas, puertas, higueras, cofres, esquirlas,
 ## campamentos…) sin atravesar el río, acantilados ni raíces. Los atajos (v0.54.0) cuentan
 ## como cerrados: todo se alcanza sin ellos, y cada uno tiene su lado bueno (donde se abre)
-## y su otro lado al alcance.
+## y su otro lado al alcance. Los pasos del cántaro (v0.59.0, SapSpots) también: su
+## semillero se alcanza sin él y lo que guardan sólo con su raíz.
 
 const STEP := 1.0
 const CLEARANCE := 0.5
 
 
 ## Celdas a las que se llega andando desde `start` {Vector2i: true}.
-static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARANCE, open: Array = []) -> Dictionary:
+static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARANCE, open: Array = [], grown: Array = []) -> Dictionary:
 	var half := RegionOne.HALF_EXTENTS
 	var reached := {}
 	var first := Vector2i(roundi(start.x / step), roundi(start.y / step))
@@ -30,6 +31,8 @@ static func flood(start: Vector2, step: float = STEP, clearance: float = CLEARAN
 				continue
 			if ForestLayout.gate_blocked(Vector2(next) * step, open, clearance):
 				continue
+			if ForestLayout.sap_blocked(Vector2(next) * step, grown, clearance):
+				continue
 			reached[next] = true
 			queue.append(next)
 	return reached
@@ -43,9 +46,11 @@ static func targets() -> Array:
 			list.append(["fogata %s" % id, RegionOne.WAYPOINTS[id][1]])
 	for i in RegionOne.FIGS.size():
 		list.append(["higuera %d" % i, RegionOne.FIGS[i]])
+	var behind_sap := sap_chests()
 	for table: Dictionary in [RegionOne.SHARDS, RegionOne.CHESTS, RegionOne.SEEDS]:
 		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
-			list.append([String(id), table[id][2]])
+			if not id in behind_sap:
+				list.append([String(id), table[id][2]])
 	var camps := RegionOne.camps_for(RegionOne.FOREST, 0)
 	for i in camps.size():
 		list.append(["campamento %d" % i, camps[i]["at"]])
@@ -66,6 +71,17 @@ static func targets() -> Array:
 		list.append([String(id), RegionOne.FOREST_SECRETS[id]])
 	for id: StringName in RegionOne.GLOWCAPS:
 		list.append([String(id), RegionOne.GLOWCAPS[id]])
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		list.append(["semillero %s" % id, SapSpots.SPOTS[id]["bed"]])
+	return list
+
+
+## Cofres que guardan los pasos del cántaro del bosque (sólo se alcanzan con su raíz).
+static func sap_chests() -> Array[StringName]:
+	var list: Array[StringName] = []
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		if SapSpots.SPOTS[id]["chest"] != &"":
+			list.append(SapSpots.SPOTS[id]["chest"])
 	return list
 
 
@@ -98,7 +114,7 @@ static func walk_distance(a: Vector2, b: Vector2, open: Array) -> float:
 			if dist.has(next) or absi(next.x) > limit.x or absi(next.y) > limit.y:
 				continue
 			var point := Vector2(next) * STEP
-			if ForestLayout.blocked(point, CLEARANCE) or ForestLayout.gate_blocked(point, open, CLEARANCE):
+			if ForestLayout.blocked(point, CLEARANCE) or ForestLayout.gate_blocked(point, open, CLEARANCE) or ForestLayout.sap_blocked(point, [], CLEARANCE):
 				continue
 			dist[next] = int(dist[cell]) + 1
 			queue.append(next)
@@ -131,6 +147,23 @@ static func problems() -> Array[String]:
 			list.append("abierto, %s no une sus dos lados (%.0f m)" % [id, opened])
 		if closed < opened + 40.0:
 			list.append("cerrado, %s no ahorra camino (%.0f m frente a %.0f m)" % [id, closed, opened])
+	# Pasos del cántaro: lo de dentro no se alcanza sin la raíz y sí con ella (y el
+	# cofre que guarda, también).
+	var grown: Array = SapSpots.here(RegionOne.FOREST, 0)
+	var opened := flood(Vector2(RegionOne.ENTRY.x, RegionOne.ENTRY.z), STEP, CLEARANCE, [], grown)
+	for id: StringName in grown:
+		var spot: Dictionary = SapSpots.SPOTS[id]
+		var points: Array[Vector3] = [spot["inside"]]
+		if spot["chest"] != &"":
+			points.append(RegionOne.CHESTS[spot["chest"]][2])
+		for at: Vector3 in points:
+			var point := Vector2(at.x, at.z)
+			if ForestLayout.blocked(point, 0.3):
+				list.append("lo que abre %s está dentro de un obstáculo (%s)" % [id, point])
+			elif _near(reached, point):
+				list.append("se llega a %s sin regar su semillero (%s)" % [id, point])
+			elif not _near(opened, point):
+				list.append("ni con la raíz se llega a %s (%s)" % [id, point])
 	# Ningún camino cruza un obstáculo (salvo el río en sus cruces).
 	for path: Array in ForestLayout.PATHS:
 		for i in path.size() - 1:

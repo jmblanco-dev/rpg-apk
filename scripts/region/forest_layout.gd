@@ -80,12 +80,23 @@ const CLIFFS: Array = [
 	[Vector2(68, -76), Vector2(70, -57)],
 	[Vector2(71, -49), Vector2(72, -24)],
 	[Vector2(72, -14), Vector2(78, -5), Vector2(90, -3)],
-	[Vector2(99, -4), Vector2(112, -8)],
+	# v0.59.0: la cara sur de la Cresta tiene un hueco con un derrumbe (paso del cántaro
+	# sd_crest); su otra mitad y la cornisa cerrada de detrás van al final (el decorado
+	# siembra las rocas por el índice del tramo: así no cambian las de los demás).
+	[Vector2(99, -4), Vector2(103.32, -5.33)],
 	[Vector2(-26, -48), Vector2(-6, -53)],
 	# Tras la cascada: la pared de la que cae (el hueco central lo cierran sus rocas).
-	[Vector2(16, -90), Vector2(34, -89.2)],
+	# v0.59.0: con un derrumbe (paso sd_falls) que sube a lo alto (el resto, al final).
+	[Vector2(16, -90), Vector2(22.2, -89.72)],
 	[Vector2(46, -89.2), Vector2(57.5, -90)],
 	[Vector2(12, -58), Vector2(26, -52)],
+	# v0.59.0: el resto de la cara de la Cresta y su cornisa; el resto de la pared de la
+	# cascada y los lados de lo alto.
+	[Vector2(108.68, -6.97), Vector2(112, -8)],
+	[Vector2(99, -4), Vector2(98.6, -18), Vector2(112.5, -18.5), Vector2(112, -8)],
+	[Vector2(27.8, -89.48), Vector2(34, -89.2)],
+	[Vector2(16, -90), Vector2(15.6, -99)],
+	[Vector2(34, -89.2), Vector2(34.4, -99)],
 ]
 
 ## Raíces gigantes caídas (no se pasan por encima): [inicio, fin]. Las dos que cierran
@@ -104,6 +115,20 @@ const ROOTS: Array = [
 	[Vector2(-62.2, -41), Vector2(-64, -52)],
 	[Vector2(-64, -52), Vector2(-63, -57)],
 	[Vector2(-30, -6), Vector2(-20, -2)],
+	# v0.59.0, sitios del cántaro (SapSpots): la cámara sellada de la Ciénaga (su roca
+	# tapa el hueco del sur) y el recodo del río (se llega por el puente de raíces).
+	[Vector2(-33.5, -36.6), Vector2(-33.5, -45.4)],
+	[Vector2(-33.5, -45.4), Vector2(-28, -45.8)],
+	[Vector2(-28, -45.8), Vector2(-22.5, -45.4)],
+	[Vector2(-22.5, -45.4), Vector2(-22.5, -36.6)],
+	[Vector2(-33.5, -36.6), Vector2(-30.4, -36.6)],
+	[Vector2(-25.6, -36.6), Vector2(-22.5, -36.6)],
+	[Vector2(59.4, 24), Vector2(66, 23.4)],
+	[Vector2(66, 23.4), Vector2(72, 25.5)],
+	[Vector2(72, 25.5), Vector2(73.2, 33.5)],
+	[Vector2(73.2, 33.5), Vector2(71.6, 42)],
+	[Vector2(71.6, 42), Vector2(65.5, 42.6)],
+	[Vector2(65.5, 42.6), Vector2(60.2, 42.6)],
 ]
 
 ## Zarzas de Penumbra (como las espinas: hacen daño andando, rodando no): [centro, radio].
@@ -202,12 +227,14 @@ static func river_distance(point: Vector2) -> float:
 	return polyline_distance(point, RIVER)
 
 
-## Puentes, vados y el cruce del atajo del tronco: donde el agua no tiene colisión propia.
+## Puentes, vados y los cruces del atajo del tronco y del puente de raíces del cántaro:
+## donde el agua no tiene colisión propia.
 static func crossings() -> Array:
 	var list: Array = BRIDGES + FORDS
 	for id: StringName in SHORTCUTS:
 		if SHORTCUTS[id].has("cross"):
 			list.append(SHORTCUTS[id]["cross"])
+	list.append_array(SapSpots.river_crossings())
 	return list
 
 
@@ -249,11 +276,28 @@ static func gate_blocked(point: Vector2, open: Array = [], clearance: float = 0.
 	return false
 
 
-## Barreras de los atajos como pares [a, b] (para que el decorado no las tape).
+## ¿Lo corta un paso del cántaro todavía cerrado? `grown`: semilleros ya regados. Los
+## pasos de trepar (&"ledge") se cuentan abiertos al regarlos: la raíz lleva al otro lado.
+static func sap_blocked(point: Vector2, grown: Array = [], clearance: float = 0.0) -> bool:
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		if id in grown:
+			continue
+		var bar := SapSpots.barrier(id)
+		var closest := Geometry2D.get_closest_point_to_segment(point, bar[0], bar[1])
+		if point.distance_to(closest) < float(bar[2]) * 0.5 + clearance:
+			return true
+	return false
+
+
+## Barreras de los atajos y de los pasos del cántaro como pares [a, b] (para que el
+## decorado no las tape).
 static func gate_pairs() -> Array:
 	var list: Array = []
 	for id: StringName in SHORTCUTS:
 		list.append(SHORTCUTS[id]["barrier"])
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		var bar := SapSpots.barrier(id)
+		list.append([bar[0], bar[1]])
 	return list
 
 
@@ -293,6 +337,9 @@ static func reserved_points() -> Array[Vector3]:
 	for id: StringName in SHORTCUTS:
 		var lever: Vector2 = SHORTCUTS[id]["lever"]
 		list.append(Vector3(lever.x, 0, lever.y))
+	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
+		list.append(SapSpots.SPOTS[id]["bed"])
+		list.append(SapSpots.SPOTS[id]["gate"])
 	return list
 
 

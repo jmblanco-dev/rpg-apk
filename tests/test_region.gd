@@ -204,7 +204,7 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 285, "logros 170 + esquirlas 60 + secretos 55 (v0.54.0: tres destellos del bosque de 5)")
+	assert_eq(total, 295, "logros 170 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10)")
 	var magic := ChestCatalog.get_default().find(&"magic")
 	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
 	for property in ["reward_gems", "gems"]:
@@ -473,3 +473,85 @@ func test_challenge_rooms_hold_no_camps_and_leaders_are_valid() -> void:
 			for wave: int in data[3]:
 				assert_true(wave < (data[2] as Array).size(), "%s: el jefe va en una oleada que existe" % id)
 	assert_eq(TempleLayout.CHALLENGES.size(), 6, "dos salas de reto por piso")
+
+
+# --- v0.59.0: el cántaro fuera del templo y las Raíces hondas ---------------------------
+
+## Cada semillero de fuera abre un paso de un tipo conocido; su cofre está en su lugar y
+## piso, y sólo los sitios del bosque cuentan para el trazado del exterior.
+func test_sap_spots_outside_the_temple_are_consistent() -> void:
+	assert_eq(SapSpots.here(RegionOne.FOREST, 0).size(), 4, "cuatro sitios en el bosque")
+	assert_eq(SapSpots.here(RegionOne.CAVE, 0).size() + SapSpots.here(RegionOne.CAVE, 1).size(), 3, "y tres en la cueva")
+	for id: StringName in SapSpots.SPOTS:
+		var spot: Dictionary = SapSpots.SPOTS[id]
+		assert_true(String(id).begins_with("sd_"), "%s: se guarda como un semillero" % id)
+		assert_false(TempleLayout.SEEDS.has(id), "%s: no choca con los del templo" % id)
+		assert_true(spot["kind"] in TempleLayout.SAP_KINDS or spot["kind"] in TempleLayout.OUTDOOR_SAP_KINDS, "%s: tipo de paso conocido" % id)
+		if spot["chest"] != &"":
+			var chest: Array = RegionOne.CHESTS[spot["chest"]]
+			assert_eq(chest[0], spot["place"], "%s: su cofre en el mismo lugar" % id)
+			assert_eq(int(chest[1]), int(spot["floor"]), "%s: y en el mismo piso" % id)
+		if spot["place"] == RegionOne.FOREST:
+			var bed: Vector3 = spot["bed"]
+			assert_false(ForestLayout.blocked(Vector2(bed.x, bed.z), 0.3), "%s: el semillero no cae en un obstáculo" % id)
+			var gate: Vector3 = spot["gate"]
+			assert_true(ForestLayout.sap_blocked(Vector2(gate.x, gate.z)), "%s: cerrado, corta el paso" % id)
+			assert_false(ForestLayout.sap_blocked(Vector2(gate.x, gate.z), [id]), "%s: regado, ya no" % id)
+	assert_true(SapSpots.river_crossings().size() == 1, "un puente de raíces sobre el río")
+
+
+## Los pasos de fuera del templo crecen como los de dentro: el del río sin colisión, el de
+## la sima con su raíz para bajar.
+func test_outdoor_sap_gates_grow() -> void:
+	var host := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(host)
+	var gates := {}
+	for kind: StringName in [&"river", &"shaft", &"stone", &"ledge"]:
+		var door := TempleDoor.new()
+		door.setup(StringName("t_%s" % kind), kind, Vector3(0, 0, 4.0), true)
+		host.add_child(door)
+		# El árbol de los tests aún no está activo en _initialize: _ready no salta solo.
+		if not door.is_node_ready():
+			door.notification(Node.NOTIFICATION_READY)
+		gates[kind] = door
+		assert_true(door.outdoor and door.is_sap() and not door.is_open, "%s: empieza cerrado" % kind)
+		door.open(false)
+		assert_true(door.is_open, "%s: la raíz lo abre" % kind)
+	assert_true((gates[&"shaft"] as TempleDoor).climb != null and (gates[&"shaft"] as TempleDoor).climb.prompt.begins_with("Bajar"), "por la sima se baja")
+	assert_true((gates[&"ledge"] as TempleDoor).climb != null, "por el derrumbe se trepa")
+	assert_true((gates[&"river"] as TempleDoor).climb == null, "el puente se cruza andando")
+	host.free()
+
+
+## El piso de la cueva se guarda; las Raíces hondas tienen sus niveles, sus guardianes y
+## su sala de reto, con el cofre al ganarla.
+func test_cave_depths_floor_and_challenge() -> void:
+	var state := RegionState.new(_hero().story)
+	assert_eq(state.cave_floor(), 0)
+	state.set_cave_floor(1)
+	assert_eq(state.floor_in(RegionOne.CAVE), 1)
+	state.set_cave_floor(5)
+	assert_eq(state.cave_floor(), RegionOne.CAVE_FLOORS - 1, "no pasa del último piso")
+	assert_eq(RegionOne.camp_key(RegionOne.CAVE, 1), "cave_1")
+	assert_eq(RegionOne.camp_key(RegionOne.CAVE, 0), "cave", "el piso de siempre no cambia de clave")
+	assert_eq(RegionOne.levels_for(RegionOne.CAVE, 1), Vector2i(9, 12), "las Raíces hondas son de después del templo")
+	assert_eq(RegionOne.levels_for(RegionOne.TEMPLE, 2), RegionOne.LEVELS["temple"], "el templo sigue con su franja")
+	assert_eq(RegionOne.here(RegionOne.CHESTS, RegionOne.CAVE, 1), [&"r_depths", &"e_root_heart"] as Array[StringName], "la cueva filtra por piso")
+	assert_false(&"r_depths" in RegionOne.here(RegionOne.CHESTS, RegionOne.CAVE, 0))
+	assert_false(state.chest_available(&"r_depths"), "el cofre de la sala espera al reto")
+	assert_true(state.win_challenge(CaveDepths.CHALLENGE))
+	assert_true(state.chest_available(&"r_depths"))
+	for wave: int in CaveDepths.LEADERS:
+		assert_true(wave < CaveDepths.WAVES.size(), "el jefe de grupo va en una oleada que existe")
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.CAVE, 1):
+		assert_false(CaveDepths.in_hall(camp["at"]), "sin campamento en la sala de reto")
+		assert_true(RegionOne.CAVE_DEPTHS_C.has_point(Vector2(camp["at"].x, camp["at"].z)), "los guardianes, en el corazón")
+	# Cada sala tiene lo suyo: la raíz para subir en A, el reto en B y el corazón en C.
+	var up := RegionOne.CAVE_DEPTHS_UP
+	assert_true(RegionOne.CAVE_DEPTHS_A.has_point(Vector2(up.x, up.z)))
+	var pit_bed: Vector3 = SapSpots.SPOTS[&"sd_deep_pit"]["bed"]
+	assert_true(RegionOne.CAVE_DEPTHS_A.has_point(Vector2(pit_bed.x, pit_bed.z)), "el primer semillero, junto a la llegada")
+	var root_bed: Vector3 = SapSpots.SPOTS[&"sd_deep_root"]["bed"]
+	assert_true(RegionOne.CAVE_DEPTHS_B.has_point(Vector2(root_bed.x, root_bed.z)), "el segundo, en la sala de las raíces")
+	var heart: Vector3 = RegionOne.CHESTS[&"e_root_heart"][2]
+	assert_true(RegionOne.CAVE_DEPTHS_C.has_point(Vector2(heart.x, heart.z)), "el cofre del corazón, tras la reja")

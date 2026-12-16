@@ -572,6 +572,37 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.59.0 — El cántaro fuera del templo (fase 5 del brief, primera parte)
+
+- **Siete semilleros nuevos fuera del templo** (`SapSpots`). Sólo se riegan con el Cántaro
+  de savia, así que hay que volver al bosque y a la cueva después del templo:
+  - **Recodo del río**: un puente de raíces cruza el río hasta un rincón cercado de raíces
+    gigantes (cofre raro).
+  - **Cámara sellada de la Ciénaga**: la raíz aparta la roca que tapa el hueco (cofre épico).
+  - **Cornisa de la Cresta** y **Lo alto de la cascada**: una raíz trepa por un derrumbe del
+    acantilado (cofre raro y cofre épico).
+  - **La sima de la cámara honda** (cueva): una raíz baja a un piso nuevo.
+- **Las Raíces hondas** (piso 1 de la cueva, niveles 9–12), tres salas:
+  - **Llegada**, con la raíz para volver a subir y una reja que deja ver el corazón.
+  - **Sala de las raíces**: se llega por un puente de raíces sobre una sima y es una sala de
+    reto, con tres oleadas y jefes de grupo. Su premio es un cofre raro.
+  - **Puzzle de dos pasos**: el semillero de la sala de las raíces trepa por dentro de la
+    pared y levanta la reja de la llegada. Detrás está el **corazón de raíz**, con sus
+    guardianes, un cofre épico y un destello escondido de 10 gemas.
+- **Lumo** avisa del primer semillero seco que se ve con el cántaro y dice qué abre cada uno.
+  Los semilleros pendientes salen en el minimapa y en el mapa.
+- **Trazado**: el test del exterior comprueba que se llega a cada semillero sin el cántaro,
+  que lo que guardan no se alcanza sin la raíz y que con ella sí.
+- **Experiencia**: nuevo tramo «Cántaro y Raíces hondas», de 449 XP. La región acaba en el
+  nivel 11 (antes, 10), sin tocar la curva.
+- **Arreglo de rendimiento en el bosque**: al cargarlo, un fallo en el precalentamiento
+  dejaba todo el decorado sin recortar. Con el arreglo, las llamadas de dibujo bajan de
+  ~380–440 a ~190–290 en los mismos sitios.
+- Otro arreglo: los pétalos de la floración ya no dan error si se sale del bosque antes de
+  que acabe.
+- Piezas nuevas con su hoja (`tools/preview/sap_outdoor_pieces.gd`): puente de raíces, sima
+  cerrada y abierta, roca y derrumbe sin marco, y el corazón de raíz.
+
 ## v0.58.0 — Descargas de actualización que sobreviven al segundo plano
 
 - **En Android, el `DownloadManager` del sistema** (llamado desde GDScript con

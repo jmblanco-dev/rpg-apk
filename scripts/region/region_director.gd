@@ -33,6 +33,8 @@ var story: StoryProgress
 var state: RegionState
 var place: String = RegionOne.FOREST
 var temple_floor := 0
+## Piso de este lugar (el del templo, o el de la cueva: 1 = las Raíces hondas).
+var floor_here := 0
 
 var torch_puzzle := RegionPuzzles.TorchPuzzle.new()
 var block_puzzle := RegionPuzzles.BlockPuzzle.new()
@@ -59,6 +61,8 @@ var extras: ForestExtras
 var temple_rooms: TempleRooms
 ## El Cántaro de savia (v0.56.0): su botón, regar semilleros y atar enemigos.
 var sap_jug: SapJug
+## Las Raíces hondas (v0.59.0): sala de reto y corazón de raíz (sólo en ese piso).
+var depths: CaveDepths
 
 
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
@@ -72,6 +76,7 @@ func setup(main_node: Node) -> void:
 	state = RegionState.new(story)
 	place = main.location
 	temple_floor = state.temple_floor() if place == RegionOne.TEMPLE else 0
+	floor_here = state.floor_in(place)
 	extras = ForestExtras.new(self)
 	_restore_puzzles()
 	match place:
@@ -112,6 +117,10 @@ func arrival_point() -> Vector3:
 			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 3.4)
 		"stairs":
 			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
+		"sima":
+			if floor_here == 1:
+				return RegionOne.CAVE_DEPTHS_UP + Vector3(-1.8, 0, -1.8)
+			return SapSpots.SPOTS[&"sd_sink"]["gate"] + Vector3(2.4, 0, 2.2)
 	return arena.player_start()
 
 
@@ -128,6 +137,8 @@ static func prepare_waypoint(progress: StoryProgress, id: StringName) -> String:
 	var where := RegionOne.waypoint_location(id)
 	if where == RegionOne.TEMPLE:
 		region.set_temple_floor(RegionOne.waypoint_floor(id))
+	elif where == RegionOne.CAVE:
+		region.set_cave_floor(0)
 	return where
 
 
@@ -152,7 +163,9 @@ func _setup_forest() -> void:
 	forest.rama.interacted.connect(_on_rama_talk)
 	forest.sefi.interacted.connect(_on_sefi_talk)
 	forest.set_stone.interacted.connect(func(_who: Player) -> void: hud.open_character_sheet(CharacterSheet.Tab.SETS))
-	forest.cave_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.CAVE, ""))
+	forest.cave_door.interactable.interacted.connect(func(_who: Player) -> void:
+		state.set_cave_floor(0)
+		_go(RegionOne.CAVE, ""))
 	forest.temple_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_temple_floor(1)
 		_go(RegionOne.TEMPLE, ""))
@@ -184,6 +197,11 @@ func _setup_forest() -> void:
 
 func _setup_cave() -> void:
 	var cave := arena as CaveBuilder
+	if floor_here == 1:
+		cave.climb_up.interacted.connect(func(_who: Player) -> void: ascend_depths())
+		depths = CaveDepths.new(self)
+		depths.setup()
+		return
 	cave.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:cave"))
 	cave.climb_up.interacted.connect(func(_who: Player) -> void: _climb(true, "Trepas por las raíces hasta la galería alta"))
 	cave.climb_down.interacted.connect(func(_who: Player) -> void: _climb(false, "Bajas por las raíces"))
@@ -269,6 +287,8 @@ func _process(delta: float) -> void:
 	if place == RegionOne.FOREST:
 		_check_root()
 	sap_jug.process(delta)
+	if depths:
+		depths.process(delta)
 	if place == RegionOne.TEMPLE:
 		temple_rooms.process(delta)
 		_check_boss_rooms()
@@ -416,6 +436,33 @@ func _climb(up: bool, text: String) -> void:
 	path.append_array(vine)
 	path.append(RegionOne.CAVE_CLIMB_HIGH + Vector3(-1.6, 0, 0) if up else RegionOne.CAVE_CLIMB_LOW + Vector3(1.6, 0, 0))
 	_climb_along(path, text)
+
+
+## Bajar por la raíz de la sima de la cámara honda a las Raíces hondas (v0.59.0).
+func descend_shaft() -> void:
+	if _climbing or player.health.is_dead:
+		return
+	var hole: Vector3 = SapSpots.SPOTS[&"sd_sink"]["gate"]
+	var path: Array[Vector3] = [player.global_position * Vector3(1, 0, 1), hole + Vector3(0.9, 0, 0.9), hole]
+	await _climb_along(path, "Bajas por la raíz hacia la oscuridad")
+	if player.health.is_dead:
+		return
+	state.set_cave_floor(1)
+	_go(RegionOne.CAVE, "sima")
+
+
+## Subir por la raíz de las Raíces hondas a la cámara honda.
+func ascend_depths() -> void:
+	if _climbing or player.health.is_dead or (depths and depths.running):
+		return
+	state.set_cave_floor(0)
+	hud.show_toast("Trepas por la raíz hasta la cámara honda", Color(0.7, 1.0, 0.65), 1.6)
+	_go(RegionOne.CAVE, "sima")
+
+
+## Un semillero de fuera del templo acaba de crecer (SapJug): el mapa y los cofres.
+func on_sap_grown(_id: StringName) -> void:
+	_refresh_chests(true)
 
 
 ## Trepar por la raíz de un muro derrumbado del templo (Cántaro de savia).
@@ -724,7 +771,7 @@ func _shard_hint() -> String:
 
 func _place_seeds() -> void:
 	var collecting := _objective_is(QuestObjective.Type.COLLECT, &"seed")
-	for id: StringName in RegionOne.here(RegionOne.SEEDS, place, temple_floor):
+	for id: StringName in RegionOne.here(RegionOne.SEEDS, place, floor_here):
 		if _seeds.has(id) or state.has_seed(id) or not collecting:
 			continue
 		var seed := RegionPickup.new()
@@ -798,7 +845,7 @@ func _on_cleansed(node: CorruptionNode) -> void:
 # --- Esquirlas y cofres --------------------------------------------------------------
 
 func _place_shards() -> void:
-	for id: StringName in RegionOne.here(RegionOne.SHARDS, place, temple_floor):
+	for id: StringName in RegionOne.here(RegionOne.SHARDS, place, floor_here):
 		if state.has_shard(id):
 			continue
 		var shard := RegionPickup.new()
@@ -832,7 +879,7 @@ func _on_shard(pickup: RegionPickup) -> void:
 
 ## Pone los cofres que ya tocan y aún no se han abierto (los de condición, al cumplirse).
 func _refresh_chests(animated: bool) -> void:
-	for id: StringName in RegionOne.here(RegionOne.CHESTS, place, temple_floor):
+	for id: StringName in RegionOne.here(RegionOne.CHESTS, place, floor_here):
 		if _chests.has(id) or not state.chest_available(id):
 			continue
 		var chest := RegionChest.new()
@@ -1211,8 +1258,13 @@ func _route(spot: Array) -> Vector3:
 		RegionOne.FOREST:
 			return at if where == RegionOne.FOREST else _door_of(where)
 		RegionOne.CAVE:
+			# Raíces hondas: todo lo de fuera de este piso, por la raíz de subir.
+			if floor_here == 1:
+				return at if where == RegionOne.CAVE and floor_ == 1 else RegionOne.CAVE_DEPTHS_UP
 			var exit := (arena as InteriorBuilder).exit_door.global_position
 			var goal := at if where == RegionOne.CAVE else exit
+			if where == RegionOne.CAVE and floor_ == 1:
+				goal = SapSpots.SPOTS[&"sd_sink"]["gate"]
 			# La galería alta sólo se alcanza por las raíces.
 			if CaveBuilder.is_upper(goal) != CaveBuilder.is_upper(player.global_position):
 				return RegionOne.CAVE_CLIMB_LOW if CaveBuilder.is_upper(goal) else RegionOne.CAVE_CLIMB_HIGH

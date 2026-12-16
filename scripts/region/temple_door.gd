@@ -13,6 +13,10 @@ extends Node3D
 ##   &"ledge": muro derrumbado → una raíz en arco por la que se trepa (`climb`).
 ##   &"stone": roca que tapa el hueco → la raíz la empuja a un lado.
 ##   &"grate": reja de hierro → las raíces trepan por los pilares y la levantan.
+##   v0.59.0, fuera del templo (SapSpots; `outdoor`: sin pilares, hueco de
+##   SapSpots.OUTDOOR_GAP entre las rocas o raíces del bosque):
+##   &"river": el río (sin portón; la barrera va a lo largo del agua) → puente de raíces.
+##   &"shaft": sima redonda en el suelo de la cueva → una raíz baja por ella (`climb`).
 ## Cualquiera puede cerrarse con **barrotes** de piedra que suben del suelo mientras dura
 ## una sala de reto o la pelea con un jefe (`set_barred`).
 ## Mira a lo largo de su X local; el TempleBuilder la gira según el muro.
@@ -35,6 +39,8 @@ var interactable: Interactable
 
 ## Semillero de su raíz (posición global) y la raíz crecida.
 var seed_point := Vector3.INF
+## Paso del cántaro fuera del templo (SapSpots): sin pilares y más ancho.
+var outdoor := false
 var climb: Interactable
 var _root: Node3D
 var _gate: Node3D
@@ -44,14 +50,23 @@ var _gate_shape: CollisionShape3D
 var _bar_shape: CollisionShape3D
 
 
-func setup(door_id: StringName, door_kind: StringName, seed_at: Vector3 = Vector3.INF) -> void:
+func setup(door_id: StringName, door_kind: StringName, seed_at: Vector3 = Vector3.INF, outside: bool = false) -> void:
 	id = door_id
 	kind = door_kind
 	is_open = kind == &"open"
 	seed_point = seed_at
+	outdoor = outside or kind in TempleLayout.OUTDOOR_SAP_KINDS
+
+
+## ¿Se abre con el Cántaro de savia?
+func is_sap() -> bool:
+	return kind in TempleLayout.SAP_KINDS or kind in TempleLayout.OUTDOOR_SAP_KINDS
 
 
 const PIT_SIZE := Vector3(3.4, 3.0, 7.2)
+## Sima redonda de la cueva (&"shaft") y largo del puente de raíces sobre el río.
+const SHAFT_RADIUS := 1.5
+const RIVER_SPAN := 7.6
 static var _void_material: Material
 
 
@@ -66,24 +81,45 @@ func _ready() -> void:
 	_body.collision_layer = 1
 	_body.collision_mask = 0
 	add_child(_body)
-	_gate_shape = _shape(PIT_SIZE if kind == &"pit" else Vector3(WIDTH, 3.0, 1.6 if kind in [&"ledge", &"stone"] else 0.8))
+	var size := PIT_SIZE if kind == &"pit" else Vector3(WIDTH, 3.0, 1.6 if kind in [&"ledge", &"stone"] else 0.8)
+	match kind:
+		&"river":
+			size = Vector3(SapSpots.RIVER_BARRIER, 3.0, 1.2)
+		&"shaft":
+			size = Vector3(SHAFT_RADIUS * 2.0, 3.0, SHAFT_RADIUS * 2.0)
+		_:
+			if outdoor and kind != &"pit":
+				size.x = SapSpots.OUTDOOR_GAP
+	_gate_shape = _shape(size)
 	_bar_shape = _shape(Vector3(WIDTH, 3.0, 0.8))
 	_bar_shape.disabled = true
 	_gate_shape.disabled = is_open
 	var material := ToonMaterials.vertex_colored(0.3, true)
-	_add_mesh(self, _mesh_for(&"frame"), material)
+	if not outdoor:
+		_add_mesh(self, _mesh_for(&"frame"), material)
 	_gate = Node3D.new()
 	_gate.name = "Gate"
 	add_child(_gate)
-	if kind != &"open":
+	if kind not in [&"open", &"river"]:
 		_add_mesh(_gate, _mesh_for(kind), material)
-	if kind == &"pit":
+	if outdoor and kind in [&"ledge", &"stone"]:
+		# Más ancho, como el hueco entre las rocas del bosque.
+		_gate.scale = Vector3(1.4, 1.15, 1.2)
+	if kind == &"pit" or kind == &"shaft":
 		if _void_material == null:
 			_void_material = ToonMaterials.unshaded(Color(0.04, 0.03, 0.07))
 		var hole := MeshInstance3D.new()
-		var plane := BoxMesh.new()
-		plane.size = Vector3(PIT_SIZE.x - 0.3, 0.04, PIT_SIZE.z - 0.3)
-		hole.mesh = plane
+		if kind == &"shaft":
+			var disc := CylinderMesh.new()
+			disc.top_radius = SHAFT_RADIUS - 0.25
+			disc.bottom_radius = SHAFT_RADIUS - 0.25
+			disc.height = 0.04
+			disc.radial_segments = 14
+			hole.mesh = disc
+		else:
+			var plane := BoxMesh.new()
+			plane.size = Vector3(PIT_SIZE.x - 0.3, 0.04, PIT_SIZE.z - 0.3)
+			hole.mesh = plane
 		hole.material_override = _void_material
 		hole.position.y = 0.02
 		hole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -146,6 +182,8 @@ static func _mesh_for(part: StringName) -> Mesh:
 				_stone(parts)
 			&"grate":
 				_grate(parts)
+			&"shaft":
+				_shaft(parts)
 		_meshes[part] = PropFactory.painted(parts)
 	return _meshes[part]
 
@@ -218,6 +256,17 @@ static func _pit(parts: Array) -> void:
 			parts.append(_at(ball, Vector3(-1.1 + k * 1.1, 0.05, side * (PIT_SIZE.z * 0.5 - 0.05)), Vector3(0.6, 0.13, 0.3), STONE.darkened(0.12)))
 
 
+## Sima redonda: un corro de piedras rotas y un tocón de raíz seca asomando.
+static func _shaft(parts: Array) -> void:
+	var ball := SapRoots.leaf()
+	for k in 11:
+		var angle := TAU * k / 11.0
+		var size := 1.0 + 0.25 * (k % 3)
+		parts.append(_at(ball, Vector3(cos(angle), 0.0, sin(angle)) * (SHAFT_RADIUS - 0.05) + Vector3(0, 0.05, 0), Vector3(0.42, 0.16, 0.3) * size, STONE.darkened(0.25 + 0.06 * (k % 2)), Vector3(0, -angle, 0)))
+	# Raíz seca que cuelga por el borde (la que la savia despierta).
+	parts.append(_at(PropFactory.trunk(), Vector3(-0.9, 0.05, -0.9), Vector3(0.16, 1.3, 0.16), ROOT.lightened(0.1), Vector3(1.1, 0.8, 0)))
+
+
 ## Muro derrumbado: bloques caídos que tapan el hueco hasta media altura de un pilar.
 static func _ledge(parts: Array) -> void:
 	var blocks := [
@@ -259,7 +308,7 @@ static func _bar_parts(parts: Array) -> void:
 func open(animated: bool) -> void:
 	if is_open:
 		return
-	if kind in TempleLayout.SAP_KINDS:
+	if is_sap():
 		grow(animated)
 		return
 	is_open = true
@@ -322,22 +371,36 @@ func _seed_local() -> Vector3:
 
 ## La raíz del semillero crece y abre el paso.
 func grow(animated: bool) -> void:
-	if is_open or not kind in TempleLayout.SAP_KINDS:
+	if is_open or not is_sap():
 		return
 	is_open = true
 	var side := _seed_side()
 	var start := _seed_local()
 	var parts: Array = []
 	match kind:
-		&"pit":
-			var near := Vector3(0, 0.15, side * (PIT_SIZE.z * 0.5 + 0.2))
+		&"pit", &"river":
+			var span := PIT_SIZE.z if kind == &"pit" else RIVER_SPAN
+			var near := Vector3(0, 0.15, side * (span * 0.5 + 0.2))
 			parts.append_array(SapRoots.vine(SapRoots.arc(start, near, 0.25, 5), 0.16, 0.14))
 			for x: float in [-0.6, 0.0, 0.6]:
-				parts.append_array(SapRoots.vine(SapRoots.arc(Vector3(x, 0.12, near.z), Vector3(x, 0.12, -near.z), 0.25, 8, 0.05), 0.13, 0.11, SapRoots.ROOT_LIVE, 3))
-			for k in 8:
-				var z := -PIT_SIZE.z * 0.5 + 0.5 + k * (PIT_SIZE.z - 1.0) / 7.0
-				var lift := sin(PI * (z / PIT_SIZE.z + 0.5)) * 0.25
+				parts.append_array(SapRoots.vine(SapRoots.arc(Vector3(x, 0.12, near.z), Vector3(x, 0.12, -near.z), 0.25 if kind == &"pit" else 0.45, 8, 0.05), 0.13, 0.11, SapRoots.ROOT_LIVE, 3))
+			var planks := 8 if kind == &"pit" else 10
+			for k in planks:
+				var z := -span * 0.5 + 0.5 + k * (span - 1.0) / (planks - 1)
+				var lift := sin(PI * (z / span + 0.5)) * (0.25 if kind == &"pit" else 0.45)
 				parts.append([PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.6, 0.07, 0.24)), Vector3(0, 0.22 + lift, z)), SapRoots.ROOT])
+		&"shaft":
+			# La raíz sale del semillero, se asoma al borde y baja por la sima enroscándose.
+			var lip := Vector3(0.0, 0.1, SHAFT_RADIUS * 0.8) if start.z >= 0.0 else Vector3(0.0, 0.1, -SHAFT_RADIUS * 0.8)
+			parts.append_array(SapRoots.vine(SapRoots.arc(start, lip, 0.3, 5), 0.2, 0.17))
+			var spiral: Array = [lip]
+			for k in 9:
+				var angle := k * 0.8 + (0.0 if lip.z > 0.0 else PI) + PI * 0.5
+				spiral.append(Vector3(cos(angle) * 0.75, -0.25 - k * 0.3, sin(angle) * 0.75))
+			parts.append_array(SapRoots.vine(spiral, 0.17, 0.1, SapRoots.ROOT_LIVE, 3))
+			for k in 4:
+				var angle := TAU * k / 4.0 + 0.5
+				parts.append([SapRoots.leaf(), Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(0.22, 0.06, 0.12)), Vector3(cos(angle) * 0.9, 0.12, sin(angle) * 0.9)), SapRoots.LEAF])
 		&"ledge":
 			var foot := Vector3(0.3, 0.1, side * 1.4)
 			parts.append_array(SapRoots.vine(SapRoots.arc(start, foot, 0.2, 4), 0.18, 0.16))
@@ -366,11 +429,11 @@ func grow(animated: bool) -> void:
 	_root.position = start
 	add_child(_root)
 	_add_mesh(_root, PropFactory.painted(parts), ToonMaterials.vertex_colored(0.3, true))
-	_gate_shape.set_deferred(&"disabled", kind != &"ledge")
-	if kind == &"ledge":
+	_gate_shape.set_deferred(&"disabled", kind not in [&"ledge", &"shaft"])
+	if kind == &"ledge" or kind == &"shaft":
 		climb = Interactable.new()
 		climb.name = "Climb"
-		climb.prompt = "Trepar por la raíz"
+		climb.prompt = "Trepar por la raíz" if kind == &"ledge" else "Bajar por la raíz"
 		climb.radius = 2.9
 		climb.glint = true
 		climb.glint_radius = 0.6

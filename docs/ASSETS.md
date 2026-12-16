@@ -165,13 +165,19 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Manivela del tragaluz (v0.57.0) | poste de piedra, rueda de madera con radios de hierro y cadena al techo | 316 · 5 · 3 |
 | Sumidero | aro de losa, agujero negro y tapón de madera con argolla (abierto: tumbado al lado) | 368 · 4 · 4 |
 | Poza de savia | lámina de savia brillante sobre un borde de piedra (vaciada: sólo el borde) | 192 · 2 · 2 |
+| Puente de raíces sobre el río (v0.59.0, con su semillero) | tres raíces vivas y diez travesaños, de orilla a orilla | 2 520 · 4 · 2 |
+| Roca del bosque (cerrada / apartada, con semillero) | la roca del templo, más ancha, sin pilares | 1 184 · 4 · 2 / 1 932 · 5 · 2 |
+| Derrumbe del bosque con raíz (con semillero) | bloques caídos y raíz en arco para trepar | 2 246 · 6 · 3 |
+| Sima de la cueva (cerrada / con raíz) | corro de piedras, agujero y tocón seco; la raíz baja enroscada | 1 364 · 5 · 3 / 2 432 · 7 · 4 |
+| Corazón de raíz (Raíces hondas) | siete raíces gruesas alrededor de un fruto de savia que brilla | 396 · 1 · 1 (más el lote) |
 
 Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
 un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
 Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/temple_pieces.gd`
 y, para el cántaro, `PIECES=jug|seedbed|seedbed_grown|pit|pit_open|ledge|ledge_open|stone|stone_open|grate|grate_open`
 con `tools/preview/sap_pieces.gd`; las de los puzzles encadenados, `PIECES=crank|drain|drain_open|pool`
-con `tools/preview/chain_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
+con `tools/preview/chain_pieces.gd`; las de fuera del templo (v0.59.0),
+`PIECES=river|stone|ledge|shaft` (y `_open`) `|heart` con `tools/preview/sap_outdoor_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
 uno o dos por piso).
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo
