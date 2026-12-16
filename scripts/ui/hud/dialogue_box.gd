@@ -197,35 +197,47 @@ func _unhandled_input(event: InputEvent) -> void:
 		advance()
 
 
+## El panel dibuja en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch: CanvasBatch
+
+
 func _draw_panel() -> void:
+	if _batch == null:
+		_batch = CanvasBatch.new(_panel)
+	_batch.begin()
+	_draw_panel_batched()
+	_batch.flush()
+
+
+func _draw_panel_batched() -> void:
 	if _line == null:
 		return
 	var rect := Rect2(Vector2.ZERO, _panel.size)
-	HudArt.plate(_panel, rect, 18, 0.97, _talk)
+	HudArt.plate(_batch, rect, 18, 0.97, _talk)
 	var color := StorySpeakers.color(_line.speaker)
 	var center := Vector2(PORTRAIT + 16.0, rect.size.y * 0.5)
 	var radius := minf(PORTRAIT, rect.size.y * 0.5 - 10.0)
-	_panel.draw_circle(center, radius + 4.0, UiStyle.INK)
+	_batch.draw_circle(center, radius + 4.0, UiStyle.INK)
 	if _line.speaker == StorySpeakers.LUMO:
 		_draw_lumo(center, radius, color)
 	else:
-		_panel.draw_circle(center, radius, color.darkened(0.45))
-		_panel.draw_circle(center, radius * 0.8, color.darkened(0.15))
-		UiStyle.text(_panel, center + Vector2(-radius, radius * 0.38), StorySpeakers.display_name(_line.speaker).left(1), int(radius * 1.05), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 6)
+		_batch.draw_circle(center, radius, color.darkened(0.45))
+		_batch.draw_circle(center, radius * 0.8, color.darkened(0.15))
+		UiStyle.text(_batch, center + Vector2(-radius, radius * 0.38), StorySpeakers.display_name(_line.speaker).left(1), int(radius * 1.05), Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, 6)
 	# Indicador de «toca para seguir» cuando la frase está completa.
 	if _talk and _shown >= _line.text.length():
 		var bob := sin(Time.get_ticks_msec() * 0.008) * 3.0
 		var tip := Vector2(rect.size.x - 30.0, rect.size.y - 22.0 + bob)
-		_panel.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -6), tip + Vector2(9, -6), tip + Vector2(0, 5)]), UiStyle.GOLD)
+		_batch.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -6), tip + Vector2(9, -6), tip + Vector2(0, 5)]), UiStyle.GOLD)
 
 
 ## Lumo: una chispa redonda con halo y ojitos.
 func _draw_lumo(center: Vector2, radius: float, color: Color) -> void:
 	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
-	_panel.draw_circle(center, radius, Color(0.12, 0.1, 0.24))
+	_batch.draw_circle(center, radius, Color(0.12, 0.1, 0.24))
 	for i in 4:
-		_panel.draw_circle(center, radius * (0.95 - i * 0.14), Color(color, 0.12 + 0.08 * pulse))
-	_panel.draw_circle(center, radius * 0.48, color.lightened(0.35))
-	_panel.draw_circle(center, radius * 0.36, Color(1.0, 0.98, 0.88))
+		_batch.draw_circle(center, radius * (0.95 - i * 0.14), Color(color, 0.12 + 0.08 * pulse))
+	_batch.draw_circle(center, radius * 0.48, color.lightened(0.35))
+	_batch.draw_circle(center, radius * 0.36, Color(1.0, 0.98, 0.88))
 	for side: float in [-1.0, 1.0]:
-		_panel.draw_circle(center + Vector2(side * radius * 0.15, -radius * 0.03), radius * 0.065, UiStyle.INK)
+		_batch.draw_circle(center + Vector2(side * radius * 0.15, -radius * 0.03), radius * 0.065, UiStyle.INK)

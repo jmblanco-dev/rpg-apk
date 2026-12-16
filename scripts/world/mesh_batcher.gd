@@ -10,6 +10,11 @@ extends RefCounted
 
 var cell_size := 0.0
 var split_min := 24
+## Para escenarios pequeños (el templo, v0.57.1): los lotes partidos no proyectan sombra
+## cada celda por su cuenta, sino un único lote «sólo sombra» con todas las piezas. La
+## sombra cuesta una llamada por malla en lugar de una por celda. En el bosque no: la
+## sombra dibujaría el mapa entero.
+var shadow_whole := false
 var _batches: Dictionary = {}
 
 
@@ -36,12 +41,16 @@ func commit(parent: Node3D) -> void:
 				cells[cell] = [[], []]
 			cells[cell][0].append(xforms[i])
 			cells[cell][1].append(batch["colors"][i])
+		var whole_shadow: bool = shadow_whole and batch["shadow"]
 		for cell: Vector2i in cells:
-			_emit(parent, batch, cells[cell][0], cells[cell][1])
+			_emit(parent, batch, cells[cell][0], cells[cell][1], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if whole_shadow else -1)
+		if whole_shadow:
+			_emit(parent, batch, xforms, batch["colors"], GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	_batches.clear()
 
 
-func _emit(parent: Node3D, batch: Dictionary, xforms: Array, colors: Array) -> void:
+## `shadow`: -1 sigue al lote; si no, un `ShadowCastingSetting`.
+func _emit(parent: Node3D, batch: Dictionary, xforms: Array, colors: Array, shadow: int = -1) -> void:
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
@@ -53,5 +62,8 @@ func _emit(parent: Node3D, batch: Dictionary, xforms: Array, colors: Array) -> v
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = multimesh
 	instance.material_override = batch["material"]
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch["shadow"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if shadow >= 0:
+		instance.cast_shadow = shadow as GeometryInstance3D.ShadowCastingSetting
+	else:
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if batch["shadow"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(instance)

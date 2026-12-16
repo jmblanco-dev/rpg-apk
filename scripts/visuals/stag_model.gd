@@ -69,6 +69,12 @@ func set_glow(amount: float) -> void:
 # --- Construcción -------------------------------------------------------------
 
 func _build() -> void:
+	_build_parts()
+	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
+	_meshes = ModelMerger.merge(_meshes)
+
+
+func _build_parts() -> void:
 	_built = true
 	var shadow := ToonMaterials.make_blob_shadow(1.5)
 	shadow.scale = Vector3(1.0, 1.0, 1.5)

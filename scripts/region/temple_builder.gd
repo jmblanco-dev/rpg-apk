@@ -59,6 +59,8 @@ var _crystal_mesh: MeshInstance3D
 
 
 func build() -> void:
+	# Un piso son 54 m: la sombra de cada pieza va en un solo lote (MeshBatcher.shadow_whole).
+	_batch.shadow_whole = true
 	half_size = RegionOne.TEMPLE_HALF
 	_place = RegionOne.TEMPLE
 	_floor = clampi(temple_floor, 1, RegionOne.TEMPLE_FLOORS)

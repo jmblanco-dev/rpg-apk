@@ -70,6 +70,12 @@ func _pivot(parent: Node3D, node_name: String, at: Vector3) -> Node3D:
 
 
 func _build() -> void:
+	_build_parts()
+	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
+	_meshes = ModelMerger.merge(_meshes)
+
+
+func _build_parts() -> void:
 	_built = true
 	add_child(ToonMaterials.make_blob_shadow(0.6))
 	rig = _pivot(self, "Rig", Vector3.ZERO)

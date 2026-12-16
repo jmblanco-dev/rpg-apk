@@ -572,6 +572,17 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.57.2 — Pelea con el Ciervo más ligera (rendimiento)
+
+- **Enemigos con menos mallas**: las piezas que cuelgan del mismo pivote y comparten material
+  se funden en una (`ModelMerger`), con los mismos triángulos y el mismo aspecto. Ciervo 41 → 25
+  mallas, lobo 20 → 13, espectro 22 → 14, escarabajo 18 → 13.
+- **Sombras del templo**: un lote de sombra por pieza para todo el piso en lugar de uno por
+  celda: de 33 a 16 llamadas.
+- **Diálogo en lote** (`CanvasBatch`) y chispas de la coraza de brasas más espaciadas.
+- **Templo**: el recorrido queda en 110–156 llamadas; el peor fotograma de la pelea con el
+  Ciervo (jefe, tres lobos, diálogo y chispas), de ~550 en la v0.57.0 a ~165–177.
+
 ## v0.57.1 — HUD en lotes (rendimiento)
 
 - **Llamadas de dibujo del HUD: de ~307 a ~30.** Cada círculo, arco, polígono y caja

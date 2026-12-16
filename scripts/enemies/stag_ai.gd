@@ -375,7 +375,7 @@ func _guard_tick(delta: float) -> void:
 			return
 		_guard_fx -= delta
 		if _guard_fx <= 0.0:
-			_guard_fx = 0.35
+			_guard_fx = 0.5
 			CombatFX.burst(enemy.global_position + Vector3(0, enemy.data.bar_height * 0.6, 0), Color(1.6, 0.7, 0.25), 6, 2.0, 0.09, 0.5, 2.0, 180.0)
 		return
 	_guard_timer -= delta
