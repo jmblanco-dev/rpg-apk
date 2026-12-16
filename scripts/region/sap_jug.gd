@@ -159,20 +159,31 @@ func water(bed: Seedbed) -> void:
 		return
 	bed.grow(true)
 	var temple := director.arena as TempleBuilder
+	var here := false
 	for id: StringName in temple.doors:
 		var door: TempleDoor = temple.doors[id]
 		if TempleLayout.DOORS[id][4] == bed.id:
+			here = true
 			door.open(true)
 			if door.climb:
 				door.climb.interacted.connect(func(_who: Player) -> void: director.climb_root(door))
 	Sfx.play(Sfx.BLOOM_FIG)
-	director.hud.show_toast("¡La raíz crece y abre el paso!", Color(0.6, 1.0, 0.6), 2.2)
+	if here:
+		director.hud.show_toast("¡La raíz crece y abre el paso!", Color(0.6, 1.0, 0.6), 2.2)
+	else:
+		# Semillero de otro piso (TempleLayout.cross_floor): la raíz se hunde en el suelo.
+		director.hud.show_toast("La raíz se hunde en el suelo…\nalgo cruje en el piso de abajo", Color(0.6, 1.0, 0.6), 2.6)
 	director.temple_rooms.refresh_map()
 	GameSession.save_now()
 
 
 ## Ata al enemigo con raíces un momento y le rompe la coraza.
 func bind(enemy: Enemy) -> void:
+	# A los jefes no los ata (sería encadenarlos): sólo les apaga la coraza.
+	if enemy.data.rank == EnemyData.Rank.BOSS:
+		if enemy.armor_active():
+			enemy.break_armor(ARMOR_BREAK)
+		return
 	enemy.stun(BIND_TIME, "¡Atado!")
 	if enemy.armor > 0.0:
 		enemy.break_armor(ARMOR_BREAK)

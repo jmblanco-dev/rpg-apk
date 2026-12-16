@@ -349,7 +349,8 @@ func _temple_chest_cells(floor_: int) -> Dictionary:
 
 
 func test_temple_floors_never_lock_the_player_out() -> void:
-	var puzzles := {&"torches": TempleLayout.cell_at(RegionOne.TORCHES[0]), &"blocks": TempleLayout.cell_at(RegionOne.BLOCK_ORIGIN), &"beam": TempleLayout.cell_at(RegionOne.BEAM_ORIGIN)}
+	# La luz pide también la manivela del tragaluz (v0.57.0, otra sala).
+	var puzzles := {&"torches": TempleLayout.cell_at(RegionOne.TORCHES[0]), &"blocks": TempleLayout.cell_at(RegionOne.BLOCK_ORIGIN), &"beam": [TempleLayout.cell_at(RegionOne.BEAM_ORIGIN), TempleLayout.cell_at(RegionOne.SKYLIGHT_CRANK)]}
 	assert_eq(puzzles[&"torches"], Vector2i(1, 1))
 	for floor_ in RegionOne.TEMPLE_FLOORS:
 		var f := floor_ + 1
@@ -429,11 +430,46 @@ func test_sap_jug_grows_seedbeds_that_open_paths() -> void:
 		var door: Array = TempleLayout.DOORS[id]
 		if door[3] in TempleLayout.SAP_KINDS:
 			var seed: Array = TempleLayout.SEEDS[door[4]]
-			assert_eq(int(seed[0]), int(door[0]), "%s: su semillero está en su piso" % id)
 			var cell := TempleLayout.cell_at(seed[1])
-			assert_true(cell == door[1] or cell == door[2], "%s: el semillero junto al paso" % id)
+			assert_true(cell == door[1] or cell == door[2], "%s: el semillero junto al paso (o justo encima)" % id)
+			if TempleLayout.cross_floor(door[4], door[0]):
+				assert_eq(int(seed[0]), int(door[0]) + 1, "%s: el semillero de otro piso está en el de arriba" % id)
 			assert_true(TempleRooms.inside(cell, seed[1], 0.8), "%s: el semillero dentro de la sala" % id)
 	# Quien ya venció al Ciervo lo tiene.
 	var old := RegionState.new(_hero().story)
 	old.story.set_flag("r1_stag_down", true)
 	assert_true(old.has_jug())
+
+
+# --- v0.57.0: puzzles encadenados, retos y el Ciervo -----------------------------------
+
+func test_chained_temple_puzzles_are_saved() -> void:
+	var state := RegionState.new(_hero().story)
+	assert_false(state.skylight_open(), "el tragaluz empieza cerrado")
+	assert_true(state.open_skylight() and state.skylight_open())
+	assert_false(state.open_skylight(), "una sola vez")
+	assert_false(state.chest_available(&"e_pool"), "el cofre de la poza espera al sumidero")
+	assert_true(state.drain())
+	assert_true(state.chest_available(&"e_pool"), "vaciada la poza, el cofre")
+	# Quien ya resolvió la luz tiene el tragaluz abierto.
+	var old := RegionState.new(_hero().story)
+	old.solve(&"beam")
+	assert_true(old.skylight_open())
+	# La manivela está en otra sala que la luz, y la poza bajo el sumidero.
+	assert_ne_cells(TempleLayout.cell_at(RegionOne.SKYLIGHT_CRANK), TempleLayout.cell_at(RegionOne.BEAM_ORIGIN))
+	assert_eq(TempleLayout.cell_at(RegionOne.SAP_POOL), TempleLayout.cell_at(RegionOne.DRAIN))
+
+
+func assert_ne_cells(a: Vector2i, b: Vector2i) -> void:
+	assert_true(a != b, "%s y %s son salas distintas" % [a, b])
+
+
+func test_challenge_rooms_hold_no_camps_and_leaders_are_valid() -> void:
+	for id: StringName in TempleLayout.CHALLENGES:
+		var data: Array = TempleLayout.CHALLENGES[id]
+		for camp: Dictionary in RegionOne.camps_for(RegionOne.TEMPLE, int(data[0])):
+			assert_true(TempleLayout.cell_at(camp["at"]) != data[1], "%s: sin campamento en la sala de reto" % id)
+		if data.size() > 3:
+			for wave: int in data[3]:
+				assert_true(wave < (data[2] as Array).size(), "%s: el jefe va en una oleada que existe" % id)
+	assert_eq(TempleLayout.CHALLENGES.size(), 6, "dos salas de reto por piso")

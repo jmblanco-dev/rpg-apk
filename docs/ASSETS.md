@@ -161,12 +161,16 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Reja (`grate`) | reja de hierro con tres travesaños | +120 · +1 |
 | Raíz crecida (sima, muro, roca, reja) | puente, arco para trepar, empujón o espirales por los pilares | +1 840, +1 490, +700, +1 840 · +1 |
 | Raíces que atan (`RootBind`) | cuatro raíces que brotan alrededor del enemigo | ≈ 900 · 1 · 1 (compartida) |
+| Manivela del tragaluz (v0.57.0) | poste de piedra, rueda de madera con radios de hierro y cadena al techo | 316 · 5 · 3 |
+| Sumidero | aro de losa, agujero negro y tapón de madera con argolla (abierto: tumbado al lado) | 368 · 4 · 4 |
+| Poza de savia | lámina de savia brillante sobre un borde de piedra (vaciada: sólo el borde) | 192 · 2 · 2 |
 
 Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
 un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
 Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/preview/temple_pieces.gd`
 y, para el cántaro, `PIECES=jug|seedbed|seedbed_grown|pit|pit_open|ledge|ledge_open|stone|stone_open|grate|grate_open`
-con `tools/preview/sap_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
+con `tools/preview/sap_pieces.gd`; las de los puzzles encadenados, `PIECES=crank|drain|drain_open|pool`
+con `tools/preview/chain_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
 uno o dos por piso).
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo

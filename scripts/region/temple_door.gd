@@ -316,7 +316,8 @@ func _seed_local() -> Vector3:
 	if seed_point == Vector3.INF or not is_inside_tree():
 		return Vector3(0, 0, 4.0)
 	var local := to_local(seed_point)
-	return Vector3(local.x, 0.15, local.z)
+	# Un semillero de otro piso (TempleLayout.cross_floor) llega con altura: la raíz baja del techo.
+	return Vector3(local.x, maxf(0.15, local.y), local.z)
 
 
 ## La raíz del semillero crece y abre el paso.

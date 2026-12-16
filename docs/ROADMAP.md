@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.57.0 — Puzzles encadenados, retos y el Ciervo con el cántaro (fase 4 del brief, tercera parte)
+
+- **Puzzles entre salas y pisos**:
+  - **Tragaluz**: los espejos del piso 3 no tienen luz hasta girar la manivela del mirador,
+    en otra sala. Lumo lo avisa si se tocan los discos a oscuras.
+  - **Sumidero y poza**: en la sala del tesoro del piso 2 se quita el tapón de un sumidero;
+    la savia baja y vacía la poza de la sala del mapa del piso 1, justo debajo, que esconde
+    un cofre épico.
+  - **Raíz que baja del techo**: el semillero de la reja de la galería pasa al piso 2. Su
+    raíz atraviesa el suelo y levanta la reja del piso 1 (vuelta atrás obligada para el atajo).
+- **Tres salas de reto más**, una por piso: la del mapa (piso 1), la de las raíces (piso 2,
+  con un Escarabajo coloso) y la de la guardia (piso 3, con un Lobo alfa). Sus campamentos
+  se quitan y dan el mapa, un cofre raro y otro cofre raro nuevo. Las oleadas pueden traer
+  un jefe de grupo.
+- **El Ciervo de Ceniza usa el cántaro**: cada 15 s (10 s en furia) se cubre de **brasas** que
+  paran el 85 % del daño. El chorro de savia las apaga y lo deja aturdido 3 s. A los jefes
+  el chorro no los ata: sólo les quita la coraza. Lumo lo explica la primera vez.
+- **Experiencia**: con los retos nuevos el templo da 3 408 XP. La región sigue acabando en el
+  nivel 10 (`tools/region/xp_budget.gd`), sin tocar la curva.
+- **Duración estimada** del templo: unos 50–60 min. Son 27 salas, 6 retos, 2 jefes, 6 puzzles
+  y vueltas atrás. Es una estimación por contenido, no una partida cronometrada.
+- **Llamadas de dibujo**: medido por separado, el templo cuesta en 3D unas 55 llamadas más
+  ~30 de sombras, dentro del presupuesto de 150. Las ~300 restantes del contador son el
+  lienzo 2D del HUD, y pasan igual en todas las zonas: queda como tarea aparte.
+- Piezas nuevas con su hoja (`tools/preview/chain_pieces.gd`): manivela, sumidero (cerrado y
+  abierto) y poza.
+
 ## v0.56.0 — El Cántaro de savia (fase 4 del brief, segunda parte)
 
 - **El objeto del templo**: un cántaro de barro con una ventana por la que brilla su

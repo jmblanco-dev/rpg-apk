@@ -192,8 +192,28 @@ su condición es el semillero (`TempleLayout.SEEDS`, bandera `r1_sd_<id>`).
 En combate, el chorro (cono de 4,6 m) ata a los enemigos 2,4 s y rompe 8 s la coraza de los
 escarabajos del piso 3 (paran el 50 % del daño).
 
+**Puzzles encadenados (v0.57.0)**:
+
+| Qué | Dónde se actúa | Dónde cambia | Guardado |
+|---|---|---|---|
+| Tragaluz | manivela del mirador (piso 3, `SKYLIGHT_CRANK`) | sala de la luz: sin él los espejos no llevan luz | `r1_skylight` (o `r1_puzzle_beam`) |
+| Sumidero | tapón en la sala del tesoro (piso 2, `DRAIN`) | la poza de la sala del mapa (piso 1) se vacía: cofre épico `e_pool` | `r1_drain` (condición `drain`) |
+| Raíz del techo | semillero `sd_gallery`, ahora en el piso 2 | levanta la reja de la galería del piso 1 | `r1_sd_sd_gallery` |
+
+`TempleLayout.cross_floor` marca los semilleros de otro piso: el solver no los cuenta en el
+piso de la puerta, y la raíz se dibuja desde el techo. Un puzzle de `solve` puede pedir varias
+salas (la luz pide también la de la manivela).
+
+**Retos nuevos (v0.57.0)**: `t1_map` (sala del mapa), `t2_roots` (tesoro, con Escarabajo
+coloso) y `t3_guard` (guardia, con Lobo alfa). El cuarto dato de `CHALLENGES` dice qué oleada
+trae un jefe de grupo.
+
+**Ciervo de Ceniza (v0.57.0)**: cada 15 s (10 s en furia) se cubre de brasas (`Enemy.armor`
+0,85). El chorro las apaga (`break_armor`) y `StagAI` lo deja aturdido 3 s.
+
 Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
-`r1_tcompass`, `r1_troom_<piso>_<c>_<f>`, `r1_tch_<reto>`, `r1_jug` y `r1_sd_<semillero>`. Los cofres de reto usan la
+`r1_tcompass`, `r1_troom_<piso>_<c>_<f>`, `r1_tch_<reto>`, `r1_jug`, `r1_sd_<semillero>`,
+`r1_skylight` y `r1_drain`. Los cofres de reto usan la
 condición `ch_<reto>`. Un candado cuya condición ya se cumple (Rey o Ciervo vencidos en una
 partida anterior) se abre solo.
 

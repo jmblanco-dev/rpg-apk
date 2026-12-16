@@ -225,6 +225,7 @@ func _setup_temple() -> void:
 			if torch_puzzle.solved:
 				temple.open_seal(false)
 				temple.light_stairs(false)
+			temple.set_drained(state.is_drained())
 		2:
 			temple.reset_lever.interacted.connect(_on_block_reset)
 			temple.show_blocks(block_puzzle, false)
@@ -232,10 +233,14 @@ func _setup_temple() -> void:
 				temple.open_seal(false)
 			if state.has_key():
 				temple.light_stairs(false)
+			temple.set_drained(state.is_drained())
+			temple.drain_plug.interacted.connect(func(_who: Player) -> void: _pull_drain())
 		3:
 			for i in temple.discs.size():
 				temple.discs[i].interacted.connect(_on_disc.bind(i))
 			temple.show_beam(beam_puzzle)
+			temple.set_skylight(state.skylight_open())
+			temple.skylight_crank.interacted.connect(func(_who: Player) -> void: _turn_crank())
 			if beam_puzzle.is_solved():
 				temple.open_seal(false)
 			temple.crystal.interacted.connect(_on_crystal)
@@ -982,10 +987,49 @@ func _on_disc(_who: Player, index: int) -> void:
 	beam_puzzle.rotate(index)
 	(arena as TempleBuilder).show_beam(beam_puzzle)
 	Sfx.play(Sfx.UI_TAP)
+	# v0.57.0: sin el tragaluz abierto no hay luz que llevar (la manivela está en el mirador).
+	if not state.skylight_open():
+		if not _dark_hint:
+			_dark_hint = true
+			hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Los espejos giran… pero aquí no entra luz. El tragaluz está cerrado: tiene que haber una manivela en alguna sala."))
+		return
+	_check_beam()
+
+
+var _dark_hint := false
+
+
+func _check_beam() -> void:
 	if beam_puzzle.is_solved():
 		_solve_temple(&"beam", &"puzzle_beam")
 	else:
 		_puzzle_miss(&"beam")
+
+
+## Manivela del mirador (piso 3): abre el tragaluz y la luz cae sobre los espejos.
+func _turn_crank() -> void:
+	if not state.open_skylight():
+		return
+	var temple := arena as TempleBuilder
+	temple.set_skylight(true, true)
+	temple.show_beam(beam_puzzle)
+	Sfx.play(Sfx.UI_OPEN)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.show_toast("Chirría una cadena:\nel tragaluz se abre", Color(1.0, 0.92, 0.6), 2.6)
+	if beam_puzzle.is_solved():
+		_check_beam()
+	GameSession.save_now()
+
+
+## Sumidero del tesoro (piso 2): la savia baja y vacía la poza del piso 1.
+func _pull_drain() -> void:
+	if not state.drain():
+		return
+	(arena as TempleBuilder).set_drained(true, true)
+	Sfx.play(Sfx.LEAVES)
+	CombatFX.burst(RegionOne.DRAIN + Vector3(0, 0.4, 0), Color(0.6, 1.4, 0.65), 16, 3.0, 0.1, 0.6, -6.0, 120.0)
+	hud.show_toast("La savia se va por el desagüe…\nhacia el piso de abajo", Color(0.6, 1.0, 0.6), 2.6)
+	GameSession.save_now()
 
 
 func _solve_temple(puzzle: StringName, target: StringName) -> void:
@@ -1041,6 +1085,21 @@ func _check_boss_rooms() -> void:
 				spawned = main.spawn_boss(&"ash_stag")
 	if spawned:
 		temple_rooms.on_boss_spawned()
+		var brain := spawned.brain as StagAI
+		if brain and not brain.guard_raised.is_connected(_on_stag_guard):
+			brain.guard_raised.connect(_on_stag_guard)
+
+
+var _guard_hint := false
+
+
+## La primera vez que el Ciervo se cubre de brasas, Lumo dice qué hacer.
+func _on_stag_guard() -> void:
+	if _guard_hint:
+		return
+	_guard_hint = true
+	var line := "¡Se ha cubierto de brasas! Así no le haces nada… ¡Échale savia con el cántaro!" if state.has_jug() else "¡Se ha cubierto de brasas! Así no le haces nada…"
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, line))
 
 
 func _on_crystal(_who: Player) -> void:

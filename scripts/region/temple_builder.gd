@@ -83,6 +83,11 @@ func build() -> void:
 	_build_seedbeds()
 	if _floor == 2:
 		_build_jug_stand()
+		_build_drain()
+	if _floor == 1:
+		_build_pool()
+	if _floor == 3:
+		_build_crank()
 	_build_decor()
 	_batch.commit(self)
 	for cell: Vector2i in [Vector2i(2, 2), Vector2i(1, 1), Vector2i(0, 0)]:
@@ -154,7 +159,12 @@ func _build_doors() -> void:
 		var door := TempleDoor.new()
 		door.name = "Door_%s" % id
 		var kind: StringName = TempleLayout.DOORS[id][3]
-		door.setup(id, kind, TempleLayout.SEEDS[TempleLayout.DOORS[id][4]][1] if kind in TempleLayout.SAP_KINDS else Vector3.INF)
+		var seed := Vector3.INF
+		if kind in TempleLayout.SAP_KINDS:
+			seed = TempleLayout.SEEDS[TempleLayout.DOORS[id][4]][1]
+			if TempleLayout.cross_floor(TempleLayout.DOORS[id][4], _floor):
+				seed.y = 3.4
+		door.setup(id, kind, seed)
 		door.position = TempleLayout.door_point(id)
 		if TempleLayout.door_across_x(id):
 			door.rotation.y = PI * 0.5
@@ -209,6 +219,169 @@ func _build_jug_stand() -> void:
 	_add_obstacle(JUG_STAND, 0.8)
 	jug_stand.visible = false
 	jug_pickup.enabled = false
+
+
+# --- Puzzles encadenados (v0.57.0) ---------------------------------------------------
+
+## Piso 3: manivela del tragaluz (mirador). Sin ella, los espejos no tienen luz.
+var skylight_crank: Interactable
+var skylight_open := true
+var _shaft: MeshInstance3D
+var _crank_wheel: Node3D
+## Piso 2: sumidero con tapón (tesoro). Piso 1: poza de savia (sala del mapa).
+var drain_plug: Interactable
+var _plug: Node3D
+var _pool: Node3D
+var _pool_sap: MeshInstance3D
+
+
+func _build_crank() -> void:
+	var at := RegionOne.SKYLIGHT_CRANK
+	var stone := ToonMaterials.toon(STONE_TEMPLE.lightened(0.05), 0.3, true)
+	var post := MeshInstance3D.new()
+	post.mesh = PropFactory.prism_column(2)
+	post.material_override = stone
+	post.scale = Vector3(0.55, 1.1, 0.55)
+	post.position = at + Vector3(0, 0.55, 0)
+	add_child(post)
+	_crank_wheel = Node3D.new()
+	_crank_wheel.position = at + Vector3(0, 1.25, 0.45)
+	add_child(_crank_wheel)
+	var wheel := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.38
+	torus.outer_radius = 0.5
+	torus.rings = 14
+	torus.ring_segments = 5
+	wheel.mesh = torus
+	wheel.material_override = ToonMaterials.toon(TempleDoor.WOOD, 0.3, true)
+	wheel.rotation.x = PI * 0.5
+	_crank_wheel.add_child(wheel)
+	for k in 2:
+		var spoke := MeshInstance3D.new()
+		spoke.mesh = PropFactory.box()
+		spoke.material_override = ToonMaterials.toon(TempleDoor.IRON, 0.4, false)
+		spoke.scale = Vector3(0.9, 0.08, 0.08)
+		spoke.rotation.z = k * PI * 0.5
+		_crank_wheel.add_child(spoke)
+	# Cadena que sube hacia el techo (hacia el tragaluz).
+	var chain := MeshInstance3D.new()
+	chain.mesh = PropFactory.box()
+	chain.material_override = ToonMaterials.toon(TempleDoor.IRON, 0.4, false)
+	chain.scale = Vector3(0.06, 2.4, 0.06)
+	chain.position = at + Vector3(0, 2.6, 0)
+	add_child(chain)
+	_add_obstacle(at, 0.5)
+	skylight_crank = Interactable.new()
+	skylight_crank.name = "SkylightCrank"
+	skylight_crank.prompt = "Girar la manivela del tragaluz"
+	skylight_crank.radius = 2.2
+	skylight_crank.glint = true
+	skylight_crank.position = at + Vector3(0, 0, 1.2)
+	add_child(skylight_crank)
+
+
+## El tragaluz abierto: cae la columna de luz y el haz recorre los espejos.
+func set_skylight(open: bool, animated: bool = false) -> void:
+	skylight_open = open
+	if skylight_crank:
+		skylight_crank.enabled = not open
+		skylight_crank.glint = not open
+	if _shaft:
+		_shaft.visible = open
+		if open and animated:
+			_shaft.scale = Vector3(1, 0.05, 1)
+			create_tween().tween_property(_shaft, ^"scale", Vector3.ONE, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if _crank_wheel and open and animated:
+		create_tween().tween_property(_crank_wheel, ^"rotation:z", _crank_wheel.rotation.z + TAU * 2.0, 1.2)
+	if _beam:
+		_beam.visible = open
+
+
+func _build_drain() -> void:
+	var at := RegionOne.DRAIN
+	var stone := ToonMaterials.toon(STONE_TEMPLE.darkened(0.1), 0.3, true)
+	var ring := MeshInstance3D.new()
+	ring.mesh = PropFactory.flagstone()
+	ring.material_override = stone
+	ring.scale = Vector3(1.3, 0.12, 1.3)
+	ring.position = at + Vector3(0, 0.06, 0)
+	add_child(ring)
+	var hole := MeshInstance3D.new()
+	hole.mesh = PropFactory.flagstone()
+	hole.material_override = ToonMaterials.unshaded(Color(0.06, 0.05, 0.08))
+	hole.scale = Vector3(0.7, 0.02, 0.7)
+	hole.position = at + Vector3(0, 0.13, 0)
+	add_child(hole)
+	_plug = Node3D.new()
+	_plug.position = at + Vector3(0, 0.13, 0)
+	add_child(_plug)
+	var cork := MeshInstance3D.new()
+	cork.mesh = PropFactory.flagstone()
+	cork.material_override = ToonMaterials.toon(TempleDoor.WOOD, 0.3, true)
+	cork.scale = Vector3(0.72, 0.3, 0.72)
+	cork.position.y = 0.12
+	_plug.add_child(cork)
+	var handle := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.16
+	torus.outer_radius = 0.24
+	torus.rings = 10
+	torus.ring_segments = 4
+	handle.mesh = torus
+	handle.material_override = ToonMaterials.toon(TempleDoor.IRON, 0.4, false)
+	handle.rotation.x = PI * 0.5
+	handle.position.y = 0.45
+	_plug.add_child(handle)
+	_add_obstacle(at, 0.6)
+	drain_plug = Interactable.new()
+	drain_plug.name = "DrainPlug"
+	drain_plug.prompt = "Quitar el tapón del sumidero"
+	drain_plug.radius = 2.2
+	drain_plug.glint = true
+	drain_plug.position = at + Vector3(1.0, 0, 0.8)
+	add_child(drain_plug)
+
+
+func set_drained(drained: bool, animated: bool = false) -> void:
+	if drain_plug:
+		drain_plug.enabled = not drained
+		drain_plug.glint = not drained
+	if _plug:
+		# El tapón salta y cae tumbado junto al agujero.
+		var aside := RegionOne.DRAIN + Vector3(1.35, -0.05, 0.5)
+		if drained and animated:
+			var tween := create_tween()
+			tween.tween_property(_plug, ^"position", _plug.position + Vector3(0.6, 0.9, 0.25), 0.22).set_ease(Tween.EASE_OUT)
+			tween.tween_property(_plug, ^"position", aside, 0.25).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			tween.parallel().tween_property(_plug, ^"rotation:z", 0.25, 0.25)
+		elif drained:
+			_plug.position = aside
+			_plug.rotation.z = 0.25
+	if _pool_sap:
+		_pool_sap.visible = not drained
+
+
+## Poza de savia espesa que tapa el cofre del fondo (piso 1, sala del mapa).
+func _build_pool() -> void:
+	_pool = Node3D.new()
+	_pool.name = "SapPool"
+	_pool.position = RegionOne.SAP_POOL
+	add_child(_pool)
+	var sap := MeshInstance3D.new()
+	_pool_sap = sap
+	sap.mesh = PropFactory.flagstone()
+	sap.material_override = ToonMaterials.toon(Color(0.35, 0.75, 0.38), 0.5, false, Color(0.4, 0.95, 0.45), 0.5, 0.8)
+	sap.scale = Vector3(2.4, 0.06, 2.0)
+	sap.position.y = 0.05
+	_pool.add_child(sap)
+	var rim := MeshInstance3D.new()
+	rim.mesh = PropFactory.flagstone()
+	rim.material_override = ToonMaterials.toon(STONE_TEMPLE.darkened(0.15), 0.3, true)
+	rim.scale = Vector3(2.7, 0.04, 2.3)
+	rim.position.y = 0.02
+	_pool.add_child(rim)
+	_add_light(RegionOne.SAP_POOL + Vector3(0, 1.2, 0), Color(0.5, 1.0, 0.55), 0.5, 5.0)
 
 
 func show_jug(on: bool) -> void:
@@ -465,6 +638,7 @@ func _build_beam() -> void:
 	# Tragaluz: columna de luz sobre la celda de entrada y un sol tallado en el muro.
 	var source := beam_cell_center(RegionPuzzles.BeamPuzzle.SOURCE)
 	var shaft := MeshInstance3D.new()
+	_shaft = shaft
 	var shaft_mesh := CylinderMesh.new()
 	shaft_mesh.top_radius = 0.9
 	shaft_mesh.bottom_radius = 0.6
@@ -667,6 +841,9 @@ func _busy(at: Vector3) -> bool:
 		if int(TempleLayout.SEEDS[id][0]) == _floor and flat.distance_to(Vector2(bed.x, bed.z)) < 2.0:
 			return true
 	if _floor == 2 and flat.distance_to(Vector2(JUG_STAND.x, JUG_STAND.z)) < 2.5:
+		return true
+	var chained: Vector3 = [Vector3.INF, RegionOne.SAP_POOL, RegionOne.DRAIN, RegionOne.SKYLIGHT_CRANK][_floor]
+	if chained != Vector3.INF and flat.distance_to(Vector2(chained.x, chained.z)) < 3.2:
 		return true
 	for spot: Vector3 in [RegionOne.TEMPLE_ARRIVAL, RegionOne.TEMPLE_STAIRS, RegionOne.ALTAR, RegionOne.waypoint_position(&"temple")]:
 		if flat.distance_to(Vector2(spot.x, spot.z)) < 4.0:

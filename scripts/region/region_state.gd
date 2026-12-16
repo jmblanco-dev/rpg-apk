@@ -20,6 +20,8 @@ extends RefCounted
 ##   r1_tch_<id>        sala de reto ganada
 ##   r1_jug             Cántaro de savia (v0.56.0; lo guarda el Rey Limo)
 ##   r1_sd_<id>         semillero regado (su raíz abre un paso del templo)
+##   r1_skylight        tragaluz del piso 3 abierto (manivela del mirador; v0.57.0)
+##   r1_drain           sumidero del piso 2 abierto: la poza del piso 1 se vacía
 ##   tracked            misión seguida (QuestLog → «Seguir»)
 
 const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
@@ -163,6 +165,8 @@ func condition_met(condition: StringName) -> bool:
 		return challenge_done(StringName(String(condition).substr(3)))
 	if String(condition).begins_with("sd_"):
 		return is_seed_grown(condition)
+	if condition == &"drain":
+		return is_drained()
 	return is_solved(condition)
 
 
@@ -307,6 +311,30 @@ func grow_seed(id: StringName) -> bool:
 	return true
 
 
+## El tragaluz: sin él, los espejos del piso 3 no tienen luz que guiar. Las partidas que ya
+## resolvieron la luz lo tienen abierto.
+func skylight_open() -> bool:
+	return _is("r1_skylight") or is_solved(&"beam")
+
+
+func open_skylight() -> bool:
+	if skylight_open():
+		return false
+	_set_true("r1_skylight")
+	return true
+
+
+func is_drained() -> bool:
+	return _is("r1_drain")
+
+
+func drain() -> bool:
+	if is_drained():
+		return false
+	_set_true("r1_drain")
+	return true
+
+
 func has_big_key() -> bool:
 	return _is("r1_tbig")
 
@@ -395,6 +423,7 @@ func complete_story() -> void:
 	_set_true("r1_stag_down")
 	_set_true("r1_tbig")
 	_set_true("r1_jug")
+	_set_true("r1_skylight")
 	for id: StringName in TempleLayout.SEEDS:
 		_set_true("r1_%s" % id)
 	for id: StringName in TempleLayout.CHALLENGES:

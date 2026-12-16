@@ -14,11 +14,23 @@ extends EnemyBrain
 ## - Barrido: de cerca, baja la cornamenta y barre delante (círculo rojo).
 ## - Furia (media vida): carga dos veces seguidas, avisa antes y pisotea a su
 ##   alrededor (anillo de ceniza).
+## - Coraza de brasas (v0.57.0, el Cántaro de savia): cada GUARD_EVERY s se cubre de brasas
+##   que paran casi todo el daño (`Enemy.armor`). Sólo la savia las apaga (SapJug.bind →
+##   Enemy.break_armor): entonces se queda aturdido GUARD_STUN s, el mejor momento.
+##   En furia la coraza vuelve antes.
 
 enum State { AWAKEN, CHASE, CHARGE_WINDUP, CHARGE, SWEEP_WINDUP, SWEEP, STOMP_WINDUP, STOMP, RECOVER, STUNNED }
 
 signal state_changed(state: State)
 signal enraged
+## Se cubre de brasas (para que Lumo avise la primera vez).
+signal guard_raised
+
+const GUARD_ARMOR := 0.85
+const GUARD_EVERY := 15.0
+const GUARD_EVERY_ENRAGED := 10.0
+const GUARD_FIRST := 7.0
+const GUARD_STUN := 3.0
 
 @export var awaken_time: float = 1.8
 @export_group("Carga")
@@ -61,6 +73,9 @@ var _mask: int = 0
 var _lane: MeshInstance3D
 var _lane_material: StandardMaterial3D
 var _marker: MeshInstance3D
+var ember_guard := false
+var _guard_timer := GUARD_FIRST
+var _guard_fx := 0.0
 
 
 func setup(owner_enemy: Enemy) -> void:
@@ -78,6 +93,7 @@ func setup(owner_enemy: Enemy) -> void:
 func physics_tick(delta: float) -> Vector3:
 	state_time += delta
 	_cooldown -= delta
+	_guard_tick(delta)
 	var data := enemy.data
 	var player := find_player()
 	var speed := ENRAGED_SPEED if is_enraged else 1.0
@@ -346,6 +362,48 @@ func _on_damaged(_amount: int, _from: Vector3) -> void:
 	if not is_enraged and enemy.health.get_ratio() <= ENRAGE_RATIO:
 		is_enraged = true
 		enraged.emit()
+
+
+# --- Coraza de brasas -------------------------------------------------------------------
+
+func _guard_tick(delta: float) -> void:
+	if state == State.AWAKEN:
+		return
+	if ember_guard:
+		if not enemy.armor_active():
+			_douse()
+			return
+		_guard_fx -= delta
+		if _guard_fx <= 0.0:
+			_guard_fx = 0.35
+			CombatFX.burst(enemy.global_position + Vector3(0, enemy.data.bar_height * 0.6, 0), Color(1.6, 0.7, 0.25), 6, 2.0, 0.09, 0.5, 2.0, 180.0)
+		return
+	_guard_timer -= delta
+	if _guard_timer <= 0.0 and state == State.CHASE:
+		_raise_guard()
+
+
+func _raise_guard() -> void:
+	ember_guard = true
+	enemy.armor = GUARD_ARMOR
+	CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.data.bar_height + 0.8, 0), "¡Coraza de brasas!", Color(1.0, 0.6, 0.3))
+	CombatFX.burst(enemy.global_position + Vector3(0, 1.0, 0), Color(1.8, 0.8, 0.3), 24, 5.0, 0.12, 0.7, 2.0, 180.0)
+	if enemy.model.has_method("flash"):
+		enemy.model.call("flash", Color(1.0, 0.55, 0.25, 1.0), 0.4)
+	guard_raised.emit()
+
+
+## La savia apaga las brasas: sin coraza y aturdido un momento.
+func _douse() -> void:
+	ember_guard = false
+	enemy.armor = 0.0
+	_guard_timer = GUARD_EVERY_ENRAGED if is_enraged else GUARD_EVERY
+	CombatFX.burst(enemy.global_position + Vector3(0, 1.0, 0), Color(0.7, 0.75, 0.8), 20, 3.0, 0.14, 0.9, 1.5, 180.0)
+	if state != State.CHARGE:
+		_hide_telegraphs()
+		charges_left = 0
+		_stun_time = GUARD_STUN
+		_set_state(State.STUNNED)
 
 
 func _set_state(new_state: State) -> void:

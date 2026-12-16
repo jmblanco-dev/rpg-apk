@@ -66,9 +66,14 @@ static func stages() -> Array:
 	temple += roundi(camps_xp(["temple_1", "temple_2", "temple_3"]) * (1 + TEMPLE_SWEEPS))
 	# Salas de reto del templo (v0.55.0): una vez.
 	for id: StringName in TempleLayout.CHALLENGES:
-		for wave: Array in TempleLayout.CHALLENGES[id][2]:
-			for member: StringName in wave:
-				temple += xp_of(NAMES[member])
+		var challenge: Array = TempleLayout.CHALLENGES[id]
+		var leaders: Dictionary = challenge[3] if challenge.size() > 3 else {}
+		var waves: Array = challenge[2]
+		for w in waves.size():
+			var wave: Array = waves[w]
+			for k in wave.size():
+				var xp := xp_of(NAMES[wave[k]])
+				temple += roundi(xp * EnemyData.LEADER_XP) if k == 0 and leaders.has(w) else xp
 	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple]]
 
 

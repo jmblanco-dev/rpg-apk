@@ -852,6 +852,11 @@ func _check_temple() -> void:
 		if not temple.region.is_climbing():
 			break
 	_check(TempleLayout.cell_at(player.global_position) == Vector2i(0, 2), "por la raíz se trepa a la sala de los ecos")
+	# v0.57.0: el sumidero del tesoro vacía la poza del piso 1.
+	player.global_position = builder.drain_plug.global_position
+	builder.drain_plug.interact(player)
+	await _frames(3)
+	_check(temple.region.state.is_drained() and not builder.drain_plug.enabled, "se quita el tapón del sumidero")
 	# Piso 3: luz, Ciervo y cristal.
 	temple = await _travel_temple(temple, func() -> void: builder.stairs_up.interact(temple.get_node("Player")), func() -> void: temple.get_node("Player").global_position = RegionOne.TEMPLE_STAIRS + Vector3(1.6, 0, 1.6))
 	if temple == null:
@@ -880,9 +885,15 @@ func _check_temple() -> void:
 	jug.use()
 	await _frames(90)
 	_check(boulder.is_open and temple.region.state.is_temple_door_open(&"t3_c_l"), "la raíz aparta la roca")
+	# v0.57.0: sin el tragaluz, los espejos no llevan luz.
 	for i in builder.discs.size():
 		builder.discs[i].interacted.emit(player)
 	await _frames(2)
+	temple.hud.dialogue.skip_all()
+	_check(temple.region.beam_puzzle.is_solved() and not builder.seal_open and not builder.skylight_open, "con el tragaluz cerrado la luz no llega")
+	player.global_position = builder.skylight_crank.global_position
+	builder.skylight_crank.interact(player)
+	await _frames(3)
 	temple.hud.dialogue.skip_all()
 	_check(temple.region.beam_puzzle.is_solved() and builder.seal_open and story.step_of(quest) == 5, "la luz llega al receptor y abre la sala del corazón")
 	_check(story.flag("r1_puzzle_beam", false) and GemRewards.has_claimed(player.progression, &"r1_temple_puzzles"), "tres enigmas: logro")
@@ -890,6 +901,19 @@ func _check_temple() -> void:
 	await _frames(5)
 	var stag: Enemy = temple.boss
 	_check(stag != null and stag.data.id == &"ash_stag", "el Ciervo de Ceniza despierta en el corazón")
+	if stag:
+		var stag_brain := stag.brain as StagAI
+		await _frames(int(stag_brain.awaken_time * 60) + 10)
+		stag_brain.state = StagAI.State.CHASE
+		stag_brain._raise_guard()
+		temple.hud.dialogue.skip_all()
+		_check(stag.armor_active() and stag_brain.ember_guard, "el Ciervo se cubre de brasas")
+		player.global_position = stag.global_position + Vector3(2.5, 0, 0)
+		player.facing = Vector3(-1, 0, 0)
+		jug._cooldown = 0.0
+		jug.use()
+		await _frames(4)
+		_check(not stag.armor_active() and not stag_brain.ember_guard and stag_brain.state == StagAI.State.STUNNED, "la savia apaga las brasas y lo deja aturdido")
 	if stag:
 		stag.take_hit(999999, stag.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(10)

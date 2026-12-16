@@ -75,18 +75,29 @@ const SAP_KINDS: Array[StringName] = [&"pit", &"ledge", &"stone", &"grate"]
 ## el paso cuya condición es este id. Siempre del lado por el que se llega primero.
 const SEEDS := {
 	&"sd_columns": [1, Vector3(-4.5, 0.0, 22.5)],
-	&"sd_gallery": [1, Vector3(13.5, 0.0, 3.0)],
+	# v0.57.0: entre pisos. Está en el piso 2, justo encima de la reja del piso 1: su raíz
+	# atraviesa el suelo y levanta la reja de abajo (CROSS_SEEDS).
+	&"sd_gallery": [2, Vector3(13.5, 0.0, 3.0)],
 	&"sd_echoes": [2, Vector3(-7.6, 0.0, 13.0)],
 	&"sd_boulder": [3, Vector3(3.0, 0.0, 13.5)],
 	&"sd_nest": [3, Vector3(13.5, 0.0, -21.0)],
 }
 
-## Salas de reto: id → [piso, sala, oleadas]. Al entrar se cierran con barrotes hasta acabar
-## con todas las oleadas (miembros de RegionOne / EnemySpawner.camp_scenes).
+## Semilleros que abren un paso de otro piso (el de debajo): la raíz baja del techo.
+static func cross_floor(seed_id: StringName, door_floor: int) -> bool:
+	return int(SEEDS[seed_id][0]) != door_floor
+
+## Salas de reto: id → [piso, sala, oleadas, jefes]. Al entrar se cierran con barrotes hasta
+## acabar con todas las oleadas (miembros de RegionOne / EnemySpawner.camp_scenes).
+## `jefes` (opcional): oleada → título; el primero de esa oleada sale como jefe de grupo.
 const CHALLENGES := {
 	&"t1_guard": [1, Vector2i(1, 2), [[&"wolf", &"wolf"], [&"shroom", &"shroom", &"wraith"]]],
 	&"t2_jars": [2, Vector2i(2, 1), [[&"beetle", &"shroom"], [&"wolf", &"wolf", &"wraith"]]],
 	&"t3_trial": [3, Vector2i(1, 2), [[&"wraith", &"wraith"], [&"beetle", &"wolf", &"wolf"], [&"wraith", &"beetle", &"shroom"]]],
+	# v0.57.0: uno más por piso; el último trae un jefe de grupo.
+	&"t1_map": [1, Vector2i(2, 0), [[&"shroom", &"wolf"], [&"wolf", &"wolf", &"wraith"]]],
+	&"t2_roots": [2, Vector2i(1, 0), [[&"wolf", &"beetle"], [&"wraith", &"shroom", &"shroom"], [&"beetle", &"wolf", &"wolf"]], {2: "Escarabajo coloso"}],
+	&"t3_guard": [3, Vector2i(2, 1), [[&"beetle", &"beetle"], [&"wraith", &"wraith", &"wolf"], [&"wolf", &"beetle", &"wraith", &"shroom"]], {2: "Lobo alfa"}],
 }
 
 ## Salas de jefe: también se cierran mientras dura la pelea.
@@ -231,9 +242,13 @@ static func _reach(floor_: int, opened: Array, puzzle_cells: Dictionary, jug := 
 		for id in doors_of(floor_):
 			var door: Array = DOORS[id]
 			var passable: bool = door[3] == &"open" or id in opened
-			if door[3] == &"seal" and reach.has(puzzle_cells.get(door[4], Vector2i(-1, -1))):
+			if door[3] == &"seal":
+				# Un puzzle puede pedir varias salas (v0.57.0: la luz, también la manivela).
+				var needs: Variant = puzzle_cells.get(door[4], Vector2i(-1, -1))
 				passable = true
-			if door[3] in SAP_KINDS and jug and reach.has(cell_at(SEEDS[door[4]][1])):
+				for cell: Vector2i in (needs if needs is Array else [needs]):
+					passable = passable and reach.has(cell)
+			if door[3] in SAP_KINDS and jug and not cross_floor(door[4], floor_) and reach.has(cell_at(SEEDS[door[4]][1])):
 				passable = true
 			if not passable:
 				continue

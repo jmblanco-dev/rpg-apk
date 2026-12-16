@@ -16,6 +16,7 @@ var wave := -1
 var alive: Array[Enemy] = []
 var _wave_wait := 0.0
 var _boss_room := false
+var _pool_hint := false
 
 
 func _init(owner: RegionDirector) -> void:
@@ -47,6 +48,9 @@ func process(delta: float) -> void:
 	if cell != room and inside(cell, director.player.global_position):
 		room = cell
 		_enter_room(cell)
+	if _floor() == 1 and not _pool_hint and not director.state.is_drained() and director.player.global_position.distance_to(RegionOne.SAP_POOL) < 3.6:
+		_pool_hint = true
+		director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Una poza de savia espesa… y algo brilla en el fondo. Por aquí no se vacía; quizá desde el piso de arriba."))
 	if challenge != &"":
 		_run_challenge(delta)
 	elif _boss_room and not _boss_alive():
@@ -159,14 +163,17 @@ func _run_challenge(delta: float) -> void:
 		_win_challenge()
 		return
 	var members: Array = waves[wave]
-	var center := TempleLayout.center(TempleLayout.CHALLENGES[challenge][1])
+	var data: Array = TempleLayout.CHALLENGES[challenge]
+	var leaders: Dictionary = data[3] if data.size() > 3 else {}
+	var center := TempleLayout.center(data[1])
 	for k in members.size():
 		var scene: PackedScene = director.spawner.camp_scenes.get(members[k])
 		if scene == null:
 			continue
 		var angle := TAU * k / members.size() + wave * 0.7
 		var at := center + Vector3(cos(angle), 0, sin(angle)) * 4.5
-		alive.append(director.spawner.spawn_special(scene, 0.0, at, true))
+		var leader: String = leaders.get(wave, "") if k == 0 else ""
+		alive.append(director.spawner.spawn_special(scene, 0.0, at, true, leader))
 	_wave_wait = WAVE_PAUSE
 	if wave > 0:
 		director.hud.show_toast("Oleada %d de %d" % [wave + 1, waves.size()], Color(1.0, 0.75, 0.45), 1.6)

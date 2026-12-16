@@ -146,6 +146,11 @@ const BEAM_CELL := 2.6
 ## Sala del corazón (piso 3, sala (0, 0)): el Ciervo de Ceniza aparece aquí; el cristal está
 ## en el altar.
 const HEART_ROOM := Vector3(-15.0, 0.0, -15.0)
+## v0.57.0, puzzles encadenados: manivela del tragaluz (piso 3, mirador), sumidero (piso 2,
+## tesoro) y la poza que vacía (piso 1, sala del mapa, justo debajo).
+const SKYLIGHT_CRANK := Vector3(14.5, 0.0, -22.5)
+const DRAIN := Vector3(13.0, 0.0, -14.0)
+const SAP_POOL := Vector3(13.0, 0.0, -14.0)
 const ALTAR := Vector3(-22.0, 0.0, -22.0)
 
 # --- Esquirlas (12) -------------------------------------------------------------------
@@ -200,12 +205,12 @@ const CHESTS := {
 	# Condición "ch_<reto>": aparece al ganar esa sala de reto.
 	&"t_key1a": [TEMPLE, 1, Vector3(0.0, 0.0, 22.0), Chest.COMMON, &"ch_t1_guard"],
 	&"t_key1b": [TEMPLE, 1, Vector3(4.0, 0.0, -22.0), Chest.COMMON, &""],
-	&"t_map": [TEMPLE, 1, Vector3(21.0, 0.0, -21.0), Chest.COMMON, &""],
+	&"t_map": [TEMPLE, 1, Vector3(21.0, 0.0, -21.0), Chest.COMMON, &"ch_t1_map"],
 	&"t_compass": [TEMPLE, 1, Vector3(-4.0, 0.0, -22.0), Chest.COMMON, &""],
 	&"t_key2a": [TEMPLE, 2, Vector3(22.0, 0.0, 0.0), Chest.COMMON, &"ch_t2_jars"],
 	&"t_key2b": [TEMPLE, 2, Vector3(21.0, 0.0, -21.0), Chest.COMMON, &""],
 	&"c_temple2": [TEMPLE, 2, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
-	&"r_temple2": [TEMPLE, 2, Vector3(0.0, 0.0, -22.0), Chest.RARE, &""],
+	&"r_temple2": [TEMPLE, 2, Vector3(0.0, 0.0, -22.0), Chest.RARE, &"ch_t2_roots"],
 	&"t_key3a": [TEMPLE, 3, Vector3(0.0, 0.0, 22.0), Chest.COMMON, &"ch_t3_trial"],
 	&"t_bigkey": [TEMPLE, 3, Vector3(-22.0, 0.0, -4.0), Chest.COMMON, &""],
 	&"c_temple3": [TEMPLE, 3, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
@@ -213,6 +218,10 @@ const CHESTS := {
 	# v0.56.0, detrás de los pasos del Cántaro de savia (hay que volver con él).
 	&"r_columns": [TEMPLE, 1, Vector3(-21.0, 0.0, 13.0), Chest.RARE, &""],
 	&"r_nest": [TEMPLE, 3, Vector3(4.0, 0.0, -23.0), Chest.RARE, &""],
+	# v0.57.0: la poza de savia del piso 1 (se vacía desde el sumidero del piso 2) y el reto
+	# de la guardia.
+	&"e_pool": [TEMPLE, 1, Vector3(13.0, 0.0, -14.0), Chest.EPIC, &"drain"],
+	&"r_guard": [TEMPLE, 3, Vector3(22.0, 0.0, 4.0), Chest.RARE, &"ch_t3_guard"],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
 	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
@@ -291,15 +300,12 @@ const CAMPS := {
 	"temple_1": [
 		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wolf"]},
 		{"at": Vector3(-18.0, 0, 16.0), "members": [&"shroom", &"shroom"]},
-		{"at": Vector3(18.0, 0, -16.0), "members": [&"beetle", &"wolf"]},
 	],
 	"temple_2": [
 		{"at": Vector3(0.0, 0, 0.0), "members": [&"beetle", &"shroom"]},
 		{"at": Vector3(-18.0, 0, 16.0), "members": [&"wraith", &"wraith"], "leader": LEADER_WRAITH},
-		{"at": Vector3(0.0, 0, -16.0), "members": [&"wolf", &"wolf", &"shroom"]},
 	],
 	"temple_3": [
-		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wraith", &"beetle"]},
 		{"at": Vector3(0.0, 0, -18.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 		{"at": Vector3(-18.0, 0, 16.0), "members": [&"beetle", &"shroom"]},
 	],
