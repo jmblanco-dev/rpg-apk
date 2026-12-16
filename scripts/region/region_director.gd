@@ -63,6 +63,8 @@ var temple_rooms: TempleRooms
 var sap_jug: SapJug
 ## Las Raíces hondas (v0.59.0): sala de reto y corazón de raíz (sólo en ese piso).
 var depths: CaveDepths
+## Secundarias de la v0.60.0 en el exterior (canal, miradores y Prueba de la Penumbra).
+var side_quests: SideQuests
 
 
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
@@ -193,6 +195,8 @@ func _setup_forest() -> void:
 	if story.is_done(&"r1_heart"):
 		forest.restore_forest(false)
 	extras.setup()
+	side_quests = SideQuests.new(self)
+	side_quests.setup()
 
 
 func _setup_cave() -> void:
@@ -280,6 +284,8 @@ func _connect_campfires() -> void:
 # --- Cada fotograma -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	if side_quests and player:
+		side_quests.process(delta)
 	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()
@@ -302,6 +308,7 @@ func _process(delta: float) -> void:
 			if RegionOne.zone_at(at) == &"fig_glade":
 				story.notify(QuestObjective.Type.REACH, &"fig_glade")
 			extras.poll(at)
+			side_quests.poll(at)
 			var in_village := RegionOne.in_village(at)
 			if in_village != _at_base:
 				_at_base = in_village
@@ -576,6 +583,8 @@ func refresh() -> void:
 		if _objective_is(QuestObjective.Type.KILL, &"vermin") and not _vermin_placed:
 			_place_vermin()
 		extras.refresh()
+		if side_quests:
+			side_quests.refresh()
 	_place_seeds()
 	_refresh_chests(true)
 	if temple_rooms:
@@ -589,6 +598,8 @@ func _on_quest_started(quest: QuestData) -> void:
 		if found > 0:
 			story.notify(QuestObjective.Type.REACH, &"waypoint", found)
 	extras.on_quest_started(quest)
+	if side_quests:
+		side_quests.on_quest_started(quest)
 	_catch_up()
 
 
@@ -712,7 +723,7 @@ func _temple_open() -> bool:
 func _on_rama_talk(_who: Player) -> void:
 	if story.notify(QuestObjective.Type.TALK, &"rama"):
 		return
-	if extras.on_rama_talk():
+	if extras.on_rama_talk() or side_quests.on_rama_talk():
 		return
 	var line := "Tres higueras sagradas sostienen este bosque. Mientras duerman, el gris seguirá avanzando."
 	if story.is_done(&"r1_heart"):
@@ -731,7 +742,7 @@ func _on_sefi_talk(_who: Player) -> void:
 		return
 	if story.start(&"r1_sefi"):
 		return
-	if extras.on_sefi_talk():
+	if extras.on_sefi_talk() or side_quests.on_sefi_talk():
 		return
 	var line := "Shh, estoy midiendo… Habla con la Abuela Rama, luego hablamos tú y yo."
 	if story.is_done(&"r1_sefi"):
@@ -889,6 +900,9 @@ func _refresh_chests(animated: bool) -> void:
 		chest.rotation.y = PI * 0.25
 		chest.opened.connect(_on_chest)
 		_chests[id] = chest
+		# Cofres escondidos que ya se vieron desde un mirador de Sefi (v0.60.0).
+		if story.flag("r1_hseen_%s" % id, false):
+			chest.set_marked(true)
 		if animated and _ready_for_fx():
 			CombatFX.spawn_puff(chest.global_position)
 			CombatFX.shockwave(chest.global_position, RegionOne.CHEST_COLORS[chest.tier], 3.0, 0.5)
@@ -1186,6 +1200,9 @@ func objective_point() -> Vector3:
 func _target_spots(objective: QuestObjective) -> Array:
 	var target := objective.target
 	var extra: Variant = extras.target_spots(target)
+	if extra != null:
+		return extra
+	extra = SideQuests.target_spots_static(self, target)
 	if extra != null:
 		return extra
 	var forest := func(at: Vector3) -> Array: return [[RegionOne.FOREST, 0, at]]

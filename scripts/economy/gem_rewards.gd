@@ -25,6 +25,9 @@ const ACHIEVEMENTS := {
 	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
 	&"r1_sluice": ["Haz girar el molino de la cascada", 10],
 	&"r1_explorer": ["Enciende todas las fogatas del bosque", 15],
+	# v0.60.0: la Prueba de la Penumbra (SideQuests), lo más difícil de la región. Sólo da
+	# su título: las gemas de la región ya están en su tope (no llegan a diez cofres mágicos).
+	&"r1_dusk_trial": ["Supera la Prueba de la Penumbra", 0],
 }
 ## Cada esquirla de la región 1 es un logro pequeño («Esquirla: …», RegionOne.SHARD_GEMS).
 const SHARD_PREFIX := "Esquirla: "
@@ -35,6 +38,7 @@ const TITLES := {
 	&"r1_all_shards": "Buscador de esquirlas",
 	&"r1_temple_puzzles": "Descifrador",
 	&"r1_explorer": "Caminante del bosque",
+	&"r1_dusk_trial": "Vencedor de la Penumbra",
 }
 ## Secretos: id → [nombre, gemas].
 const SECRETS := {

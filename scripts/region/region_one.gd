@@ -247,6 +247,17 @@ const CHESTS := {
 	&"e_marsh_seal": [FOREST, 0, Vector3(-28.0, 0.0, -42.0), Chest.EPIC, &""],
 	&"r_crest_ledge": [FOREST, 0, Vector3(105.5, 0.0, -12.5), Chest.RARE, &""],
 	&"e_falls_top": [FOREST, 0, Vector3(25.0, 0.0, -95.5), Chest.EPIC, &""],
+	# v0.60.0 (SideQuests): la alberca vieja (tras la reja que sube el agua del canal), un
+	# cofre por mirador de Sefi (aparece al llegar: condición "look_<zona>") y el de la
+	# Prueba de la Penumbra (reto "f_dusk").
+	&"e_canal": [FOREST, 0, Vector3(-30.0, 0.0, -73.0), Chest.EPIC, &""],
+	&"c_look_withered": [FOREST, 0, Vector3(3.6, 0.0, 21.6), Chest.COMMON, &"look_withered"],
+	&"c_look_waterfall": [FOREST, 0, Vector3(37.6, 0.0, -62.4), Chest.COMMON, &"look_waterfall"],
+	&"c_look_fig_glade": [FOREST, 0, Vector3(-54.4, 0.0, 29.6), Chest.COMMON, &"look_fig_glade"],
+	&"c_look_hollow": [FOREST, 0, Vector3(-6.4, 0.0, 83.6), Chest.COMMON, &"look_hollow"],
+	&"c_look_ridge": [FOREST, 0, Vector3(105.6, 0.0, -34.4), Chest.COMMON, &"look_ridge"],
+	&"c_look_marsh": [FOREST, 0, Vector3(-48.4, 0.0, -12.4), Chest.COMMON, &"look_marsh"],
+	&"e_dusk": [FOREST, 0, Vector3(-86.0, 0.0, 79.0), Chest.EPIC, &"ch_f_dusk"],
 	# Las Raíces hondas: el reto de la sala de las raíces y el corazón de raíz.
 	&"r_depths": [CAVE, 1, Vector3(-14.0, 0.0, -14.0), Chest.RARE, &"ch_c_depths"],
 	&"e_root_heart": [CAVE, 1, Vector3(15.0, 0.0, -6.0), Chest.EPIC, &""],
@@ -288,7 +299,7 @@ const LEADER_SHROOM := "Champiñón anciano"
 const LEADER_WRAITH := "Espectro mayor"
 const CAMPS := {
 	"forest": [
-		{"at": Vector3(-36.0, 0, -19.5), "members": [&"wolf", &"wolf", &"wolf"]},
+		{"at": Vector3(-36.0, 0, -19.5), "members": [&"wolf", &"wolf", &"wraith"]},
 		{"at": Vector3(34.5, 0, 20.0), "members": [&"shroom", &"shroom"]},
 		{"at": Vector3(10.5, 0, 45.5), "members": [&"beetle"]},
 		{"at": Vector3(41.0, 0, 29.5), "members": [&"wraith", &"shroom"]},
@@ -296,19 +307,22 @@ const CAMPS := {
 		{"at": Vector3(-69.0, 0, 24.5), "members": [&"shroom", &"beetle"]},
 		{"at": Vector3(48.0, 0, -79.0), "members": [&"beetle", &"wolf"]},
 		{"at": Vector3(31.0, 0, -80.0), "members": [&"wraith", &"wraith", &"shroom"], "leader": LEADER_WRAITH},
-		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom", &"wolf"], "leader": LEADER_BEETLE},
-		{"at": Vector3(-100.0, 0, -26.0), "members": [&"wolf", &"wolf", &"wraith"]},
+		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom", &"wolf"]},
+		{"at": Vector3(-100.0, 0, -26.0), "members": [&"wolf", &"wraith", &"shroom"], "leader": LEADER_WOLF},
 		# v0.52.0: las subzonas nuevas.
 		{"at": Vector3(-10.0, 0, 67.0), "members": [&"shroom", &"shroom", &"shroom"], "leader": LEADER_SHROOM},
 		{"at": Vector3(-29.0, 0, 80.0), "members": [&"shroom", &"beetle"]},
 		{"at": Vector3(86.0, 0, -27.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
-		{"at": Vector3(97.0, 0, -44.0), "members": [&"wolf", &"beetle"]},
+		{"at": Vector3(97.0, 0, -44.0), "members": [&"wolf", &"beetle", &"wraith"]},
 		{"at": Vector3(-52.0, 0, -38.0), "members": [&"wraith", &"wraith", &"beetle"], "leader": LEADER_WRAITH},
 		# v0.54.0: el camino del tronco, el camino del oeste, el del este y el vado del norte.
+		# v0.60.0: los del final (Ciénaga, caminos del templo, Cresta y vado del norte) mezclan
+		# más tipos, y dos más llevan jefe de grupo (el ritmo pide seguir en el nivel 8 al
+		# salir del bosque).
 		{"at": Vector3(34.0, 0, 83.0), "members": [&"wolf", &"wolf", &"shroom"], "leader": LEADER_WOLF},
-		{"at": Vector3(-95.0, 0, -50.0), "members": [&"wraith", &"wolf", &"wolf"]},
+		{"at": Vector3(-95.0, 0, -50.0), "members": [&"wraith", &"beetle", &"wolf"], "leader": LEADER_WRAITH},
 		{"at": Vector3(100.0, 0, 24.0), "members": [&"beetle", &"wraith"]},
-		{"at": Vector3(70.0, 0, -55.0), "members": [&"beetle", &"shroom", &"shroom"]},
+		{"at": Vector3(70.0, 0, -55.0), "members": [&"beetle", &"shroom", &"wolf"], "leader": LEADER_BEETLE},
 	],
 	"cave": [
 		{"at": Vector3(5.0, 0, 6.0), "members": [&"wraith", &"wraith"]},

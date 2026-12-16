@@ -24,6 +24,9 @@ extends RefCounted
 ##   r1_drain           sumidero del piso 2 abierto: la poza del piso 1 se vacía
 ##   r1_cave_floor      piso de la cueva en el que se está (0 la cueva, 1 las Raíces
 ##                      hondas; v0.59.0). Los semilleros de SapSpots usan r1_sd_<id>.
+##   r1_look_<zona>     mirador de Sefi encontrado (v0.60.0, SideQuests)
+##   r1_canal_<i>       compuerta del canal del molino abierta (0–2); la alberca usa
+##                      r1_sd_canal (su reja es un paso de SapSpots)
 ##   tracked            misión seguida (QuestLog → «Seguir»)
 
 const PUZZLES: Array[StringName] = [&"sluice", &"torches", &"blocks", &"beam"]
@@ -163,6 +166,8 @@ func condition_met(condition: StringName) -> bool:
 			return story.is_done(&"r1_heart") or _is("r1_stag_down")
 		&"fig_0", &"fig_1", &"fig_2":
 			return is_fig_restored(int(String(condition).right(1)))
+	if String(condition).begins_with("look_"):
+		return _is("r1_%s" % condition)
 	if String(condition).begins_with("ch_"):
 		return challenge_done(StringName(String(condition).substr(3)))
 	if String(condition).begins_with("sd_"):
@@ -311,6 +316,49 @@ func grow_seed(id: StringName) -> bool:
 		return false
 	_set_true("r1_%s" % id)
 	return true
+
+
+# --- v0.60.0: secundarias (SideQuests) ---------------------------------------------------
+
+const CANAL_GATES := 3
+
+
+## Compuertas del canal del molino abiertas (en orden: la cuenta para en la primera cerrada).
+func canal_open() -> int:
+	var count := 0
+	while count < CANAL_GATES and _is("r1_canal_%d" % count):
+		count += 1
+	return count
+
+
+## Abre la compuerta `index` si es la siguiente. true si se ha abierto ahora.
+func open_canal(index: int) -> bool:
+	if index != canal_open():
+		return false
+	_set_true("r1_canal_%d" % index)
+	if canal_open() == CANAL_GATES:
+		# El agua llega a la alberca y sube su reja (paso sd_canal de SapSpots, sin cántaro).
+		_set_true("r1_sd_canal")
+	return true
+
+
+func is_lookout_found(id: StringName) -> bool:
+	return _is("r1_look_%s" % id)
+
+
+func find_lookout(id: StringName) -> bool:
+	if is_lookout_found(id):
+		return false
+	_set_true("r1_look_%s" % id)
+	return true
+
+
+func lookouts_found() -> int:
+	var count := 0
+	for id: StringName in SideQuests.LOOKOUTS:
+		if is_lookout_found(id):
+			count += 1
+	return count
 
 
 ## El tragaluz: sin él, los espejos del piso 3 no tienen luz que guiar. Las partidas que ya

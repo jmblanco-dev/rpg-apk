@@ -204,7 +204,7 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 295, "logros 170 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10)")
+	assert_eq(total, 295, "logros 170 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10; v0.60.0: la Prueba de la Penumbra sólo da título)")
 	var magic := ChestCatalog.get_default().find(&"magic")
 	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
 	for property in ["reward_gems", "gems"]:
@@ -480,7 +480,8 @@ func test_challenge_rooms_hold_no_camps_and_leaders_are_valid() -> void:
 ## Cada semillero de fuera abre un paso de un tipo conocido; su cofre está en su lugar y
 ## piso, y sólo los sitios del bosque cuentan para el trazado del exterior.
 func test_sap_spots_outside_the_temple_are_consistent() -> void:
-	assert_eq(SapSpots.here(RegionOne.FOREST, 0).size(), 4, "cuatro sitios en el bosque")
+	assert_eq(SapSpots.here(RegionOne.FOREST, 0).size(), 5, "cinco sitios en el bosque (v0.60.0: la reja de la alberca, que abre el canal)")
+	assert_eq(SapSpots.here(RegionOne.FOREST, 0).filter(SapSpots.has_bed).size(), 4, "cuatro con semillero")
 	assert_eq(SapSpots.here(RegionOne.CAVE, 0).size() + SapSpots.here(RegionOne.CAVE, 1).size(), 3, "y tres en la cueva")
 	for id: StringName in SapSpots.SPOTS:
 		var spot: Dictionary = SapSpots.SPOTS[id]
@@ -555,3 +556,96 @@ func test_cave_depths_floor_and_challenge() -> void:
 	assert_true(RegionOne.CAVE_DEPTHS_B.has_point(Vector2(root_bed.x, root_bed.z)), "el segundo, en la sala de las raíces")
 	var heart: Vector3 = RegionOne.CHESTS[&"e_root_heart"][2]
 	assert_true(RegionOne.CAVE_DEPTHS_C.has_point(Vector2(heart.x, heart.z)), "el cofre del corazón, tras la reja")
+
+
+# --- v0.60.0: secundarias del final (SideQuests) ------------------------------------------
+
+## Las tres misiones nuevas: quién las da, qué piden antes y cuánto dan.
+func test_late_side_quests_exist() -> void:
+	var catalog := QuestCatalog.get_default()
+	var givers := {&"r1_canal": StorySpeakers.RAMA, &"r1_lookouts": StorySpeakers.SEFI, &"r1_dusk": StorySpeakers.LUMO}
+	for id: StringName in givers:
+		var quest := catalog.find(id)
+		assert_true(quest != null, "%s está en el catálogo" % id)
+		if quest == null:
+			continue
+		assert_eq(quest.giver, givers[id], "%s: la da quien toca" % id)
+		assert_eq(quest.kind, QuestData.Kind.REGION)
+		assert_false(quest.auto_start, "%s: se ofrece, no salta sola" % id)
+		assert_true(quest.reward_xp > 0)
+	assert_true(&"r1_heart" in catalog.find(&"r1_dusk").prerequisites, "la Prueba es para el final")
+	assert_eq(catalog.find(&"r1_lookouts").objectives[0].count, SideQuests.LOOKOUTS.size(), "un mirador por zona")
+
+
+## Las compuertas sólo se abren en orden; con la última, la reja de la alberca (sin cántaro).
+func test_canal_gates_open_in_order() -> void:
+	var state := _state()
+	assert_eq(state.canal_open(), 0)
+	assert_false(state.open_canal(1), "sin agua arriba no se abre")
+	assert_true(state.open_canal(0))
+	assert_false(state.open_canal(0), "una vez")
+	assert_false(state.is_seed_grown(&"sd_canal"))
+	assert_true(state.open_canal(1))
+	assert_true(state.open_canal(2))
+	assert_eq(state.canal_open(), RegionState.CANAL_GATES)
+	assert_true(state.is_seed_grown(&"sd_canal"), "el agua sube la reja")
+	assert_false(state.has_jug(), "sin el cántaro")
+	assert_true(state.chest_available(&"e_canal"))
+	assert_false(SapSpots.has_bed(&"sd_canal"), "la reja no tiene semillero")
+	var course := SideQuests.canal_course()
+	assert_eq(course.size(), SideQuests.CANAL_GATES.size() + 2, "molino → tres compuertas → reja")
+	for i in SideQuests.CANAL_GATES.size():
+		var lever := SideQuests.canal_lever(i)
+		assert_false(ForestLayout.blocked(Vector2(lever.x, lever.z), 0.3), "la palanca %d no cae en un obstáculo" % i)
+
+
+## Cada mirador está en su zona, con su cofre al lado, que aparece al llegar.
+func test_lookouts_have_their_chests() -> void:
+	var state := _state()
+	for id: StringName in SideQuests.LOOKOUTS:
+		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
+		assert_eq(RegionOne.zone_at(at), id, "el mirador %s está en su zona" % id)
+		var chest := SideQuests.lookout_chest(id)
+		assert_true(RegionOne.CHESTS.has(chest), "%s tiene su cofre" % id)
+		assert_true((RegionOne.CHESTS[chest][2] as Vector3).distance_to(at) < 4.0, "%s: el cofre al lado" % id)
+		assert_false(state.chest_available(chest), "%s: el cofre espera al mirador" % id)
+	assert_true(state.find_lookout(&"marsh"))
+	assert_false(state.find_lookout(&"marsh"))
+	assert_true(state.chest_available(&"c_look_marsh"))
+	assert_eq(state.lookouts_found(), 1)
+
+
+## La Prueba: cinco oleadas con jefes combinados, más fuertes que el bosque; el círculo
+## está cerrado salvo su entrada, y el cofre espera a ganarla.
+func test_dusk_trial_data() -> void:
+	assert_eq(SideQuests.DUSK_WAVES.size(), 5)
+	var combined := 0
+	for wave: Array in SideQuests.DUSK_WAVES:
+		var leaders := 0
+		for member: Array in wave:
+			assert_true(XpBudget.NAMES.has(member[0]), "sólo los cuatro tipos base")
+			if member[1] != "":
+				leaders += 1
+		if leaders >= 2:
+			combined += 1
+	assert_true(combined >= 2, "jefes de grupo combinados en varias oleadas")
+	assert_true(SideQuests.DUSK_LEVELS.x >= RegionOne.LEVELS["forest"].y + 1, "más fuerte que el resto del bosque")
+	var state := _state()
+	assert_false(state.chest_available(&"e_dusk"))
+	assert_true(state.win_challenge(SideQuests.DUSK_CHALLENGE))
+	assert_true(state.chest_available(&"e_dusk"))
+	assert_true(GemRewards.TITLES.has(&"r1_dusk_trial"), "da un título")
+	assert_true(SideQuests.in_dusk(SideQuests.DUSK_CENTER + Vector3(3, 0, 0)))
+	# Por la entrada se pasa; al otro lado del círculo, la raíz corta.
+	var gate := Vector2(SideQuests.DUSK_GATE.x, SideQuests.DUSK_GATE.z)
+	assert_false(ForestLayout.blocked(gate, 0.4), "la entrada está abierta")
+	var center := Vector2(SideQuests.DUSK_CENTER.x, SideQuests.DUSK_CENTER.z)
+	var back := center - (gate - center)
+	assert_true(ForestLayout.blocked(back, 0.4), "el resto del corro, cerrado")
+
+
+## La duración estimada de la región está en las 2–3 h del brief.
+func test_region_one_takes_two_to_three_hours() -> void:
+	var minutes := TimeBudget.total()
+	assert_true(minutes >= 120.0 and minutes <= 180.0, "la región 1 dura unos %d min" % roundi(minutes))
+	assert_eq(TimeBudget.stages().size(), XpBudget.stages().size(), "mismos tramos que la experiencia")

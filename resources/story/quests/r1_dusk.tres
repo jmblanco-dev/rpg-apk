@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_ysvbw"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_qew4h"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_r5uda"]
+
+[sub_resource type="Resource" id="Resource_7anri"]
+script = ExtResource("1_ysvbw")
+text = "El bosque ha vuelto a brillar… pero noto un frío al suroeste del Claro, donde nadie va."
+
+[sub_resource type="Resource" id="Resource_t6x12"]
+script = ExtResource("1_ysvbw")
+text = "Es la Penumbra. Lo que queda de ella se ha juntado en un círculo de raíces muertas. ¿Vamos a ver?"
+
+[sub_resource type="Resource" id="Resource_0e7mh"]
+script = ExtResource("2_qew4h")
+type = 2
+target = &"dusk"
+text = "Ve al círculo de la Penumbra (suroeste del Claro)"
+
+[sub_resource type="Resource" id="Resource_ns8xs"]
+script = ExtResource("1_ysvbw")
+text = "Esa piedra oscura… Si la tocas, la Penumbra mandará todo lo que le queda. Ve con nivel 10, al menos."
+
+[sub_resource type="Resource" id="Resource_0rnvp"]
+script = ExtResource("2_qew4h")
+type = 2
+target = &"dusk_won"
+text = "Supera la Prueba: cinco oleadas (nivel 10 o más)"
+intro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_ns8xs")])
+
+[sub_resource type="Resource" id="Resource_edbxd"]
+script = ExtResource("1_ysvbw")
+text = "¡Se acabó! Ni una sombra queda en el círculo. Ahora sí que este bosque es libre."
+
+[resource]
+script = ExtResource("3_r5uda")
+id = &"r1_dusk"
+chapter = 1
+kind = 1
+title = "La Prueba de la Penumbra"
+summary = "Al suroeste del Claro, la Penumbra dejó un círculo de raíces muertas. Su piedra guarda una prueba."
+objectives = Array[ExtResource("2_qew4h")]([SubResource("Resource_0e7mh"), SubResource("Resource_0rnvp")])
+prerequisites = Array[StringName]([&"r1_heart"])
+auto_start = false
+intro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_7anri"), SubResource("Resource_t6x12")])
+outro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_edbxd")])
+reward_xp = 300
+reward_gold = 220

@@ -957,6 +957,57 @@ func _check_temple() -> void:
 	await _frames(3)
 	forest_main.hud.dialogue.skip_all()
 	_check(bend_gate.is_open and story.flag("r1_sd_bend", false) and forest.is_free(SapSpots.SPOTS[&"sd_bend"]["gate"] + Vector3(0, 0, 0.6), 0.3), "el cántaro tiende un puente de raíces sobre el río")
+	# v0.60.0: el canal del molino, un mirador de Sefi y la Prueba de la Penumbra.
+	var side := forest_main.region.side_quests as SideQuests
+	var region_state := forest_main.region.state as RegionState
+	# (Antes, la prueba de la Plaza dio todas las misiones por hechas: éstas se reabren.)
+	for quest_id in ["r1_canal", "r1_lookouts", "r1_dusk"]:
+		story.profile.story["done"].erase(quest_id)
+	story.start(&"r1_canal")
+	_check(story.is_active(&"r1_canal") and region_state.is_solved(&"sluice"), "Rama ofrece el canal del molino (con el molino girando) [activa %s · hecha %s · molino %s · puede %s]" % [story.is_active(&"r1_canal"), story.is_done(&"r1_canal"), region_state.is_solved(&"sluice"), story.can_start(story.catalog.find(&"r1_canal"))])
+	side._on_lever(1)
+	_check(region_state.canal_open() == 0, "sin agua arriba, la compuerta no se abre")
+	for i in RegionState.CANAL_GATES:
+		side._on_lever(i)
+		await _frames(2)
+		forest_main.hud.dialogue.skip_all()
+	var pool_gate: TempleDoor = forest.sap_gates[&"sd_canal"]
+	_check(pool_gate.is_open and forest.is_free(SapSpots.SPOTS[&"sd_canal"]["gate"], 0.3) and forest_main.region._chests.has(&"e_canal"), "en orden, el agua sube la reja de la alberca")
+	hero.global_position = SideQuests.LOOKOUTS[&"withered"][1] + Vector3(0.5, 0, 0.5)
+	for i in 300:
+		if region_state.is_lookout_found(&"withered"):
+			break
+		await process_frame
+	await _frames(3)
+	forest_main.hud.dialogue.skip_all()
+	_check(region_state.is_lookout_found(&"withered") and forest_main.region._chests.has(&"c_look_withered"), "al llegar a un mirador aparece su cofre [hallado %s · cofre %s · héroe %s · escena %s]" % [region_state.is_lookout_found(&"withered"), forest_main.region._chests.has(&"c_look_withered"), hero.global_position, forest_main.get_tree().current_scene == forest_main])
+	hero.global_position = SideQuests.DUSK_CENTER + Vector3(2.4, 0, 2.4)
+	for i in 300:
+		if story.is_active(&"r1_dusk") and story.step_of(story.catalog.find(&"r1_dusk")) == 1:
+			break
+		await process_frame
+		forest_main.hud.dialogue.skip_all()
+	forest_main.hud.dialogue.skip_all()
+	_check(story.is_active(&"r1_dusk") and story.step_of(story.catalog.find(&"r1_dusk")) == 1, "Lumo propone la Prueba de la Penumbra al acabar la región, y se llega al círculo")
+	hero.progression.profile.level = 9
+	side._on_dusk_stone()
+	await _frames(2)
+	forest_main.hud.dialogue.skip_all()
+	_check(not side.running, "con nivel 9 la piedra no deja empezar")
+	hero.progression.profile.level = 11
+	side._on_dusk_stone()
+	await _frames(int(SideQuests.WAVE_PAUSE * 60) + 10)
+	forest_main.hud.dialogue.skip_all()
+	_check(side.running and side.built.dusk_door.barred and side.alive.size() == (SideQuests.DUSK_WAVES[0] as Array).size(), "la Prueba cierra el círculo y saca su primera oleada [corre %s · barrotes %s · vivos %d · ola %d · muerto %s]" % [side.running, side.built.dusk_door.barred, side.alive.size(), side.wave, hero.health.is_dead])
+	_check(not side.alive.is_empty() and side.alive[0].data.rank == EnemyData.Rank.ELITE, "con su jefe de grupo")
+	for enemy in side.alive:
+		enemy.queue_free()
+	side.alive.clear()
+	side.wave = SideQuests.DUSK_WAVES.size() - 1
+	await _frames(int(SideQuests.WAVE_PAUSE * 60) + 10)
+	forest_main.hud.dialogue.skip_all()
+	_check(not side.running and region_state.challenge_done(SideQuests.DUSK_CHALLENGE) and not side.built.dusk_door.barred, "superadas las oleadas, se abren los barrotes")
+	_check(GemRewards.has_claimed(hero.progression, &"r1_dusk_trial") and forest_main.region._chests.has(&"e_dusk") and story.is_done(&"r1_dusk"), "la Prueba da su título y su cofre épico, y acaba la misión")
 	# La sima de la cámara honda baja a las Raíces hondas.
 	var cave_main := await _travel_region(forest_main, func() -> void: forest.cave_door.interactable.interacted.emit(hero), CaveBuilder)
 	if cave_main == null:
@@ -1007,6 +1058,8 @@ func _travel_region(from: Node, cross: Callable, kind: Variant) -> Node:
 	var old_id := from.get_instance_id()
 	cross.call()
 	for i in 20:
+		if not is_instance_valid(from):
+			break
 		from.hud.dialogue.skip_all()
 		await _frames(5)
 	var next := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 600)

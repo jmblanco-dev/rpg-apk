@@ -14,7 +14,8 @@ extends RefCounted
 ##     &"river" (un puente de raíces sobre el río) o &"shaft" (una raíz que baja por la sima
 ##     de la cámara honda hasta las Raíces hondas),
 ##   "inside": un punto del otro lado (lo que abre: el test del trazado lo mira),
-##   "chest": el cofre que guarda (RegionOne.CHESTS; &"" = ninguno) }
+##   "chest": el cofre que guarda (RegionOne.CHESTS; &"" = ninguno),
+##   "by" (opcional): no tiene semillero; lo abre otra cosa (&"canal": SideQuests) }
 ##
 ## Los sitios cerrados del bosque los rodean raíces gigantes y acantilados de
 ## ForestLayout.ROOTS y CLIFFS (los marcados «v0.59.0»), con el paso como único hueco.
@@ -33,6 +34,12 @@ const SPOTS := {
 	&"sd_falls": {"name": "Lo alto de la cascada", "place": RegionOne.FOREST, "floor": 0,
 		"bed": Vector3(24.85, 0.0, -86.2), "gate": Vector3(25.0, 0.0, -89.6), "yaw": -0.044, "kind": &"ledge",
 		"inside": Vector3(25.0, 0.0, -95.0), "chest": &"e_falls_top"},
+	# v0.60.0: la reja de la alberca vieja no la abre una raíz sino el agua del canal del
+	# molino («by»: la abre esa misión, SideQuests; no tiene semillero: «bed» es la última
+	# compuerta, desde donde se llega).
+	&"sd_canal": {"name": "Alberca vieja", "place": RegionOne.FOREST, "floor": 0,
+		"bed": Vector3(-8.6, 0.0, -68.6), "gate": Vector3(-22.0, 0.0, -70.0), "yaw": PI * 0.5, "kind": &"grate",
+		"inside": Vector3(-28.0, 0.0, -70.0), "chest": &"e_canal", "by": &"canal"},
 	# Cueva: la sima de la cámara honda y las Raíces hondas (piso 1).
 	&"sd_sink": {"name": "Raíces hondas", "place": RegionOne.CAVE, "floor": 0,
 		"bed": Vector3(0.8, 0.0, -11.6), "gate": Vector3(-2.6, 0.0, -14.0), "yaw": 0.0, "kind": &"shaft",
@@ -67,6 +74,11 @@ static func here(place: String, floor_: int) -> Array[StringName]:
 
 static func is_spot(id: StringName) -> bool:
 	return SPOTS.has(id)
+
+
+## ¿Tiene semillero (se riega con el cántaro)? Los de «by» los abre otra cosa.
+static func has_bed(id: StringName) -> bool:
+	return SPOTS.has(id) and not SPOTS[id].has("by")
 
 
 ## Ejes del paso en el plano: [a lo largo del hueco, a través (hacia el semillero o no)].

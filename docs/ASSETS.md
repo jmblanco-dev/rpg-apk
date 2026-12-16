@@ -170,6 +170,9 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Derrumbe del bosque con raíz (con semillero) | bloques caídos y raíz en arco para trepar | 2 246 · 6 · 3 |
 | Sima de la cueva (cerrada / con raíz) | corro de piedras, agujero y tocón seco; la raíz baja enroscada | 1 364 · 5 · 3 / 2 432 · 7 · 4 |
 | Corazón de raíz (Raíces hondas) | siete raíces gruesas alrededor de un fruto de savia que brilla | 396 · 1 · 1 (más el lote) |
+| Compuerta del canal (v0.60.0) | dos pilares, losa que sube y palanca sobre una roca | 72 · 2 · 2 (más 676 en el lote del bosque) |
+| Mirador de Sefi | losas, poste y banderín azul que gira al encontrarlo | 48 · 1 · 1 (más 936 en el lote) |
+| Círculo de la Penumbra | suelo oscuro, seis piedras con runas, la piedra de la Prueba con su cristal, y barrotes | 1 712 · 5 · 3 |
 
 Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
 un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
@@ -177,7 +180,8 @@ Godot --path . -s res://tools/preview/render_preview.gd -- node res://tools/prev
 y, para el cántaro, `PIECES=jug|seedbed|seedbed_grown|pit|pit_open|ledge|ledge_open|stone|stone_open|grate|grate_open`
 con `tools/preview/sap_pieces.gd`; las de los puzzles encadenados, `PIECES=crank|drain|drain_open|pool`
 con `tools/preview/chain_pieces.gd`; las de fuera del templo (v0.59.0),
-`PIECES=river|stone|ledge|shaft` (y `_open`) `|heart` con `tools/preview/sap_outdoor_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
+`PIECES=river|stone|ledge|shaft` (y `_open`) `|heart` con `tools/preview/sap_outdoor_pieces.gd`. Las de las secundarias (v0.60.0), `PIECES=canal_gate|lookout|dusk` con
+`tools/preview/side_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
 uno o dos por piso).
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo

@@ -4,7 +4,8 @@ extends RefCounted
 ## la curva (ProgressionConfig.xp_to_next es de docs/PENDING.md: «curva fina de XP»).
 ##
 ## Tramos: prólogo (el claro), bosque (todo lo del exterior hasta abrir el templo, con la
-## cueva), templo y vuelta con Rama, y (v0.59.0) la vuelta con el cántaro: las Raíces hondas. En cada tramo cuenta sus misiones, sus jefes, los
+## cueva), templo y vuelta con Rama, (v0.59.0) la vuelta con el cántaro: las Raíces hondas,
+## y (v0.60.0) las secundarias del final y la Prueba de la Penumbra. En cada tramo cuenta sus misiones, sus jefes, los
 ## enemigos de la historia y sus campamentos `1 + sweeps` veces (descansar en una fogata
 ## o morir los hace volver). Los jefes de grupo dan EnemyData.LEADER_XP veces más.
 ##
@@ -18,6 +19,8 @@ const TEMPLE_SWEEPS := 0.5
 
 const NAMES := {&"slime": "dim_slime", &"spore": "dim_spore", &"wolf": "ash_wolf", &"beetle": "armored_beetle", &"shroom": "hop_shroom", &"wraith": "root_wraith"}
 const TEMPLE_QUESTS := [&"r1_temple", &"r1_heart"]
+## v0.60.0: las secundarias nuevas (SideQuests) van en su propio tramo, el último.
+const LATE_QUESTS := [&"r1_canal", &"r1_lookouts", &"r1_dusk"]
 
 
 static func xp_of(id: String) -> int:
@@ -40,13 +43,15 @@ static func camps_xp(keys: Array) -> int:
 
 ## [[nombre del tramo, XP del tramo], …] en orden de juego.
 static func stages() -> Array:
-	var quest_xp := {"prologue": 0, "forest": 0, "temple": 0}
+	var quest_xp := {"prologue": 0, "forest": 0, "temple": 0, "late": 0}
 	for quest in QuestCatalog.get_default().quests:
 		var id := String(quest.id)
 		if id.begins_with("prologue_"):
 			quest_xp["prologue"] += quest.reward_xp
 		elif quest.id in TEMPLE_QUESTS:
 			quest_xp["temple"] += quest.reward_xp
+		elif quest.id in LATE_QUESTS:
+			quest_xp["late"] += quest.reward_xp
 		elif id.begins_with("forest_") or id.begins_with("r1_"):
 			quest_xp["forest"] += quest.reward_xp
 	var prologue: int = quest_xp["prologue"] + xp_of("gel_guard")
@@ -72,7 +77,19 @@ static func stages() -> Array:
 	# y media, y su sala de reto, una vez). Los sitios del bosque sólo dan cofres.
 	var sap := roundi(camps_xp([RegionOne.camp_key(RegionOne.CAVE, 1)]) * (1 + CAVE_SWEEPS))
 	sap += waves_xp(CaveDepths.WAVES, CaveDepths.LEADERS)
-	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap]]
+	# v0.60.0: el canal, los miradores y la Prueba de la Penumbra (sus oleadas, una vez).
+	var late: int = quest_xp["late"] + dusk_xp()
+	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap], ["Secundarias y la Prueba", late]]
+
+
+## XP de la Prueba de la Penumbra (SideQuests.DUSK_WAVES: [tipo, jefe]).
+static func dusk_xp() -> int:
+	var total := 0
+	for wave: Array in SideQuests.DUSK_WAVES:
+		for member: Array in wave:
+			var xp := xp_of(NAMES[member[0]])
+			total += roundi(xp * EnemyData.LEADER_XP) if member[1] != "" else xp
+	return total
 
 
 ## XP de unas oleadas (la primera de cada oleada con jefe de grupo da más).

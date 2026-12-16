@@ -98,7 +98,7 @@ en una fogata o al morir.
 
 - **Campamentos**: 19 en el exterior (cuatro nuevos: camino del tronco, camino del oeste,
   camino del este y el vado del norte) y 4 en la cueva. Sólo los cuatro tipos base.
-- **Jefes de grupo**: en 7 campamentos (6 del exterior y 1 de la cueva) el primer miembro es
+- **Jefes de grupo**: en 7 campamentos (6 del exterior y 1 de la cueva; 9 desde la v0.60.0) el primer miembro es
   un jefe (`EnemyData.as_leader`): mismo tipo y mismo id (cuenta para las misiones de bajas),
   ×2,6 de vida, ×1,3 de daño, ×3,5 de experiencia, ×1,3 de tamaño, sin retroceso, rango
   élite (barra arriba con su nombre, botín de subjefe) y una **corona de brasas dorada**
@@ -129,12 +129,26 @@ en una fogata o al morir.
   | Tramo | XP | Acumulado | Nivel al acabar |
   |---|---|---|---|
   | Prólogo | 696 | 696 | 4 |
-  | Bosque y cueva | 4 142 | 4 838 | 8 |
-  | Templo y Rama | 3 408 | 8 246 | 10 |
-  | Cántaro y Raíces hondas (v0.59.0) | 449 | 8 695 | 11 |
+  | Bosque y cueva | 4 324 | 5 020 | 8 |
+  | Templo y Rama | 3 408 | 8 428 | 10 |
+  | Cántaro y Raíces hondas (v0.59.0) | 449 | 8 877 | 11 |
+  | Secundarias y la Prueba (v0.60.0) | 1 474 | 10 351 | 11 (a 1 796 del 12) |
 
-  Una pasada por los 19 campamentos del exterior da 1 012 XP; la cueva, 168. El test del
+  Desde la v0.60.0, cinco campamentos del exterior mezclan tipos y dos más tienen jefe (9
+  en total). El tramo del bosque pasa a 4 324 XP. Una pasada por los 19 campamentos del
+  exterior da 1 133 XP; la cueva, 168. El test del
   ritmo pide nivel 7–8 al salir del bosque y 10–12 al acabar la región.
+- **Tiempo de juego** (v0.60.0, `TimeBudget`, `tools/region/time_budget.gd`): minutos por
+  actividad (campamento 0,5, oleada 0,4, cofre 0,15, puzzle 2,5, jefe 3, mirador 1,5…) y lo
+  que se tarda en caminar a 5,6 m/s. El test pide 2–3 h para toda la región.
+
+  | Tramo | Minutos | Acumulado |
+  |---|---|---|
+  | Prólogo | 5 | 0 h 05 |
+  | Bosque y cueva | 62 | 1 h 06 |
+  | Templo y Rama | 61 | 2 h 08 |
+  | Cántaro y Raíces hondas | 15 | 2 h 23 |
+  | Secundarias y la Prueba | 24 | 2 h 47 |
 
 ## Misiones
 
@@ -156,6 +170,21 @@ Secundarias de la v0.54.0 (`ForestExtras`):
 - `r1_glowcaps` — *Luz para la Hondonada* (Rama, tras las alimañas): cinco setas de luz que
   sólo crecen mientras se buscan, y llevárselas. 150 XP.
 - `r1_shortcuts` — *Atajos del bosque* (Lumo, al ver el primer atajo): abrir los tres. 150 XP.
+
+Secundarias del final (v0.60.0, `SideQuests`):
+
+- `r1_canal` — *El canal del molino* (Rama, tras las semillas; pide el molino girando):
+  abrir en orden las tres compuertas (`SideQuests.CANAL_GATES`, banderas `r1_canal_<i>`),
+  entrar en la **Alberca vieja** (`SapSpots` `sd_canal`, una reja que sube la rueda, sin
+  semillero) y volver con Rama. 220 XP, 160 de oro. Cofre épico `e_canal`.
+- `r1_lookouts` — *Los miradores de Sefi* (Sefi, tras su mapa): seis miradores
+  (`SideQuests.LOOKOUTS`, `r1_look_<zona>`), cada uno con un cofre común (`c_look_<zona>`) y
+  que descubre los cofres escondidos a menos de 60 m (`r1_hseen_<id>`). 240 XP, 180 de oro.
+- `r1_dusk` — *La Prueba de la Penumbra* (Lumo, tras `r1_heart`): llegar al círculo del
+  noroeste (`DUSK_CENTER`) y, con nivel 10 o más, tocar la piedra. Salen cinco oleadas
+  (`DUSK_WAVES`) a nivel 10–12 con jefes de grupo, y los barrotes no se abren hasta acabar.
+  Si el héroe cae, se puede reintentar. Es el reto `f_dusk` y da el título *Vencedor de la
+  Penumbra* y el cofre épico `e_dusk`. 300 XP, 220 de oro.
 
 ## Templo
 
@@ -250,6 +279,7 @@ oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y
 | Enciende todas las fogatas | 15 | Caminante del bosque |
 | Cada esquirla | 5 | — |
 | Cada destello escondido del bosque (v0.54.0, tres) | 5 | — |
+| Supera la Prueba de la Penumbra (v0.60.0) | — | Vencedor de la Penumbra |
 
 ## Código
 
@@ -258,6 +288,7 @@ oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y
 - `scripts/region/puzzles.gd`: lógica pura de los cuatro puzzles (con tests).
 - `scripts/region/region_director.gd`: une mundo, historia y HUD (lo crea `main.gd` en los tres lugares).
 - Builders: `scripts/world/forest_builder.gd` (exterior), `scripts/region/cave_builder.gd`, `scripts/region/temple_builder.gd` (sobre `interior_builder.gd`).
+- Secundarias del final (v0.60.0): `scripts/region/side_quests.gd` (lógica) y `scripts/world/side_props.gd` (canal, miradores y círculo).
 - Piezas: `region_campfire.gd`, `fig_tree.gd`, `region_pickup.gd`, `region_chest.gd`, `corruption_node.gd`.
 - HUD: `objective_arrow.gd` (waypoint), `travel_panel.gd` (fogatas), pestañas y «Seguir» en `quest_log.gd`, leyenda en `world_map.gd`, logros y títulos en `codex_screen.gd`.
 - Tests: `tests/test_region.gd`, capítulo 1 en `tests/test_story.gd`, recorrido completo en `tests/smoke_main.gd`.

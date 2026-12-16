@@ -63,6 +63,8 @@ const PATHS: Array = [
 	[Vector2(-80, 20), Vector2(-70, 4), Vector2(-48, -20), Vector2(-40, -28)],
 	# Camino del oeste (cueva → templo) → raíz seca del oeste → Ciénaga.
 	[Vector2(-96, -40), Vector2(-78, -36), Vector2(-52, -36), Vector2(-40, -28)],
+	# v0.60.0: senda del Claro al círculo de la Penumbra.
+	[Vector2(-53.5, 46.5), Vector2(-64, 58), Vector2(-74, 68), Vector2(-78.4, 71.2)],
 ]
 
 ## Río: baja del acantilado del norte y sale por el sur, entre el bosque y la aldea.
@@ -129,6 +131,25 @@ const ROOTS: Array = [
 	[Vector2(73.2, 33.5), Vector2(71.6, 42)],
 	[Vector2(71.6, 42), Vector2(65.5, 42.6)],
 	[Vector2(65.5, 42.6), Vector2(60.2, 42.6)],
+	# v0.60.0 (SideQuests): la alberca vieja del escarpe (la reja de su lado este la levanta
+	# el agua del canal del molino) y el círculo de la Penumbra (un anillo de raíces muertas
+	# con una sola entrada, al noreste; se cierra con barrotes durante la Prueba).
+	[Vector2(-22, -77), Vector2(-22, -72.4)],
+	[Vector2(-22, -67.6), Vector2(-22, -63)],
+	[Vector2(-22, -77), Vector2(-34, -77)],
+	[Vector2(-34, -77), Vector2(-34, -63)],
+	[Vector2(-34, -63), Vector2(-22, -63)],
+	[Vector2(-79.64, 74.47), Vector2(-79.98, 78.82)],
+	[Vector2(-79.98, 78.82), Vector2(-82.44, 82.43)],
+	[Vector2(-82.44, 82.43), Vector2(-86.37, 84.34)],
+	[Vector2(-86.37, 84.34), Vector2(-90.73, 84.05)],
+	[Vector2(-90.73, 84.05), Vector2(-94.37, 81.63)],
+	[Vector2(-94.37, 81.63), Vector2(-96.32, 77.72)],
+	[Vector2(-96.32, 77.72), Vector2(-96.08, 73.36)],
+	[Vector2(-96.08, 73.36), Vector2(-93.7, 69.69)],
+	[Vector2(-93.7, 69.69), Vector2(-89.81, 67.7)],
+	[Vector2(-89.81, 67.7), Vector2(-85.45, 67.89)],
+	[Vector2(-85.45, 67.89), Vector2(-81.76, 70.23)],
 ]
 
 ## Zarzas de Penumbra (como las espinas: hacen daño andando, rodando no): [centro, radio].
@@ -340,6 +361,25 @@ static func reserved_points() -> Array[Vector3]:
 	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
 		list.append(SapSpots.SPOTS[id]["bed"])
 		list.append(SapSpots.SPOTS[id]["gate"])
+	# v0.60.0 (SideQuests): el canal (cada 3 m), la alberca, los miradores y el círculo de la
+	# Penumbra entero (sin árboles dentro: es una arena).
+	var course := SideQuests.canal_course()
+	for i in course.size() - 1:
+		var steps := ceili(course[i].distance_to(course[i + 1]) / 3.0)
+		for k in steps:
+			list.append(course[i].lerp(course[i + 1], float(k) / steps))
+	for i in SideQuests.CANAL_GATES.size():
+		list.append(SideQuests.canal_lever(i))
+	list.append(SideQuests.POOL_WHEEL)
+	list.append(SideQuests.POOL_BASIN)
+	list.append(SapSpots.SPOTS[&"sd_canal"]["inside"] + Vector3(-2.0, 0, -3.0))
+	for id: StringName in SideQuests.LOOKOUTS:
+		list.append(SideQuests.LOOKOUTS[id][1])
+	list.append(SideQuests.DUSK_CENTER)
+	for k in 7:
+		var angle := TAU * k / 7.0
+		list.append(SideQuests.DUSK_CENTER + Vector3(cos(angle), 0, sin(angle)) * 4.6)
+	list.append(SideQuests.DUSK_GATE)
 	return list
 
 

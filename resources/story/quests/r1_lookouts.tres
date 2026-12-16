@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_q65j8"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_g6vsk"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_2qlrd"]
+
+[sub_resource type="Resource" id="Resource_1keoq"]
+script = ExtResource("1_q65j8")
+speaker = &"sefi"
+text = "Cuando hacía el mapa dejé una cinta azul en un sitio alto de cada zona: mis miradores."
+
+[sub_resource type="Resource" id="Resource_qb8tq"]
+script = ExtResource("1_q65j8")
+speaker = &"sefi"
+text = "Hay seis, uno por zona, un poco apartados del camino. Desde ellos se ven cosas que no se ven andando."
+
+[sub_resource type="Resource" id="Resource_502xg"]
+script = ExtResource("1_q65j8")
+speaker = &"sefi"
+text = "Dejé algo para quien los encontrara. ¡Ve a buscarlos!"
+
+[sub_resource type="Resource" id="Resource_ffvy3"]
+script = ExtResource("2_g6vsk")
+type = 2
+target = &"lookout"
+count = 6
+text = "Encuentra los miradores de Sefi (uno por zona)"
+
+[sub_resource type="Resource" id="Resource_m6lq2"]
+script = ExtResource("1_q65j8")
+text = "¡Seis miradores! Sefi va a tener el mapa más completo del mundo."
+
+[sub_resource type="Resource" id="Resource_gskb1"]
+script = ExtResource("2_g6vsk")
+type = 3
+target = &"sefi"
+text = "Vuelve con Sefi"
+intro = Array[ExtResource("1_q65j8")]([SubResource("Resource_m6lq2")])
+
+[sub_resource type="Resource" id="Resource_wddcc"]
+script = ExtResource("1_q65j8")
+speaker = &"sefi"
+text = "¡Los seis! Ya no queda rincón sin pintar en mi mapa. Toma, te lo has ganado."
+
+[resource]
+script = ExtResource("3_2qlrd")
+id = &"r1_lookouts"
+chapter = 1
+kind = 1
+title = "Los miradores de Sefi"
+summary = "Sefi marcó un mirador escondido en cada parte del bosque. Desde ellos se ve lo que el camino esconde."
+giver = &"sefi"
+objectives = Array[ExtResource("2_g6vsk")]([SubResource("Resource_ffvy3"), SubResource("Resource_gskb1")])
+prerequisites = Array[StringName]([&"r1_sefi"])
+auto_start = false
+intro = Array[ExtResource("1_q65j8")]([SubResource("Resource_1keoq"), SubResource("Resource_qb8tq"), SubResource("Resource_502xg")])
+outro = Array[ExtResource("1_q65j8")]([SubResource("Resource_wddcc")])
+reward_xp = 240
+reward_gold = 180

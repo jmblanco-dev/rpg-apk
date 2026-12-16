@@ -1,0 +1,86 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_p8x62"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_ebqb5"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_wioed"]
+
+[sub_resource type="Resource" id="Resource_pyeoq"]
+script = ExtResource("1_p8x62")
+speaker = &"rama"
+text = "¿Oyes el molino? Gira otra vez, pero el agua se pierde entre las piedras."
+
+[sub_resource type="Resource" id="Resource_2tfym"]
+script = ExtResource("1_p8x62")
+speaker = &"rama"
+text = "Antes bajaba por un canal hasta la alberca del escarpe, donde guardábamos lo bueno de la cosecha. Tiene tres compuertas."
+
+[sub_resource type="Resource" id="Resource_m07gp"]
+script = ExtResource("1_p8x62")
+speaker = &"rama"
+text = "Ábrelas en orden, de la del molino hacia abajo: si no, el agua no llega."
+
+[sub_resource type="Resource" id="Resource_n4fyd"]
+script = ExtResource("2_ebqb5")
+type = 2
+target = &"canal_0"
+text = "Abre la compuerta junto al molino"
+
+[sub_resource type="Resource" id="Resource_kx56g"]
+script = ExtResource("1_p8x62")
+text = "¡Ya corre! Sigue el canal: la siguiente compuerta está más abajo."
+
+[sub_resource type="Resource" id="Resource_ssr67"]
+script = ExtResource("2_ebqb5")
+type = 2
+target = &"canal_1"
+text = "Abre la compuerta del escarpe"
+intro = Array[ExtResource("1_p8x62")]([SubResource("Resource_kx56g")])
+
+[sub_resource type="Resource" id="Resource_38mi5"]
+script = ExtResource("1_p8x62")
+text = "Una más y el agua llega a la alberca."
+
+[sub_resource type="Resource" id="Resource_0cmbs"]
+script = ExtResource("2_ebqb5")
+type = 2
+target = &"canal_2"
+text = "Abre la última compuerta"
+intro = Array[ExtResource("1_p8x62")]([SubResource("Resource_38mi5")])
+
+[sub_resource type="Resource" id="Resource_cyuok"]
+script = ExtResource("1_p8x62")
+text = "¡La rueda gira y la reja sube! ¿Qué guardaba Rama ahí dentro?"
+
+[sub_resource type="Resource" id="Resource_lwn30"]
+script = ExtResource("2_ebqb5")
+type = 2
+target = &"canal_pool"
+text = "Entra en la alberca vieja"
+intro = Array[ExtResource("1_p8x62")]([SubResource("Resource_cyuok")])
+
+[sub_resource type="Resource" id="Resource_q0pqv"]
+script = ExtResource("2_ebqb5")
+type = 3
+target = &"rama"
+text = "Cuéntaselo a la Abuela Rama"
+
+[sub_resource type="Resource" id="Resource_u17y6"]
+script = ExtResource("1_p8x62")
+speaker = &"rama"
+text = "¡La alberca llena! Como cuando era joven. Quédate lo que hayas encontrado: es tuyo por derecho."
+
+[resource]
+script = ExtResource("3_wioed")
+id = &"r1_canal"
+chapter = 1
+kind = 1
+title = "El canal del molino"
+summary = "Con el molino girando, el agua se pierde. Antes bajaba por un canal viejo hasta la alberca del escarpe."
+giver = &"rama"
+objectives = Array[ExtResource("2_ebqb5")]([SubResource("Resource_n4fyd"), SubResource("Resource_ssr67"), SubResource("Resource_0cmbs"), SubResource("Resource_lwn30"), SubResource("Resource_q0pqv")])
+prerequisites = Array[StringName]([&"r1_seeds"])
+auto_start = false
+intro = Array[ExtResource("1_p8x62")]([SubResource("Resource_pyeoq"), SubResource("Resource_2tfym"), SubResource("Resource_m07gp")])
+outro = Array[ExtResource("1_p8x62")]([SubResource("Resource_u17y6")])
+reward_xp = 220
+reward_gold = 160

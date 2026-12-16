@@ -356,6 +356,83 @@ func _initialize() -> void:
 	shortcuts.reward_gold = 120
 	quests.append(shortcuts)
 
+	# v0.60.0: tres secundarias más (SideQuests): el canal del molino (Rama), los miradores
+	# (Sefi) y la Prueba de la Penumbra (Lumo, para el final de la región).
+	var canal := _quest(&"r1_canal", "El canal del molino", "Con el molino girando, el agua se pierde. Antes bajaba por un canal viejo hasta la alberca del escarpe.", [
+		_step(O.REACH, &"canal_0", 1, "Abre la compuerta junto al molino"),
+		_step(O.REACH, &"canal_1", 1, "Abre la compuerta del escarpe", [
+			[L, "¡Ya corre! Sigue el canal: la siguiente compuerta está más abajo."],
+		]),
+		_step(O.REACH, &"canal_2", 1, "Abre la última compuerta", [
+			[L, "Una más y el agua llega a la alberca."],
+		]),
+		_step(O.REACH, &"canal_pool", 1, "Entra en la alberca vieja", [
+			[L, "¡La rueda gira y la reja sube! ¿Qué guardaba Rama ahí dentro?"],
+		]),
+		_step(O.TALK, &"rama", 1, "Cuéntaselo a la Abuela Rama"),
+	])
+	canal.chapter = 1
+	canal.kind = QuestData.Kind.REGION
+	canal.giver = R
+	canal.auto_start = false
+	canal.prerequisites = [&"r1_seeds"] as Array[StringName]
+	canal.intro = _lines([
+		[R, "¿Oyes el molino? Gira otra vez, pero el agua se pierde entre las piedras."],
+		[R, "Antes bajaba por un canal hasta la alberca del escarpe, donde guardábamos lo bueno de la cosecha. Tiene tres compuertas."],
+		[R, "Ábrelas en orden, de la del molino hacia abajo: si no, el agua no llega."],
+	])
+	canal.outro = _lines([
+		[R, "¡La alberca llena! Como cuando era joven. Quédate lo que hayas encontrado: es tuyo por derecho."],
+	])
+	canal.reward_xp = 220
+	canal.reward_gold = 160
+	quests.append(canal)
+
+	var lookouts := _quest(&"r1_lookouts", "Los miradores de Sefi", "Sefi marcó un mirador escondido en cada parte del bosque. Desde ellos se ve lo que el camino esconde.", [
+		_step(O.REACH, &"lookout", 6, "Encuentra los miradores de Sefi (uno por zona)"),
+		_step(O.TALK, &"sefi", 1, "Vuelve con Sefi", [
+			[L, "¡Seis miradores! Sefi va a tener el mapa más completo del mundo."],
+		]),
+	])
+	lookouts.chapter = 1
+	lookouts.kind = QuestData.Kind.REGION
+	lookouts.giver = S
+	lookouts.auto_start = false
+	lookouts.prerequisites = [&"r1_sefi"] as Array[StringName]
+	lookouts.intro = _lines([
+		[S, "Cuando hacía el mapa dejé una cinta azul en un sitio alto de cada zona: mis miradores."],
+		[S, "Hay seis, uno por zona, un poco apartados del camino. Desde ellos se ven cosas que no se ven andando."],
+		[S, "Dejé algo para quien los encontrara. ¡Ve a buscarlos!"],
+	])
+	lookouts.outro = _lines([
+		[S, "¡Los seis! Ya no queda rincón sin pintar en mi mapa. Toma, te lo has ganado."],
+	])
+	lookouts.reward_xp = 240
+	lookouts.reward_gold = 180
+	quests.append(lookouts)
+
+	var dusk := _quest(&"r1_dusk", "La Prueba de la Penumbra", "Al suroeste del Claro, la Penumbra dejó un círculo de raíces muertas. Su piedra guarda una prueba.", [
+		_step(O.REACH, &"dusk", 1, "Ve al círculo de la Penumbra (suroeste del Claro)"),
+		_step(O.REACH, &"dusk_won", 1, "Supera la Prueba: cinco oleadas (nivel 10 o más)", [
+			[L, "Esa piedra oscura… Si la tocas, la Penumbra mandará todo lo que le queda. Ve con nivel 10, al menos."],
+		]),
+	])
+	dusk.chapter = 1
+	dusk.kind = QuestData.Kind.REGION
+	dusk.giver = L
+	dusk.auto_start = false
+	dusk.prerequisites = [&"r1_heart"] as Array[StringName]
+	dusk.intro = _lines([
+		[L, "El bosque ha vuelto a brillar… pero noto un frío al suroeste del Claro, donde nadie va."],
+		[L, "Es la Penumbra. Lo que queda de ella se ha juntado en un círculo de raíces muertas. ¿Vamos a ver?"],
+	])
+	dusk.outro = _lines([
+		[L, "¡Se acabó! Ni una sombra queda en el círculo. Ahora sí que este bosque es libre."],
+	])
+	dusk.reward_xp = 300
+	dusk.reward_gold = 220
+	quests.append(dusk)
+
 	var catalog := QuestCatalog.new()
 	for quest in quests:
 		var path := "res://resources/story/quests/%s.tres" % quest.id

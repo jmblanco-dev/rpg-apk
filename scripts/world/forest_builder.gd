@@ -77,6 +77,8 @@ var _followers: Array[Node3D] = []
 var shortcuts: Dictionary = {}
 ## Pasos del Cántaro de savia (v0.59.0, SapSpots): id del semillero → Seedbed y su paso
 ## (TempleDoor fuera del templo). El SapJug los riega y abre.
+## Piezas de las secundarias de la v0.60.0 (canal, miradores y círculo de la Penumbra).
+var side: SideProps.Built
 var sap_beds: Dictionary = {}
 var sap_gates: Dictionary = {}
 
@@ -109,6 +111,7 @@ func build() -> void:
 	_build_stump_ring()
 	_build_river()
 	_build_barriers()
+	side = SideProps.build(self)
 	_batch.commit(self)
 	_blooms = Node3D.new()
 	_blooms.name = "Blooms"
@@ -979,10 +982,14 @@ func _build_barriers() -> void:
 		var door := TempleDoor.new()
 		door.name = "Sap_%s" % id
 		door.setup(id, spot["kind"], spot["bed"], true)
+		# La reja de la alberca (v0.60.0) la sube el agua del canal, no una raíz.
+		door.lift = not SapSpots.has_bed(id)
 		door.position = spot["gate"]
 		door.rotation.y = spot["yaw"]
 		add_child(door)
 		sap_gates[id] = door
+		if door.lift:
+			continue
 		var bed := Seedbed.new()
 		bed.name = "Seedbed_%s" % id
 		bed.setup(id, false)

@@ -41,6 +41,9 @@ var interactable: Interactable
 var seed_point := Vector3.INF
 ## Paso del cántaro fuera del templo (SapSpots): sin pilares y más ancho.
 var outdoor := false
+## v0.60.0: se abre subiendo el portón (la reja de la alberca, que levanta el agua del
+## canal; SideQuests), sin raíz aunque sea de un tipo del cántaro.
+var lift := false
 var climb: Interactable
 var _root: Node3D
 var _gate: Node3D
@@ -91,7 +94,9 @@ func _ready() -> void:
 			if outdoor and kind != &"pit":
 				size.x = SapSpots.OUTDOOR_GAP
 	_gate_shape = _shape(size)
-	_bar_shape = _shape(Vector3(WIDTH, 3.0, 0.8))
+	# Fuera, el hueco es más ancho: los barrotes también (el círculo de la Penumbra).
+	var bar_width := SapSpots.OUTDOOR_GAP if outdoor else WIDTH
+	_bar_shape = _shape(Vector3(bar_width, 3.0, 0.8))
 	_bar_shape.disabled = true
 	_gate_shape.disabled = is_open
 	var material := ToonMaterials.vertex_colored(0.3, true)
@@ -105,6 +110,8 @@ func _ready() -> void:
 	if outdoor and kind in [&"ledge", &"stone"]:
 		# Más ancho, como el hueco entre las rocas del bosque.
 		_gate.scale = Vector3(1.4, 1.15, 1.2)
+	elif outdoor and kind == &"grate":
+		_gate.scale = Vector3(SapSpots.OUTDOOR_GAP / WIDTH, 1.1, 1.0)
 	if kind == &"pit" or kind == &"shaft":
 		if _void_material == null:
 			_void_material = ToonMaterials.unshaded(Color(0.04, 0.03, 0.07))
@@ -130,6 +137,7 @@ func _ready() -> void:
 	_bars.visible = false
 	add_child(_bars)
 	_add_mesh(_bars, _mesh_for(&"bars"), material)
+	_bars.scale.x = bar_width / WIDTH
 	if kind == &"lock" or kind == &"boss":
 		interactable = Interactable.new()
 		interactable.name = "Lock"
@@ -308,7 +316,7 @@ static func _bar_parts(parts: Array) -> void:
 func open(animated: bool) -> void:
 	if is_open:
 		return
-	if is_sap():
+	if is_sap() and not lift:
 		grow(animated)
 		return
 	is_open = true
@@ -316,6 +324,14 @@ func open(animated: bool) -> void:
 	if interactable:
 		interactable.enabled = false
 		interactable.visible = false
+	if lift:
+		# Como un rastrillo: sube y se queda arriba, a la vista.
+		if animated:
+			Sfx.play(Sfx.UI_OPEN)
+			create_tween().tween_property(_gate, ^"position:y", 2.5, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		else:
+			_gate.position.y = 2.5
+		return
 	if not animated:
 		_gate.visible = false
 		return

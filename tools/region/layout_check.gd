@@ -73,6 +73,12 @@ static func targets() -> Array:
 		list.append([String(id), RegionOne.GLOWCAPS[id]])
 	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
 		list.append(["semillero %s" % id, SapSpots.SPOTS[id]["bed"]])
+	# v0.60.0 (SideQuests): palancas del canal, miradores y el círculo de la Penumbra.
+	for i in SideQuests.CANAL_GATES.size():
+		list.append(["compuerta %d" % i, SideQuests.canal_lever(i) + Vector3(0.8, 0, 0.8)])
+	for id: StringName in SideQuests.LOOKOUTS:
+		list.append(["mirador %s" % id, SideQuests.LOOKOUTS[id][1]])
+	list.append(["círculo de la Penumbra", SideQuests.DUSK_CENTER + Vector3(2.0, 0, 2.0)])
 	return list
 
 

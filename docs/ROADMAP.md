@@ -572,6 +572,35 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.60.0 — Secundarias y la Prueba de la Penumbra (fase 5 del brief, segunda parte)
+
+- **Tres misiones secundarias del final** (`SideQuests`, `SideProps`):
+  - **El canal del molino** (Rama, tras «Semillas perdidas»). Con el molino de la cascada ya
+    girando, hay que abrir en orden las tres compuertas de un canal de piedra que baja por el
+    escarpado. Si se abre una antes de tiempo, Lumo avisa de que aún no llega el agua. Con la
+    tercera, el agua llena la **Alberca vieja**: una rueda sube su reja y deja pasar a un
+    rincón cercado de raíces con un cofre épico.
+  - **Los miradores de Sefi** (Sefi, tras su mapa): seis miradores con un banderín azul, uno
+    por zona. Cada uno da un cofre y descubre en el mapa los cofres escondidos que hay a menos
+    de 60 m.
+  - **La Prueba de la Penumbra** (Lumo, al acabar la región). Es un círculo de piedras con
+    runas al noroeste, cerrado por raíces. Pide nivel 10. Al tocar la piedra se cierran los
+    barrotes y salen cinco oleadas de niveles 10–12, con jefes de grupo mezclados. Si el héroe
+    cae, la prueba se puede repetir. Superarla da el título **Vencedor de la Penumbra** y un
+    cofre épico (sin gemas: la economía de gemas ya está en su tope).
+- **Campamentos del final más mezclados**: cinco campamentos del exterior pasan a tener
+  tipos mezclados, y dos de ellos ganan un jefe de grupo (*Lobo alfa* al oeste y
+  *Espectro mayor* en la Ciénaga). El bosque sigue acabando en el nivel 8.
+- **Tiempo de juego por tramos** (`TimeBudget`, `tools/region/time_budget.gd`): cuenta los
+  minutos de cada actividad y lo que se tarda en caminar. Un test pide que la región dure
+  entre 2 y 3 horas; ahora sale **≈ 2 h 47 min**.
+- **Experiencia**: nuevo tramo «Secundarias y la Prueba», de 1 474 XP. La región acaba en el
+  nivel 11, muy cerca del 12.
+- El decorado deja libres el canal, la alberca, los miradores y el círculo, sin árboles
+  encima.
+- Piezas nuevas con su hoja (`tools/preview/side_pieces.gd`): compuerta con palanca,
+  mirador y círculo de la Penumbra.
+
 ## v0.59.0 — El cántaro fuera del templo (fase 5 del brief, primera parte)
 
 - **Siete semilleros nuevos fuera del templo** (`SapSpots`). Sólo se riegan con el Cántaro

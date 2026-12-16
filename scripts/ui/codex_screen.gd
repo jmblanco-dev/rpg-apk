@@ -296,7 +296,10 @@ func _achievements() -> Control:
 	column.add_child(grid)
 	for id: StringName in ids:
 		var done := GemRewards.has_claimed(_progression, id)
-		var lines: PackedStringArray = ["[color=#%s]%d gemas[/color]" % [_hex(UiStyle.GOLD), GemRewards.gems_of(id)]]
+		var lines: PackedStringArray = []
+		# Alguno sólo da título (v0.60.0, la Prueba de la Penumbra).
+		if GemRewards.gems_of(id) > 0:
+			lines.append("[color=#%s]%d gemas[/color]" % [_hex(UiStyle.GOLD), GemRewards.gems_of(id)])
 		if GemRewards.TITLES.has(id):
 			lines.append("Título: «%s»" % GemRewards.TITLES[id])
 		lines.append("✓ Conseguido" if done else "Pendiente")
