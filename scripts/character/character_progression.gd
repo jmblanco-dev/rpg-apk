@@ -49,6 +49,8 @@ var stats: CharacterStats
 var mastery: WeaponMastery
 var inventory: HeroInventory
 var wallet: Wallet
+## Pociones de vida y maná y las mejoras de la botica (v0.62.0).
+var potions: PotionBelt
 ## Habilidad elegida en cada ranura con cada arma.
 var loadout: SkillLoadout
 ## Sets guardados (atributos, talentos, habilidades y equipo).
@@ -86,6 +88,8 @@ static func create(character: CharacterProfile, progression_config: ProgressionC
 	progression.mastery.xp_multipliers = HeroOrigin.xp_multipliers(character.get_look())
 	progression.wallet = Wallet.new(character)
 	progression.wallet.changed.connect(progression._on_wallet_changed)
+	progression.potions = PotionBelt.new(character)
+	progression.potions.changed.connect(func() -> void: progression.changed.emit())
 	progression.inventory = HeroInventory.new(character)
 	progression.stats.set_source(SOURCE_EQUIPMENT, progression.inventory.build_modifiers())
 	progression.refresh_region_bonus()

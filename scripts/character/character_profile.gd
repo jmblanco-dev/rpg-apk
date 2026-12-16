@@ -56,6 +56,8 @@ var story: Dictionary = {}
 var skills: Dictionary = {}
 ## Sets guardados (hasta 5): ver HeroSets.
 var sets: Array = []
+## Pociones y mejoras de la botica (PotionBelt, v0.62.0).
+var supplies: Dictionary = {}
 
 
 static func create(hero_name: String, hero_sex: Sex, hero_look: String = "", hero_style: Dictionary = {}) -> CharacterProfile:
@@ -129,6 +131,7 @@ func to_dict() -> Dictionary:
 		"story": story.duplicate(true),
 		"skills": skills.duplicate(true),
 		"sets": sets.duplicate(true),
+		"supplies": supplies.duplicate(true),
 	}
 
 
@@ -183,6 +186,9 @@ static func from_dict(data: Dictionary) -> CharacterProfile:
 	var raw_wallet: Variant = data.get("wallet", {})
 	if raw_wallet is Dictionary:
 		profile.wallet = (raw_wallet as Dictionary).duplicate(true)
+	var raw_supplies: Variant = data.get("supplies", {})
+	if raw_supplies is Dictionary:
+		profile.supplies = (raw_supplies as Dictionary).duplicate(true)
 	var raw_skills: Variant = data.get("skills", {})
 	if raw_skills is Dictionary:
 		profile.skills = (raw_skills as Dictionary).duplicate(true)

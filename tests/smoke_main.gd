@@ -1208,6 +1208,46 @@ func _check_forge(main: Node, player: Player) -> void:
 	player.combat.hit_dealt.emit(null, true, false)
 	_check(player.passives.is_buff_active(&"ember"), "la pasiva del anillo se activa con un crítico")
 	player.global_position = back
+	await _check_potions(main, player)
+
+
+## Pociones y botica (v0.62.0): el mostrador junto a la forja, comprar y beber.
+func _check_potions(main: Node, player: Player) -> void:
+	var arena := main.get_node("Arena") as ArenaBuilder
+	var hud := main.get_node("HUD") as Hud
+	var belt := player.progression.potions
+	_check(hud.health_potion_button != null and hud.health_potion_button.is_visible_in_tree() and hud.mana_potion_button.is_visible_in_tree(), "botones de poción de vida y de maná en el HUD")
+	_check(arena.apothecary != null and arena.apothecary.global_position.distance_to(arena.forge.global_position) < 6.0, "la botica está junto a la forja de Bram")
+	# Beber: cura el 35 % y deja una espera.
+	player.health.current = 10
+	var before := belt.count(PotionBelt.HEALTH)
+	hud.health_potion_button.pressed.emit()
+	_check(player.health.current == 10 + roundi(player.health.max_health * belt.potency(PotionBelt.HEALTH)) and belt.count(PotionBelt.HEALTH) == before - 1, "la poción de vida cura y se gasta (%d)" % player.health.current)
+	_check(player.drink(PotionBelt.HEALTH) == "Aún no", "hay que esperar para la siguiente")
+	await _frames(2)
+	_check(hud.health_potion_button.cooldown_ratio > 0.0 and hud.health_potion_button.count == before - 1, "el botón muestra la espera y cuántas quedan")
+	player.energy = 0.0
+	_check(player.drink(PotionBelt.MANA) == "" and player.energy > player.get_max_energy() * 0.3, "la poción de maná devuelve maná")
+	player.health.current = player.health.max_health
+	# Botica: comprar lo que falta.
+	var back := player.global_position
+	player.global_position = arena.apothecary.global_position
+	_check(Interactable.find_nearest(player, self) == arena.apothecary, "delante del mostrador se abre la botica")
+	arena.apothecary.interact(player)
+	await process_frame
+	var shop: ApothecaryScreen = null
+	for child in hud.get_children():
+		if child is ApothecaryScreen:
+			shop = child
+	_check(shop != null and paused, "la botica se abre y pausa el juego")
+	if shop:
+		player.progression.wallet.add_gold(2000)
+		_check(shop.refill() == 2 and belt.refill_price() == 0, "«Llenar todo» compra lo que falta")
+		_check(shop.upgrade(PotionBelt.CAPACITY) and belt.capacity() == 4, "la mejora de Capacidad se compra con oro")
+		shop.close()
+		await process_frame
+		_check(not paused, "al cerrar la botica sigue el juego")
+	player.global_position = back
 
 
 ## Guías (v0.51.0): la de equipar lleva del botón del menú a «Equipar»; mientras dura,

@@ -43,7 +43,8 @@ var _move_velocity: Vector3 = Vector3.ZERO
 var _knockback: Vector3 = Vector3.ZERO
 var _stamina_regen_wait: float = 0.0
 ## Segundos sin recibir daño que faltan para regenerar vida (Stat.HEALTH_REGEN).
-var _health_regen_wait: float = 0.0
+## Segundos desde el último golpe recibido que aún cuentan como «en combate».
+var _hurt_wait: float = 0.0
 ## Efectos temporales de habilidades: id → [modificadores, segundos que quedan].
 var _buffs: Dictionary = {}
 var _health_regen_carry: float = 0.0
@@ -344,6 +345,7 @@ func _physics_process(delta: float) -> void:
 	_regen_stamina(delta)
 	_regen_energy(delta)
 	_regen_health(delta)
+	_tick_potions(delta)
 	_tick_buffs(delta)
 
 
@@ -408,7 +410,7 @@ const COMBAT_RADIUS := 14.0
 func is_in_combat() -> bool:
 	if health.is_dead:
 		return false
-	if _health_regen_wait > 0.0:
+	if _hurt_wait > 0.0:
 		return true
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
@@ -465,14 +467,14 @@ func _refresh_buffs() -> void:
 		stats.set_source(SOURCE_BUFFS, all)
 
 
-## Regeneración de vida fuera de combate: empieza tras HEALTH_REGEN_DELAY s sin daño.
-const HEALTH_REGEN_DELAY := 5.0
+## Tras un golpe, cuánto sigue contando como «en combate» (is_in_combat).
+const HURT_COMBAT_TIME := 5.0
 
 
+## Regeneración de vida (v0.62.0): siempre al mismo ritmo, también en combate. Para
+## recuperar más deprisa: pociones u hoguera.
 func _regen_health(delta: float) -> void:
-	if _health_regen_wait > 0.0:
-		_health_regen_wait -= delta
-		return
+	_hurt_wait = maxf(0.0, _hurt_wait - delta)
 	var rate := stats.get_value(Stat.HEALTH_REGEN)
 	if rate <= 0.0 or health.current >= health.max_health:
 		_health_regen_carry = 0.0
@@ -530,7 +532,7 @@ func consume_energy(amount: float) -> bool:
 
 func _regen_energy(delta: float) -> void:
 	if energy < get_max_energy():
-		energy = minf(get_max_energy(), energy + stats.base.energy_regen * delta)
+		energy = minf(get_max_energy(), energy + stats.get_value(Stat.MANA_REGEN) * delta)
 		energy_changed.emit(energy, get_max_energy())
 
 
@@ -576,7 +578,7 @@ func _show_block(source_position: Vector3) -> void:
 
 
 func _on_damaged(amount: int, _source_position: Vector3) -> void:
-	_health_regen_wait = HEALTH_REGEN_DELAY
+	_hurt_wait = HURT_COMBAT_TIME
 	passives.notify(GearPassive.Trigger.DAMAGED)
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)
@@ -593,6 +595,61 @@ func _on_died() -> void:
 	animator.play_death()
 	Sfx.play(Sfx.PLAYER_DIE)
 	died.emit()
+
+
+# --- Pociones (v0.62.0) ---------------------------------------------------------------
+
+signal potion_used(kind: StringName)
+signal potion_failed(kind: StringName, reason: String)
+
+## Segundos que faltan para poder beber otra de cada tipo.
+var _potion_wait := {}
+
+
+## Bebe una poción de `kind` (PotionBelt.HEALTH o MANA). Devuelve "" si se bebió, o el
+## motivo si no (sin pociones, en espera, ya lleno).
+func drink(kind: StringName) -> String:
+	var belt := progression.potions
+	var reason := ""
+	if health.is_dead:
+		reason = "Sin fuerzas"
+	elif belt.count(kind) <= 0:
+		reason = "No te quedan pociones"
+	elif potion_wait(kind) > 0.0:
+		reason = "Aún no"
+	elif kind == PotionBelt.HEALTH and health.current >= health.max_health:
+		reason = "Tienes la vida llena"
+	elif kind == PotionBelt.MANA and energy >= get_max_energy():
+		reason = "Tienes el maná lleno"
+	if reason != "":
+		potion_failed.emit(kind, reason)
+		return reason
+	belt.consume(kind)
+	_potion_wait[kind] = belt.cooldown()
+	var amount := belt.potency(kind)
+	if kind == PotionBelt.HEALTH:
+		health.heal(maxi(1, roundi(health.max_health * amount)))
+	else:
+		energy = minf(get_max_energy(), energy + get_max_energy() * amount)
+		energy_changed.emit(energy, get_max_energy())
+	var tint := Color(1.0, 0.4, 0.45) if kind == PotionBelt.HEALTH else Color(0.45, 0.65, 1.0)
+	CombatFX.burst(global_position + Vector3(0, 1.0, 0), Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5), 12, 1.6, 0.08, 0.5, 2.0, 180.0)
+	potion_used.emit(kind)
+	return ""
+
+
+func potion_wait(kind: StringName) -> float:
+	return float(_potion_wait.get(kind, 0.0))
+
+
+## 0 (lista) … 1 (recién bebida).
+func potion_wait_ratio(kind: StringName) -> float:
+	return clampf(potion_wait(kind) / maxf(0.1, progression.potions.cooldown()), 0.0, 1.0)
+
+
+func _tick_potions(delta: float) -> void:
+	for kind: StringName in _potion_wait:
+		_potion_wait[kind] = maxf(0.0, float(_potion_wait[kind]) - delta)
 
 
 ## Aguante y maná al máximo (descansar en una hoguera).

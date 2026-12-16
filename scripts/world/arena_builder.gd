@@ -62,6 +62,8 @@ const TRAINING_DUMMIES: Array[Vector3] = [Vector3(-9.6, 0, -4.4), Vector3(-8.2, 
 var obstacles: Array[Dictionary] = []
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
+## Mostrador de la botica, junto a la forja (v0.62.0): pociones y sus mejoras con oro.
+var apothecary: Interactable
 ## Bram junto a su yunque: hablar con él abre la forja.
 var bram_model: BramModel
 ## Piedra del desafío: empieza y termina el entrenamiento (lo conecta main.gd).
@@ -106,6 +108,7 @@ func build() -> void:
 	_build_ruins()
 	_build_shrine()
 	_build_forge()
+	_build_apothecary()
 	_build_training()
 	_build_forest_portal()
 	_build_border_decor()
@@ -516,6 +519,56 @@ func _build_forge() -> void:
 	marker.kind = MinimapMarker.Kind.NPC
 	marker.pin_to_edge = false
 	forge.add_child(marker)
+
+
+## Botica (v0.62.0): un mostrador de madera a la derecha de la forja, con una estantería
+## de frascos rojos (vida) y azules (maná), un alambique de cobre y un letrero. La atiende
+## Bram (no hay personaje nuevo): por eso está pegada a su yunque.
+const APOTHECARY_POSITION := Vector3(5.6, 0.0, -7.6)
+const COPPER := Color(0.86, 0.5, 0.3)
+
+
+func _build_apothecary() -> void:
+	var base := APOTHECARY_POSITION
+	var yaw := -0.2
+	var turn := Basis(Vector3.UP, yaw)
+	var at := func(local: Vector3) -> Vector3: return base + turn * local
+	# Mostrador: tablero, frente y zócalo.
+	_put(PropFactory.box(), at.call(Vector3(0, 0.5, 0.2)), Vector3(2.2, 1.0, 0.7), _vary(WOOD.darkened(0.15)), yaw)
+	_put(PropFactory.box(), at.call(Vector3(0, 1.04, 0.2)), Vector3(2.4, 0.1, 0.85), _vary(WOOD), yaw)
+	_put(PropFactory.box(), at.call(Vector3(0, 0.55, 0.57)), Vector3(1.6, 0.5, 0.04), Color(0.55, 0.3, 0.36), yaw, false)
+	# Estantería detrás, con dos baldas de frascos.
+	_put(PropFactory.box(), at.call(Vector3(0, 1.1, -0.55)), Vector3(2.2, 2.2, 0.32), _vary(WOOD.darkened(0.3)), yaw)
+	for shelf: float in [0.95, 1.6]:
+		_put(PropFactory.box(), at.call(Vector3(0, shelf, -0.33)), Vector3(2.1, 0.06, 0.3), _vary(WOOD), yaw, false)
+		for i in 6:
+			var red := (i + int(shelf * 10.0)) % 2 == 0
+			var tint := Color(1.0, 0.32, 0.4) if red else Color(0.36, 0.58, 1.0)
+			_put(PropFactory.crystal(), at.call(Vector3(-0.85 + i * 0.34, shelf + 0.16, -0.32)), Vector3(0.13, 0.26, 0.13), tint, i * 0.7, false)
+	# Frascos sobre el mostrador y el alambique de cobre.
+	for spot: Array in [[Vector3(-0.75, 1.2, 0.25), Color(1.0, 0.32, 0.4)], [Vector3(-0.45, 1.2, 0.35), Color(0.36, 0.58, 1.0)], [Vector3(-0.6, 1.18, 0.05), Color(1.0, 0.32, 0.4)]]:
+		_put(PropFactory.crystal(), at.call(spot[0]), Vector3(0.16, 0.3, 0.16), spot[1], 0.4, false)
+	_put(PropFactory.blob(0, 0.04), at.call(Vector3(0.6, 1.33, 0.15)), Vector3(0.46, 0.4, 0.46), COPPER, 0.0)
+	_put(PropFactory.prism_column(1), at.call(Vector3(0.6, 1.62, 0.15)), Vector3(0.08, 0.32, 0.08), COPPER.darkened(0.1), 0.0, false)
+	_put(PropFactory.trunk(), at.call(Vector3(0.82, 1.66, 0.15)), Vector3(0.04, 0.5, 0.04), COPPER.darkened(0.1), 0.0, false, Vector3(0, 0, -1.1))
+	# Letrero con una gota roja, colgado de un poste.
+	_put(PropFactory.prism_column(0), at.call(Vector3(1.35, 1.2, 0.4)), Vector3(0.1, 2.4, 0.1), _vary(WOOD.darkened(0.2)), yaw)
+	_put(PropFactory.box(), at.call(Vector3(1.35, 2.15, 0.62)), Vector3(0.7, 0.5, 0.06), _vary(WOOD.lightened(0.1)), yaw, false)
+	_put(PropFactory.crystal(), at.call(Vector3(1.35, 2.15, 0.67)), Vector3(0.16, 0.28, 0.05), Color(1.0, 0.32, 0.4), yaw, false)
+	_add_obstacle(at.call(Vector3(-0.55, 0, 0.0)), 0.75, 1.1)
+	_add_obstacle(at.call(Vector3(0.55, 0, 0.0)), 0.75, 1.1)
+	_add_obstacle(at.call(Vector3(1.35, 0, 0.4)), 0.2, 2.4)
+	apothecary = Interactable.new()
+	apothecary.name = "Apothecary"
+	apothecary.prompt = "Botica"
+	apothecary.kind = Interactable.Kind.FORGE
+	apothecary.radius = 2.4
+	apothecary.position = at.call(Vector3(0, 0, 1.0))
+	add_child(apothecary)
+	var marker := MinimapMarker.new()
+	marker.kind = MinimapMarker.Kind.NPC
+	marker.pin_to_edge = false
+	apothecary.add_child(marker)
 
 
 ## Portal al Bosque Esmeralda, en el lado lejano (es alto), mirando a la plaza.

@@ -26,7 +26,7 @@ extends Resource
 ##                     + T(FUE) × str_defense × w(defense)
 ##   Resistencia     = base + T(VIT) × vit_stamina
 ##   Aguante         = regen. de resistencia × (1 + T(VIT) × vit_endurance × w(endurance))
-##   Regeneración    = T(VIT) × vit_health_regen × w(regen)   (vida/s fuera de combate)
+##   Regeneración    = vida/s base + T(VIT) × vit_health_regen × w(regen)   (siempre)
 ##   Crítico         = crítico base + T(C) × crit_chance_per_point
 ##   Precisión       = daño crítico base + T(C) × crit_damage_per_point
 ##   Vel. ataque     = 1 + min(T(AGI) × agility_attack_speed, tope)
@@ -35,6 +35,7 @@ extends Resource
 ##   Movimiento      = velocidad × (1 + min(T(AGI) × agility_move × w(move), tope))
 ##   Impacto         = 1 + T(FUE) × str_impact × w(impact)   (empuje y aturdimiento)
 ##   Maná            = mana_base + T(INT) × int_mana
+##   Regen. de maná  = maná/s base + T(INT) × int_mana_regen   (siempre)
 ##   Enfriamiento    = 1 − min(T(INT) × int_cooldown, tope)
 ##   Efectos         = 1 + T(INT) × int_effects × w(effects)
 ##   Utilidad        = coste de maná 1 − min(T(INT) × int_utility × w(utility), tope)
@@ -80,6 +81,8 @@ extends Resource
 @export_group("Intelecto")
 @export var mana_base: float = 50.0
 @export var int_mana: float = 4.0
+## Maná por segundo por punto de Intelecto (v0.62.0).
+@export var int_mana_regen: float = 0.04
 @export var int_cooldown: float = 0.003
 @export var int_cooldown_cap: float = 0.25
 @export var int_effects: float = 0.01
@@ -91,7 +94,7 @@ extends Resource
 @export var vit_defense: float = 0.5
 @export var vit_stamina: float = 0.6
 @export var vit_endurance: float = 0.006
-@export var vit_health_regen: float = 0.04
+@export var vit_health_regen: float = 0.05
 
 @export_group("Defensa")
 ## Con DEF = defense_constant el daño recibido se reduce a la mitad.
@@ -153,7 +156,8 @@ func derive(base: StatBlock, level: int, attributes: Dictionary, style: int = We
 		Stat.DAMAGE_TAKEN: 1.0,
 		Stat.MAX_STAMINA: base.max_stamina + vitality * vit_stamina,
 		Stat.STAMINA_REGEN: base.stamina_regen * (1.0 + vitality * vit_endurance * w.call(&"endurance")),
-		Stat.HEALTH_REGEN: vitality * vit_health_regen * w.call(&"regen"),
+		Stat.HEALTH_REGEN: base.health_regen + vitality * vit_health_regen * w.call(&"regen"),
+		Stat.MANA_REGEN: base.energy_regen + intellect * int_mana_regen,
 		Stat.DODGE_COST: 1.0 - minf(agility * agility_dodge_cost, agility_dodge_cost_cap),
 		Stat.DODGE_GRACE: minf(agility * agility_dodge_grace, agility_dodge_grace_cap),
 		Stat.MOVE_SPEED: base.move_speed * (1.0 + minf(agility * agility_move * w.call(&"move"), agility_move_cap)),

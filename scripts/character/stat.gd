@@ -27,8 +27,10 @@ const STAMINA_REGEN := &"stamina_regen"
 ## Multiplicador del coste de resistencia de la esquiva.
 const DODGE_COST := &"dodge_cost"
 const MOVE_SPEED := &"move_speed"
-## Vida por segundo fuera de combate (Vitalidad, según el arma).
+## Vida por segundo, siempre (base + Vitalidad según el arma).
 const HEALTH_REGEN := &"health_regen"
+## Maná por segundo, siempre (base + Intelecto).
+const MANA_REGEN := &"mana_regen"
 ## Segundos de invulnerabilidad extra al rodar (evasión, Agilidad).
 const DODGE_GRACE := &"dodge_grace"
 ## Multiplicador de empuje y duración de aturdimientos (impacto, Fuerza según el arma).
@@ -69,6 +71,7 @@ const INFO := {
 	&"intellect": ["Intelecto", Format.INTEGER],
 	&"vitality": ["Vitalidad", Format.INTEGER],
 	&"health_regen": ["Regeneración de vida", Format.DECIMAL],
+	&"mana_regen": ["Regeneración de maná", Format.DECIMAL],
 	&"dodge_grace": ["Evasión", Format.DECIMAL],
 	&"impact": ["Impacto", Format.MULTIPLIER],
 	&"cooldown": ["Enfriamiento", Format.MULTIPLIER],

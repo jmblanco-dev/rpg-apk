@@ -10,11 +10,11 @@ const S := GearSlot.Slot
 const ALLOWED := {
 	S.WEAPON: [&"physical_damage", &"magic_damage", &"crit_chance", &"crit_damage"],
 	S.HEAD: [&"max_health", &"defense", &"intellect", &"max_energy"],
-	S.CHEST: [&"max_health", &"defense", &"damage_taken", &"vitality"],
+	S.CHEST: [&"max_health", &"defense", &"damage_taken", &"vitality", &"health_regen"],
 	S.HANDS: [&"crit_chance", &"crit_damage", &"attack_speed", &"strength"],
 	S.LEGS: [&"max_health", &"defense", &"max_stamina", &"vitality"],
 	S.FEET: [&"move_speed", &"agility", &"stamina_regen"],
-	S.NECK: [&"max_energy", &"magic_damage", &"effect_power", &"intellect"],
+	S.NECK: [&"max_energy", &"magic_damage", &"effect_power", &"intellect", &"mana_regen"],
 	S.RING: [&"crit_chance", &"crit_damage", &"physical_damage", &"agility"],
 }
 
@@ -39,7 +39,7 @@ const WEAPON_BY_STYLE := {
 const BASE_VALUES := {
 	&"max_health": 12.0, &"defense": 3.0, &"intellect": 2.0, &"strength": 2.0, &"agility": 2.0, &"vitality": 2.0,
 	&"max_energy": 8.0, &"damage_taken": -0.03, &"max_stamina": 8.0, &"move_speed": 0.15,
-	&"stamina_regen": 2.0, &"physical_damage": 0.04, &"magic_damage": 0.04, &"crit_chance": 0.02,
+	&"stamina_regen": 2.0, &"health_regen": 0.4, &"mana_regen": 0.3, &"physical_damage": 0.04, &"magic_damage": 0.04, &"crit_chance": 0.02,
 	&"crit_damage": 0.08, &"attack_speed": 0.04, &"effect_power": 0.04,
 	&"cooldown": -0.03, &"impact": 0.08, &"dodge_cost": -0.06, &"spell_cost": -0.04, &"on_hit_magic": 0.04,
 }

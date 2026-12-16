@@ -98,6 +98,18 @@ static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.8, -0.35) * s, c + Vector2(0.8, -0.35) * s]), color.darkened(0.35), w * 0.45)
 		&"crit":
 			draw(canvas, &"burst", c, s, color)
+		&"potion", &"flask":
+			# Frasco redondo con cuello y tapón; el color es el del líquido.
+			canvas.draw_circle(c + Vector2(0, 0.28) * s, s * 0.74, UiStyle.INK)
+			_poly(canvas, [Vector2(-0.24, -0.95), Vector2(0.24, -0.95), Vector2(0.24, -0.25), Vector2(-0.24, -0.25)], c, s, Color(0.85, 0.9, 1.0))
+			canvas.draw_circle(c + Vector2(0, 0.28) * s, s * 0.56, Color(0.85, 0.9, 1.0))
+			canvas.draw_circle(c + Vector2(0, 0.36) * s, s * 0.46, color)
+			canvas.draw_circle(c + Vector2(-0.2, 0.12) * s, s * 0.12, Color(1, 1, 1, 0.85))
+			_poly(canvas, [Vector2(-0.3, -1.12), Vector2(0.3, -1.12), Vector2(0.3, -0.88), Vector2(-0.3, -0.88)], c, s, Color(0.62, 0.42, 0.28))
+		&"clock":
+			canvas.draw_circle(c, s * 0.95, UiStyle.INK)
+			canvas.draw_circle(c, s * 0.75, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.5) * s, c, c + Vector2(0.38, 0.2) * s]), UiStyle.INK, w * 0.6)
 		&"speed":
 			draw(canvas, &"agility", c, s, color)
 		_:

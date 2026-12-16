@@ -124,7 +124,7 @@ Todo golpe del héroe pasa por `PlayerCombat.deal_damage()` y termina en
   (`WeaponSkill.damage_multiplier`) y la pasiva (`WeaponPassive.damage_multiplier`, p. ej. Impulso).
 - La pasiva puede sumar probabilidad de crítico (`crit_bonus`, p. ej. Puñalada) y
   bloquear golpes por probabilidad (`block_chance_against`, sólo la Guardia del escudo).
-- **Maná** (en el código, `energy`): máximo = 50 + 4 × T(INT); se regenera 6/s (`StatBlock.energy_regen`).
+- **Maná** (en el código, `energy`): máximo = 50 + 4 × T(INT); se regenera 1,2 + 0,04 × T(INT) por segundo, siempre igual (`Stat.MANA_REGEN`, v0.62.0; antes 6/s). Pociones de maná en la botica de la Plaza.
   El coste de una habilidad se multiplica por *Coste de maná* (utilidad) y su enfriamiento por
   *Enfriamiento* (Intelecto). Fórmulas completas en `docs/CHARACTER.md` §3.
 

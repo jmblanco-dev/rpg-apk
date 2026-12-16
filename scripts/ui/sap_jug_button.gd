@@ -1,13 +1,14 @@
 class_name SapJugButton
 extends Control
-## Botón táctil del Cántaro de savia (v0.56.0): a la izquierda de la esquiva. Dibuja el
+## Botón táctil del Cántaro de savia (v0.56.0): a la izquierda de la esquiva y, desde la
+## v0.62.0, de las pociones. Dibuja el
 ## cántaro (barro, faja, ventana verde) y el enfriamiento como un sector. Sólo se ve en la
 ## región 1 cuando ya se tiene el cántaro (RegionDirector). En escritorio, tecla F.
 
 signal pressed
 
 @export var radius: float = 42.0
-@export var offset: Vector2 = Vector2(-300.0, -14.0)
+@export var offset: Vector2 = Vector2(-462.0, 16.0)
 @export var touch_scale: float = 1.35
 
 var anchor: AttackButton

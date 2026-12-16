@@ -53,6 +53,9 @@ var _poll_time: float = 0.0
 ## Waypoint de la misión seguida (región 1): de dónde sale el punto y la flecha.
 var waypoint_source: Callable
 var objective_arrow: ObjectiveArrow
+## Pociones de vida y de maná (v0.62.0), a la izquierda de la esquiva.
+var health_potion_button: PotionButton
+var mana_potion_button: PotionButton
 ## Por ranura: ¿estaba en enfriamiento el frame anterior? (para el destello de "lista").
 var _skill_was_cooling: Array[bool] = [false, false]
 
@@ -96,6 +99,7 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.SECONDARY))
 	main_skill_button.pressed.connect(player.request_skill.bind(PlayerSkill.Slot.MAIN))
 	player.skills.skill_failed.connect(_on_skill_failed)
+	_bind_potions(player)
 	player.progression.leveled_up.connect(_on_hero_leveled_up)
 	player.progression.mastery_leveled_up.connect(_on_mastery_leveled_up)
 	player.died.connect(_on_player_died)
@@ -146,6 +150,17 @@ func open_forge() -> ForgeScreen:
 	forge.open(_player.progression)
 	guides.on_screen_opened(forge)
 	return forge
+
+
+## Abre la botica de la Plaza (pausa). null si no se puede abrir ahora.
+func open_apothecary() -> ApothecaryScreen:
+	if not _can_open(StoryFeatures.FORGE):
+		return null
+	var screen := ApothecaryScreen.new()
+	add_child(screen)
+	screen.open(_player.progression)
+	guides.on_screen_opened(screen)
+	return screen
 
 
 ## Abre el Códice (pausa). null si no se puede abrir ahora.
@@ -366,6 +381,10 @@ func _process(delta: float) -> void:
 	dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
 	_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
 	_update_skill_button(main_skill_button, PlayerSkill.Slot.MAIN)
+	for button: PotionButton in [health_potion_button, mana_potion_button]:
+		if button:
+			button.count = _player.progression.potions.count(button.kind)
+			button.cooldown_ratio = _player.potion_wait_ratio(button.kind)
 	if objective_arrow:
 		objective_arrow.target = waypoint_source.call() if waypoint_source.is_valid() else Vector3.INF
 	# Lo que no tiene señal se consulta unas pocas veces por segundo.
@@ -471,6 +490,40 @@ func _on_menu_section(section: StringName) -> void:
 			open_settings()
 
 
+func _bind_potions(player: Player) -> void:
+	if health_potion_button == null:
+		for kind: StringName in PotionBelt.KINDS:
+			var button := PotionButton.new()
+			button.name = "HealthPotionButton" if kind == PotionBelt.HEALTH else "ManaPotionButton"
+			button.kind = kind
+			if kind == PotionBelt.MANA:
+				button.offset = Vector2(-372.0, 34.0)
+			frame.add_child(button)
+			if kind == PotionBelt.HEALTH:
+				health_potion_button = button
+			else:
+				mana_potion_button = button
+	for button: PotionButton in [health_potion_button, mana_potion_button]:
+		button.anchor = attack_button
+		button.pressed.connect(func() -> void: player.drink(button.kind))
+	player.potion_failed.connect(_on_potion_failed)
+
+
+## Esconde o enseña los botones de las pociones (el prólogo no los tiene).
+func set_potions_visible(shown: bool) -> void:
+	for button: PotionButton in [health_potion_button, mana_potion_button]:
+		if button:
+			button.visible = shown
+
+
+func _on_potion_failed(kind: StringName, reason: String) -> void:
+	var button := health_potion_button if kind == PotionBelt.HEALTH else mana_potion_button
+	if button:
+		button.flash_denied()
+	if reason != "Aún no":
+		banner.show_text(reason, PotionButton.HEALTH_COLOR if kind == PotionBelt.HEALTH else PotionButton.MANA_COLOR, 0.7, 28)
+
+
 func _on_skill_failed(reason: String, slot: PlayerSkill.Slot) -> void:
 	(main_skill_button if slot == PlayerSkill.Slot.MAIN else skill_button).flash_denied()
 	if reason in ["Sin maná", "Sin objetivo"]:
@@ -528,8 +581,9 @@ func _toggle_perf() -> void:
 
 
 func _on_player_died() -> void:
-	for control: CanvasItem in [joystick, dodge_button, attack_button, skill_button, main_skill_button, interaction_prompt, menu_button]:
-		control.visible = false
+	for control: CanvasItem in [joystick, dodge_button, attack_button, skill_button, main_skill_button, interaction_prompt, menu_button, health_potion_button, mana_potion_button]:
+		if control:
+			control.visible = false
 	interaction_prompt.set_process(false)
 	await get_tree().create_timer(1.0).timeout
 	_build_game_over()

@@ -248,8 +248,8 @@ func _attribute_effect(attribute: StringName, stats: CharacterStats) -> String:
 				Stat.percent_text(1.0 - stats.get_value(Stat.DODGE_COST)),
 			]
 		Stat.INTELLECT:
-			return "Maná %d  ·  Enfriamiento −%s" % [stats.get_int(Stat.MAX_ENERGY), Stat.percent_text(1.0 - stats.get_value(Stat.COOLDOWN))]
-	return "Vida +%d  ·  Defensa +%d" % [roundi(t * rules.vit_health), roundi(t * rules.vit_defense)]
+			return "Maná %d (+%s/s)  ·  Enfriamiento −%s" % [stats.get_int(Stat.MAX_ENERGY), Stat.decimal_text(snappedf(stats.get_value(Stat.MANA_REGEN), 0.1)), Stat.percent_text(1.0 - stats.get_value(Stat.COOLDOWN))]
+	return "Vida +%d (+%s/s)  ·  Defensa +%d" % [roundi(t * rules.vit_health), Stat.decimal_text(snappedf(stats.get_value(Stat.HEALTH_REGEN), 0.1)), roundi(t * rules.vit_defense)]
 
 
 ## «80 % de tu arma» / «20 % · crítico»: qué pesa este atributo en el arma puesta.
@@ -313,7 +313,9 @@ func _stat_detail(stat: StringName, stats: CharacterStats) -> String:
 		Stat.CRIT_CHANCE:
 			return "daño ×%s" % Stat.decimal_text(stats.get_value(Stat.CRIT_DAMAGE))
 		Stat.MAGIC_DAMAGE:
-			return "maná %d" % stats.get_int(Stat.MAX_ENERGY)
+			return "maná %d · +%s/s" % [stats.get_int(Stat.MAX_ENERGY), Stat.decimal_text(snappedf(stats.get_value(Stat.MANA_REGEN), 0.1))]
+		Stat.MAX_HEALTH:
+			return "+%s/s" % Stat.decimal_text(snappedf(stats.get_value(Stat.HEALTH_REGEN), 0.1))
 	return ""
 
 

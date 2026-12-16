@@ -572,6 +572,30 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.62.0 — Regeneración, pociones y la botica
+
+- **La regeneración se nota.** El maná ya no vuelve a 6 por segundo: ahora son 1,2 + 0,04 por
+  punto de Intelecto, siempre igual (en combate y fuera). Llenar la barra del mago lleva
+  casi un minuto, así que lanzar habilidades se piensa. La vida se regenera también en combate:
+  0,6 por segundo con cualquier arma, más la Vitalidad con espada o bastón. Las dos son
+  estadísticas nuevas en la ficha («+x/s» junto a la vida y el maná) y se afinan en el equipo:
+  regeneración de vida en la pechera, regeneración de maná en el collar.
+- **Para recuperarse más deprisa**: pociones, descansar en una hoguera o volver a la Plaza.
+  Antes cada escena empezaba con todo lleno, y bastaba cruzar una puerta para curarse. Ahora
+  la vida y el maná se conservan al cambiar de escena y al cerrar la app.
+- **Pociones de vida y de maná.** Dos frascos en el HUD, a la izquierda de la esquiva,
+  con cuántas quedan y la espera. La de vida cura el 35 % y la de maná devuelve el 40 %. Entre
+  una y otra del mismo tipo hay 8 s de espera. Se llevan como mucho 3 de cada una. No se
+  gastan si ya está lleno, y no se reponen solas: las hogueras curan, pero no rellenan
+  pociones. Las partidas anteriores empiezan con el cinturón lleno.
+- **Botica junto a la forja de Bram** (la atiende él: no hay personaje nuevo). Un mostrador
+  con estantería de frascos, alambique y letrero. Cada poción cuesta 20 de oro, y «Llenar
+  todo» compra lo que falta. Mejoras con oro:
+  - Potencia (150 / 400 / 900): vida 35 → 65 %, maná 40 → 70 %.
+  - Capacidad (300 / 800): 3 → 5 de cada.
+  - Destilado (600): 8 → 6 s de espera.
+- Sólo oro: ni gemas ni pagos. La «Gacha / tienda» de docs/PENDING.md sigue sin hacer.
+
 ## v0.61.0 — Pulido: agua, puentes, luz, rocas y entradas
 
 Lo que se vio probando en el móvil:

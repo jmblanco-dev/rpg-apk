@@ -76,7 +76,8 @@ experiencia de maestría con su arma afín, que se mantiene por decisión de dis
 | Vida | 82 + 15·(nivel−1) + 6·T(VIT) + 1,5·T(FUE) (la Fuerza da 1/4) | ≥ 1 |
 | Defensa | 2·(nivel−1) + 0,5·T(VIT) + 0,5·T(FUE)·peso | reduce `DEF/(DEF+100)`, máx. 75 % |
 | Resistencia / aguante | 100 + 0,6·T(VIT) / regeneración × (1 + 0,6 %·T(VIT)·peso) | — |
-| Regeneración de vida | 0,04·T(VIT)·peso por segundo, tras 5 s sin recibir daño | — |
+| Regeneración de vida | 0,6 + 0,05·T(VIT)·peso por segundo, **siempre** (también en combate; v0.62.0) | — |
+| Regeneración de maná | 1,2 + 0,04·T(INT) por segundo, **siempre** (v0.62.0; antes 6/s fijos) | — |
 | Crítico / precisión (daño crítico) | 10 % + 0,4 %·T(crítico) / ×1,77 + 0,006·T(crítico) | 50 % / — |
 | Vel. de ataque | 1 + min(0,5 %·T(AGI), 40 %) | ×1,6 |
 | Evasión | coste de rodar 1 − min(0,5 %·T(AGI), 25 %); +min(0,002·T(AGI), 0,15) s de invulnerabilidad | ≥ ×0,5 |
@@ -88,6 +89,10 @@ experiencia de maestría con su arma afín, que se mantiene por decisión de dis
 Decisiones tomadas: la evasión no es una probabilidad de que el golpe falle (el juego es de esquiva
 manual), sino rodar más barato y una invulnerabilidad algo más larga; la precisión es daño crítico.
 La vida base baja de 120 a 82 para que un héroe nuevo siga teniendo 120 con sus atributos iniciales.
+Regeneración (v0.62.0): el ritmo es el mismo en combate y fuera. Para recuperarse más deprisa hay
+pociones (`PotionBelt`, botica de la Plaza) o descansar en una hoguera. La vida y el maná se
+conservan al cambiar de escena (bandera `hero_vitals`); se llenan al descansar, al volver a la
+Plaza, al subir de nivel y al reaparecer tras morir.
 
 **Daño del héroe** = arma × daño del arma (80/20) × (daño crítico si hay crítico) + arma × daño rúnico × daño mágico × potencia.
 **Daño recibido** = bruto × (1 − mitigación por defensa) × multiplicador de daño recibido (mínimo ×0,4).

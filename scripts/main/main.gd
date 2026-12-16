@@ -133,10 +133,13 @@ func _ready() -> void:
 		set_practice(true)
 		_place_dummies()
 	story = player.progression.story
+	_restore_vitals()
 	# Sistema de personaje: reiniciar atributos y talentos y cargar sets, sólo en la Plaza.
 	player.progression.at_base = location == StoryProgress.PLAZA
 	if arena.forge:
 		arena.forge.interacted.connect(_on_forge_interacted)
+	if arena.apothecary:
+		arena.apothecary.interacted.connect(func(_who: Player) -> void: hud.open_apothecary())
 	if arena is ClearingBuilder and (arena as ClearingBuilder).portal:
 		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
 	if arena.forest_portal:
@@ -153,6 +156,7 @@ func _ready() -> void:
 	if arena.has_method(&"stream_around"):
 		arena.call(&"stream_around", player)
 	hud.bind(player, camera, arena)
+	hud.set_potions_visible(not in_prologue)
 	hud.waypoint_source = region.objective_point if region else Callable()
 	# Prólogo: cada consejo pausa hasta tocarlo (se está aprendiendo a jugar).
 	hud.dialogue.hints_pause = in_prologue
@@ -211,6 +215,7 @@ func _notification(what: int) -> void:
 		UpdateService.request(get_tree())
 	# Android puede cerrar la app en segundo plano sin avisar: se guarda al salir de primer plano.
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
+		_store_vitals()
 		if GameSession.is_dirty():
 			GameSession.save_now()
 
@@ -604,6 +609,7 @@ func _fade_and_reload(color: Color) -> void:
 	tween.tween_interval(0.4)
 	tween.tween_property(curtain, "color:a", 1.0, 0.8)
 	await tween.finished
+	_store_vitals()
 	GameSession.save_now()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
@@ -629,8 +635,40 @@ func _zone_label() -> String:
 	return location
 
 
+# --- Vida y maná entre escenas (v0.62.0) --------------------------------------------
+
+## Vida y maná (fracciones) al cambiar de lugar o cerrar la app. Antes cada escena
+## empezaba con todo lleno, y bastaba con cruzar una puerta para curarse. Se llenan al
+## descansar en una hoguera, al volver a la Plaza (la base), al subir de nivel y al
+## reaparecer tras morir.
+const VITALS_FLAG := "hero_vitals"
+
+
+func _store_vitals() -> void:
+	if story == null or practice or in_prologue or player == null or not is_instance_valid(player) or player.health.is_dead:
+		return
+	if location == StoryProgress.PLAZA:
+		story.set_flag(VITALS_FLAG, null)
+		return
+	story.set_flag(VITALS_FLAG, [player.health.current / float(player.health.max_health), player.energy / player.get_max_energy()])
+
+
+func _restore_vitals() -> void:
+	var saved: Variant = story.flag(VITALS_FLAG)
+	if location == StoryProgress.PLAZA or in_prologue or not saved is Array or (saved as Array).size() < 2:
+		story.set_flag(VITALS_FLAG, null)
+		return
+	var hp := clampf(float(saved[0]), 0.0, 1.0)
+	player.health.current = maxi(1, ceili(player.health.max_health * hp))
+	player.health.health_changed.emit(player.health.current, player.health.max_health)
+	player.energy = player.get_max_energy() * clampf(float(saved[1]), 0.0, 1.0)
+	player.energy_changed.emit(player.energy, player.get_max_energy())
+
+
 ## Al morir: se cobra la penalización de la incursión y se prepara la pantalla.
 func _on_player_died() -> void:
+	if story:
+		story.set_flag(VITALS_FLAG, null)
 	if practice or in_prologue:
 		hud.set_death_info("", "Reintentar")
 		return
@@ -645,6 +683,9 @@ func _on_player_died() -> void:
 ## (usada o descubierta) o, sin ninguna, la Plaza (lo que cierra la incursión).
 func _restart() -> void:
 	Engine.time_scale = 1.0
+	# Se reaparece con la vida y el maná llenos.
+	if story:
+		story.set_flag(VITALS_FLAG, null)
 	if not practice and not in_prologue:
 		var waypoint := RegionDirector.respawn_waypoint(story)
 		if waypoint != &"":

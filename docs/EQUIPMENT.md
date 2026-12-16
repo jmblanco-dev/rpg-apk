@@ -80,11 +80,11 @@ pieza sólo entra en su ranura.
 |---|---|---|---|
 | Arma | Daño (por golpe) | Según el arma (v0.48, abajo) | Sí |
 | Casco | Vida, defensa | Vida, defensa, Espíritu, energía | No |
-| Pechera | Defensa, vida | Vida, defensa, reducción de daño | No |
+| Pechera | Defensa, vida | Vida, defensa, reducción de daño, Vitalidad, regeneración de vida | No |
 | Guantes | Daño físico, crítico | Crítico, daño crítico, velocidad de ataque, Fuerza | Sí |
 | Pantalones | Vida, defensa | Vida, defensa, resistencia | No |
 | Botas | Velocidad, resistencia | Velocidad, Agilidad, regeneración | No |
-| Collar | Energía, daño mágico | Energía, daño mágico, potencia mágica, Espíritu | Sí |
+| Collar | Energía, daño mágico | Energía, daño mágico, potencia mágica, Intelecto, regeneración de maná | Sí |
 | Anillo | Crítico o daño | Crítico, daño crítico, daño físico, Agilidad | Sí |
 
 Sólo se usan estadísticas que ya tienen efecto en combate (`Stat`). Las nuevas (esquiva,
