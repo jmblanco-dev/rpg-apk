@@ -76,14 +76,24 @@ func _process(delta: float) -> void:
 	_redraw_if_changed([snappedf(_press_anim, 0.002), style, color, size, position])
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	var center := get_center()
 	var r := radius * (1.0 - 0.05 * _press_anim)
-	UiStyle.round_button(self, center, r, color, _press_anim)
+	UiStyle.round_button(_batch, center, r, color, _press_anim)
 	var face := center + Vector2(0, 6.0 * _press_anim)
-	UiIcons.weapon_glyph(self, style, face, 1.45)
+	UiIcons.weapon_glyph(_batch, style, face, 1.45)
 	if _press_anim > 0.0:
-		draw_arc(face, r + 8.0 + 12.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.7), 5.0, true)
+		_batch.draw_arc(face, r + 8.0 + 12.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.7), 5.0, true)
 
 
 ## Sólo se redibuja si cambió algo de lo que se pinta (cada redibujado vuelve a

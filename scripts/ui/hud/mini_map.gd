@@ -98,19 +98,29 @@ func _gui_input(event: InputEvent) -> void:
 		long_pressed.emit()
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	var center := SIZE * 0.5
 	# Fondo: disco de hierba oscura semitransparente.
-	draw_circle(center + Vector2(0, 4), RADIUS + 4.0, Color(UiStyle.INK, 0.35))
-	draw_circle(center, RADIUS, Color(0.12, 0.2, 0.14, 0.78))
-	draw_circle(center, RADIUS * 0.66, Color(1, 1, 1, 0.025))
+	_batch.draw_circle(center + Vector2(0, 4), RADIUS + 4.0, Color(UiStyle.INK, 0.35))
+	_batch.draw_circle(center, RADIUS, Color(0.12, 0.2, 0.14, 0.78))
+	_batch.draw_circle(center, RADIUS * 0.66, Color(1, 1, 1, 0.025))
 	if _player:
 		_draw_arena(center)
 		_draw_enemies(center)
 		_draw_markers(center)
 		_draw_player(center)
 	# Sin remaches: en el mapa los rombos dorados son objetivos.
-	HudArt.gold_ring(self, center, RADIUS + 2.0, 7.0, false)
+	HudArt.gold_ring(_batch, center, RADIUS + 2.0, 7.0, false)
 
 
 func _clip(point: Vector2, margin: float) -> bool:
@@ -137,18 +147,18 @@ func _draw_arena(center: Vector2) -> void:
 			if (p - center).length() <= RADIUS - 3.0:
 				segment.append(p)
 			elif segment.size() > 1:
-				draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
+				_batch.draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
 				segment = PackedVector2Array()
 			else:
 				segment = PackedVector2Array()
 		if segment.size() > 1:
-			draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
+			_batch.draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
 	var scale := RADIUS / view_radius
 	for obstacle: Dictionary in _arena.obstacles:
 		var p := world_to_map(obstacle["position"])
 		var r := maxf(2.0, float(obstacle["radius"]) * scale)
 		if _clip(p, r):
-			draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
+			_batch.draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
 
 
 ## Bosque de la región 1 (mapa grande): caminos, río y barreras cercanas (ForestLayout).
@@ -175,12 +185,12 @@ func _clipped_line(center: Vector2, segment: Array, color: Color, width: float) 
 		if p.length() <= RADIUS - width * 0.5 - 1.0:
 			line.append(center + p)
 		elif line.size() > 1:
-			draw_polyline(line, color, width, true)
+			_batch.draw_polyline(line, color, width, true)
 			line = PackedVector2Array()
 		else:
 			line = PackedVector2Array()
 	if line.size() > 1:
-		draw_polyline(line, color, width, true)
+		_batch.draw_polyline(line, color, width, true)
 
 
 func _draw_enemies(center: Vector2) -> void:
@@ -190,8 +200,8 @@ func _draw_enemies(center: Vector2) -> void:
 			continue
 		var p := world_to_map(enemy.global_position)
 		if _clip(p, 4.0):
-			draw_circle(center + p, 5.5, UiStyle.INK)
-			draw_circle(center + p, 3.8, Color(1.0, 0.36, 0.32))
+			_batch.draw_circle(center + p, 5.5, UiStyle.INK)
+			_batch.draw_circle(center + p, 3.8, Color(1.0, 0.36, 0.32))
 
 
 func _draw_markers(center: Vector2) -> void:
@@ -204,15 +214,15 @@ func _draw_markers(center: Vector2) -> void:
 			if not marker.pin_to_edge:
 				continue
 			p = p.normalized() * (RADIUS - 8.0)
-		MinimapMarker.draw_icon(self, center + p, 6.0, marker.kind)
+		MinimapMarker.draw_icon(_batch, center + p, 6.0, marker.kind)
 
 
 func _draw_player(center: Vector2) -> void:
-	draw_player_arrow(self, center, _player.facing, _camera)
+	draw_player_arrow(_batch, center, _player.facing, _camera)
 
 
 ## Flecha del jugador orientada como la cámara (también la usa WorldMap).
-static func draw_player_arrow(canvas: CanvasItem, center: Vector2, facing: Vector3, camera: Camera3D, scale: float = 1.0) -> void:
+static func draw_player_arrow(canvas, center: Vector2, facing: Vector3, camera: Camera3D, scale: float = 1.0) -> void:
 	var axes := camera_axes(camera)
 	var direction := Vector2(facing.dot(axes[0]), -facing.dot(axes[1]))
 	if direction.length_squared() < 0.0001:

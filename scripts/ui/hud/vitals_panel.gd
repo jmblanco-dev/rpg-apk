@@ -162,7 +162,17 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if _player == null:
 		return
 	var shake := Vector2(sin(_time * 90.0), cos(_time * 70.0)) * 3.0 * _hurt
@@ -172,48 +182,48 @@ func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_time * 7.0) if low else 0.0
 	var hp_rect := Rect2(HP_RECT.position + shake, HP_RECT.size)
 	if low:
-		draw_style_box(UiStyle.box(Color(UiStyle.HP_LOW, 0.25 + 0.3 * pulse), 16), hp_rect.grow(6.0))
+		_batch.draw_style_box(UiStyle.box(Color(UiStyle.HP_LOW, 0.25 + 0.3 * pulse), 16), hp_rect.grow(6.0))
 	var hp_color := UiStyle.HP if not low else UiStyle.HP_LOW.lerp(Color(1.0, 0.55, 0.5), pulse * 0.5)
 	hp_color = hp_color.lerp(Color(0.6, 1.0, 0.6), _heal_flash * 0.6).lerp(Color.WHITE, _hurt * 0.35)
-	UiStyle.bar(self, hp_rect, hp_color, _hp, _hp_trail, HP_TRAIL)
+	UiStyle.bar(_batch, hp_rect, hp_color, _hp, _hp_trail, HP_TRAIL)
 	var hp_text := "%d / %d" % [_player.health.current, _player.health.max_health]
-	UiStyle.text(self, Vector2(hp_rect.position.x, hp_rect.position.y + 16), hp_text, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 6)
-	HudArt.diamond(self, Vector2(hp_rect.end.x + 5, hp_rect.get_center().y), 5.0)
+	UiStyle.text(_batch, Vector2(hp_rect.position.x, hp_rect.position.y + 16), hp_text, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 6)
+	HudArt.diamond(_batch, Vector2(hp_rect.end.x + 5, hp_rect.get_center().y), 5.0)
 
 	# Resistencia, con marcas del coste de cada esquiva.
 	var stamina_color := UiStyle.STAMINA.lerp(UiStyle.HP_LOW, _stamina_flash)
 	if _stamina_target > _stamina + 0.002:
 		stamina_color = stamina_color.lightened(0.15)
-	UiStyle.bar(self, STAMINA_RECT, stamina_color, _stamina, -1.0, Color.WHITE, 2.5)
+	UiStyle.bar(_batch, STAMINA_RECT, stamina_color, _stamina, -1.0, Color.WHITE, 2.5)
 	var cost_ratio := _player.dodge.get_stamina_cost() / _player.get_max_stamina()
 	if cost_ratio > 0.02:
 		var mark := cost_ratio
 		while mark < 0.999:
 			var x := STAMINA_RECT.position.x + STAMINA_RECT.size.x * mark
-			draw_line(Vector2(x, STAMINA_RECT.position.y), Vector2(x, STAMINA_RECT.end.y), UiStyle.INK, 2.5)
+			_batch.draw_line(Vector2(x, STAMINA_RECT.position.y), Vector2(x, STAMINA_RECT.end.y), UiStyle.INK, 2.5)
 			mark += cost_ratio
-	UiStyle.text(self, Vector2(STAMINA_RECT.end.x + 7, STAMINA_RECT.end.y + 2), "%d" % floori(_player.stamina), 13, Color(0.8, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	UiStyle.text(_batch, Vector2(STAMINA_RECT.end.x + 7, STAMINA_RECT.end.y + 2), "%d" % floori(_player.stamina), 13, Color(0.8, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
 	# Energía, con la marca del coste de cada habilidad.
 	var below := STAMINA_RECT.end.y
 	if _uses_energy:
 		below = ENERGY_RECT.end.y
-		UiStyle.bar(self, ENERGY_RECT, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 2.5)
+		UiStyle.bar(_batch, ENERGY_RECT, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 2.5)
 		var weapon := _player.equipment.get_weapon_data()
 		for skill: WeaponSkill in [weapon.skill, weapon.ultimate]:
 			if skill and skill.energy_cost > 0.0:
 				var cost := skill.get_energy_cost(_player.stats) / _player.get_max_energy()
 				if cost < 1.0:
 					var x := ENERGY_RECT.position.x + ENERGY_RECT.size.x * cost
-					draw_line(Vector2(x, ENERGY_RECT.position.y - 2), Vector2(x, ENERGY_RECT.end.y + 2), Color.WHITE, 2.0)
-		UiStyle.text(self, Vector2(ENERGY_RECT.end.x + 7, ENERGY_RECT.end.y + 3), "%d" % floori(_player.energy), 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+					_batch.draw_line(Vector2(x, ENERGY_RECT.position.y - 2), Vector2(x, ENERGY_RECT.end.y + 2), Color.WHITE, 2.0)
+		UiStyle.text(_batch, Vector2(ENERGY_RECT.end.x + 7, ENERGY_RECT.end.y + 3), "%d" % floori(_player.energy), 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
 	# Cargas de la pasiva del arma (Impulso, Sobrecarga…), debajo de las barras.
 	var passive := _passive()
 	if passive:
 		var y := below + 13.0
 		var label := passive.display_name.to_upper()
-		UiStyle.text(self, Vector2(HP_RECT.position.x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		UiStyle.text(_batch, Vector2(HP_RECT.position.x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 		var pip_x := HP_RECT.position.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
 		for i in passive.get_max_stacks():
-			HudArt.diamond(self, Vector2(pip_x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))
+			HudArt.diamond(_batch, Vector2(pip_x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))

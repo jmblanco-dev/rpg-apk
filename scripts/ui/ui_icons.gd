@@ -23,7 +23,7 @@ static func path_color(path: int) -> Color:
 
 
 ## Medallón circular (fondo del icono) + icono.
-static func medallion(canvas: CanvasItem, icon: StringName, center: Vector2, radius: float, color: Color, lit: bool = true) -> void:
+static func medallion(canvas, icon: StringName, center: Vector2, radius: float, color: Color, lit: bool = true) -> void:
 	var fill := color if lit else Color(0.3, 0.28, 0.38)
 	canvas.draw_circle(center + Vector2(0, 3), radius + 3.0, Color(UiStyle.INK, 0.4))
 	canvas.draw_circle(center, radius + 3.0, UiStyle.INK)
@@ -32,7 +32,7 @@ static func medallion(canvas: CanvasItem, icon: StringName, center: Vector2, rad
 	draw(canvas, icon, center, radius * 0.62, Color.WHITE if lit else Color(0.62, 0.6, 0.7))
 
 
-static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, color: Color) -> void:
+static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -> void:
 	var w := maxf(2.5, s * 0.2)
 	match icon:
 		&"strength", &"sword":
@@ -104,7 +104,7 @@ static func draw(canvas: CanvasItem, icon: StringName, c: Vector2, s: float, col
 			canvas.draw_circle(c, s * 0.5, color)
 
 
-static func _poly(canvas: CanvasItem, unit_points: Array, c: Vector2, s: float, color: Color) -> void:
+static func _poly(canvas, unit_points: Array, c: Vector2, s: float, color: Color) -> void:
 	var points := PackedVector2Array()
 	for p: Vector2 in unit_points:
 		points.append(c + p * s)
@@ -115,7 +115,7 @@ static func _poly(canvas: CanvasItem, unit_points: Array, c: Vector2, s: float, 
 
 
 ## Dibujo del arma por estilo (pestaña Armas, botón de ataque). `k` = escala (1 ≈ 40 px).
-static func weapon_glyph(canvas: CanvasItem, style: WeaponData.Style, c: Vector2, k: float, color: Color = Color.WHITE) -> void:
+static func weapon_glyph(canvas, style: WeaponData.Style, c: Vector2, k: float, color: Color = Color.WHITE) -> void:
 	match style:
 		WeaponData.Style.GREATSWORD:
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-16, 18) * k, c + Vector2(16, -18) * k]), color, 9.0 * k)
@@ -144,7 +144,7 @@ static func weapon_glyph(canvas: CanvasItem, style: WeaponData.Style, c: Vector2
 
 
 ## Candado pequeño (función que la historia aún no ha abierto).
-static func padlock(canvas: CanvasItem, center: Vector2, s: float, color: Color) -> void:
+static func padlock(canvas, center: Vector2, s: float, color: Color) -> void:
 	canvas.draw_arc(center + Vector2(0, -s * 0.35), s * 0.55, PI, TAU, 12, color, maxf(2.0, s * 0.25))
 	var body := Rect2(center + Vector2(-s * 0.85, -s * 0.3), Vector2(s * 1.7, s * 1.3))
 	canvas.draw_rect(body, color)

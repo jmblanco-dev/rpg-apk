@@ -57,7 +57,17 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if not is_showing():
 		return
 	var appear := clampf(_age / 0.25, 0.0, 1.0)
@@ -68,17 +78,17 @@ func _draw() -> void:
 	if _ribbon:
 		var ribbon_width := 460.0 * (0.4 + 0.6 * _back_ease(appear))
 		var rect := Rect2(center_x - ribbon_width * 0.5, 22, ribbon_width, 74 if _subtitle != "" else 58)
-		HudArt.plate(self, rect, 18, alpha, true)
+		HudArt.plate(_batch, rect, 18, alpha, true)
 		for side in [-1.0, 1.0]:
 			var tip := Vector2(center_x + side * (rect.size.x * 0.5 + 26), rect.get_center().y)
-			HudArt.diamond(self, tip, 9.0, Color(UiStyle.GOLD, alpha))
+			HudArt.diamond(_batch, tip, 9.0, Color(UiStyle.GOLD, alpha))
 	var y := 62.0
 	for line in lines:
 		var size_px := int(_title_size * pop)
-		UiStyle.text(self, Vector2(0, y), line, size_px, Color(_color, alpha), HORIZONTAL_ALIGNMENT_CENTER, size.x, maxi(6, int(size_px * 0.3)))
+		UiStyle.text(_batch, Vector2(0, y), line, size_px, Color(_color, alpha), HORIZONTAL_ALIGNMENT_CENTER, size.x, maxi(6, int(size_px * 0.3)))
 		y += _title_size * 1.1
 	if _subtitle != "":
-		UiStyle.text(self, Vector2(0, 88), _subtitle, 18, Color(1, 1, 1, alpha), HORIZONTAL_ALIGNMENT_CENTER, size.x, 6)
+		UiStyle.text(_batch, Vector2(0, 88), _subtitle, 18, Color(1, 1, 1, alpha), HORIZONTAL_ALIGNMENT_CENTER, size.x, 6)
 
 
 func _back_ease(t: float) -> float:

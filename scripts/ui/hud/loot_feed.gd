@@ -61,7 +61,17 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	for i in rows.size():
 		var row := rows[i]
 		var age := float(row["age"])
@@ -71,8 +81,8 @@ func _draw() -> void:
 		var y := i * (ROW_SIZE.y + ROW_GAP)
 		var rect := Rect2(Vector2(-40.0 * (1.0 - eased), y), ROW_SIZE)
 		var color: Color = row["color"]
-		HudArt.plate(self, rect, 12, alpha)
-		draw_style_box(UiStyle.box(Color(color, 0.85 * alpha), 3), Rect2(rect.position + Vector2(6, 8), Vector2(5, rect.size.y - 16)))
-		UiIcons.medallion(self, row["icon"], rect.position + Vector2(34, rect.size.y * 0.5), 15.0, Color(color, alpha))
-		UiStyle.text(self, rect.position + Vector2(58, 29), str(row["name"]), 17, Color(1, 1, 1, alpha), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 130, 6)
-		UiStyle.text(self, rect.position + Vector2(0, 30), "x%d" % int(row["amount"]), 20, Color(color.lightened(0.3), alpha), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 14, 7)
+		HudArt.plate(_batch, rect, 12, alpha)
+		_batch.draw_style_box(UiStyle.box(Color(color, 0.85 * alpha), 3), Rect2(rect.position + Vector2(6, 8), Vector2(5, rect.size.y - 16)))
+		UiIcons.medallion(_batch, row["icon"], rect.position + Vector2(34, rect.size.y * 0.5), 15.0, Color(color, alpha))
+		UiStyle.text(_batch, rect.position + Vector2(58, 29), str(row["name"]), 17, Color(1, 1, 1, alpha), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 130, 6)
+		UiStyle.text(_batch, rect.position + Vector2(0, 30), "x%d" % int(row["amount"]), 20, Color(color.lightened(0.3), alpha), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 14, 7)

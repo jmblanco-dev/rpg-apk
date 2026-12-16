@@ -149,7 +149,7 @@ static func fit_scale(axes: Array[Vector3], half: Vector2, room: float) -> float
 
 
 ## Caminos, río, acantilados y raíces del bosque de la región 1 (mapa grande y viaje).
-static func draw_forest_layout(canvas: CanvasItem, to_map: Callable, scale: float, path_color: Color) -> void:
+static func draw_forest_layout(canvas, to_map: Callable, scale: float, path_color: Color) -> void:
 	for path: Array in ForestLayout.PATHS:
 		var line := PackedVector2Array()
 		for point: Vector2 in path:
@@ -193,7 +193,7 @@ const DOOR_COLORS := {&"open": Color(0.42, 0.44, 0.4), &"lock": Color(1.0, 0.78,
 
 ## Planta del piso del templo (v0.55.0): las salas pisadas, o todas con el mapa; las puertas
 ## por tipo (las abiertas, del color de la sala) y la sala del jefe con la brújula.
-static func draw_temple(canvas: CanvasItem, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary) -> void:
+static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary) -> void:
 	var seen: Dictionary = state.get("seen", {})
 	var mapped: bool = state.get("map", false)
 	var inset := 1.2

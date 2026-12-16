@@ -34,11 +34,21 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	var center := size * 0.5
-	UiStyle.round_button(self, center, RADIUS, Color(0.36, 0.3, 0.52), _press_anim)
+	UiStyle.round_button(_batch, center, RADIUS, Color(0.36, 0.3, 0.52), _press_anim)
 	var face := center + Vector2(0, 6.0 * _press_anim)
-	draw_arc(face, RADIUS + 2.0, 0.0, TAU, 40, HudArt.GOLD_DARK, 3.0, true)
+	_batch.draw_arc(face, RADIUS + 2.0, 0.0, TAU, 40, HudArt.GOLD_DARK, 3.0, true)
 	for i in 3:
 		var y := face.y + (i - 1) * 9.0
-		UiStyle.icon_line(self, PackedVector2Array([Vector2(face.x - 11, y), Vector2(face.x + 11, y)]), Color.WHITE, 4.0)
+		UiStyle.icon_line(_batch, PackedVector2Array([Vector2(face.x - 11, y), Vector2(face.x + 11, y)]), Color.WHITE, 4.0)

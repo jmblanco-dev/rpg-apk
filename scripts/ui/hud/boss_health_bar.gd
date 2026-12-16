@@ -108,12 +108,22 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if boss == null:
 		return
 	var grow := 1.0 - _intro
 	var bar := Rect2(BAR.position + Vector2(BAR.size.x * 0.5 * (1.0 - grow), 0), Vector2(BAR.size.x * grow, BAR.size.y))
-	HudArt.plate(self, Rect2(16, 4, SIZE.x - 32, SIZE.y - 8), 20, 0.92)
+	HudArt.plate(_batch, Rect2(16, 4, SIZE.x - 32, SIZE.y - 8), 20, 0.92)
 	# Cuernos dorados a los lados: distinguen al jefe del enemigo normal.
 	for side in [-1.0, 1.0]:
 		var base := Vector2(SIZE.x * 0.5 + side * (SIZE.x * 0.5 - 18), BAR.get_center().y)
@@ -121,11 +131,11 @@ func _draw() -> void:
 		var outline := PackedVector2Array()
 		for p in horn:
 			outline.append(base + (p - base) * 1.25)
-		draw_colored_polygon(outline, UiStyle.INK)
-		draw_colored_polygon(horn, UiStyle.GOLD)
-	UiStyle.text(self, Vector2(0, 30), title.to_upper(), 22, Color(1.0, 0.84, 0.5), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 8)
+		_batch.draw_colored_polygon(outline, UiStyle.INK)
+		_batch.draw_colored_polygon(horn, UiStyle.GOLD)
+	UiStyle.text(_batch, Vector2(0, 30), title.to_upper(), 22, Color(1.0, 0.84, 0.5), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 8)
 	if bar.size.x > 4.0:
-		UiStyle.bar(self, bar, Color(0.86, 0.18, 0.22), _shown, _trail, TRAIL, 4.0)
+		UiStyle.bar(_batch, bar, Color(0.86, 0.18, 0.22), _shown, _trail, TRAIL, 4.0)
 	for i in phases.size():
 		var x := BAR.position.x + BAR.size.x * phases[i]
-		HudArt.diamond(self, Vector2(x, BAR.get_center().y), 6.0, Color(0.4, 0.36, 0.5) if i < phase else UiStyle.GOLD)
+		HudArt.diamond(_batch, Vector2(x, BAR.get_center().y), 6.0, Color(0.4, 0.36, 0.5) if i < phase else UiStyle.GOLD)

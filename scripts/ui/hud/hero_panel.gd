@@ -86,12 +86,22 @@ func _gui_input(event: InputEvent) -> void:
 		pressed.emit()
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if _player == null:
 		return
 	var progression := _player.progression
 	# Placa detrás del nombre y de las barras (VitalsPanel).
-	HudArt.plate(self, Rect2(PORTRAIT_CENTER.x, 8, PANEL_SIZE.x - PORTRAIT_CENTER.x, 96), 16, 1.0)
+	HudArt.plate(_batch, Rect2(PORTRAIT_CENTER.x, 8, PANEL_SIZE.x - PORTRAIT_CENTER.x, 96), 16, 1.0)
 	# Título elegido (logros, prompt 4): a la derecha del nombre, más pequeño y dorado.
 	var title := progression.profile.title
 	var name_width := 200.0
@@ -102,38 +112,38 @@ func _draw() -> void:
 		var size := 13
 		while size > 10 and UiStyle.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room:
 			size -= 1
-		UiStyle.text(self, Vector2(TITLE_RIGHT - room, 30), title, size, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, room, 4)
-	UiStyle.text(self, Vector2(112, 31), progression.profile.display_name, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, name_width + 2.0, 6)
+		UiStyle.text(_batch, Vector2(TITLE_RIGHT - room, 30), title, size, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, room, 4)
+	UiStyle.text(_batch, Vector2(112, 31), progression.profile.display_name, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, name_width + 2.0, 6)
 
 	# Retrato con aro dorado.
 	var pop := 1.0 + 0.12 * sin(_level_pop * PI)
 	var r := PORTRAIT_RADIUS * pop
-	draw_circle(PORTRAIT_CENTER, r + XP_RING_WIDTH + 4.0, UiStyle.INK)
-	draw_circle(PORTRAIT_CENTER, r, Color(0.22, 0.18, 0.34))
-	draw_circle(PORTRAIT_CENTER + Vector2(0, r * 0.35), r * 0.9, Color(0.3, 0.25, 0.45))
+	_batch.draw_circle(PORTRAIT_CENTER, r + XP_RING_WIDTH + 4.0, UiStyle.INK)
+	_batch.draw_circle(PORTRAIT_CENTER, r, Color(0.22, 0.18, 0.34))
+	_batch.draw_circle(PORTRAIT_CENTER + Vector2(0, r * 0.35), r * 0.9, Color(0.3, 0.25, 0.45))
 	if _portrait:
-		HudArt.circle_texture(self, _portrait.get_texture(), PORTRAIT_CENTER, r - 3.0, Rect2(0.08, 0.02, 0.84, 0.84))
-	HudArt.gold_ring(self, PORTRAIT_CENTER, r, 6.0, false)
+		HudArt.circle_texture(_batch, _portrait.get_texture(), PORTRAIT_CENTER, r - 3.0, Rect2(0.08, 0.02, 0.84, 0.84))
+	HudArt.gold_ring(_batch, PORTRAIT_CENTER, r, 6.0, false)
 	# Experiencia: anillo que se llena en el sentido del reloj desde arriba.
 	var ring_r := r + 3.0 + XP_RING_WIDTH * 0.5
-	draw_arc(PORTRAIT_CENTER, ring_r, 0.0, TAU, 56, Color(0.2, 0.16, 0.32), XP_RING_WIDTH, true)
+	_batch.draw_arc(PORTRAIT_CENTER, ring_r, 0.0, TAU, 56, Color(0.2, 0.16, 0.32), XP_RING_WIDTH, true)
 	var xp_ratio := 1.0 if progression.experience.is_max_level() else _xp_shown
 	if xp_ratio > 0.001:
 		var xp_color := UiStyle.XP.lerp(Color.WHITE, _xp_glow * 0.6)
-		draw_arc(PORTRAIT_CENTER, ring_r, -PI * 0.5, -PI * 0.5 + TAU * xp_ratio, 56, xp_color, XP_RING_WIDTH, true)
+		_batch.draw_arc(PORTRAIT_CENTER, ring_r, -PI * 0.5, -PI * 0.5 + TAU * xp_ratio, 56, xp_color, XP_RING_WIDTH, true)
 	if _level_pop > 0.0:
-		draw_arc(PORTRAIT_CENTER, r + 10.0 + 26.0 * (1.0 - _level_pop), 0.0, TAU, 48, Color(UiStyle.GOLD, _level_pop), 6.0, true)
+		_batch.draw_arc(PORTRAIT_CENTER, r + 10.0 + 26.0 * (1.0 - _level_pop), 0.0, TAU, 48, Color(UiStyle.GOLD, _level_pop), 6.0, true)
 
 	# Nivel: escudete bajo el retrato.
 	var badge := Rect2(PORTRAIT_CENTER.x - 30, PORTRAIT_CENTER.y + r - 6, 60, 28)
-	draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 14), Rect2(badge.position + Vector2(0, 3), badge.size))
-	draw_style_box(UiStyle.box(HudArt.GOLD_DARK, 14, UiStyle.INK, 3), badge)
-	draw_style_box(UiStyle.box(UiStyle.GOLD, 11), Rect2(badge.position + Vector2(3, 3), Vector2(badge.size.x - 6, badge.size.y * 0.5)))
-	UiStyle.text(self, Vector2(badge.position.x, badge.end.y - 7), "NV %d" % _player.level.level, 17, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 6)
+	_batch.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 14), Rect2(badge.position + Vector2(0, 3), badge.size))
+	_batch.draw_style_box(UiStyle.box(HudArt.GOLD_DARK, 14, UiStyle.INK, 3), badge)
+	_batch.draw_style_box(UiStyle.box(UiStyle.GOLD, 11), Rect2(badge.position + Vector2(3, 3), Vector2(badge.size.x - 6, badge.size.y * 0.5)))
+	UiStyle.text(_batch, Vector2(badge.position.x, badge.end.y - 7), "NV %d" % _player.level.level, 17, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 6)
 
 	# Puntos sin gastar: punto rojo con «!».
 	if progression.has_unspent_points():
 		var dot := PORTRAIT_CENTER + Vector2(r * 0.74, -r * 0.74)
-		draw_circle(dot, 13.0, UiStyle.INK)
-		draw_circle(dot, 10.0, Color(1.0, 0.32, 0.3))
-		UiStyle.text(self, dot + Vector2(-12, 6), "!", 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24, 0)
+		_batch.draw_circle(dot, 13.0, UiStyle.INK)
+		_batch.draw_circle(dot, 10.0, Color(1.0, 0.32, 0.3))
+		UiStyle.text(_batch, dot + Vector2(-12, 6), "!", 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24, 0)

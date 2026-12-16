@@ -79,7 +79,7 @@ func _draw() -> void:
 
 
 ## Dibujo de un objeto por ranura (las armas, por estilo). `k` = escala (1 ≈ 84 px de casilla).
-static func draw_glyph(canvas: CanvasItem, gear_slot: int, weapon_style: int, c: Vector2, k: float, color: Color) -> void:
+static func draw_glyph(canvas, gear_slot: int, weapon_style: int, c: Vector2, k: float, color: Color) -> void:
 	var ink := Color(UiStyle.INK, color.a)
 	match gear_slot:
 		GearSlot.Slot.WEAPON:

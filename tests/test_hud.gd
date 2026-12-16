@@ -102,3 +102,34 @@ func test_long_objective_wraps_instead_of_cutting() -> void:
 	for line: String in lines:
 		assert_true(UiStyle.font().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, layout[1]).x <= QuestTracker.WIDTH - 28.0, "cada línea cabe")
 	tracker.free()
+
+
+# --- CanvasBatch: las figuras del HUD en un solo lote ----------------------------------
+
+func test_canvas_batch_collects_shapes_into_one_batch() -> void:
+	var item := Control.new()
+	var batch := CanvasBatch.new(item)
+	batch.begin()
+	batch.draw_circle(Vector2(50, 50), 20, Color.RED)
+	assert_eq(batch.pending_triangles(), CanvasBatch.CIRCLE_SEGMENTS - 2, "un círculo es un abanico")
+	UiStyle.round_button(batch, Vector2(100, 100), 40, Color.ORANGE)
+	HudArt.gold_ring(batch, Vector2(200, 100), 50)
+	HudArt.plate(batch, Rect2(10, 200, 200, 50), 14, 1.0, true)
+	UiStyle.bar(batch, Rect2(10, 300, 200, 16), Color.GREEN, 0.5, 0.7)
+	UiStyle.icon_line(batch, PackedVector2Array([Vector2(0, 0), Vector2(10, 10), Vector2(20, 0)]), Color.WHITE, 4)
+	assert_true(batch.pending_triangles() > 500, "todo queda en el lote, sin dibujar aún")
+	# Una caja con sombra no la sabe hacer: la deja a Godot (y vacía el lote antes).
+	var shadowed := StyleBoxFlat.new()
+	shadowed.shadow_size = 4
+	assert_false(CanvasBatch._simple(shadowed))
+	assert_true(CanvasBatch._simple(UiStyle.box(Color.WHITE, 8, UiStyle.INK, 2)))
+	item.free()
+
+
+func test_canvas_batch_rounded_boxes_fit_their_rect() -> void:
+	var box := UiStyle.box(Color.WHITE, 40)
+	var rect := Rect2(0, 0, 60, 30)
+	var radii := CanvasBatch._radii(box, rect)
+	assert_true(radii.x + radii.y <= rect.size.x + 0.01 and radii.x + radii.w <= rect.size.y + 0.01, "los radios caben en la caja")
+	for point in CanvasBatch._rounded(rect, radii, 8):
+		assert_true(rect.grow(0.01).has_point(point), "el contorno no se sale")

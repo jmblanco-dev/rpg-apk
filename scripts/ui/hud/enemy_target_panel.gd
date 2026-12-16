@@ -117,12 +117,22 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if enemy == null or not is_instance_valid(enemy):
 		return
-	HudArt.plate(self, Rect2(0, 0, SIZE.x, SIZE.y), 18, 0.9, true)
-	UiStyle.text(self, Vector2(0, 24), enemy.data.display_name, 18, Color(1.0, 0.86, 0.8), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 6)
+	HudArt.plate(_batch, Rect2(0, 0, SIZE.x, SIZE.y), 18, 0.9, true)
+	UiStyle.text(_batch, Vector2(0, 24), enemy.data.display_name, 18, Color(1.0, 0.86, 0.8), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 6)
 	var color := Color(1.0, 0.32, 0.28).lerp(Color.WHITE, _hit_flash * 0.5)
-	UiStyle.bar(self, BAR, color, _shown, _trail, TRAIL, 3.0)
+	UiStyle.bar(_batch, BAR, color, _shown, _trail, TRAIL, 3.0)
 	var label := "%d / %d" % [enemy.health.current, enemy.health.max_health]
-	UiStyle.text(self, Vector2(BAR.position.x, BAR.position.y + 15), label, 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 5)
+	UiStyle.text(_batch, Vector2(BAR.position.x, BAR.position.y + 15), label, 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, BAR.size.x, 5)

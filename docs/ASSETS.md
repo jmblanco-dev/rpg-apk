@@ -83,7 +83,8 @@ junto a los recursos al incorporar un pack.
 
 - Personaje: ≤ 3 000 triángulos, 1 material.
 - Enemigo: ≤ 1 500 triángulos.
-- Escena visible: ≤ 100 000 triángulos, ≤ 150 llamadas de dibujo, 1 luz direccional con sombras.
+- Escena visible: ≤ 100 000 triángulos, ≤ 150 llamadas de dibujo (3D, sombras y HUD; el HUD
+  son ~30 con `CanvasBatch`), 1 luz direccional con sombras.
 - Texturas: atlas de paleta 256×256 o 512×512, compresión ETC2/ASTC.
 
 ## Vista previa de modelos

@@ -25,7 +25,17 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if not visible or not target.is_finite():
 		return
 	var origin := camera.unproject_position(player.global_position + Vector3(0, 0.9, 0))
@@ -40,9 +50,9 @@ func _draw() -> void:
 	var shadow := PackedVector2Array()
 	for point in points:
 		shadow.append(point + Vector2(0, 3))
-	draw_colored_polygon(shadow, Color(UiStyle.INK, 0.45))
-	draw_colored_polygon(points, COLOR)
-	draw_polyline(points + PackedVector2Array([points[0]]), Color(UiStyle.INK, 0.8), 2.5, true)
+	_batch.draw_colored_polygon(shadow, Color(UiStyle.INK, 0.45))
+	_batch.draw_colored_polygon(points, COLOR)
+	_batch.draw_polyline(points + PackedVector2Array([points[0]]), Color(UiStyle.INK, 0.8), 2.5, true)
 	var offset := target - player.global_position
 	var meters := roundi(Vector2(offset.x, offset.z).length())
 	# La distancia va más allá de la punta, nunca entre la flecha y el héroe: el texto es
@@ -50,4 +60,4 @@ func _draw() -> void:
 	var label := "%d m" % meters
 	var half_width := UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x * 0.5
 	var center := tip + direction * (20.0 + 8.0 + absf(direction.x) * half_width + absf(direction.y) * 11.0)
-	UiStyle.text(self, center + Vector2(-60, 7), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 6)
+	UiStyle.text(_batch, center + Vector2(-60, 7), label, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, 6)

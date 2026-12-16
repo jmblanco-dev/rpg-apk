@@ -24,7 +24,7 @@ const PALETTE := {
 
 
 ## Dibuja el icono de `item` centrado en `c`. `k` = escala (1 ≈ casilla de 84 px).
-static func draw(canvas: CanvasItem, item: GearItem, c: Vector2, k: float) -> void:
+static func draw(canvas, item: GearItem, c: Vector2, k: float) -> void:
 	var texture := _texture(item)
 	if texture:
 		var side := 58.0 * k
@@ -50,7 +50,7 @@ static func _texture(item: GearItem) -> Texture2D:
 	return null
 
 
-static func _weapon(canvas: CanvasItem, weapon: WeaponData, c: Vector2, k: float) -> void:
+static func _weapon(canvas, weapon: WeaponData, c: Vector2, k: float) -> void:
 	UiIcons.weapon_glyph(canvas, weapon.style, c, 0.95 * k, weapon.blade_color)
 	if weapon.advanced:
 		# Corona del jefe: arma avanzada.
@@ -58,7 +58,7 @@ static func _weapon(canvas: CanvasItem, weapon: WeaponData, c: Vector2, k: float
 		_poly(canvas, [Vector2(-9, 4), Vector2(-9, -4), Vector2(-4, 0), Vector2(0, -7), Vector2(4, 0), Vector2(9, -4), Vector2(9, 4)], at, k, weapon.accent_color)
 
 
-static func _set_emblem(canvas: CanvasItem, item: GearItem, c: Vector2, k: float) -> void:
+static func _set_emblem(canvas, item: GearItem, c: Vector2, k: float) -> void:
 	var gear_set := GearSetCatalog.get_default().for_item(item.id)
 	if gear_set == null:
 		return
@@ -71,7 +71,7 @@ static func _set_emblem(canvas: CanvasItem, item: GearItem, c: Vector2, k: float
 # --- Formas de armadura ------------------------------------------------------------
 # Coordenadas en «unidades de casilla» (±24 ≈ el dibujo entero), escaladas por k.
 
-static func _armor(canvas: CanvasItem, shape: StringName, slot: int, c: Vector2, k: float, body: Color, trim: Color) -> void:
+static func _armor(canvas, shape: StringName, slot: int, c: Vector2, k: float, body: Color, trim: Color) -> void:
 	match shape:
 		# Cabeza
 		&"helm":
@@ -201,12 +201,12 @@ static func _armor(canvas: CanvasItem, shape: StringName, slot: int, c: Vector2,
 			ItemTile.draw_glyph(canvas, slot, -1, c, k, body)
 
 
-static func _ring_band(canvas: CanvasItem, c: Vector2, k: float, color: Color) -> void:
+static func _ring_band(canvas, c: Vector2, k: float, color: Color) -> void:
 	canvas.draw_arc(c + Vector2(0, 7) * k, 14 * k, 0, TAU, 28, UiStyle.INK, 10 * k)
 	canvas.draw_arc(c + Vector2(0, 7) * k, 14 * k, 0, TAU, 28, color, 5.5 * k)
 
 
-static func _chain(canvas: CanvasItem, c: Vector2, k: float, color: Color) -> void:
+static func _chain(canvas, c: Vector2, k: float, color: Color) -> void:
 	var points := PackedVector2Array([c + Vector2(-16, -21) * k, c + Vector2(0, 0) * k, c + Vector2(16, -21) * k])
 	canvas.draw_polyline(points, UiStyle.INK, 5 * k)
 	canvas.draw_polyline(points, color, 2.5 * k)
@@ -221,7 +221,7 @@ static func _arc_points(center: Vector2, rx: float, ry: float, from: float, to: 
 
 
 ## Polígono en unidades de casilla, relleno y (si `outline`) con borde de tinta.
-static func _poly(canvas: CanvasItem, unit_points: Array, c: Vector2, k: float, color: Color, outline: bool = true) -> void:
+static func _poly(canvas, unit_points: Array, c: Vector2, k: float, color: Color, outline: bool = true) -> void:
 	var points := PackedVector2Array()
 	for p: Vector2 in unit_points:
 		points.append(c + p * k)

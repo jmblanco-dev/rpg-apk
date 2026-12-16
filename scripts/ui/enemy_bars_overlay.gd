@@ -20,7 +20,17 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if camera == null:
 		return
 	var target: Enemy = combat.target if combat else null
@@ -37,11 +47,11 @@ func _draw() -> void:
 			continue
 		var point := camera.unproject_position(anchor)
 		var rect := Rect2(point.x - WIDTH * 0.5, point.y - HEIGHT, WIDTH, HEIGHT)
-		UiStyle.bar(self, rect, Color(1.0, 0.3, 0.28) if is_target else Color(1.0, 0.55, 0.3), ratio, -1.0, Color.WHITE, 2.5)
+		UiStyle.bar(_batch, rect, Color(1.0, 0.3, 0.28) if is_target else Color(1.0, 0.55, 0.3), ratio, -1.0, Color.WHITE, 2.5)
 		if is_target:
 			var bob := sin(Time.get_ticks_msec() * 0.008) * 3.0
 			var tip := Vector2(point.x, rect.position.y - 8.0 + bob)
 			var arrow := PackedVector2Array([tip, tip + Vector2(-11, -14), tip + Vector2(11, -14)])
 			var outline := PackedVector2Array([tip + Vector2(0, 4), tip + Vector2(-16, -17), tip + Vector2(16, -17)])
-			draw_colored_polygon(outline, UiStyle.INK)
-			draw_colored_polygon(arrow, UiStyle.GOLD)
+			_batch.draw_colored_polygon(outline, UiStyle.INK)
+			_batch.draw_colored_polygon(arrow, UiStyle.GOLD)

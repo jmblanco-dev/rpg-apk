@@ -121,18 +121,28 @@ func _process(delta: float) -> void:
 		set_process(false)
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	if objective == "":
 		return
 	var rect := Rect2(Vector2.ZERO, size)
-	HudArt.plate(self, rect, 14, 0.95)
+	HudArt.plate(_batch, rect, 14, 0.95)
 	# Cabecera: rombo, «OBJETIVO» y flecha de plegado.
-	HudArt.diamond(self, Vector2(18, HEADER_HEIGHT * 0.5 + 2), 6.0)
-	UiStyle.text(self, Vector2(32, 22), "OBJETIVO", 14, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+	HudArt.diamond(_batch, Vector2(18, HEADER_HEIGHT * 0.5 + 2), 6.0)
+	UiStyle.text(_batch, Vector2(32, 22), "OBJETIVO", 14, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 	var arrow_center := Vector2(size.x - 18, HEADER_HEIGHT * 0.5 + 2)
 	var arrow := PackedVector2Array([arrow_center + Vector2(-6, -3), arrow_center + Vector2(6, -3), arrow_center + Vector2(0, 4)]) if not collapsed \
 		else PackedVector2Array([arrow_center + Vector2(-3, -6), arrow_center + Vector2(4, 0), arrow_center + Vector2(-3, 6)])
-	draw_colored_polygon(arrow, UiStyle.GOLD)
+	_batch.draw_colored_polygon(arrow, UiStyle.GOLD)
 	if collapsed:
 		return
 	var room := _text_room()
@@ -143,8 +153,8 @@ func _draw() -> void:
 	var two := lines.size() > 1
 	var top := HEADER_HEIGHT + (22.0 if two else 24.0)
 	for i in lines.size():
-		UiStyle.text(self, Vector2(14, top + i * LINE_HEIGHT), lines[i], text_size, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, room, 6)
+		UiStyle.text(_batch, Vector2(14, top + i * LINE_HEIGHT), lines[i], text_size, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, room, 6)
 	if progress != "":
 		var scale := 1.0 + 0.35 * _pop
 		var size_px := int(22 * scale)
-		UiStyle.text(self, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26 + (LINE_HEIGHT * 0.5 if two else 0.0)), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)
+		UiStyle.text(_batch, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26 + (LINE_HEIGHT * 0.5 if two else 0.0)), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)

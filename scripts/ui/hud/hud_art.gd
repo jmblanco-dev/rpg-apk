@@ -9,7 +9,7 @@ const PLATE := Color(0.08, 0.06, 0.13, 0.7)
 
 
 ## Rombo con contorno (remache, punta de cinta, marca de fase).
-static func diamond(canvas: CanvasItem, center: Vector2, half: float, color: Color = UiStyle.GOLD) -> void:
+static func diamond(canvas, center: Vector2, half: float, color: Color = UiStyle.GOLD) -> void:
 	var outline := half + 3.0
 	canvas.draw_colored_polygon(PackedVector2Array([
 		center + Vector2(0, -outline), center + Vector2(outline, 0), center + Vector2(0, outline), center + Vector2(-outline, 0)]), UiStyle.INK)
@@ -20,7 +20,7 @@ static func diamond(canvas: CanvasItem, center: Vector2, half: float, color: Col
 
 
 ## Estrella de cinco puntas con borde de tinta y brillo arriba (objetivo de misión principal).
-static func star(canvas: CanvasItem, center: Vector2, radius: float, color: Color = UiStyle.GOLD) -> void:
+static func star(canvas, center: Vector2, radius: float, color: Color = UiStyle.GOLD) -> void:
 	canvas.draw_colored_polygon(_star_points(center, radius + 3.2, 0.5), UiStyle.INK)
 	canvas.draw_colored_polygon(_star_points(center, radius, 0.46), color)
 	canvas.draw_colored_polygon(_star_points(center + Vector2(0, -radius * 0.18), radius * 0.42, 0.46), Color(1, 1, 1, 0.35))
@@ -35,7 +35,7 @@ static func _star_points(center: Vector2, radius: float, inner: float) -> Packed
 
 
 ## Aro de oro con base de piedra y cuatro remaches (retrato, minimapa).
-static func gold_ring(canvas: CanvasItem, center: Vector2, radius: float, width: float = 7.0, studs: bool = true) -> void:
+static func gold_ring(canvas, center: Vector2, radius: float, width: float = 7.0, studs: bool = true) -> void:
 	canvas.draw_arc(center + Vector2(0, 4), radius + width * 0.5 + 3.0, 0.0, TAU, 64, Color(UiStyle.INK, 0.4), width + 6.0, true)
 	canvas.draw_arc(center, radius, 0.0, TAU, 64, UiStyle.INK, width + 6.0, true)
 	canvas.draw_arc(center, radius, 0.0, TAU, 64, GOLD_DARK, width, true)
@@ -48,7 +48,7 @@ static func gold_ring(canvas: CanvasItem, center: Vector2, radius: float, width:
 
 
 ## Placa oscura semitransparente con ribete dorado fino.
-static func plate(canvas: CanvasItem, rect: Rect2, radius: int = 14, alpha: float = 1.0, studs: bool = false) -> void:
+static func plate(canvas, rect: Rect2, radius: int = 14, alpha: float = 1.0, studs: bool = false) -> void:
 	canvas.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.3 * alpha), radius), Rect2(rect.position + Vector2(0, 3), rect.size))
 	canvas.draw_style_box(UiStyle.box(Color(PLATE, PLATE.a * alpha), radius, Color(UiStyle.INK, alpha), 3), rect)
 	var trim := rect.grow(-5.0)
@@ -76,7 +76,7 @@ static func _trim_box(radius: int, alpha: float) -> StyleBoxFlat:
 
 
 ## Polígono circular con UV: recorta una textura en círculo (retrato).
-static func circle_texture(canvas: CanvasItem, texture: Texture2D, center: Vector2, radius: float, uv_rect: Rect2 = Rect2(0, 0, 1, 1)) -> void:
+static func circle_texture(canvas, texture: Texture2D, center: Vector2, radius: float, uv_rect: Rect2 = Rect2(0, 0, 1, 1)) -> void:
 	var points := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	for i in 40:

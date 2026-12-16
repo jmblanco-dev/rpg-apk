@@ -134,19 +134,29 @@ func _notification(what: int) -> void:
 		release()
 
 
+## Todo lo de `_draw` va en un solo lote (CanvasBatch): menos llamadas de dibujo.
+var _batch := CanvasBatch.new(self)
+
+
 func _draw() -> void:
+	_batch.begin()
+	_draw_batched()
+	_batch.flush()
+
+
+func _draw_batched() -> void:
 	var active := _touch_index != -1
 	var alpha := 1.0 if active else 0.55
-	draw_circle(_base, radius + 4.0, Color(UiStyle.INK, 0.35 * alpha))
-	draw_circle(_base, radius, Color(1, 1, 1, 0.14 * alpha))
-	draw_arc(_base, radius, 0.0, TAU, 64, Color(1, 1, 1, 0.55 * alpha), 4.0, true)
+	_batch.draw_circle(_base, radius + 4.0, Color(UiStyle.INK, 0.35 * alpha))
+	_batch.draw_circle(_base, radius, Color(1, 1, 1, 0.14 * alpha))
+	_batch.draw_arc(_base, radius, 0.0, TAU, 64, Color(1, 1, 1, 0.55 * alpha), 4.0, true)
 	if active and _output != Vector2.ZERO:
 		var angle := _output.angle()
-		draw_arc(_base, radius - 1.0, angle - 0.5, angle + 0.5, 20, Color(UiStyle.ACCENT, 0.95), 8.0, true)
+		_batch.draw_arc(_base, radius - 1.0, angle - 0.5, angle + 0.5, 20, Color(UiStyle.ACCENT, 0.95), 8.0, true)
 	# Pomo: botón de caramelo pequeño.
 	var knob_color := Color(1, 1, 1, 0.92) if active else Color(0.92, 0.94, 1.0, 0.75)
-	draw_circle(_knob + Vector2(0, 4), knob_radius + 3.0, Color(UiStyle.INK, 0.35 * alpha))
-	draw_circle(_knob, knob_radius + 3.0, Color(UiStyle.INK, 0.85 * alpha))
-	draw_circle(_knob, knob_radius, knob_color.darkened(0.18))
-	draw_circle(_knob - Vector2(0, knob_radius * 0.1), knob_radius * 0.9, knob_color)
-	draw_circle(_knob - Vector2(0, knob_radius * 0.42), knob_radius * 0.32, Color(1, 1, 1, 0.5 * alpha))
+	_batch.draw_circle(_knob + Vector2(0, 4), knob_radius + 3.0, Color(UiStyle.INK, 0.35 * alpha))
+	_batch.draw_circle(_knob, knob_radius + 3.0, Color(UiStyle.INK, 0.85 * alpha))
+	_batch.draw_circle(_knob, knob_radius, knob_color.darkened(0.18))
+	_batch.draw_circle(_knob - Vector2(0, knob_radius * 0.1), knob_radius * 0.9, knob_color)
+	_batch.draw_circle(_knob - Vector2(0, knob_radius * 0.42), knob_radius * 0.32, Color(1, 1, 1, 0.5 * alpha))

@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.57.1 — HUD en lotes (rendimiento)
+
+- **Llamadas de dibujo del HUD: de ~307 a ~30.** Cada círculo, arco, polígono y caja
+  redondeada era una llamada; ahora cada control del HUD junta sus figuras en un solo lote
+  de triángulos (`CanvasBatch`). Lo usan los botones, el joystick, el retrato, las barras, el
+  minimapa, el objetivo, los avisos, la barra del jefe, las barras de los enemigos, el panel
+  del objetivo, el aviso de interacción, la flecha del objetivo y el botín.
+- **Total del templo: de ~393–560 a ~115–230 llamadas.** Fuera de combate queda dentro del
+  presupuesto de 150; en la pelea con el Ciervo el resto es 3D (jefe, avisos en el suelo y
+  partículas).
+- Mismo aspecto: comparado píxel a píxel antes y después; sólo cambian bordes suavizados.
+  Las polilíneas llevan inglete en los codos para que las flechas no se estrechen.
+
 ## v0.57.0 — Puzzles encadenados, retos y el Ciervo con el cántaro (fase 4 del brief, tercera parte)
 
 - **Puzzles entre salas y pisos**:

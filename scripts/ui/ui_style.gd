@@ -62,7 +62,7 @@ static func box(color: Color, radius: int, border: Color = Color.TRANSPARENT, bo
 
 
 ## Texto con contorno grueso. `position` es la línea base izquierda del área de `width`.
-static func text(canvas: CanvasItem, position: Vector2, value: String, size: int, color: Color = Color.WHITE, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, outline: int = -1) -> void:
+static func text(canvas, position: Vector2, value: String, size: int, color: Color = Color.WHITE, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, outline: int = -1) -> void:
 	var f := font()
 	var thickness := outline if outline >= 0 else maxi(4, int(size * 0.32))
 	canvas.draw_string_outline(f, position, value, align, width, size, thickness, Color(INK, color.a))
@@ -70,7 +70,7 @@ static func text(canvas: CanvasItem, position: Vector2, value: String, size: int
 
 
 ## Barra con borde oscuro, fondo, rastro opcional, relleno de dos tonos y reflejo.
-static func bar(canvas: CanvasItem, rect: Rect2, fill: Color, ratio: float, trail_ratio: float = -1.0, trail_color: Color = Color.WHITE, border: float = 3.0) -> void:
+static func bar(canvas, rect: Rect2, fill: Color, ratio: float, trail_ratio: float = -1.0, trail_color: Color = Color.WHITE, border: float = 3.0) -> void:
 	var outer := rect.grow(border)
 	var radius := int(outer.size.y * 0.5)
 	var inner_radius := int(rect.size.y * 0.5)
@@ -92,7 +92,7 @@ static func bar(canvas: CanvasItem, rect: Rect2, fill: Color, ratio: float, trai
 
 
 ## Botón redondo "de caramelo": sombra, borde oscuro, relleno y brillo superior.
-static func round_button(canvas: CanvasItem, center: Vector2, radius: float, color: Color, pressed: float = 0.0) -> void:
+static func round_button(canvas, center: Vector2, radius: float, color: Color, pressed: float = 0.0) -> void:
 	var drop := 6.0 * (1.0 - pressed)
 	var c := center + Vector2(0, 6.0 - drop)
 	canvas.draw_circle(c + Vector2(0, drop), radius + 4.0, Color(INK, 0.4))
@@ -102,7 +102,7 @@ static func round_button(canvas: CanvasItem, center: Vector2, radius: float, col
 	_ellipse(canvas, c - Vector2(0, radius * 0.5), Vector2(radius * 0.55, radius * 0.22), Color(1, 1, 1, 0.38))
 
 
-static func _ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color: Color) -> void:
+static func _ellipse(canvas, center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
 	for i in 24:
 		var angle := TAU * i / 24.0
@@ -111,7 +111,7 @@ static func _ellipse(canvas: CanvasItem, center: Vector2, radii: Vector2, color:
 
 
 ## Polilínea con contorno oscuro (iconos).
-static func icon_line(canvas: CanvasItem, points: PackedVector2Array, color: Color, width: float) -> void:
+static func icon_line(canvas, points: PackedVector2Array, color: Color, width: float) -> void:
 	canvas.draw_polyline(points, Color(INK, color.a), width + 5.0, true)
 	for point in [points[0], points[points.size() - 1]]:
 		canvas.draw_circle(point, (width + 5.0) * 0.5, Color(INK, color.a))
@@ -183,7 +183,7 @@ static func panel_box(color: Color = Color(0.17, 0.14, 0.28, 0.96), radius: int 
 
 ## Tarjeta con relieve: sombra, borde de tinta, cuerpo de dos tonos, brillo
 ## superior y, si se pide, un borde de color (seleccionada, destacada).
-static func card(canvas: CanvasItem, rect: Rect2, color: Color, radius: int = 20, accent: Color = Color.TRANSPARENT, pressed: bool = false) -> void:
+static func card(canvas, rect: Rect2, color: Color, radius: int = 20, accent: Color = Color.TRANSPARENT, pressed: bool = false) -> void:
 	var lift := 0.0 if pressed else 5.0
 	var body := Rect2(rect.position + Vector2(0, 5.0 - lift), Vector2(rect.size.x, rect.size.y - 5.0))
 	if lift > 0.0:
@@ -219,7 +219,7 @@ static func _top_box(color: Color, radius: int) -> StyleBoxFlat:
 
 
 ## Píldora oscura con icono y número (puntos, monedas…).
-static func counter_pill(canvas: CanvasItem, rect: Rect2, icon: StringName, label: String, value: int, color: Color) -> void:
+static func counter_pill(canvas, rect: Rect2, icon: StringName, label: String, value: int, color: Color) -> void:
 	var radius := int(rect.size.y * 0.5)
 	canvas.draw_style_box(box(Color(INK, 0.4), radius), Rect2(rect.position + Vector2(0, 3), rect.size))
 	canvas.draw_style_box(box(Color(0.07, 0.05, 0.13), radius, INK, 3), rect)
