@@ -31,6 +31,8 @@ const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 const RIVERBED := Color(0.36, 0.33, 0.27)
 ## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
 const WATER_SHADER := preload("res://shaders/water.gdshader")
+## Espuma del río (tools/textures/make_water_foam.gd).
+const WATER_FOAM := preload("res://assets/shaders/water_foam.png")
 enum Water { POOL, CHANNEL, FALL, RIVER }
 static var _water_material: ShaderMaterial
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
@@ -763,6 +765,7 @@ func _set_water_kind(mesh: MeshInstance3D, kind: Water) -> void:
 	if _water_material == null:
 		_water_material = ShaderMaterial.new()
 		_water_material.shader = WATER_SHADER
+		_water_material.set_shader_parameter(&"foam_tex", WATER_FOAM)
 	mesh.material_override = _water_material
 	mesh.set_instance_shader_parameter(&"kind", int(kind))
 	mesh.set_instance_shader_parameter(&"tint", WATER_GRAY)
@@ -978,21 +981,8 @@ func _build_river() -> void:
 		# Lecho y orilla mojada (v0.61.0): barro oscuro bajo el agua que asoma 0,4 m a cada
 		# lado. Antes el agua flotaba sobre la hierba.
 		_put(PropFactory.box(), Vector3(mid.x, 0.015, mid.y), Vector3(a.distance_to(b) + 1.6, 0.02, ForestLayout.RIVER_WIDTH + 0.8), _vary(RIVERBED, 0.02), water.rotation.y, false)
-		# Colisión por tramos secos: se corta donde hay un cruce.
-		var length := a.distance_to(b)
-		# Cada 25 cm: los pasos secos son estrechos (el ancho del puente).
-		var steps := ceili(length * 4.0)
-		var run_start := -1
-		for k in steps + 1:
-			var t := float(k) / steps
-			var open := k == steps or ForestLayout.at_crossing(a.lerp(b, t))
-			if not open and run_start < 0:
-				run_start = k
-			elif open and run_start >= 0:
-				var from := a.lerp(b, float(run_start) / steps)
-				var to := a.lerp(b, float(k) / steps)
-				_box(from, to, ForestLayout.RIVER_WIDTH - 0.4, 3.0)
-				run_start = -1
+	for run: Array in ForestLayout.river_collision_runs():
+		_exact_box(run[0], run[1], ForestLayout.RIVER_WIDTH - 0.4, 3.0)
 	for spot: Vector2 in ForestLayout.BRIDGES:
 		_build_bridge(spot)
 	for spot: Vector2 in ForestLayout.FORDS:
@@ -1026,16 +1016,19 @@ func _build_bridge(at: Vector2) -> void:
 
 
 func _build_ford(at: Vector2) -> void:
+	# v0.62.1: un camino de piedras planas y juntas, de orilla a orilla, del ancho del paso
+	# seco (CROSSING_HALF del vado): dos piedras por fila, al tresbolillo.
 	var across := _river_direction(at).orthogonal()
-	var count := 6
-	for k in count:
-		var offset := across * (-ForestLayout.RIVER_WIDTH * 0.5 - 0.6 + k * (ForestLayout.RIVER_WIDTH + 1.2) / (count - 1))
-		for s_: float in [-2.4, -1.2, 0.0, 1.2, 2.4]:
-			# Piedras sueltas, no un empedrado: la del medio casi siempre, las de fuera menos.
-			if _rng.randf() < (0.15 if s_ == 0.0 else 0.5):
-				continue
-			var spot := at + offset + across.orthogonal() * s_ + Vector2(_rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.2, 0.2))
-			_put(PropFactory.blob(_rng.randi() % 4, 0.22), Vector3(spot.x, 0.1, spot.y), Vector3(0.62, 0.22, 0.55), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+	var along := across.orthogonal()
+	var span := ForestLayout.RIVER_WIDTH + 1.4
+	var rows := 8
+	for k in rows:
+		var offset := across * (-span * 0.5 + k * span / (rows - 1))
+		var stagger := 0.16 if k % 2 == 0 else -0.16
+		for s_: float in [-0.5, 0.5]:
+			var spot := at + offset + along * (s_ + stagger) + Vector2(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06))
+			# Con contorno (sombra activada): cada piedra se ve suelta.
+			_put(PropFactory.blob(_rng.randi() % 4, 0.16), Vector3(spot.x, 0.1, spot.y), Vector3(0.6, 0.22, 0.52), _vary(STONE, 0.05), _rng.randf() * TAU, true)
 
 
 # --- Acantilados, raíces y zarzas (ForestLayout) ---------------------------------------
@@ -1113,6 +1106,19 @@ func _add_giant_root(a: Vector2, b: Vector2) -> void:
 
 
 ## Caja de colisión a lo largo de un tramo (de `a` a `b`, con `width` de ancho).
+## Caja de colisión de a a b, sin alargar los extremos (el río: ver river_collision_runs).
+func _exact_box(a: Vector2, b: Vector2, width: float, height: float) -> CollisionShape3D:
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(width, height, a.distance_to(b))
+	shape.shape = box
+	var mid := (a + b) * 0.5
+	shape.position = Vector3(mid.x, height * 0.5, mid.y)
+	shape.rotation.y = atan2(b.x - a.x, b.y - a.y)
+	_body.add_child(shape)
+	return shape
+
+
 func _box(a: Vector2, b: Vector2, width: float, height: float) -> CollisionShape3D:
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

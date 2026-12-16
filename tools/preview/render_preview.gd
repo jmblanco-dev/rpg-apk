@@ -184,6 +184,10 @@ func _shoot_hero(sheet_name: String, look: String, weapon_id: String, armor_ids:
 	model.apply_appearance(appearance)
 	_stage.add_child(model)
 	model.set_weapon_visual(WeaponInstance.create(weapon, clampi(int(_opts.get("quality", "0")), 0, 5)))
+	# Clips calculados en el juego (beber, v0.62.1).
+	HeroClips.ensure_drink(model.skeleton)
+	if StringName(_opts.get("anim", "")) == HeroClips.DRINK:
+		model.show_flask(Color(1.0, 0.4, 0.45), 999.0)
 	var player := AnimationPlayer.new()
 	_stage.add_child(player)
 	player.add_animation_library(&"", HeroClips.library())

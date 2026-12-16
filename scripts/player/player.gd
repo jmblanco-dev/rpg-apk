@@ -604,6 +604,12 @@ signal potion_failed(kind: StringName, reason: String)
 
 ## Segundos que faltan para poder beber otra de cada tipo.
 var _potion_wait := {}
+## Lo que aún devuelve cada poción bebida: tipo → [cantidad que queda, espera, resto
+## sin entregar de la vida]. La barra sube durante POTION_FLOW segundos.
+var _potion_flow := {}
+## Desde que se pulsa hasta el primer sorbo, y cuánto tarda en entregarse todo.
+const POTION_DELAY := 0.4
+const POTION_FLOW := 0.9
 
 
 ## Bebe una poción de `kind` (PotionBelt.HEALTH o MANA). Devuelve "" si se bebió, o el
@@ -626,14 +632,11 @@ func drink(kind: StringName) -> String:
 		return reason
 	belt.consume(kind)
 	_potion_wait[kind] = belt.cooldown()
-	var amount := belt.potency(kind)
-	if kind == PotionBelt.HEALTH:
-		health.heal(maxi(1, roundi(health.max_health * amount)))
-	else:
-		energy = minf(get_max_energy(), energy + get_max_energy() * amount)
-		energy_changed.emit(energy, get_max_energy())
+	# v0.62.1: se bebe (gesto con el frasco) y la barra sube poco a poco desde el sorbo.
+	var maximum := float(health.max_health) if kind == PotionBelt.HEALTH else get_max_energy()
+	_potion_flow[kind] = [maximum * belt.potency(kind), POTION_DELAY, 0.0]
 	var tint := Color(1.0, 0.4, 0.45) if kind == PotionBelt.HEALTH else Color(0.45, 0.65, 1.0)
-	CombatFX.burst(global_position + Vector3(0, 1.0, 0), Color(tint.r * 1.5, tint.g * 1.5, tint.b * 1.5), 12, 1.6, 0.08, 0.5, 2.0, 180.0)
+	animator.play_drink(tint)
 	potion_used.emit(kind)
 	return ""
 
@@ -650,6 +653,38 @@ func potion_wait_ratio(kind: StringName) -> float:
 func _tick_potions(delta: float) -> void:
 	for kind: StringName in _potion_wait:
 		_potion_wait[kind] = maxf(0.0, float(_potion_wait[kind]) - delta)
+	for kind: StringName in _potion_flow.keys():
+		var flow: Array = _potion_flow[kind]
+		if health.is_dead:
+			_potion_flow.erase(kind)
+			continue
+		if flow[1] > 0.0:
+			flow[1] -= delta
+			if flow[1] <= 0.0:
+				var tint := Color(1.6, 0.6, 0.65) if kind == PotionBelt.HEALTH else Color(0.6, 0.9, 1.6)
+				CombatFX.burst(global_position + Vector3(0, 1.0, 0), tint, 12, 1.6, 0.08, 0.6, 2.5, 180.0)
+			continue
+		var total := float(health.max_health) * progression.potions.potency(kind) if kind == PotionBelt.HEALTH else get_max_energy() * progression.potions.potency(kind)
+		var step := minf(float(flow[0]), total * delta / POTION_FLOW)
+		flow[0] -= step
+		if kind == PotionBelt.HEALTH:
+			flow[2] += step
+			var whole := floori(flow[2])
+			if whole > 0:
+				flow[2] -= whole
+				health.heal(whole)
+		else:
+			energy = minf(get_max_energy(), energy + step)
+			energy_changed.emit(energy, get_max_energy())
+		if flow[0] <= 0.001:
+			if kind == PotionBelt.HEALTH and flow[2] > 0.0:
+				health.heal(ceili(flow[2]))
+			_potion_flow.erase(kind)
+
+
+## ¿Sigue entregando una poción de `kind`? (Para no beber dos a la vez.)
+func is_drinking(kind: StringName) -> bool:
+	return _potion_flow.has(kind)
 
 
 ## Aguante y maná al máximo (descansar en una hoguera).

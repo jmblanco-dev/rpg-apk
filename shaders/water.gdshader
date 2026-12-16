@@ -4,10 +4,10 @@
 //   kind 0 = estanque: ondas que salen de `origin` y espuma en el borde (`radius`).
 //   kind 1 = canal: corriente que avanza en la dirección `flow` (xz) con brillos.
 //   kind 2 = cascada: hilos que caen y espuma abajo.
-//   kind 3 = río (v0.52.0): como el canal, pero ancho: corrientes largas y suaves. Desde
-//   la v0.61.0 tiene fondo (más oscuro en medio, claro y turquesa en las orillas), manchas
-//   que bajan con la corriente, rizos alargados y espuma rota en las orillas. Cada tramo
-//   dice su centro (`origin`) y su medio ancho (`radius`).
+//   kind 3 = río (v0.52.0): ancho, con la corriente en `flow`. Desde la v0.62.1 es agua
+//   dibujada: tres bandas de color planas y la red de espuma de una textura que baja con
+//   el agua, más en las orillas. Cada tramo dice su centro (`origin`) y su medio ancho
+//   (`radius`).
 // `tint` es el color (gris con la Penumbra, azul al volver la vida); `tint.a` lo
 // usa el vaciado del estanque para apagarla.
 shader_type spatial;
@@ -18,6 +18,8 @@ instance uniform int kind = 0;
 instance uniform vec3 origin = vec3(0.0);
 instance uniform float radius = 3.6;
 instance uniform vec2 flow = vec2(1.0, 0.0);
+// Espuma del río (v0.62.1): rojo, red de celdas; verde, manchas (tools/textures).
+uniform sampler2D foam_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
 
 varying vec3 world;
 
@@ -77,31 +79,40 @@ void fragment() {
 		float streak = smoothstep(0.7, 0.95, sin(p.y * 3.0 - t * 4.0 + sin(p.x * 5.0) * 1.5) * 0.5 + 0.5);
 		light = max(streak * 0.6, glints(p * vec2(2.0, 0.6) + vec2(0.0, -t * 1.6), t) * 0.5);
 	} else if (kind == 3) {
+		// v0.62.1: agua dibujada y barata. Antes había crestas y destellos claros alargados
+		// con la corriente sobre un azul claro, y desde arriba parecía un rayo de luz.
+		// Ahora: tres bandas de color planas (honda, media, orilla) con bordes ondulados y
+		// la «red» de espuma de una textura que se repite (water_foam.png), en dos capas
+		// que bajan a distinto ritmo; más espuma en las orillas, a trozos. Sin brillos.
 		vec2 dir = normalize(flow);
 		vec2 side = vec2(-dir.y, dir.x);
 		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
 		// 0 en el centro del cauce, 1 en la orilla.
 		float edge = clamp(abs(dot(world.xz - origin.xz, side)) / max(radius, 0.1), 0.0, 1.0);
-		// Corriente: la de en medio va más deprisa que la de las orillas.
-		float speed = mix(1.5, 0.6, edge);
-		vec2 q = p - vec2(0.0, t * speed);
-		float body = fbm(q * vec2(0.55, 0.22));
-		// Fondo: hondo y oscuro en medio, claro y algo turquesa en la orilla.
-		vec3 deep = tint.rgb * vec3(0.62, 0.74, 0.86);
-		vec3 shallow = mix(tint.rgb, vec3(0.62, 0.86, 0.82) * max(tint.b, 0.4) * 1.25, 0.4);
-		color = mix(deep, shallow, smoothstep(0.25, 0.92, edge));
-		color *= 0.9 + body * 0.2;
-		// Rizos alargados que bajan con el agua (finos, no franjas blancas).
-		float ripple = vnoise(q * vec2(1.6, 0.35) + vec2(body * 2.0, 0.0));
-		float crest = smoothstep(0.72, 0.8, ripple) * (1.0 - smoothstep(0.8, 0.9, ripple));
-		// Destellos pequeños sueltos.
-		float sparkle = smoothstep(0.86, 0.93, vnoise(q * vec2(2.4, 1.1) + vec2(t * 0.3, 0.0))) * 0.6;
-		// Espuma rota en las orillas.
-		float foam = smoothstep(0.78, 0.96, edge + (fbm(q * vec2(1.4, 0.7)) - 0.5) * 0.35);
-		light = crest * 0.32 + sparkle * 0.35;
-		color = mix(color, vec3(0.94, 0.97, 1.0), foam * 0.7);
-		alpha = mix(alpha + 0.12, alpha - 0.05, smoothstep(0.3, 1.0, edge));
-		alpha = mix(alpha, min(1.0, alpha + 0.25), foam);
+		float speed = mix(1.1, 0.5, edge);
+		vec2 q1 = p * vec2(0.2, 0.14) - vec2(0.0, t * speed * 0.14);
+		vec2 q2 = p * vec2(0.27, 0.2) + vec2(0.37, 0.11) - vec2(t * 0.02, t * speed * 0.2);
+		vec4 a1 = texture(foam_tex, q1);
+		vec4 a2 = texture(foam_tex, q2);
+		// Bandas: el borde de cada una ondula con las manchas (verde de la textura).
+		float wobble = (a1.g - 0.5) * 0.22;
+		float band = edge + wobble;
+		vec3 deep = tint.rgb * vec3(0.42, 0.56, 0.68);
+		vec3 middle = tint.rgb * vec3(0.58, 0.72, 0.8);
+		vec3 shore = mix(tint.rgb * vec3(0.72, 0.86, 0.86), vec3(0.42, 0.5, 0.42), 0.25);
+		color = deep;
+		color = mix(color, middle, step(0.38, band));
+		color = mix(color, shore, step(0.74, band));
+		// Espuma: la red de una capa, cortada por la otra para que salga a trozos; en
+		// medio casi no hay, junto a la orilla mucha.
+		float web = a1.r * (0.35 + a2.g * 0.9);
+		float need = mix(0.89, 0.32, smoothstep(0.5, 0.98, edge));
+		float foam = step(need, web);
+		// Línea de orilla rota.
+		foam = max(foam, step(0.93 - a2.g * 0.12, edge + (a2.r - 0.5) * 0.08));
+		color = mix(color, vec3(0.86, 0.92, 0.94) * max(tint.b, 0.55) * 1.2, foam * 0.85);
+		alpha = mix(0.9, 0.78, smoothstep(0.5, 1.0, edge));
+		alpha = mix(alpha * tint.a / 0.8, 0.95, foam);
 	} else {
 		// Hilos verticales: cada columna cae a su ritmo; abajo, espuma.
 		float column = floor(world.x * 7.0 + world.z * 7.0);

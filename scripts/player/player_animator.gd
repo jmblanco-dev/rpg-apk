@@ -465,6 +465,17 @@ func _rebuild_trails() -> void:
 
 # --- Daño y muerte ---------------------------------------------------------------------------
 
+## Gesto de beber una poción (v0.62.1): capa superior (se puede andar mientras), con
+## un frasco del color de la poción en la mano izquierda; lo que lleve en esa mano se
+## esconde mientras tanto.
+func play_drink(color: Color) -> void:
+	HeroClips.ensure_drink(_model.skeleton)
+	if not HeroClips.has(HeroClips.DRINK):
+		return
+	_play(HeroClips.DRINK, false, 0.0, HeroClips.DRINK_LENGTH)
+	_model.show_flask(color, HeroClips.DRINK_LENGTH)
+
+
 func play_hurt() -> void:
 	_model.flash(Color(1.0, 0.25, 0.25, 0.75), 0.12)
 	# El respingo sólo si no interrumpe un golpe o una habilidad.

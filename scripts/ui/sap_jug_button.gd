@@ -8,7 +8,7 @@ extends Control
 signal pressed
 
 @export var radius: float = 42.0
-@export var offset: Vector2 = Vector2(-462.0, 16.0)
+@export var offset: Vector2 = Vector2(-470.0, -4.0)
 @export var touch_scale: float = 1.35
 
 var anchor: AttackButton
@@ -94,3 +94,7 @@ func _draw_batched() -> void:
 		_batch.draw_colored_polygon(points, Color(UiStyle.INK, 0.45))
 	if _press_anim > 0.0:
 		_batch.draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(0.7, 1, 0.7, _press_anim * 0.8), 5.0, true)
+	# v0.62.1: con rótulo, para no confundirlo con las pociones de al lado.
+	var label := center + Vector2(-40, r + 22)
+	_batch.draw_string_outline(UiStyle.font(), label, "Savia", HORIZONTAL_ALIGNMENT_CENTER, 80, 17, 6, UiStyle.INK)
+	_batch.draw_string(UiStyle.font(), label, "Savia", HORIZONTAL_ALIGNMENT_CENTER, 80, 17, Color(0.7, 1.0, 0.7))

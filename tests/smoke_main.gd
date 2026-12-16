@@ -604,6 +604,7 @@ func _check_forest() -> void:
 	_check(forest.streamer.loaded_count() >= 9 and forest.extents() == RegionOne.HALF_EXTENTS, "exterior grande, cargado por trozos alrededor del héroe")
 	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
 	_check(not forest.temple_door.lit, "el templo sigue sellado")
+	await _check_river_crossings(forest_main, forest, player)
 	# Fogata: se descubre al pasar y se enciende.
 	player.global_position = RegionOne.waypoint_position(&"village") + Vector3(2.0, 0, 2.0)
 	await _frames(3)
@@ -726,6 +727,64 @@ func _check_forest() -> void:
 	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != cave_id, 400)
 	_check(back != null and back.get("arena") is ForestBuilder and (back.get_node("Player") as Player).global_position.distance_to(RegionOne.CAVE_DOOR) < 4.0, "al salir se aparece junto a la puerta de la cueva")
 	await _frames(5)
+
+
+## v0.62.1: el héroe cruza andando el puente, los dos vados y el tronco (en la v0.61.0
+## la colisión del río tapaba el puente y el tronco). Al acabar vuelve donde estaba.
+func _check_river_crossings(main: Node, forest: ForestBuilder, player: Player) -> void:
+	var home := player.global_position
+	var spots := {"el puente": ForestLayout.BRIDGES[0], "el vado del centro": ForestLayout.FORDS[0], "el vado de la cascada": ForestLayout.FORDS[1]}
+	var log_gate: ShortcutGate = forest.shortcuts[&"sc_log"]
+	var log_was_open := log_gate.is_open
+	var log_basis: Basis = log_gate._visual.basis
+	log_gate.open(false)
+	spots["el tronco"] = ForestLayout.SHORTCUTS[&"sc_log"]["cross"]
+	for label: String in spots:
+		var spot: Vector2 = spots[label]
+		var across := ForestLayout.river_direction(spot).orthogonal()
+		var start := spot - across * 6.5
+		var goal := spot + across * 6.5
+		player.global_position = Vector3(start.x, 0.0, start.y)
+		player.velocity = Vector3.ZERO
+		await _frames(20)
+		var reached := await _walk_to(main, player, Vector3(goal.x, 0.0, goal.y), 6.0)
+		_check(reached, "se cruza el río por %s (llega a %.1f m)" % [label, Vector2(player.global_position.x, player.global_position.z).distance_to(goal)])
+	if not log_was_open:
+		# Se deja como estaba: el tronco en pie y cerrando el paso.
+		log_gate.is_open = false
+		log_gate.interactable.enabled = true
+		log_gate.interactable.visible = true
+		log_gate._collision.set_deferred(&"disabled", false)
+		log_gate._visual.basis = log_basis
+	player.global_position = home
+	await _frames(10)
+
+
+## Empuja el joystick hacia `goal` hasta llegar (≤ 0,8 m) o agotar `seconds`.
+func _walk_to(main: Node, player: Player, goal: Vector3, seconds: float) -> bool:
+	var camera := main.get_viewport().get_camera_3d()
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0 / maxf(Engine.time_scale, 0.01))
+	var reached := false
+	while Time.get_ticks_msec() < deadline:
+		main.hud.dialogue.skip_all()
+		var to := goal - player.global_position
+		to.y = 0.0
+		if to.length() < 0.8:
+			reached = true
+			break
+		var dir := to.normalized()
+		var right := Vector3(camera.global_basis.x.x, 0, camera.global_basis.x.z).normalized()
+		var forward := Vector3(-camera.global_basis.z.x, 0, -camera.global_basis.z.z).normalized()
+		var x := dir.dot(right)
+		var y := -dir.dot(forward)
+		Input.action_press(InputSetup.MOVE_RIGHT, maxf(x, 0.0))
+		Input.action_press(InputSetup.MOVE_LEFT, maxf(-x, 0.0))
+		Input.action_press(InputSetup.MOVE_DOWN, maxf(y, 0.0))
+		Input.action_press(InputSetup.MOVE_UP, maxf(-y, 0.0))
+		await physics_frame
+	for action: StringName in [InputSetup.MOVE_RIGHT, InputSetup.MOVE_LEFT, InputSetup.MOVE_DOWN, InputSetup.MOVE_UP]:
+		Input.action_release(action)
+	return reached
 
 
 ## Un enemigo vivo que no sea un muñeco (o null).
@@ -1222,12 +1281,25 @@ func _check_potions(main: Node, player: Player) -> void:
 	player.health.current = 10
 	var before := belt.count(PotionBelt.HEALTH)
 	hud.health_potion_button.pressed.emit()
-	_check(player.health.current == 10 + roundi(player.health.max_health * belt.potency(PotionBelt.HEALTH)) and belt.count(PotionBelt.HEALTH) == before - 1, "la poción de vida cura y se gasta (%d)" % player.health.current)
-	_check(player.drink(PotionBelt.HEALTH) == "Aún no", "hay que esperar para la siguiente")
 	await _frames(2)
+	_check(player.animator.current_action(&"upper") == HeroClips.DRINK and player.model.find_child("Flask", true, false).visible, "el héroe bebe: gesto y frasco en la mano")
+	_check(player.health.current < 20 and belt.count(PotionBelt.HEALTH) == before - 1, "la poción se gasta y la vida aún no ha subido (%d)" % player.health.current)
+	_check(player.drink(PotionBelt.HEALTH) == "Aún no", "hay que esperar para la siguiente")
 	_check(hud.health_potion_button.cooldown_ratio > 0.0 and hud.health_potion_button.count == before - 1, "el botón muestra la espera y cuántas quedan")
+	var expected := 10 + roundi(player.health.max_health * belt.potency(PotionBelt.HEALTH))
+	var middle := -1
+	for i in 120:
+		await physics_frame
+		if i == 50:
+			middle = player.health.current
+	_check(middle > 10 and middle < expected, "la vida sube poco a poco (%d a mitad)" % middle)
+	_check(player.health.current >= expected and player.health.current <= expected + 3, "la poción de vida cura lo suyo (%d de %d)" % [player.health.current, expected])
+	_check(not player.model.find_child("Flask", true, false).visible, "al acabar se guarda el frasco")
 	player.energy = 0.0
-	_check(player.drink(PotionBelt.MANA) == "" and player.energy > player.get_max_energy() * 0.3, "la poción de maná devuelve maná")
+	_check(player.drink(PotionBelt.MANA) == "", "se bebe la de maná")
+	for i in 100:
+		await physics_frame
+	_check(player.energy > player.get_max_energy() * 0.38, "la poción de maná devuelve maná")
 	player.health.current = player.health.max_health
 	# Botica: comprar lo que falta.
 	var back := player.global_position

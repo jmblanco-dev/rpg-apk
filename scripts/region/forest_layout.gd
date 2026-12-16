@@ -19,7 +19,7 @@ const RIVER_WIDTH := 5.0
 ## Medio ancho del paso seco de cada cruce, medido a lo largo del río (v0.61.0: antes era
 ## un círculo de 4,5 m y se podía andar por el agua junto al puente). Puente: hasta sus
 ## barandillas; vado: sus cinco filas de piedras (se cruza en diagonal); tronco y puente de raíces: lo que pisan.
-const CROSSING_HALF := {&"bridge": 1.2, &"ford": 3.0, &"log": 0.9, &"roots": 0.9}
+const CROSSING_HALF := {&"bridge": 1.2, &"ford": 1.4, &"log": 0.9, &"roots": 0.9}
 ## Hasta dónde llega el cruce desde el centro del río (la orilla y un poco más).
 const CROSSING_REACH := 4.5
 ## Grosor de la colisión de acantilados y raíces.
@@ -54,11 +54,11 @@ const PATHS: Array = [
 	# Desvío al recinto de espinas.
 	[Vector2(29, 7), Vector2(44, 11.5)],
 	# Vado del centro → Cresta de ceniza.
-	[Vector2(34, -10), Vector2(61, -10), Vector2(80, -22), Vector2(90, -32)],
+	[Vector2(34, -10), Vector2(56.5, -9.6), Vector2(61, -10), Vector2(65.5, -10.4), Vector2(71, -18.5), Vector2(80, -22), Vector2(90, -32)],
 	# Camino del este: aldea → Cresta (sin cruzar el río).
 	[Vector2(85, 74.5), Vector2(98, 48), Vector2(100, 10), Vector2(94, -4), Vector2(80, -22)],
 	# Cascada → vado del norte → Cresta.
-	[Vector2(49.5, -71.5), Vector2(61, -60), Vector2(76, -48), Vector2(90, -32)],
+	[Vector2(49.5, -71.5), Vector2(56.5, -59.6), Vector2(61, -60), Vector2(65.5, -60.4), Vector2(69.5, -53), Vector2(76, -48), Vector2(90, -32)],
 	# Ciénaga → Cascada (por el escarpe).
 	[Vector2(-28, -14), Vector2(-10, -40), Vector2(10, -60), Vector2(30, -74)],
 	# v0.54.0, atajos (cerrados hasta abrirlos desde su lado; ver SHORTCUTS):
@@ -291,6 +291,41 @@ static func at_crossing(point: Vector2, extra: float = 0.0) -> bool:
 		if absf(offset.dot(along)) < float(entry[1]) + extra and absf(offset.dot(along.orthogonal())) < CROSSING_REACH + extra:
 			return true
 	return false
+
+
+## Tramos de colisión del río (v0.62.1): [desde, hasta] a lo largo del cauce, cortados donde
+## hay un cruce. Se alargan RIVER_JOINT m sólo en las juntas entre tramos (para que en las
+## curvas no quede un hueco), nunca hacia un cruce. En la v0.61.0 se alargaban también
+## hacia los cruces, y eso cerraba el paso del puente y del tronco.
+const RIVER_JOINT := 1.2
+
+
+static func river_collision_runs() -> Array:
+	var runs: Array = []
+	for i in RIVER.size() - 1:
+		var a: Vector2 = RIVER[i]
+		var b: Vector2 = RIVER[i + 1]
+		var direction := (b - a).normalized()
+		var steps := ceili(a.distance_to(b) * 4.0)
+		var run_start := -1
+		for k in steps + 1:
+			var open := at_crossing(a.lerp(b, float(k) / steps))
+			var last := k == steps
+			if not open and run_start < 0:
+				run_start = k
+			if run_start >= 0 and (open or last):
+				# El borde con un cruce, a medio paso entre la muestra seca y la abierta.
+				var from := a.lerp(b, maxf(0.0, run_start - 0.5) / steps)
+				var to := a.lerp(b, (k - 0.5 if open else float(k)) / steps)
+				# Sólo en las juntas de la línea del río (principio o fin del tramo).
+				if run_start == 0 and i > 0:
+					from -= direction * RIVER_JOINT
+				if last and not open and i < RIVER.size() - 2:
+					to += direction * RIVER_JOINT
+				if from.distance_to(to) > 0.05:
+					runs.append([from, to])
+				run_start = -1
+	return runs
 
 
 ## Dirección del río (unitaria, aguas abajo) en el tramo más cercano a `at`.

@@ -146,3 +146,111 @@ static func clips_for(data: WeaponData) -> Array[StringName]:
 		if skill_data:
 			clips.append(skill(skill_data)["clip"])
 	return clips
+
+
+# --- Beber una poción (v0.62.1) ------------------------------------------------------
+
+## El paquete de animaciones no trae un gesto de beber: se calcula aquí, con el esqueleto
+## del héroe, a partir de la espera (Idle_A). El brazo izquierdo lleva la mano a la boca
+## (cinemática inversa de dos huesos) y la cabeza se echa un poco atrás al beber.
+const DRINK := &"Drink"
+const DRINK_LENGTH := 1.1
+## Instantes del gesto: sube, bebe (cabeza atrás), baja.
+const DRINK_RAISED := 0.28
+const DRINK_SIP_END := 0.82
+
+
+static func ensure_drink(skeleton: Skeleton3D) -> void:
+	if library().has_animation(DRINK) or skeleton == null:
+		return
+	var idle := library().get_animation(&"Idle_A")
+	var pose := _Pose.new(skeleton, idle)
+	var up := skeleton.find_bone("upperarm.l")
+	var low := skeleton.find_bone("lowerarm.l")
+	var head := skeleton.find_bone("head")
+	if up < 0 or low < 0 or head < 0:
+		return
+	var hand := skeleton.find_bone("hand.l")
+	var s := pose.global(up).origin
+	var e := pose.global(low).origin
+	var h := pose.global(hand).origin
+	var head_xf := pose.global(head)
+	# La boca, un poco delante de la cabeza; la mano, algo a su lado.
+	var side := signf(s.x)
+	var target := head_xf.origin + Vector3(0.04 * side, 0.2, 0.22)
+	var a := s.distance_to(e)
+	var b := e.distance_to(h)
+	var d := minf(s.distance_to(target), a + b - 0.01)
+	var dir := (target - s).normalized()
+	var pole := Vector3(side, -0.6, -0.3).normalized()
+	var pole_perp := (pole - dir * pole.dot(dir)).normalized()
+	var bend := acos(clampf((a * a + d * d - b * b) / (2.0 * a * d), -1.0, 1.0))
+	var elbow := s + (dir * cos(bend) + pole_perp * sin(bend)) * a
+	var turn_up := Basis(Quaternion((e - s).normalized(), (elbow - s).normalized()))
+	var up_new := turn_up * pose.global(up).basis
+	var hand_after := elbow + turn_up * (h - e)
+	var turn_low := Basis(Quaternion((hand_after - elbow).normalized(), (s + dir * d - elbow).normalized()))
+	var low_new := turn_low * turn_up * pose.global(low).basis
+	var up_local := (pose.global(skeleton.get_bone_parent(up)).basis.inverse() * up_new).get_rotation_quaternion()
+	var low_local := (up_new.inverse() * low_new).get_rotation_quaternion()
+	var head_new := Basis(Vector3.RIGHT, -0.38) * head_xf.basis
+	var head_local := (pose.global(skeleton.get_bone_parent(head)).basis.inverse() * head_new).get_rotation_quaternion()
+	var anim := Animation.new()
+	anim.length = DRINK_LENGTH
+	for bone_name: String in UPPER_BONES:
+		var bone := skeleton.find_bone(bone_name)
+		if bone < 0:
+			continue
+		var track := anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(track, NodePath("%s:%s" % [SKELETON, bone_name]))
+		var base := pose.local(bone).basis.get_rotation_quaternion()
+		var raised := base
+		var sip := base
+		if bone == up:
+			raised = up_local
+			sip = up_local
+		elif bone == low:
+			raised = low_local
+			sip = low_local
+		elif bone == head:
+			sip = head_local
+		anim.rotation_track_insert_key(track, 0.0, base)
+		anim.rotation_track_insert_key(track, DRINK_RAISED, raised)
+		anim.rotation_track_insert_key(track, DRINK_RAISED + 0.12, sip)
+		anim.rotation_track_insert_key(track, DRINK_SIP_END, sip)
+		anim.rotation_track_insert_key(track, DRINK_LENGTH, base)
+	library().add_animation(DRINK, anim)
+
+
+## Pose de un clip en un instante, calculada sin procesar la escena (huesos sin pista: reposo).
+class _Pose:
+	extends RefCounted
+	var skeleton: Skeleton3D
+	var anim: Animation
+
+	func _init(skeleton_: Skeleton3D, anim_: Animation) -> void:
+		skeleton = skeleton_
+		anim = anim_
+
+	func local(bone: int) -> Transform3D:
+		if bone < 0:
+			return Transform3D.IDENTITY
+		var rest := skeleton.get_bone_rest(bone)
+		var path := NodePath("%s:%s" % [HeroClips.SKELETON, skeleton.get_bone_name(bone)])
+		var rotation := rest.basis.get_rotation_quaternion()
+		var origin := rest.origin
+		var r := anim.find_track(path, Animation.TYPE_ROTATION_3D)
+		if r >= 0:
+			rotation = anim.rotation_track_interpolate(r, 0.0)
+		var p := anim.find_track(path, Animation.TYPE_POSITION_3D)
+		if p >= 0:
+			origin = anim.position_track_interpolate(p, 0.0)
+		return Transform3D(Basis(rotation), origin)
+
+	func global(bone: int) -> Transform3D:
+		var xf := local(bone)
+		var parent := skeleton.get_bone_parent(bone) if bone >= 0 else -1
+		while parent >= 0:
+			xf = local(parent) * xf
+			parent = skeleton.get_bone_parent(parent)
+		return xf

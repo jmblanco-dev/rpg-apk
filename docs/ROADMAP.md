@@ -572,6 +572,32 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.62.1 — Beber pociones, cruzar el río y agua nueva
+
+- **Se ve beber.** Al tomar una poción el héroe se lleva un frasco del color de la poción a
+  la boca y echa la cabeza atrás. El gesto va en la mitad de arriba, así que se puede seguir
+  andando, y lo que lleve en la mano izquierda se esconde mientras dura. La barra ya no salta
+  de golpe: empieza a subir con el sorbo (0,4 s) y se llena en 0,9 s, con un destello.
+  El paquete de animaciones no trae un gesto de beber, así que se calcula al empezar la
+  partida a partir de la espera, con el esqueleto del héroe (`HeroClips.ensure_drink`).
+- **El puente y el tronco se cruzan otra vez.** En la v0.61.0 la colisión del río se
+  alargaba en cada tramo y tapaba el puente y el tronco; sólo se podía pasar por los vados.
+  Ahora los tramos de colisión se cortan exactamente en cada cruce
+  (`ForestLayout.river_collision_runs`). Un test lo comprueba en todos los cruces, y el
+  smoke hace cruzar al héroe andando por el puente, el tronco y los dos vados.
+- **Los vados parecen un camino.** Dos hileras de piedras planas juntas y algo escalonadas,
+  cada una con su contorno, en una franja de 1,4 m a cada lado (antes 3 m de piedras
+  sueltas). Los caminos que llegan a los vados se ajustaron.
+- **Agua nueva en el río.** Fuera las crestas y destellos claros que desde arriba parecían
+  un rayo de luz. Ahora es agua dibujada, al estilo de los juegos de móvil sencillos: tres
+  bandas de color planas (honda, media y orilla) con el borde ondulado, y una red de espuma
+  que baja con la corriente, más en las orillas. La espuma es una textura pequeña que se
+  repite (256 px, generada por `tools/textures/make_water_foam.gd`); no hace falta Blender
+  ni nada descargado. Sigue siendo un solo material para toda el agua.
+- **El botón del cántaro lleva rótulo.** Pone «Savia» debajo y está algo más arriba, para no
+  confundirlo con las pociones. Es el Cántaro de savia del templo (tecla F): sólo sale
+  cuando ya lo tienes.
+
 ## v0.62.0 — Regeneración, pociones y la botica
 
 - **La regeneración se nota.** El maná ya no vuelve a 6 por segundo: ahora son 1,2 + 0,04 por

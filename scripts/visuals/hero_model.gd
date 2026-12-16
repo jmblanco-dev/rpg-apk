@@ -119,6 +119,37 @@ func worn_look(slot: int) -> StringName:
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
 ## Brillo sólo en la mano izquierda (el escudo en la Embestida). Transparente = quitar.
+## Frasco de poción en la mano izquierda durante `seconds` (gesto de beber, v0.62.1).
+## Mientras, se esconde lo que lleve esa mano (escudo, daga, arco).
+var _flask: MeshInstance3D
+var _flask_tween: Tween
+
+
+func show_flask(color: Color, seconds: float) -> void:
+	if _grip_l == null:
+		return
+	if _flask == null:
+		_flask = MeshInstance3D.new()
+		_flask.name = "Flask"
+		_flask.mesh = PropFactory.crystal()
+		_flask.scale = Vector3(0.12, 0.2, 0.12)
+		_flask.position = Vector3(0, 0.02, 0.04)
+		_flask.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_grip_l.add_child(_flask)
+	_flask.material_override = ToonMaterials.toon(color, 0.5, true, color, 0.6, 0.7)
+	_flask.visible = true
+	if offhand:
+		offhand.visible = false
+	if _flask_tween:
+		_flask_tween.kill()
+	_flask_tween = create_tween()
+	_flask_tween.tween_interval(seconds)
+	_flask_tween.tween_callback(func() -> void:
+		_flask.visible = false
+		if offhand:
+			offhand.visible = true)
+
+
 func glow_offhand(color: Color) -> void:
 	if offhand == null:
 		return

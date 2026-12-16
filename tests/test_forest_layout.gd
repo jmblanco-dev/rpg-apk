@@ -67,6 +67,39 @@ func test_bridge_crossing_is_only_the_bridge() -> void:
 		assert_true(ForestLayout.blocked(bridge + along * side * 3.5, 0.0), "y más allá también")
 
 
+## v0.62.1: la colisión del río deja pasar al héroe (radio 0,38 m) por el centro de cada
+## cruce. En la v0.61.0 las cajas del río se alargaban hacia el cruce y tapaban el puente.
+func test_river_collision_leaves_every_crossing_open() -> void:
+	var runs := ForestLayout.river_collision_runs()
+	assert_true(runs.size() > 4, "el río tiene colisión (%d tramos)" % runs.size())
+	var half_width := (ForestLayout.RIVER_WIDTH - 0.4) * 0.5
+	for entry: Array in ForestLayout.crossings():
+		var spot: Vector2 = entry[0]
+		var across: Vector2 = (entry[2] as Vector2).orthogonal()
+		var worst := INF
+		for t in range(-30, 31):
+			var point := spot + across * t * 0.1
+			for run: Array in runs:
+				worst = minf(worst, _distance_to_run(point, run[0], run[1], half_width))
+		assert_true(worst >= 0.4, "por el centro del cruce en %s cabe el héroe (hueco %.2f m)" % [spot, worst])
+	# Y fuera de los cruces el río sigue cerrado.
+	var bridge: Vector2 = ForestLayout.BRIDGES[0]
+	var along := ForestLayout.river_direction(bridge)
+	var side := bridge + along * 3.0
+	var blocked := false
+	for run: Array in runs:
+		blocked = blocked or _distance_to_run(side, run[0], run[1], half_width) <= 0.0
+	assert_true(blocked, "a 3 m del puente el agua tiene colisión")
+
+
+func _distance_to_run(point: Vector2, from: Vector2, to: Vector2, half_width: float) -> float:
+	var axis := (to - from).normalized()
+	var local := point - (from + to) * 0.5
+	var along := absf(local.dot(axis)) - from.distance_to(to) * 0.5
+	var across := absf(local.dot(axis.orthogonal())) - half_width
+	return Vector2(maxf(along, 0.0), maxf(across, 0.0)).length() if along > 0.0 or across > 0.0 else -1.0
+
+
 ## v0.61.0: las peñas de los acantilados tienen colisión con su forma (antes el héroe se
 ## metía en la piedra hasta la línea del acantilado).
 func test_cliff_crags_have_their_footprint() -> void:
