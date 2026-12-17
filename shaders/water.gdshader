@@ -5,8 +5,9 @@
 //   kind 0 = estanque: hondo en medio, orilla con espuma en `radius` desde `origin`.
 //   kind 1 = canal: estrecho y rápido en la dirección `flow` (xz).
 //   kind 2 = cascada: hilos que caen y espuma abajo.
-//   kind 3 = río: corriente en `flow`, más rápida en medio; `origin` es el centro del
-//   tramo y `radius` su medio ancho. Espuma alrededor de sus obstáculos (`obs_from`,
+//   kind 3 = río: una cinta que sigue la curva del cauce (v0.63.1). UV.x va de orilla a
+//   orilla, UV.y son metros a lo largo; COLOR.rg es la dirección de la corriente y
+//   COLOR.b el ancho entre 10. Espuma alrededor de sus obstáculos (`obs_from`,
 //   `obs_count` dentro de `obstacles`).
 // Estilo: fantasía estilizada, no dibujos planos ni foto. Turquesa en la orilla, azul hondo
 // en medio, un toque verdoso; bandas suaves, brillos pequeños y rotos que bajan con el
@@ -105,8 +106,15 @@ void fragment() {
 	} else {
 		// Coordenadas de la corriente: x a lo ancho, y a lo largo (el agua va hacia +y).
 		vec2 dir = kind == 0 ? vec2(0.0, 1.0) : normalize(flow);
+		if (kind == 3) {
+			dir = normalize(COLOR.rg * 2.0 - 1.0);
+		}
 		vec2 side = vec2(-dir.y, dir.x);
 		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
+		if (kind == 3) {
+			// Metros a lo ancho (desde el centro) y a lo largo del cauce: sigue la curva.
+			p = vec2((UV.x - 0.5) * COLOR.b * 10.0, UV.y);
+		}
 		// edge: 0 en el centro, 1 en la orilla. speed: lo que avanza el agua.
 		float edge;
 		float speed;
@@ -117,7 +125,7 @@ void fragment() {
 			edge = 0.45;
 			speed = 1.8;
 		} else {
-			edge = clamp(abs(dot(world.xz - origin.xz, side)) / max(radius, 0.1), 0.0, 1.0);
+			edge = clamp(abs(UV.x * 2.0 - 1.0), 0.0, 1.0);
 			speed = mix(1.15, 0.45, edge * edge);
 		}
 		// Dos capas que bajan a distinto ritmo (la de encima algo de lado).
@@ -190,6 +198,11 @@ void fragment() {
 			alpha = 0.85 * tint.a / 0.8;
 		}
 		alpha = mix(alpha, 0.95 * min(1.0, tint.a / 0.8 + 0.2), foam);
+		if (kind == 3) {
+			// Borde irregular y suave contra la arena de la orilla (no una línea de regla).
+			float rim_cut = 0.955 + (a2.g - 0.5) * 0.07 + (a1.r - 0.5) * 0.03;
+			alpha *= 1.0 - smoothstep(rim_cut, rim_cut + 0.04, edge);
+		}
 	}
 	ALBEDO = mix(color, vec3(0.92, 0.98, 1.0), clamp(light, 0.0, 1.0) * 0.75);
 	ALPHA = clamp(alpha, 0.0, 1.0);

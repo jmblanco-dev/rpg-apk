@@ -23,7 +23,8 @@ vec3 apply_penumbra_dim(vec3 color, vec3 world, inout vec3 glow, out float dim) 
 	dim = penumbra * (1.0 - restored);
 	float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));
 	vec3 ash = vec3(lum) * vec3(0.72, 0.71, 0.76);
-	glow += vec3(1.0, 0.78, 0.35) * band * penumbra * 0.9;
+	// v0.63.1: más suave (0,9 → 0,5); se suma encima de todo lo que toca.
+	glow += vec3(1.0, 0.78, 0.35) * band * penumbra * 0.5;
 	return mix(color, ash, dim * 0.88);
 }
 

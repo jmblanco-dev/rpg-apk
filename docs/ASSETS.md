@@ -186,7 +186,7 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Corazón de raíz (Raíces hondas) | siete raíces gruesas alrededor de un fruto de savia que brilla | 396 · 1 · 1 (más el lote) |
 | Boca de la cueva (v0.61.0) | siete peñas en montículo, dintel con musgo, cuatro colmillos, raíces, cuatro setas de luz y la boca oscura (el velo del portal) | lote del bosque (unas 30 piezas) |
 | Fachada del templo (v0.61.0) | hueco de la puerta, basas y capiteles, entablamento, alas, emblema, dos pebeteros, hiedra, columna rota y losas | lote del bosque (unas 60 piezas) |
-| Lecho del río (v0.61.0) | una caja plana de barro por tramo, bajo el agua | lote del bosque (10 piezas) |
+| Río (v0.63.1) | cinta de agua continua sobre la curva del cauce (una malla por tramo, 2 vértices por metro) y lecho de barro con la misma forma, sólo bajo el agua honda | 11 mallas propias · unos 880 triángulos |
 | Rocas del río (v0.63.0) | una roca que asoma cada dos tramos (con espuma) y cinco piedras del fondo por tramo junto a las orillas | lote del bosque (unas 45 piezas) |
 | Vado (v0.62.1) | dos hileras de 8 piedras planas y juntas, con contorno, de orilla a orilla | lote del bosque (16 piezas por vado) |
 | Compuerta del canal (v0.60.0) | dos pilares, losa que sube y palanca sobre una roca | 72 · 2 · 2 (más 676 en el lote del bosque) |

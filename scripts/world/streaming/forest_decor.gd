@@ -160,7 +160,8 @@ func build(coord: Vector2i) -> Dictionary:
 		"rect": rect,
 		"noise": noise,
 		"paths": ForestLayout.segments_near(rect, ForestLayout.PATHS, 2.5),
-		"river": ForestLayout.segments_near(rect, [ForestLayout.RIVER], ForestLayout.RIVER_WIDTH + 3.0),
+		# La curva dibujada del cauce (v0.63.1), no la polilínea: así la arena llega al agua.
+		"river": ForestLayout.segments_near(rect, [ForestLayout.river_curve()], ForestLayout.RIVER_WIDTH + 3.0),
 		"cliffs": ForestLayout.segments_near(rect, ForestLayout.CLIFFS, 4.0),
 		"roots": _near_pairs(rect, ForestLayout.ROOTS + ForestLayout.gate_pairs(), 3.0),
 		"channel": _near_pairs(rect, _channel, 3.0),

@@ -572,6 +572,25 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.63.1 — La onda dorada ya no tapa el mapa y el río con forma natural
+
+- **El brillo amarillo era la onda dorada de la vuelta del color.** Es un anillo que crece
+  desde la higuera, o desde Rama hasta 70 m. Su borde era una parte fija del radio, así que
+  a 70 m medía unos 9 m: una franja amarilla que tapaba todo. Además, los diálogos pausan
+  el juego y la onda se quedaba congelada a medio camino, fija en esa zona del mapa.
+- Ahora el frente mide 1,3 m sea cual sea el tamaño (`ground_marker.gdshader`, parámetro
+  `band`), es más transparente y termina aunque haya un diálogo abierto. La mancha de
+  color que se abre tampoco se para. El brillo dorado que deja ese frente sobre lo que
+  toca es más suave.
+- **El río tiene forma de río.** Antes cada tramo era una tira recta: bordes de regla, una
+  junta solapada en cada curva y una franja de barro oscuro recta fuera del agua. Ahora el
+  agua es una cinta continua que sigue una curva suave por el cauce
+  (`ForestLayout.river_samples`), con el ancho que varía algo (menos junto a los cruces).
+  La corriente sigue la curva sin costuras y el borde del agua es irregular y suave.
+- **Orilla natural.** El lecho de barro va sólo bajo el agua honda. Junto a la orilla, a
+  través del agua poco honda, se ve la arena, y la arena del suelo sigue la curva hasta el
+  agua. Las rocas y las piedras del fondo también se colocan sobre la curva.
+
 ## v0.63.0 — Agua viva
 
 - **Un río con profundidad.** Turquesa en la orilla, azul hondo en medio y un toque verdoso,

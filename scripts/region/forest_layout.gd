@@ -293,6 +293,60 @@ static func at_crossing(point: Vector2, extra: float = 0.0) -> bool:
 	return false
 
 
+## El cauce dibujado del río (v0.63.1): una curva suave (Catmull-Rom) que pasa por los
+## puntos de RIVER, con una muestra cada RIVER_STEP m. Cada muestra: [centro, dirección
+## de la corriente, medio ancho, tramo de RIVER al que pertenece, metros desde el
+## nacimiento]. El ancho varía un poco (orillas menos de regla), salvo junto a los cruces,
+## donde vuelve a RIVER_WIDTH para que casen las piedras, el puente y la colisión.
+const RIVER_STEP := 1.0
+static var _river_samples: Array = []
+
+
+static func river_samples() -> Array:
+	if not _river_samples.is_empty():
+		return _river_samples
+	var list: Array = []
+	var travelled := 0.0
+	var last := Vector2.INF
+	for i in RIVER.size() - 1:
+		var p0: Vector2 = RIVER[maxi(i - 1, 0)]
+		var p1: Vector2 = RIVER[i]
+		var p2: Vector2 = RIVER[i + 1]
+		var p3: Vector2 = RIVER[mini(i + 2, RIVER.size() - 1)]
+		var steps := maxi(2, ceili(p1.distance_to(p2) / RIVER_STEP))
+		var first := 0 if i == 0 else 1
+		for k in range(first, steps + 1):
+			var t := float(k) / steps
+			var point := _catmull(p0, p1, p2, p3, t)
+			var ahead := _catmull(p0, p1, p2, p3, minf(t + 0.01, 1.0)) - _catmull(p0, p1, p2, p3, maxf(t - 0.01, 0.0))
+			if last != Vector2.INF:
+				travelled += last.distance_to(point)
+			last = point
+			var half := RIVER_WIDTH * 0.5 + 0.28 * sin(travelled * 0.19) + 0.16 * sin(travelled * 0.47 + 1.7)
+			# Junto a un cruce, el ancho exacto.
+			var near := INF
+			for entry: Array in crossings():
+				near = minf(near, point.distance_to(entry[0]))
+			half = lerpf(RIVER_WIDTH * 0.5, half, smoothstep(3.5, 7.0, near))
+			list.append([point, ahead.normalized(), half, i, travelled])
+	_river_samples = list
+	return list
+
+
+## Los centros de river_samples como polilínea (la arena de las orillas sigue la curva).
+static func river_curve() -> Array:
+	var points: Array = []
+	for sample: Array in river_samples():
+		points.append(sample[0])
+	return points
+
+
+static func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: float) -> Vector2:
+	var t2 := t * t
+	var t3 := t2 * t
+	return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+
+
 ## ¿Pisa agua del río? (v0.63.0) Sólo pasa en los vados: el puente, el tronco y el
 ## puente de raíces van por encima, y fuera de los cruces el río tiene colisión.
 static func wading(point: Vector2) -> bool:

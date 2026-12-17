@@ -276,7 +276,7 @@ func restore_fig(index: int, animated: bool = true) -> void:
 	if not animated:
 		_set_spot_radius(index, RegionOne.FIG_REACH)
 		return
-	create_tween().tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, RegionOne.FIG_REACH, FIG_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, RegionOne.FIG_REACH, FIG_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	_bloom_moment(center, RegionOne.FIG_REACH, FIG_TIME, 1.0)
 
 
@@ -296,7 +296,7 @@ func restore_forest(animated: bool = true) -> void:
 	if not animated:
 		_clear_penumbra()
 		return
-	var tween := create_tween()
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_method(func(radius: float) -> void: _set_spot_radius(3, radius), 0.0, 130.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_callback(_clear_penumbra)
 	CombatFX.burst(RegionOne.RAMA + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
@@ -308,7 +308,9 @@ func restore_forest(animated: bool = true) -> void:
 ## justo en el borde del color que se abre (mismo ritmo que la mancha de color) y llueven
 ## pétalos alrededor. Un anillo (el material compartido de los marcadores) y un emisor
 ## de un solo uso que se borra al acabar.
-const BLOOM_GOLD := Color(1.0, 0.84, 0.36, 0.85)
+const BLOOM_GOLD := Color(1.0, 0.84, 0.36, 0.55)
+## Ancho del frente dorado en metros, sea cual sea el tamaño de la onda (v0.63.1).
+const BLOOM_BAND := 1.3
 const PETAL_COLORS: Array[Color] = [Color(1.0, 0.78, 0.86), Color(1.0, 0.95, 0.85), Color(1.0, 0.86, 0.5)]
 var bloom_count := 0
 
@@ -319,8 +321,12 @@ func _bloom_moment(center: Vector3, reach: float, time: float, strength: float) 
 	ring.name = "BloomWave"
 	add_child(ring)
 	ring.global_position = center + Vector3(0, 0.12, 0)
-	var wave := ring.create_tween().set_parallel(true)
-	wave.tween_property(ring, "scale", Vector3(reach, 1, reach), time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# Sigue aunque un diálogo pause el juego: antes la onda se quedaba congelada a medio
+	# camino, como una franja amarilla fija sobre el mapa (v0.63.1).
+	var wave := ring.create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	wave.tween_method(func(radius: float) -> void:
+		ring.scale = Vector3(radius, 1, radius)
+		ring.set_instance_shader_parameter(&"band", clampf(BLOOM_BAND / maxf(radius, 0.01), 0.02, 0.35)), 0.5, reach, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	wave.tween_method(func(alpha: float) -> void: ring.set_instance_shader_parameter(&"tint", Color(BLOOM_GOLD, alpha)), BLOOM_GOLD.a, 0.0, time * 0.4).set_delay(time * 0.6)
 	wave.chain().tween_callback(ring.queue_free)
 	var petals := CPUParticles3D.new()
@@ -966,28 +972,55 @@ func _build_stump_ring() -> void:
 ## pasaderas en los vados.
 func _build_river() -> void:
 	var line: Array = ForestLayout.RIVER
+	# v0.63.1: el agua es una cinta continua que sigue la curva del cauce (antes, una caja
+	# recta por tramo que se solapaba en cada junta), con el ancho que varía un poco. Un
+	# trozo por tramo de RIVER, para que cada uno lleve sólo sus obstáculos. Debajo, el
+	# lecho de barro con la misma forma pero 0,7 m más estrecho a cada lado: junto a la
+	# orilla, bajo el agua poco honda, se ve la arena del suelo (antes asomaba una franja de
+	# barro recta fuera del agua).
+	var samples := ForestLayout.river_samples()
+	var bed_tool := SurfaceTool.new()
+	bed_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var bed_vertices := 0
 	for i in line.size() - 1:
-		var a: Vector2 = line[i]
-		var b: Vector2 = line[i + 1]
+		var piece: Array = []
+		for k in samples.size():
+			var sample: Array = samples[k]
+			if int(sample[3]) == i:
+				if piece.is_empty() and k > 0:
+					piece.append(samples[k - 1])
+				piece.append(sample)
 		var water := MeshInstance3D.new()
 		water.name = "River%d" % i
-		var strip := BoxMesh.new()
-		strip.size = Vector3(a.distance_to(b) + 1.2, 0.05, ForestLayout.RIVER_WIDTH)
-		water.mesh = strip
+		water.mesh = _river_strip(piece)
 		_set_water_kind(water, Water.RIVER)
-		water.set_instance_shader_parameter(&"flow", (b - a).normalized())
-		var mid := (a + b) * 0.5
-		water.position = Vector3(mid.x, 0.06, mid.y)
-		water.rotation.y = atan2(b.x - a.x, b.y - a.y) - PI * 0.5
+		water.position = Vector3(0, 0.085, 0)
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# El agua se aclara hacia las orillas y hace espuma: el shader mide desde el centro.
-		water.set_instance_shader_parameter(&"origin", Vector3(mid.x, 0.0, mid.y))
-		water.set_instance_shader_parameter(&"radius", ForestLayout.RIVER_WIDTH * 0.5)
 		add_child(water)
 		_river_water.append(water)
-		# Lecho y orilla mojada (v0.61.0): barro oscuro bajo el agua que asoma 0,4 m a cada
-		# lado. Antes el agua flotaba sobre la hierba.
-		_put(PropFactory.box(), Vector3(mid.x, 0.015, mid.y), Vector3(a.distance_to(b) + 1.6, 0.02, ForestLayout.RIVER_WIDTH + 0.8), _vary(RIVERBED, 0.02), water.rotation.y, false)
+	for k in samples.size() - 1:
+		for sample: Array in [samples[k], samples[k + 1]]:
+			var center: Vector2 = sample[0]
+			var side: Vector2 = (sample[1] as Vector2).orthogonal()
+			var half: float = sample[2] - 0.7
+			for s_: float in [-1.0, 1.0]:
+				var at := center + side * half * s_
+				bed_tool.set_color(RIVERBED)
+				bed_tool.set_normal(Vector3.UP)
+				bed_tool.add_vertex(Vector3(at.x, 0.015, at.y))
+		bed_tool.add_index(bed_vertices)
+		bed_tool.add_index(bed_vertices + 1)
+		bed_tool.add_index(bed_vertices + 2)
+		bed_tool.add_index(bed_vertices + 1)
+		bed_tool.add_index(bed_vertices + 3)
+		bed_tool.add_index(bed_vertices + 2)
+		bed_vertices += 4
+	var bed := MeshInstance3D.new()
+	bed.name = "RiverBed"
+	bed.mesh = bed_tool.commit()
+	bed.material_override = ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.NONE, 0.0, false)
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bed)
 	for run: Array in ForestLayout.river_collision_runs():
 		_exact_box(run[0], run[1], ForestLayout.RIVER_WIDTH - 0.4, 3.0)
 	for spot: Vector2 in ForestLayout.BRIDGES:
@@ -1005,26 +1038,56 @@ func _build_river() -> void:
 		_river_water[i].set_instance_shader_parameter(&"obs_count", int(ranges[i][1]))
 
 
+## Cinta de agua sobre las muestras del cauce. UV.x: 0 a 1 de orilla a orilla; UV.y: metros
+## desde el nacimiento (la corriente sigue la curva sin costuras entre trozos). COLOR: la
+## dirección de la corriente (rg) y el ancho entre 10 (b).
+func _river_strip(piece: Array) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sample: Array in piece:
+		var center: Vector2 = sample[0]
+		var dir: Vector2 = sample[1]
+		var side := dir.orthogonal()
+		var half: float = sample[2]
+		for s_: float in [-1.0, 1.0]:
+			var at := center + side * half * s_
+			tool.set_uv(Vector2(0.5 + s_ * 0.5, float(sample[4])))
+			tool.set_color(Color(dir.x * 0.5 + 0.5, dir.y * 0.5 + 0.5, half * 0.2, 1.0))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(Vector3(at.x, 0.0, at.y))
+	for k in piece.size() - 1:
+		var i := k * 2
+		tool.add_index(i)
+		tool.add_index(i + 1)
+		tool.add_index(i + 2)
+		tool.add_index(i + 1)
+		tool.add_index(i + 3)
+		tool.add_index(i + 2)
+	return tool.commit()
+
+
 ## Rocas que asoman en medio de la corriente (v0.63.0) y piedras del fondo que se ven
 ## por transparencia junto a las orillas. Nunca cerca de un cruce. Van en el lote.
 func _build_river_rocks() -> void:
 	var line: Array = ForestLayout.RIVER
+	var samples := ForestLayout.river_samples()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6300
 	for i in line.size() - 1:
-		var a: Vector2 = line[i]
-		var b: Vector2 = line[i + 1]
-		var dir := (b - a).normalized()
-		var side := dir.orthogonal()
-		# Piedras del fondo, junto a las dos orillas.
+		var own: Array = samples.filter(func(sample: Array) -> bool: return int(sample[3]) == i)
+		if own.size() < 3:
+			continue
+		# Piedras del fondo, junto a las dos orillas (sobre la curva del cauce).
 		for k in 5:
-			var spot := a.lerp(b, rng.randf_range(0.1, 0.9)) + side * rng.randf_range(1.2, 2.2) * (1.0 if k % 2 == 0 else -1.0)
+			var sample: Array = own[rng.randi_range(1, own.size() - 2)]
+			var spot: Vector2 = sample[0] + (sample[1] as Vector2).orthogonal() * float(sample[2]) * rng.randf_range(0.5, 0.85) * (1.0 if k % 2 == 0 else -1.0)
 			if ForestLayout.at_crossing(spot, 1.5):
 				continue
 			_put(PropFactory.blob(rng.randi() % 4, 0.16), Vector3(spot.x, 0.0, spot.y), Vector3(rng.randf_range(0.35, 0.6), 0.06, rng.randf_range(0.3, 0.5)), _vary(STONE, 0.05), rng.randf() * TAU, false)
 		# Una roca que asoma, en tramos alternos.
 		if i % 2 == 1:
-			var at := a.lerp(b, rng.randf_range(0.35, 0.65)) + side * rng.randf_range(0.6, 1.4) * (1.0 if rng.randf() < 0.5 else -1.0)
+			var sample: Array = own[own.size() / 2 + rng.randi_range(-2, 2)]
+			var at: Vector2 = sample[0] + (sample[1] as Vector2).orthogonal() * rng.randf_range(0.6, 1.4) * (1.0 if rng.randf() < 0.5 else -1.0)
 			if ForestLayout.at_crossing(at, 4.0):
 				continue
 			var size := rng.randf_range(0.5, 0.75)
