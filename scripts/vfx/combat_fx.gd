@@ -713,3 +713,95 @@ static func level_up(at: Vector3) -> void:
 	shockwave(at, Color(1.0, 0.85, 0.3, 0.95), 4.0, 0.6)
 	burst(at + Vector3(0, 0.5, 0), Color(1.5, 1.25, 0.5), 28, 6.0, 0.12, 0.9, 2.0, 35.0)
 	shake(0.35)
+
+
+# --- Muerte y botín (v0.67.0) ----------------------------------------------------
+
+static var _orb_mesh: SphereMesh
+static var _coin_mesh: CylinderMesh
+
+## La chispa que vuelve: al caer un apagado, una motita de luz sube girando, deja motas
+## y se deshace arriba con un destello (los apagados recuperan su luz, docs/STORY.md).
+static func spirit_release(at: Vector3, color: Color = Color(1.0, 0.92, 0.6)) -> void:
+	if _orb_mesh == null:
+		_orb_mesh = SphereMesh.new()
+		_orb_mesh.radius = 1.0
+		_orb_mesh.height = 2.0
+		_orb_mesh.radial_segments = 10
+		_orb_mesh.rings = 5
+	var orb := MeshInstance3D.new()
+	orb.name = "Spirit"
+	orb.mesh = _orb_mesh
+	orb.material_override = ToonMaterials.unshaded(Color(color.r * 1.6, color.g * 1.6, color.b * 1.6), true, true)
+	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(orb, at):
+		return
+	orb.scale = Vector3.ONE * 0.05
+	var start := at
+	var turn := randf() * TAU
+	var tween := orb.create_tween()
+	tween.tween_property(orb, "scale", Vector3.ONE * 0.2, 0.12).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_method(func(t: float) -> void:
+		var swirl := Vector3(cos(turn + t * 9.0), 0, sin(turn + t * 9.0)) * 0.28 * (1.0 - t)
+		orb.global_position = start + swirl + Vector3(0, t * 1.7, 0), 0.0, 1.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(func() -> void:
+		burst(orb.global_position, Color(color.r * 1.5, color.g * 1.5, color.b * 1.5), 8, 1.6, 0.07, 0.45, -1.0, 180.0)
+		impact_flash(orb.global_position, 0.6)
+		orb.queue_free())
+	# Motas que deja al subir.
+	var tree := Engine.get_main_loop() as SceneTree
+	for i in 3:
+		var delay := 0.12 + i * 0.16
+		var orb_ref: WeakRef = weakref(orb)
+		tree.create_timer(delay).timeout.connect(func() -> void:
+			var alive := orb_ref.get_ref() as Node3D
+			if alive and alive.is_inside_tree():
+				burst(alive.global_position, Color(color.r * 1.3, color.g * 1.3, color.b * 1.3), 2, 0.5, 0.06, 0.4, 0.5, 180.0))
+
+
+## Monedas que saltan del enemigo y vuelan al héroe (oro del botín). Sólo es efecto:
+## el oro ya se ha sumado.
+static func coin_burst(at: Vector3, target: Node3D, count: int) -> void:
+	if target == null:
+		return
+	if _coin_mesh == null:
+		_coin_mesh = CylinderMesh.new()
+		_coin_mesh.top_radius = 1.0
+		_coin_mesh.bottom_radius = 1.0
+		_coin_mesh.height = 0.25
+		_coin_mesh.radial_segments = 10
+		_coin_mesh.rings = 1
+	var target_ref: WeakRef = weakref(target)
+	var gold := ToonMaterials.toon(Color(1.0, 0.8, 0.28), 0.4, true, Color(1.0, 0.7, 0.2), 0.35, 0.6)
+	for i in count:
+		var coin := MeshInstance3D.new()
+		coin.name = "Coin"
+		coin.mesh = _coin_mesh
+		coin.material_override = gold
+		coin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var start := at + Vector3(0, 0.6, 0)
+		if not _spawn(coin, start):
+			return
+		coin.scale = Vector3.ONE * 0.16
+		coin.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
+		var angle := TAU * i / count + randf_range(-0.4, 0.4)
+		var pop := start + Vector3(cos(angle), 0, sin(angle)) * randf_range(0.5, 1.0) + Vector3(0, randf_range(0.6, 1.1), 0)
+		var wait := randf_range(0.0, 0.12)
+		var tween := coin.create_tween()
+		tween.tween_interval(wait)
+		tween.tween_property(coin, "global_position", pop, 0.22).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+		tween.parallel().tween_property(coin, "rotation:y", coin.rotation.y + TAU, 0.6)
+		tween.tween_interval(0.1)
+		# Vuela al héroe (se recalcula cada fotograma: el héroe se mueve).
+		tween.tween_method(func(t: float) -> void:
+			var hero := target_ref.get_ref() as Node3D
+			if hero == null or not hero.is_inside_tree():
+				return
+			var goal := hero.global_position + Vector3(0, 1.0, 0)
+			coin.global_position = pop.lerp(goal, t * t) + Vector3(0, sin(t * PI) * 0.5, 0)
+			coin.scale = Vector3.ONE * lerpf(0.16, 0.07, t), 0.0, 1.0, 0.32)
+		tween.tween_callback(func() -> void:
+			var hero := target_ref.get_ref() as Node3D
+			if i == 0 and hero and hero.is_inside_tree():
+				burst(hero.global_position + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.5), 5, 1.4, 0.07, 0.3, 0.0, 180.0)
+			coin.queue_free())

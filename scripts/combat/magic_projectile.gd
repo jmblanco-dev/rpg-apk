@@ -33,6 +33,9 @@ var _done: bool = false
 var _launcher_position: Variant = null
 ## Enemigos ya atravesados (ProjectileData.hit_once).
 var _pierced: Array[Enemy] = []
+## Estela en cinta (v0.67.0); se crea en el primer paso (EtherOrbFX puede quitarla antes).
+var _ribbon: RibbonTrail
+var _ribbon_checked := false
 
 static var _core_mesh: SphereMesh
 static var _materials: Dictionary = {}
@@ -203,7 +206,25 @@ func _ground() -> Vector3:
 	return Vector3(global_position.x, 0.0, global_position.z)
 
 
+func _start_ribbon() -> void:
+	_ribbon_checked = true
+	if not trail_sparks:
+		return
+	if spec.arrow_model or spec.elongated:
+		# Flechas y cuchillos: una estela de viento fina y larga.
+		_ribbon = RibbonTrail.follow(self, Color(0.95, 0.95, 0.85), spec.size * 0.7, 0.14, 0.3)
+	else:
+		_ribbon = RibbonTrail.follow(self, spec.color, spec.size * 1.7, 0.2, 0.55)
+
+
+func _exit_tree() -> void:
+	if _ribbon and is_instance_valid(_ribbon):
+		_ribbon.release()
+
+
 func _animate(delta: float) -> void:
+	if not _ribbon_checked:
+		_start_ribbon()
 	if not spec.elongated:
 		var pulse := 1.0 + 0.12 * sin(_traveled * 6.0)
 		_shell.scale = Vector3.ONE * spec.size * pulse
@@ -224,6 +245,10 @@ func _explode() -> void:
 			_stun(enemy)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
+	# v0.67.0: destello en el punto del choque y motas que caen.
+	CombatFX.impact_flash(global_position, clampf(spec.size * 3.0, 0.6, 1.3))
+	if not spec.elongated:
+		CombatFX.burst(global_position, spec.color.lightened(0.4) * 1.3, 8, 2.0, 0.08, 0.55, -3.0, 180.0)
 	ended.emit(center, direction)
 	queue_free()
 

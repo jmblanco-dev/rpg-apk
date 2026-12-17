@@ -74,9 +74,23 @@ class Action extends SkillAction:
 			var fall := 0.22
 			var tween := arrow.create_tween()
 			tween.tween_interval(maxf(0.0, land - fall))
-			tween.tween_callback(func() -> void: arrow.visible = true)
+			var streak := burst.fx_color.lerp(Color(1, 1, 1), 0.35)
+			tween.tween_callback(func() -> void:
+				arrow.visible = true
+				# v0.67.0: cada flecha deja un trazo de luz al caer.
+				var trail := RibbonTrail.follow(arrow, streak, 0.22, 0.12, 0.5)
+				arrow.tree_exiting.connect(func() -> void:
+					if is_instance_valid(trail):
+						trail.release()))
 			tween.tween_property(arrow, "global_position", spot + Vector3(0, 0.25, 0), fall).set_ease(Tween.EASE_IN)
-			tween.tween_interval(0.5)
+			# Al clavarse: destello, polvo y la flecha vibra un instante.
+			tween.tween_callback(func() -> void:
+				CombatFX.impact_flash(spot + Vector3(0, 0.3, 0), 0.45)
+				CombatFX.burst(spot + Vector3(0, 0.1, 0), Color(0.9, 0.8, 0.6), 4, 1.6, 0.07, 0.3, -4.0, 60.0))
+			tween.tween_property(arrow, "rotation:z", arrow.rotation.z + 0.18, 0.04)
+			tween.tween_property(arrow, "rotation:z", arrow.rotation.z - 0.1, 0.05)
+			tween.tween_property(arrow, "rotation:z", arrow.rotation.z, 0.06)
+			tween.tween_interval(0.35)
 			tween.tween_property(arrow, "scale", Vector3.ONE * 0.01, 0.2)
 			tween.tween_callback(arrow.queue_free)
 

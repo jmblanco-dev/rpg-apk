@@ -581,8 +581,14 @@ func _show_block(source_position: Vector3) -> void:
 	Sfx.play(Sfx.BLOCK)
 
 
-func _on_damaged(amount: int, _source_position: Vector3) -> void:
+func _on_damaged(amount: int, source_position: Vector3) -> void:
 	_hurt_wait = HURT_COMBAT_TIME
+	# v0.67.0: chispas rojas en el lado por el que llega el golpe.
+	var toward := source_position - global_position
+	toward.y = 0.0
+	var contact := global_position + Vector3(0, 0.9, 0) + (toward.normalized() * 0.45 if toward.length_squared() > 0.0001 else Vector3.ZERO)
+	CombatFX.burst(contact, Color(1.6, 0.4, 0.3), 9, 4.5, 0.08, 0.28, -6.0, 80.0)
+	CombatFX.impact_flash(contact, 0.6)
 	passives.notify(GearPassive.Trigger.DAMAGED)
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	CombatFX.shake(0.55)

@@ -723,6 +723,9 @@ func _give_loot(enemy: Enemy) -> void:
 	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng, WorldRegions.world_level(story))
 	var kept := progression.collect_loot(drop)
 	hud.show_loot(drop, kept)
+	# v0.67.0: el oro salta del enemigo y vuela al héroe.
+	if drop and drop.gold > 0:
+		CombatFX.coin_burst(enemy.global_position, player, clampi(drop.gold / 2, 3, 8))
 
 
 ## Nombre del lugar para el registro de partida: «Bosque», «Templo · piso 2»…

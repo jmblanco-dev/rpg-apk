@@ -81,6 +81,14 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	CombatFX.burst(at, Color(1, 1, 1), 2)
 	CombatFX.slash(at, Vector3.FORWARD, 1.0, 120.0, Color(1, 1, 1))
 	CombatFX.impact_flash(at)
+	# v0.67.0: chispa que sube, monedas y estela en cinta.
+	CombatFX.spirit_release(at)
+	var holder := Node3D.new()
+	add_child(holder)
+	holder.global_position = at
+	CombatFX.coin_burst(at, holder, 1)
+	# La estela suelta sola su objetivo cuando el calentamiento se borra.
+	RibbonTrail.follow(holder, Color(1, 1, 1), 0.3, 0.1)
 	CombatFX.shockwave(at, Color(1, 1, 1, 0.5), 1.0)
 	# Glifos de los números de daño (tamaño normal y crítico).
 	for size in [58, 80]:

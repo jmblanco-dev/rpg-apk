@@ -572,6 +572,24 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.67.0 — Más efectos: estelas, bajas con luz y botín que vuela
+
+- **Estelas en cinta** (`RibbonTrail`): los proyectiles mágicos dejan una cinta de su color
+  con el centro blanco, y las flechas y cuchillos un trazo fino. La cola se apaga sola cuando
+  el proyectil desaparece.
+- **Disparo e impacto de proyectiles**: destello al lanzar y en el punto del choque, y motas
+  que caen después de la explosión.
+- **Bajas**: al caer un enemigo de la Penumbra sube una chispa de luz girando y se deshace
+  arriba con un destello (dorada en jefes y subjefes). Los muñecos de práctica no la tienen.
+- **Oro que vuela**: las monedas saltan del enemigo y vuelan al héroe (sólo efecto: el oro
+  ya está sumado).
+- **Golpes recibidos**: chispas rojas y un destello en el lado por el que llega el golpe.
+- **Lluvia de flechas** (ulti del arco): cada flecha deja un trazo de luz al caer, destella,
+  levanta polvo y vibra al clavarse.
+- `capture_combat.gd`: `--enemy <id>` pone un enemigo de verdad, `--hurt` deja que te pegue y
+  `--loot` (fuera del entrenamiento, muere al primer golpe) muestra la baja con su botín.
+  Salta los diálogos de historia que pausarían la captura.
+
 ## v0.66.0 — Golpes con más peso y la Tormenta arcana donde están los enemigos
 
 - **Tajo nuevo** (`shaders/slash.gdshader`, `CombatFX.slash`): una media luna que se dibuja

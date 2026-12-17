@@ -155,6 +155,9 @@ func _on_died() -> void:
 	CombatFX.burst(center, Color(1.4, 1.4, 1.2), 8, 8.0, 0.08, 0.25, 0.0, 180.0)
 	CombatFX.splat(global_position, data.body_color, data.body_radius * 1.5)
 	CombatFX.shake(0.3)
+	# v0.67.0: la luz que la Penumbra le había quitado vuelve a subir (no en los muñecos).
+	if data.id != &"training_dummy":
+		CombatFX.spirit_release(center + Vector3(0, data.bar_height * 0.3, 0), Color(1.0, 0.9, 0.55) if data.is_important() else Color(0.85, 0.95, 1.0))
 	var tween := create_tween()
 	if animator and animator.has_method("play_death"):
 		var duration: float = animator.call("play_death")

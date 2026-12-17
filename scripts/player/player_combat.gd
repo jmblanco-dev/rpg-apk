@@ -293,6 +293,8 @@ func _shoot(data: WeaponData, aim: Vector3) -> void:
 		MagicProjectile.launch(self, spec, origin, aim.rotated(Vector3.UP, turn), multiplier, knockback, _kind(data))
 	var flash := spec.color * (1.8 if _finisher else 1.4)
 	CombatFX.burst(origin + Vector3(0, 1.0, 0), flash, 14 if _finisher else 6, 3.5 if _finisher else 2.5, 0.12, 0.3, 0.0, 180.0)
+	# v0.67.0: destello al disparar, donde nace el proyectil.
+	CombatFX.impact_flash(Vector3(origin.x, MagicProjectile.HEIGHT, origin.z), 0.75 if _finisher else 0.5)
 	if _finisher:
 		CombatFX.shockwave(_player.global_position, Color(spec.color, 0.7), 1.6, 0.25)
 

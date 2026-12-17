@@ -56,12 +56,28 @@ func _run() -> void:
 	var data := player.equipment.get_weapon_data()
 	var gap := clampf(data.attack_range - 0.4, 1.2, 4.5)
 	player.global_position = dummy_at + Vector3(gap * 0.7, 0, gap * 0.7)
+	# --enemy <id>: un enemigo de verdad (scenes/enemies/<id>.tscn) entre el héroe y el
+	# muñeco, para ver golpes recibidos y muertes. --hurt: el héroe no ataca (le pegan).
+	# --loot: fuera del modo entrenamiento, para ver el botín de las bajas.
+	if args.has("--loot"):
+		main.set("practice", false)
+	var enemy_index := args.find("--enemy")
+	if enemy_index >= 0 and enemy_index + 1 < args.size():
+		var scene := load("res://scenes/enemies/%s.tscn" % args[enemy_index + 1]) as PackedScene
+		var foe := scene.instantiate() as Enemy
+		main.add_child(foe)
+		foe.global_position = player.global_position + (dummy_at - player.global_position).normalized() * minf(gap, 1.6)
+		# Con --loot muere al primer golpe (para ver la muerte y el botín sin depender del daño).
+		if args.has("--loot"):
+			foe.health.current = 1
+			# Lo que hace el generador con sus enemigos: avisar a la escena de la baja.
+			foe.died.connect(Callable(main, "_on_enemy_killed"))
 	(main.get_node("Camera") as IsoCamera).snap_to_target()
 	for i in 30:
 		await process_frame
 		hud.dialogue.skip_all()
 	var frames: Array[Image] = []
-	if mode == "":
+	if mode == "" and not args.has("--hurt"):
 		player.set_attack_pressed(true)
 	elif mode == "skill":
 		hud.skill_button.pressed.emit()
@@ -70,6 +86,9 @@ func _run() -> void:
 	for shot in count:
 		for i in every:
 			await physics_frame
+			# Un diálogo de historia (primera muerte…) pausaría la captura.
+			if hud.dialogue.visible:
+				hud.dialogue.skip_all()
 		await process_frame
 		frames.append(_crop(root.get_viewport().get_texture().get_image(), main, player, args.has("--wide")))
 	player.set_attack_pressed(false)
@@ -78,7 +97,7 @@ func _run() -> void:
 	for i in frames.size():
 		sheet.blit_rect(frames[i], Rect2i(Vector2i.ZERO, CELL), Vector2i((i % COLUMNS) * CELL.x, (i / COLUMNS) * CELL.y))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
-	var label := String(weapon_id) + ("_" + mode if mode != "" else "")
+	var label := String(weapon_id) + ("_" + mode if mode != "" else "") + ("_" + args[enemy_index + 1] if enemy_index >= 0 else "") + ("_hurt" if args.has("--hurt") else "")
 	var path := ProjectSettings.globalize_path(OUT + "combat_%s.png" % label)
 	sheet.save_png(path)
 	print("OK  %s" % path)
