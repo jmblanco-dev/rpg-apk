@@ -66,6 +66,10 @@ var _accel := Vector3.ZERO
 var _run_dust: CPUParticles3D
 
 
+## Color del parpadeo del mago.
+const BLINK_COLOR := Color(0.66, 0.5, 1.0)
+
+
 func setup(player: Player) -> void:
 	_player = player
 	_model = player.model
@@ -408,6 +412,9 @@ func _on_dodge_started(_direction: Vector3) -> void:
 	for trail in _trails:
 		trail.clear()
 	_full_is_attack = false
+	if _player.dodge.blinking:
+		_blink()
+		return
 	_play(HeroClips.DODGE, true, 0.0, _player.dodge.duration)
 	_roll(_player.dodge.duration)
 	_model.rig.scale = Vector3(1.12, 0.86, 1.12)
@@ -416,6 +423,38 @@ func _on_dodge_started(_direction: Vector3) -> void:
 	_dodge_tween.tween_interval(_player.dodge.duration * 0.3)
 	_dodge_tween.tween_callback(_land_dodge)
 	CombatFX.burst(_player.global_position + Vector3(0, 0.15, 0), Color(0.85, 0.75, 0.6), 10, 2.5, 0.16, 0.4, -4.0, 80.0)
+
+
+## Parpadeo del mago (v0.64.0): el cuerpo se encoge en un destello violeta, desaparece
+## mientras recorre el salto y reaparece estirándose al otro lado, con un anillo.
+func _blink() -> void:
+	if _roll_tween:
+		_roll_tween.kill()
+	_model.spin.rotation = Vector3.ZERO
+	_model.spin.scale = Vector3.ONE
+	var gone := _player.dodge.blink_duration
+	var from := _player.global_position
+	CombatFX.burst(from + Vector3(0, 0.9, 0), BLINK_COLOR * 1.25, 12, 3.0, 0.09, 0.3, 0.0, 180.0)
+	CombatFX.shockwave(from, Color(BLINK_COLOR, 0.8), 1.1, 0.22)
+	_model.rig.scale = Vector3(0.55, 1.35, 0.55)
+	_dodge_tween = create_tween()
+	_dodge_tween.tween_property(_model.rig, "scale", Vector3(0.1, 1.6, 0.1), gone * 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_dodge_tween.tween_callback(func() -> void: _model.visible = false)
+	_dodge_tween.tween_interval(gone * 0.65)
+	_dodge_tween.tween_callback(_land_blink)
+
+
+func _land_blink() -> void:
+	_model.visible = true
+	if _dead:
+		_model.rig.scale = Vector3.ONE
+		return
+	var at := _player.global_position
+	CombatFX.burst(at + Vector3(0, 0.9, 0), BLINK_COLOR * 1.25, 14, 3.2, 0.09, 0.32, 0.0, 180.0)
+	CombatFX.shockwave(at, Color(BLINK_COLOR, 0.9), 1.4, 0.28)
+	_model.rig.scale = Vector3(1.35, 0.7, 1.35)
+	_dodge_tween = create_tween()
+	_dodge_tween.tween_property(_model.rig, "scale", Vector3.ONE, 0.28).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
 ## Voltereta hacia delante: el cuerpo gira una vuelta entera sobre su centro y se
@@ -497,6 +536,7 @@ func play_death() -> void:
 		trail.emitting = false
 	if _dodge_tween:
 		_dodge_tween.kill()
+	_model.visible = true
 	if _squash_tween:
 		_squash_tween.kill()
 	if _roll_tween:

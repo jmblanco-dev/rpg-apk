@@ -260,9 +260,7 @@ func _resolve_impact() -> void:
 		aim = _attack_aim
 	var hits := 0
 	if data.is_ranged():
-		var origin := _player.global_position + aim * 0.5
-		MagicProjectile.launch(self, data.projectile, origin, aim, 1.0, data.knockback, _kind(data))
-		CombatFX.burst(origin + Vector3(0, 1.0, 0), data.projectile.color * 1.4, 6, 2.5, 0.1, 0.25, 0.0, 180.0)
+		_shoot(data, aim)
 	else:
 		hits = _melee_strike(data, aim)
 	combo_index += 1
@@ -271,6 +269,32 @@ func _resolve_impact() -> void:
 	if passive:
 		passive.on_attack_resolved(self, hits)
 	attack_landed.emit(hits)
+
+
+## Disparo del arma a distancia. El remate (v0.64.0) puede abrir un abanico de disparos
+## (bastón: «Triple descarga») o usar su propio proyectil (arco: «Flecha cargada»).
+func _shoot(data: WeaponData, aim: Vector3) -> void:
+	var spec := data.projectile
+	var count := 1
+	var spread := 0.0
+	var multiplier := 1.0
+	var knockback := data.knockback
+	if _finisher:
+		var pattern := data.finisher
+		if pattern.projectile:
+			spec = pattern.projectile
+		count = maxi(1, pattern.projectiles)
+		spread = deg_to_rad(pattern.spread_degrees)
+		multiplier = pattern.damage_multiplier
+		knockback *= pattern.knockback_multiplier
+	var origin := _player.global_position + aim * 0.5
+	for i in count:
+		var turn := 0.0 if count == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (count - 1))
+		MagicProjectile.launch(self, spec, origin, aim.rotated(Vector3.UP, turn), multiplier, knockback, _kind(data))
+	var flash := spec.color * (1.8 if _finisher else 1.4)
+	CombatFX.burst(origin + Vector3(0, 1.0, 0), flash, 14 if _finisher else 6, 3.5 if _finisher else 2.5, 0.12, 0.3, 0.0, 180.0)
+	if _finisher:
+		CombatFX.shockwave(_player.global_position, Color(spec.color, 0.7), 1.6, 0.25)
 
 
 func _melee_strike(data: WeaponData, aim: Vector3) -> int:
@@ -287,7 +311,13 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 		knockback *= pattern.knockback_multiplier
 		if pattern.lunge > 0.0:
 			_player.push(aim * pattern.lunge * 6.0)
-	CombatFX.slash(origin, aim, reach, arc, data.slash_color.lightened(0.25) if _finisher else data.slash_color)
+	var color := data.slash_color.lightened(0.25) if _finisher else data.slash_color
+	# Las dagas (v0.64.0): izquierda, derecha y remate con las dos (dos tajos cruzados).
+	var daggers := data.style == WeaponData.Style.DAGGERS
+	var from_left := daggers and not _finisher and combo_index % 2 == 0
+	CombatFX.slash(origin, aim, reach, arc, color, from_left)
+	if daggers and _finisher:
+		CombatFX.slash(origin, aim, reach, arc, color, true)
 	if _finisher and arc >= 300.0:
 		CombatFX.shockwave(origin, Color(data.slash_color, 0.8), reach, 0.3)
 	var hits := 0

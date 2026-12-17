@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.64.0 — Pantallas de carga, series de golpes y el parpadeo del mago
+
+- **Pantalla de carga con lo que está pasando.** Al cambiar de lugar ya no se queda la
+  pantalla de un color liso mientras carga. Sale una cortina oscura con el texto de la acción
+  («Entrando al mundo», «Entrando en la cueva», «Saliendo del templo», «Volviendo a la Plaza
+  del Corazón», «Viajando a la fogata», «Volviendo a la fogata»…), seis cristales que se
+  encienden en bucle y un consejo. Se quita sola cuando la escena nueva está montada
+  (`SceneTransition`), y si algo fallara desaparece a los 15 s.
+- **Series de golpes en todas las armas.** Cada golpe seguido tiene su animación. Las dagas
+  pegan con la izquierda, luego con la derecha y rematan con un tajo cruzado de las dos. La
+  espada remata con una estocada de verdad. El arco dispara dos flechas y la tercera es una
+  **Flecha cargada** dorada que atraviesa y pega el doble. El bastón lanza dos descargas y la
+  tercera es una **Triple descarga**: tres orbes en abanico.
+- **El mago parpadea en lugar de rodar.** Con el bastón, esquivar es un teletransporte corto:
+  desaparece en un destello violeta y reaparece unos metros más allá. Gasta maná en lugar de
+  resistencia, tarda más en volver, y el mago ya no tiene barra de resistencia.
+- **Línea dorada en el arco del portal del bosque.** En el móvil se veía una línea vertical
+  fija sobre el arco (no sale en el ordenador). Las chispas del portal nacían en el origen
+  del mundo, porque se precalentaban antes de colocar el portal: ahora van en coordenadas
+  del portal. Además, el portal ya no tiene luz propia, porque el velo ya brilla solo. Es lo que
+  diferenciaba este arco de la fogata, que se ve bien. Pendiente de confirmar en el móvil.
+- El borde dorado de un foco de color ya no se dibuja dentro del color de otro foco.
+
 ## v0.63.1 — La onda dorada ya no tapa el mapa y el río con forma natural
 
 - **El brillo amarillo era la onda dorada de la vuelta del color.** Es un anillo que crece

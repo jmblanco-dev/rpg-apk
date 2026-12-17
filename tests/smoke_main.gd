@@ -113,6 +113,9 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	_check(player.combat.attack_count > attacks_before, "%s: ataca con el botón" % data.display_name)
 	_check(animating, "%s: el golpe se anima (AnimationTree)" % data.display_name)
 	await _frames(30)
+	await _try_combo(player, data)
+	if data.style == WeaponData.Style.STAFF:
+		await _try_blink(player, data)
 	# Habilidad.
 	enemy = _enemy_in_front(player, 2.0)
 	if enemy == null:
@@ -128,6 +131,90 @@ func _try_weapon(player: Player, weapon_id: StringName) -> void:
 	await _use_skill(player, data, enemy, PlayerSkill.Slot.MAIN)
 	await _try_mastery(player, data)
 	await _try_unlocked_skills(player, data)
+
+
+## Serie de golpes (v0.64.0): golpes seguidos hasta el remate, cada uno con su clip.
+func _try_combo(player: Player, data: WeaponData) -> void:
+	if data.combo_length <= 0:
+		return
+	var clips: Array[StringName] = []
+	var finishers := [0]
+	var shots := [0]
+	var on_attack := func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
+		if finisher:
+			finishers[0] += 1
+	var on_landed := func(_hits: int) -> void:
+		if player.combat.combo_index % data.combo_length == 0 and data.is_ranged():
+			shots[0] = _projectiles()
+	player.combat.attack_started.connect(on_attack)
+	player.combat.attack_landed.connect(on_landed)
+	player.combat.combo_index = 0
+	var start := player.combat.attack_count
+	player.set_attack_pressed(true)
+	for i in 600:
+		if player.combat.attack_count >= start + data.combo_length:
+			break
+		var enemy := _enemy_in_front(player, minf(1.6, data.attack_range - 0.2))
+		if enemy and is_instance_valid(enemy):
+			enemy.global_position = player.global_position + Vector3(0, 0, minf(1.6, data.attack_range - 0.2))
+		var action := player.animator.current_action(&"full")
+		if action == &"":
+			action = player.animator.current_action(&"upper")
+		if action != &"" and (clips.is_empty() or clips[-1] != action):
+			clips.append(action)
+		await physics_frame
+	player.set_attack_pressed(false)
+	player.combat.attack_started.disconnect(on_attack)
+	player.combat.attack_landed.disconnect(on_landed)
+	_check(player.combat.attack_count >= start + data.combo_length and finishers[0] >= 1, "%s: la serie de %d golpes acaba en remate (%s)" % [data.display_name, data.combo_length, data.finisher.display_name])
+	var expected: Array[StringName] = HeroClips.attacks(data.style).duplicate()
+	expected.append(HeroClips.finisher(data.style))
+	var seen := expected.filter(func(clip: StringName) -> bool: return clip in clips)
+	_check(seen.size() >= mini(3, _unique(expected).size()), "%s: cada golpe de la serie tiene su animación %s" % [data.display_name, clips])
+	if data.style == WeaponData.Style.STAFF:
+		_check(shots[0] >= 3, "%s: el tercer golpe lanza tres disparos (%d)" % [data.display_name, shots[0]])
+	await _frames(30)
+
+
+func _projectiles() -> int:
+	return current_scene.get_children().filter(func(n: Node) -> bool: return n is MagicProjectile).size()
+
+
+func _unique(clips: Array[StringName]) -> Array:
+	var out := []
+	for clip in clips:
+		if clip not in out:
+			out.append(clip)
+	return out
+
+
+## El mago no rueda: parpadea (v0.64.0). Gasta maná, no resistencia, y el cuerpo
+## desaparece mientras salta.
+func _try_blink(player: Player, data: WeaponData) -> void:
+	await _frames(100)
+	player.energy = player.get_max_energy()
+	var stamina := player.stamina
+	var energy := player.energy
+	var from := player.global_position
+	player.move_input = Vector3(1, 0, 0)
+	player.request_dodge()
+	var hidden := false
+	for i in 12:
+		await process_frame
+		hidden = hidden or not player.model.visible
+		if player.dodge.is_active:
+			player.move_input = Vector3.ZERO
+	_check(player.dodge.blinking and player.dodge.uses_blink(), "%s: la esquiva es un parpadeo" % data.display_name)
+	_check(hidden, "%s: el cuerpo desaparece durante el parpadeo" % data.display_name)
+	_check(is_equal_approx(player.stamina, stamina) or player.stamina >= stamina, "%s: el parpadeo no gasta resistencia" % data.display_name)
+	_check(player.energy <= energy - player.dodge.get_energy_cost() + 0.5, "%s: el parpadeo gasta maná (%.0f → %.0f)" % [data.display_name, energy, player.energy])
+	await _frames(20)
+	player.move_input = Vector3.ZERO
+	_check(player.model.visible, "%s: reaparece al acabar el salto" % data.display_name)
+	var travelled := player.global_position.distance_to(from)
+	_check(travelled > 1.5 and travelled < player.dodge.blink_distance + 1.5, "%s: el parpadeo salta y se detiene en seco (%.1f m)" % [data.display_name, travelled])
+	_check(player.dodge.get_cooldown_ratio() > 0.3, "%s: el parpadeo tarda más en volver que la voltereta" % data.display_name)
+	await _frames(100)
 
 
 ## Habilidades de la rama de talentos: se desbloquean, se eligen y se usan una a una.
@@ -573,7 +660,9 @@ func _check_forest() -> void:
 	var old_id := main.get_instance_id()
 	main.travel(RegionOne.FOREST)
 	for i in 10:
-		main.hud.dialogue.skip_all()
+		# Con la cortina de carga (v0.64.0) la escena se cambia antes.
+		if is_instance_valid(main):
+			main.hud.dialogue.skip_all()
 		await _frames(5)
 	var forest_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
 	_check(forest_main != null and forest_main.get("arena") is ForestBuilder and forest_main.get("region") != null, "el portal lleva al Bosque sin color")
@@ -618,7 +707,8 @@ func _check_forest() -> void:
 	player.health.take_damage(10, player.global_position)
 	player.global_position = RegionOne.waypoint_position(&"village") + Vector3(1.6, 0, 1.6)
 	for i in 5:
-		hud.dialogue.skip_all()
+		if is_instance_valid(hud):
+			hud.dialogue.skip_all()
 		await _frames(2)
 	(forest.campfires[&"village"] as RegionCampfire).interactable.interact(player)
 	await _frames(2)
@@ -686,7 +776,8 @@ func _check_forest() -> void:
 	var forest_id := forest_main.get_instance_id()
 	forest.cave_door.interactable.interact(player)
 	for i in 10:
-		hud.dialogue.skip_all()
+		if is_instance_valid(hud):
+			hud.dialogue.skip_all()
 		await _frames(5)
 	var cave_main := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != forest_id, 400)
 	_check(cave_main != null and cave_main.get("arena") is CaveBuilder, "la puerta lleva a la cueva de raíces")
@@ -722,7 +813,9 @@ func _check_forest() -> void:
 	caver.global_position = cave.exit_door.global_position + Vector3(1.2, 0, 1.2)
 	cave.exit_door.interactable.interact(caver)
 	for i in 10:
-		cave_main.hud.dialogue.skip_all()
+		# Con la cortina de carga (v0.64.0) la escena se cambia antes.
+		if is_instance_valid(cave_main):
+			cave_main.hud.dialogue.skip_all()
 		await _frames(5)
 	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != cave_id, 400)
 	_check(back != null and back.get("arena") is ForestBuilder and (back.get_node("Player") as Player).global_position.distance_to(RegionOne.CAVE_DOOR) < 4.0, "al salir se aparece junto a la puerta de la cueva")
@@ -1147,7 +1240,9 @@ func _travel_temple(from: Node, cross: Callable, before: Callable = Callable()) 
 	var old_id := from.get_instance_id()
 	cross.call()
 	for i in 10:
-		from.hud.dialogue.skip_all()
+		# Con la cortina de carga (v0.64.0) la escena se cambia antes.
+		if is_instance_valid(from):
+			from.hud.dialogue.skip_all()
 		await _frames(5)
 	var temple := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != old_id, 400)
 	_check(temple != null and temple.get("arena") is TempleBuilder, "se llega al templo (piso %d)" % (int(temple.arena.temple_floor) if temple and temple.get("arena") is TempleBuilder else 0))
@@ -1823,7 +1918,15 @@ func _run() -> void:
 	for button in hud.find_children("*", "Button", true, false):
 		found_retry = found_retry or (button as Button).text.strip_edges() in ["Reintentar", "Volver a la fogata", "Volver a la Plaza"]
 	_check(found_retry, "aparece la pantalla de derrota con su botón de volver")
+	var dead_scene := current_scene
 	hud.restart_requested.emit()
+	# Antes de recargar se tapa la pantalla con «Volviendo a la fogata» (v0.64.0).
+	await _frames(2)
+	_check(SceneTransition.is_covering(), "al reaparecer sale la cortina de carga")
+	for i in 300:
+		if current_scene != dead_scene and current_scene != null:
+			break
+		await physics_frame
 	await _frames(10)
 	var new_player := current_scene.get_node("Player") as Player
 	_check(new_player != null and not new_player.health.is_dead, "el reinicio crea un jugador vivo")

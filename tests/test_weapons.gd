@@ -52,9 +52,28 @@ func test_combo_finisher_every_third_hit() -> void:
 	assert_true(sword.is_finisher_step(2))
 	assert_true(sword.is_finisher_step(5))
 	assert_eq(catalog.find(&"greatsword").finisher.arc_degrees, 360.0, "remate del mandoble: giro completo")
+	# v0.64.0: también el bastón y el arco rematan cada tercer golpe.
 	var staff := catalog.find(&"arcane_staff")
-	for i in 6:
-		assert_false(staff.is_finisher_step(i), "el bastón no tiene combo")
+	assert_false(staff.is_finisher_step(0) or staff.is_finisher_step(1))
+	assert_true(staff.is_finisher_step(2), "el bastón remata al tercer golpe")
+	assert_eq(staff.finisher.projectiles, 3, "Triple descarga: tres disparos")
+	assert_true(staff.finisher.spread_degrees > 10.0, "abiertos en abanico")
+	assert_eq(catalog.find(&"royal_scepter").finisher.projectiles, 3, "también el cetro")
+	var bow := catalog.find(&"hunter_bow")
+	assert_true(bow.is_finisher_step(2), "el arco remata al tercer golpe")
+	assert_true(bow.finisher.projectile != null and bow.finisher.projectile.pierce, "Flecha cargada: atraviesa")
+	assert_true(bow.finisher.damage_multiplier > 1.5, "y pega más fuerte")
+
+
+func test_every_weapon_has_a_sequence() -> void:
+	for weapon: WeaponData in catalog.weapons:
+		assert_true(weapon.combo_length >= 3 and weapon.finisher != null, "%s tiene serie de golpes con remate" % weapon.variant_id)
+	# Dagas: izquierda, derecha y remate con las dos.
+	var daggers := HeroClips.attacks(WeaponData.Style.DAGGERS)
+	assert_eq(daggers, [HeroClips.DAGGER_LEFT, HeroClips.DAGGER_RIGHT] as Array[StringName], "las dagas alternan izquierda y derecha")
+	assert_eq(HeroClips.finisher(WeaponData.Style.DAGGERS), &"Melee_Dualwield_Attack_Slice", "y rematan con las dos")
+	for style in [WeaponData.Style.STAFF, WeaponData.Style.BOW, WeaponData.Style.SWORD_SHIELD]:
+		assert_false(HeroClips.finisher(style) in HeroClips.attacks(style), "el remate de %d se ve distinto" % style)
 
 
 # --- Daño ------------------------------------------------------------------------

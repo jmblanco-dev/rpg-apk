@@ -18,3 +18,11 @@ enum Motion { SWING, THRUST, SPIN, CROSS }
 @export var duration_multiplier: float = 1.0
 ## Empuja al portador hacia delante (metros) al golpear.
 @export var lunge: float = 0.0
+
+@export_group("A distancia")
+## Armas a distancia (v0.64.0): disparos del remate, abiertos en abanico.
+@export_range(1, 7) var projectiles: int = 1
+## Grados entre el primer y el último disparo del abanico.
+@export var spread_degrees: float = 0.0
+## Proyectil propio del remate (null: el del arma).
+@export var projectile: ProjectileData

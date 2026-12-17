@@ -40,6 +40,8 @@ static var _library: AnimationLibrary
 static func library() -> AnimationLibrary:
 	if _library == null:
 		_library = load(LIBRARY_PATH) as AnimationLibrary
+		# Golpes de un brazo de las dagas (calculados, v0.64.0).
+		ensure_variants()
 	return _library
 
 
@@ -73,13 +75,15 @@ static func idle(style: WeaponData.Style) -> StringName:
 	return &"Melee_2H_Idle" if style == WeaponData.Style.GREATSWORD else &"Idle_A"
 
 
-## Golpes alternos del combo.
+## Golpes del combo, en orden (el remate aparte). Desde la v0.64.0 las dagas pegan con la
+## izquierda, luego con la derecha y rematan con las dos (DAGGER_LEFT / DAGGER_RIGHT
+## salen del tajo doble con un solo brazo: ensure_variants).
 static func attacks(style: WeaponData.Style) -> Array[StringName]:
 	match style:
 		WeaponData.Style.GREATSWORD:
 			return [&"Melee_2H_Attack_Slice", &"Melee_2H_Attack_Chop"]
 		WeaponData.Style.DAGGERS:
-			return [&"Melee_Dualwield_Attack_Slice", &"Melee_Dualwield_Attack_Chop"]
+			return [DAGGER_LEFT, DAGGER_RIGHT]
 		WeaponData.Style.STAFF:
 			return [&"Ranged_Magic_Shoot", &"Ranged_Magic_Spellcasting"]
 		WeaponData.Style.BOW:
@@ -88,15 +92,18 @@ static func attacks(style: WeaponData.Style) -> Array[StringName]:
 	return [&"Melee_1H_Attack_Slice_Diagonal", &"Melee_1H_Attack_Slice_Horizontal"]
 
 
+## Remate de cada arma (v0.64.0: la espada da la estocada que dice su remate, las dagas
+## cruzan las dos hojas, y el bastón y el arco cargan el disparo con todo el cuerpo).
 static func finisher(style: WeaponData.Style) -> StringName:
 	match style:
 		WeaponData.Style.GREATSWORD:
 			return &"Melee_2H_Attack_Spin"
 		WeaponData.Style.DAGGERS:
-			return &"Melee_Dualwield_Attack_Stab"
+			return &"Melee_Dualwield_Attack_Slice"
 		WeaponData.Style.STAFF, WeaponData.Style.BOW:
-			return &"Ranged_Magic_Shoot"
-	return &"Melee_1H_Attack_Chop"
+			# Bastón: lanza la descarga con todo el cuerpo. Arco: tensa hasta atrás y suelta.
+			return &"Throw"
+	return &"Melee_1H_Attack_Stab"
 
 
 ## Cómo se reproduce una habilidad:
@@ -254,3 +261,58 @@ class _Pose:
 			xf = local(parent) * xf
 			parent = skeleton.get_bone_parent(parent)
 		return xf
+
+
+# --- Golpes de un solo brazo (v0.64.0) -------------------------------------------------
+
+const DAGGER_LEFT := &"Dagger_Left"
+const DAGGER_RIGHT := &"Dagger_Right"
+const VARIANT_FPS := 30.0
+const _ARM_BONES := {
+	"l": ["upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "handslot.l"],
+	"r": ["upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r"],
+}
+
+
+## Del tajo doble de las dagas salen dos golpes de un brazo: en DAGGER_LEFT sólo se mueve
+## el izquierdo (el derecho se queda en guardia, como al empezar el tajo) y en
+## DAGGER_RIGHT al revés. El torso gira igual que en el original.
+static func ensure_variants() -> void:
+	if library().has_animation(DAGGER_LEFT):
+		return
+	var source := library().get_animation(&"Melee_Dualwield_Attack_Slice")
+	if source == null:
+		return
+	for entry: Array in [[DAGGER_LEFT, "r"], [DAGGER_RIGHT, "l"]]:
+		var frozen: Array[NodePath] = []
+		for bone: String in _ARM_BONES[entry[1]]:
+			frozen.append(NodePath("%s:%s" % [SKELETON, bone]))
+		var anim := _resample(source, frozen)
+		library().add_animation(entry[0], anim)
+
+
+## Copia `source` muestreada a VARIANT_FPS (las pistas importadas vienen comprimidas y no
+## se pueden editar); las rotaciones de `frozen` se quedan en su pose del primer instante.
+static func _resample(source: Animation, frozen: Array[NodePath]) -> Animation:
+	var anim := Animation.new()
+	anim.length = source.length
+	var frames := maxi(1, ceili(source.length * VARIANT_FPS))
+	for track in source.get_track_count():
+		var kind := source.track_get_type(track)
+		if kind not in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		var path := source.track_get_path(track)
+		var copy := anim.add_track(kind)
+		anim.track_set_path(copy, path)
+		var still := kind == Animation.TYPE_ROTATION_3D and path in frozen
+		for f in frames + 1:
+			var t := minf(source.length, f / VARIANT_FPS)
+			var at := 0.0 if still else t
+			match kind:
+				Animation.TYPE_ROTATION_3D:
+					anim.rotation_track_insert_key(copy, t, source.rotation_track_interpolate(track, at))
+				Animation.TYPE_POSITION_3D:
+					anim.position_track_insert_key(copy, t, source.position_track_interpolate(track, at))
+				Animation.TYPE_SCALE_3D:
+					anim.scale_track_insert_key(copy, t, source.scale_track_interpolate(track, at))
+	return anim

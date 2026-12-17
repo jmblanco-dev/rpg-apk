@@ -309,7 +309,8 @@ static func _add_bolt(label: Label3D) -> void:
 # --- Tajo del arma ---------------------------------------------------------------
 
 ## Media luna que barre el arco del arma.
-static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degrees: float, color: Color) -> void:
+## `from_left`: barre al revés (golpes con la mano izquierda, v0.64.0).
+static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degrees: float, color: Color, from_left: bool = false) -> void:
 	if _slash_mesh == null:
 		_slash_mesh = _build_slash_mesh(150.0)
 	var key := color.to_html()
@@ -331,11 +332,12 @@ static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degree
 	var yaw := atan2(direction.x, direction.z)
 	var width := clampf(arc_degrees / 150.0, 0.4, 2.0)
 	# Barre de derecha a izquierda del personaje, igual que el brazo.
-	mesh.rotation.y = yaw - 0.5
+	var side := -1.0 if from_left else 1.0
+	mesh.rotation.y = yaw - 0.5 * side
 	mesh.scale = Vector3(radius * 0.75 * width, 1.0, radius * 0.75)
 	var tween := mesh.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(mesh, "rotation:y", yaw + 0.35, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(mesh, "rotation:y", yaw + 0.35 * side, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	tween.tween_property(mesh, "scale", Vector3(radius * width, 1.0, radius), 0.16).set_ease(Tween.EASE_OUT)
 	tween.tween_property(mesh, "transparency", 1.0, 0.2).set_delay(0.06)
 	tween.chain().tween_callback(mesh.queue_free)

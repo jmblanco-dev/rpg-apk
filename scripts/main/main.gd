@@ -193,6 +193,8 @@ func _ready() -> void:
 	if region:
 		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
+	# La escena ya está montada: fuera la cortina de carga, si la hay (v0.64.0).
+	SceneTransition.reveal(get_tree())
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
 	# enseña lo que llegue tarde y se vuelve a buscar al regresar a la app.
 	UpdateService.request(get_tree())
@@ -557,17 +559,37 @@ func _on_portal_interacted(_who: Player) -> void:
 
 ## Fin del prólogo: fundido y la Plaza del Corazón (la misma escena, ya fuera del claro).
 func _leave_prologue() -> void:
-	_fade_and_reload(Color(1.0, 0.95, 0.82, 0.0))
+	_fade_and_reload("Llegando a la Plaza del Corazón")
 
 
 # --- Capítulo 1: el Bosque Esmeralda --------------------------------------------------
 
 ## Viaja a otro lugar: fundido, se guarda dónde está y se vuelve a construir la escena.
-func travel(place: String) -> void:
+## `title`: lo que dice la cortina de carga (por defecto, según adónde se va).
+func travel(place: String, title: String = "") -> void:
 	if _leaving or in_prologue:
 		return
+	var from := location
 	story.set_location(place)
-	_fade_and_reload(Color(0.9, 1.0, 0.85, 0.0) if place == StoryProgress.FOREST else Color(1.0, 0.95, 0.82, 0.0))
+	_fade_and_reload(title if title != "" else travel_title(from, place))
+
+
+## Lo que dice la cortina de carga al ir de `from` a `place` (v0.64.0).
+static func travel_title(from: String, place: String) -> String:
+	match place:
+		StoryProgress.PLAZA:
+			return "Volviendo a la Plaza del Corazón"
+		RegionOne.FOREST:
+			if from == RegionOne.CAVE:
+				return "Saliendo de la cueva"
+			if from == RegionOne.TEMPLE:
+				return "Saliendo del templo"
+			return "Entrando en el Bosque Esmeralda"
+		RegionOne.CAVE:
+			return "Recorriendo la cueva" if from == RegionOne.CAVE else "Entrando en la cueva"
+		RegionOne.TEMPLE:
+			return "Recorriendo el templo" if from == RegionOne.TEMPLE else "Entrando en el templo"
+	return "Viajando"
 
 
 ## Portal de la Plaza al bosque: se enciende con el capítulo 1; objetivo si toca ir.
@@ -587,28 +609,18 @@ func _refresh_forest_portal() -> void:
 			child.pin_to_edge = going
 
 
-## Fundido a un color y se vuelve a construir la escena (cambio de lugar).
-func _fade_and_reload(color: Color) -> void:
+## Cortina de carga con `title` y se vuelve a construir la escena (cambio de lugar).
+## Antes fundía a un color liso y se quedaba así mientras cargaba (v0.64.0).
+func _fade_and_reload(title: String) -> void:
 	if _leaving:
 		return
 	_leaving = true
 	if hud.dialogue.is_talking():
 		await hud.dialogue.finished
-	# El fundido sigue aunque algo pause el juego, y la cortina no se queda con los
-	# toques (antes un diálogo que pausaba a la vez dejaba la pantalla congelada).
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	var curtain := ColorRect.new()
-	curtain.color = Color(color.r, color.g, color.b, 0.0)
-	curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
-	curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(curtain)
-	add_child(layer)
-	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_interval(0.4)
-	tween.tween_property(curtain, "color:a", 1.0, 0.8)
-	await tween.finished
+	# La cortina sigue aunque algo pause el juego (antes un diálogo que pausaba a la vez
+	# dejaba la pantalla congelada) y sobrevive a la recarga: la quita la escena nueva.
+	await get_tree().create_timer(0.25, true, false, true).timeout
+	await SceneTransition.cover(get_tree(), title)
 	_store_vitals()
 	GameSession.save_now()
 	get_tree().paused = false
@@ -682,6 +694,10 @@ func _on_player_died() -> void:
 ## Reaparecer: el prólogo y la Plaza se recargan; si no, la última fogata de la región
 ## (usada o descubierta) o, sin ninguna, la Plaza (lo que cierra la incursión).
 func _restart() -> void:
+	# La cortina tarda un momento: un segundo toque no reinicia dos veces.
+	if _leaving:
+		return
+	_leaving = true
 	Engine.time_scale = 1.0
 	# Se reaparece con la vida y el maná llenos.
 	if story:
@@ -693,4 +709,10 @@ func _restart() -> void:
 		else:
 			story.set_location(StoryProgress.PLAZA)
 		GameSession.save_now()
+	var title := "Volviendo a la fogata"
+	if in_prologue or practice:
+		title = "Reapareciendo"
+	elif story and story.location() == StoryProgress.PLAZA:
+		title = "Volviendo a la Plaza del Corazón"
+	await SceneTransition.cover(get_tree(), title)
 	get_tree().reload_current_scene()

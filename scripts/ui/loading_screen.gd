@@ -180,7 +180,7 @@ func _process(delta: float) -> void:
 		_fade += delta * 2.5
 		if _fade >= 1.0:
 			set_process(false)
-			get_tree().change_scene_to_packed(_packed)
+			_enter_world()
 	queue_redraw()
 	_glint_material.set_shader_parameter("sweep", _glint_sweep())
 	_glint.queue_redraw()
@@ -371,3 +371,10 @@ func _star(at: Vector2, s: float, color: Color) -> void:
 	_glint.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -s), at + Vector2(thin, 0), at + Vector2(0, s), at + Vector2(-thin, 0)]), color)
 	_glint.draw_colored_polygon(PackedVector2Array([at + Vector2(-s, 0), at + Vector2(0, -thin), at + Vector2(s, 0), at + Vector2(0, thin)]), color)
 	_glint.draw_circle(at, thin * 1.4, color)
+
+
+## Cortina «Entrando al mundo» mientras se monta la partida (v0.64.0; antes la pantalla
+## se quedaba quieta o en negro hasta que aparecía el mundo).
+func _enter_world() -> void:
+	await SceneTransition.cover(get_tree(), "Entrando al mundo")
+	get_tree().change_scene_to_packed(_packed)

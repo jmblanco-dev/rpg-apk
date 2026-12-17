@@ -30,6 +30,8 @@ var _start: Button
 
 func _ready() -> void:
 	GraphicsSettings.apply(get_viewport())
+	# Si se llegó aquí desde «Entrando al mundo» (partida vacía), fuera la cortina.
+	SceneTransition.reveal(get_tree())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build()
 	_select_look(_look, true)
@@ -50,8 +52,13 @@ func confirm() -> Error:
 		_show_error("No se pudo guardar el héroe (error %d). Inténtalo de nuevo." % error)
 		return error
 	_start.disabled = true
-	get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
+	_enter_world()
 	return OK
+
+
+func _enter_world() -> void:
+	await SceneTransition.cover(get_tree(), "Entrando al mundo")
+	get_tree().change_scene_to_file.call_deferred(GAME_SCENE)
 
 
 func set_hero_name(value: String) -> void:

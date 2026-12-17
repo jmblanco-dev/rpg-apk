@@ -378,7 +378,8 @@ func _process(delta: float) -> void:
 		attack_button.style = weapon.style
 		attack_button.color = WeaponsTab.STYLE_COLORS.get(weapon.style, attack_button.color)
 	dodge_button.cooldown_ratio = _player.dodge.get_cooldown_ratio()
-	dodge_button.has_stamina = _player.stamina >= _player.dodge.get_stamina_cost()
+	dodge_button.has_stamina = _player.dodge.can_afford()
+	dodge_button.blink = _player.dodge.uses_blink()
 	_update_skill_button(skill_button, PlayerSkill.Slot.SECONDARY)
 	_update_skill_button(main_skill_button, PlayerSkill.Slot.MAIN)
 	for button: PotionButton in [health_potion_button, mana_potion_button]:

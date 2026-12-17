@@ -324,7 +324,11 @@ func _physics_process(delta: float) -> void:
 			combat.on_dodge()
 			GameSettings.vibrate(GameSettings.Haptic.DODGE)
 			Sfx.play(Sfx.DODGE)
+	var dodging := dodge.is_active
 	dodge.tick(delta)
+	if dodging and not dodge.is_active and dodge.blinking:
+		# El parpadeo acaba en seco: no se arrastra la velocidad del salto (v0.64.0).
+		_move_velocity = _move_velocity.limit_length(get_move_speed())
 	skills.tick(delta)
 	if dodge.is_active:
 		_move_velocity = dodge.get_velocity()

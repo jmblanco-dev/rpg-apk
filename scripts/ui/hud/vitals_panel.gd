@@ -190,7 +190,23 @@ func _draw_batched() -> void:
 	UiStyle.text(_batch, Vector2(hp_rect.position.x, hp_rect.position.y + 16), hp_text, 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, hp_rect.size.x, 6)
 	HudArt.diamond(_batch, Vector2(hp_rect.end.x + 5, hp_rect.get_center().y), 5.0)
 
-	# Resistencia, con marcas del coste de cada esquiva.
+	# El mago (bastón) no usa resistencia: su esquiva gasta maná (v0.64.0) y la barra de
+	# energía sube a su sitio, más gruesa.
+	var blink := _player.dodge.uses_blink()
+	var energy_rect := Rect2(STAMINA_RECT.position, Vector2(STAMINA_RECT.size.x, 11)) if blink else ENERGY_RECT
+	var below := STAMINA_RECT.end.y
+	if blink:
+		_draw_energy(energy_rect)
+		below = energy_rect.end.y
+	else:
+		below = _draw_stamina()
+		if _uses_energy:
+			_draw_energy(energy_rect)
+			below = energy_rect.end.y
+	_draw_passive(below)
+
+
+func _draw_stamina() -> float:
 	var stamina_color := UiStyle.STAMINA.lerp(UiStyle.HP_LOW, _stamina_flash)
 	if _stamina_target > _stamina + 0.002:
 		stamina_color = stamina_color.lightened(0.15)
@@ -203,22 +219,31 @@ func _draw_batched() -> void:
 			_batch.draw_line(Vector2(x, STAMINA_RECT.position.y), Vector2(x, STAMINA_RECT.end.y), UiStyle.INK, 2.5)
 			mark += cost_ratio
 	UiStyle.text(_batch, Vector2(STAMINA_RECT.end.x + 7, STAMINA_RECT.end.y + 2), "%d" % floori(_player.stamina), 13, Color(0.8, 0.94, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	return STAMINA_RECT.end.y
 
-	# Energía, con la marca del coste de cada habilidad.
-	var below := STAMINA_RECT.end.y
-	if _uses_energy:
-		below = ENERGY_RECT.end.y
-		UiStyle.bar(_batch, ENERGY_RECT, UiStyle.ENERGY, _energy, -1.0, Color.WHITE, 2.5)
-		var weapon := _player.equipment.get_weapon_data()
+
+## Energía, con la marca del coste de cada habilidad (y del parpadeo, en ese color).
+func _draw_energy(rect: Rect2) -> void:
+	var color := UiStyle.ENERGY.lerp(UiStyle.HP_LOW, _stamina_flash) if _player.dodge.uses_blink() else UiStyle.ENERGY
+	UiStyle.bar(_batch, rect, color, _energy, -1.0, Color.WHITE, 2.5)
+	var weapon := _player.equipment.get_weapon_data()
+	if weapon:
 		for skill: WeaponSkill in [weapon.skill, weapon.ultimate]:
 			if skill and skill.energy_cost > 0.0:
 				var cost := skill.get_energy_cost(_player.stats) / _player.get_max_energy()
 				if cost < 1.0:
-					var x := ENERGY_RECT.position.x + ENERGY_RECT.size.x * cost
-					_batch.draw_line(Vector2(x, ENERGY_RECT.position.y - 2), Vector2(x, ENERGY_RECT.end.y + 2), Color.WHITE, 2.0)
-		UiStyle.text(_batch, Vector2(ENERGY_RECT.end.x + 7, ENERGY_RECT.end.y + 3), "%d" % floori(_player.energy), 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+					var x := rect.position.x + rect.size.x * cost
+					_batch.draw_line(Vector2(x, rect.position.y - 2), Vector2(x, rect.end.y + 2), Color.WHITE, 2.0)
+	if _player.dodge.uses_blink():
+		var blink_cost := _player.dodge.get_energy_cost() / _player.get_max_energy()
+		if blink_cost < 1.0:
+			var bx := rect.position.x + rect.size.x * blink_cost
+			_batch.draw_line(Vector2(bx, rect.position.y), Vector2(bx, rect.end.y), UiStyle.INK, 2.5)
+	UiStyle.text(_batch, Vector2(rect.end.x + 7, rect.end.y + 3), "%d" % floori(_player.energy), 13, Color(0.9, 0.82, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
-	# Cargas de la pasiva del arma (Impulso, Sobrecarga…), debajo de las barras.
+
+## Cargas de la pasiva del arma (Impulso, Sobrecarga…), debajo de las barras.
+func _draw_passive(below: float) -> void:
 	var passive := _passive()
 	if passive:
 		var y := below + 13.0

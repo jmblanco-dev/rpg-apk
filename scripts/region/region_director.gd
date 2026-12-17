@@ -392,7 +392,7 @@ func _use_campfire(_who: Player, id: StringName) -> void:
 		_:
 			story.set_flag("r1_last_wp", String(choice))
 			var where := prepare_waypoint(story, choice)
-			main.travel(where)
+			main.travel(where, "Viajando a la fogata")
 
 
 ## Dónde sale una fogata en el mapa de viaje (coordenadas del exterior): las de dentro

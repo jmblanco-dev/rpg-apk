@@ -8,17 +8,34 @@ uniform vec4 restore_spots[4];
 // Devuelve el color apagado según la distancia a los focos; añade el frente dorado a `glow`.
 // `dim` (0..1) dice cuánto se ha apagado ese punto (lo usa el suelo para el contraste).
 vec3 apply_penumbra_dim(vec3 color, vec3 world, inout vec3 glow, out float dim) {
+	float each[4];
+	float fronts[4];
 	float restored = 0.0;
-	float band = 0.0;
 	for (int i = 0; i < 4; i++) {
+		each[i] = 0.0;
+		fronts[i] = 0.0;
 		float radius = restore_spots[i].w;
 		if (radius <= 0.0) {
 			continue;
 		}
 		float dist = distance(world.xz, restore_spots[i].xz);
-		restored = max(restored, 1.0 - smoothstep(radius - 2.5, radius, dist));
+		each[i] = 1.0 - smoothstep(radius - 2.5, radius, dist);
 		// Frente de la onda: una franja dorada que avanza.
-		band = max(band, smoothstep(radius - 1.4, radius - 0.2, dist) * (1.0 - smoothstep(radius - 0.2, radius + 0.5, dist)));
+		fronts[i] = smoothstep(radius - 1.4, radius - 0.2, dist) * (1.0 - smoothstep(radius - 0.2, radius + 0.5, dist));
+		restored = max(restored, each[i]);
+	}
+	// v0.64.0: el frente de un foco sólo brilla donde ningún otro foco ha devuelto ya el
+	// color. Antes el borde de una higuera se veía dentro del color de otra como una
+	// línea dorada recta y fija (el círculo es enorme) cruzando el bosque.
+	float band = 0.0;
+	for (int i = 0; i < 4; i++) {
+		float others = 0.0;
+		for (int j = 0; j < 4; j++) {
+			if (j != i) {
+				others = max(others, each[j]);
+			}
+		}
+		band = max(band, fronts[i] * (1.0 - others));
 	}
 	dim = penumbra * (1.0 - restored);
 	float lum = dot(color, vec3(0.2126, 0.7152, 0.0722));

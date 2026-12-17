@@ -5,6 +5,11 @@ extends Node3D
 ## Las piedras se funden en dos mallas. Mira hacia +Z (girarlo con rotation.y).
 ## Con `style = &"cave"` (v0.61.0) no hay arco: el velo es la boca oscura de una cueva (el
 ## escenario pone la roca alrededor) y encendido sólo deja ver un brillo verde al fondo.
+##
+## v0.64.0: sin luz propia (el velo ya brilla) y con las chispas en coordenadas del portal.
+## En un móvil se veía una línea dorada vertical fija sobre el arco del bosque; las chispas
+## nacían en el origen del mundo (se precalentaban antes de colocar el portal) y la luz
+## puntual era lo único más del arco frente a la fogata, que se ve bien.
 
 const STONE := Color(0.76, 0.75, 0.76)
 const STONE_DARK := Color(0.6, 0.6, 0.66)
@@ -16,7 +21,6 @@ var interactable: Interactable
 var lit := false
 var _color: Color
 var _veil: MeshInstance3D
-var _light: OmniLight3D
 var _sparks: CPUParticles3D
 var _style := &"arch"
 
@@ -42,14 +46,11 @@ func light(animated: bool = true) -> void:
 	if _style == &"cave":
 		# La boca sigue oscura; al fondo, un poco del verde de la cueva.
 		shown = CAVE_MOUTH.lerp(Color(_color.r, _color.g, _color.b, CAVE_MOUTH.a), 0.16)
-	var energy := 0.55 if _style == &"cave" else 1.0
 	if not animated:
 		material.albedo_color = shown
-		_light.light_energy = energy
 		return
-	var tween := create_tween().set_parallel(true)
+	var tween := create_tween()
 	tween.tween_property(material, "albedo_color", shown, 1.2)
-	tween.tween_property(_light, "light_energy", energy, 1.2)
 	CombatFX.burst(global_position + Vector3(0, 1.6, 0), Color(_color.r * 1.6, _color.g * 1.6, _color.b * 1.6), 24, 4.0, 0.12, 0.8, 0.0, 180.0)
 
 
@@ -87,16 +88,12 @@ func _build(prompt: String) -> void:
 		# Boca ancha y apoyada en el suelo, un poco metida en la roca.
 		_veil.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.3, 1, 1.45)), Vector3(0, 0.9, -0.35))
 	add_child(_veil)
-	_light = OmniLight3D.new()
-	_light.light_color = _color
-	_light.light_energy = 0.0
-	_light.omni_range = 4.0
-	_light.position = Vector3(0, 1.5, 0.8)
-	add_child(_light)
 	_sparks = CPUParticles3D.new()
 	_sparks.amount = 16
 	_sparks.lifetime = 2.0
 	_sparks.preprocess = 2.0
+	# Se mueven con el portal: si no, el precalentado las deja en el origen del mundo.
+	_sparks.local_coords = true
 	var mote := SphereMesh.new()
 	mote.radius = 0.05
 	mote.height = 0.1

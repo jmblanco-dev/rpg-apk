@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="5_ncp33"]
 [ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="6_3l5ah"]
 
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="9_pattern"]
+
 [sub_resource type="Resource" id="Resource_jke3k"]
 script = ExtResource("1_ooree")
 display_name = "Lejanía"
@@ -70,6 +72,27 @@ clip = &"Ranged_Magic_Raise"
 clip_contact = 0.8
 clip_total = 1.05
 
+[sub_resource type="Resource" id="FinisherArrow"]
+script = ExtResource("2_j4yks")
+speed = 30.0
+max_distance = 12.0
+hit_radius = 0.55
+explosion_radius = 0.0
+pierce = true
+hit_once = true
+size = 0.28
+color = Color(1, 0.78, 0.35, 1)
+elongated = true
+arrow_model = true
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("9_pattern")
+display_name = "Flecha cargada"
+damage_multiplier = 2.0
+knockback_multiplier = 1.8
+duration_multiplier = 1.35
+projectile = SubResource("FinisherArrow")
+
 [resource]
 script = ExtResource("3_xgk6n")
 variant_id = &"hunter_bow"
@@ -84,7 +107,8 @@ attack_range = 9.0
 arc_degrees = 30.0
 knockback = 2.0
 attack_move_multiplier = 0.75
-combo_length = 0
+combo_length = 3
+finisher = SubResource("Finisher")
 projectile = SubResource("Resource_fik8p")
 passive = SubResource("Resource_jke3k")
 skill = SubResource("Resource_3vvoq")
