@@ -9,6 +9,10 @@ const ELITE_GEAR_CHANCE := 0.45
 ## Calidad mínima garantizada.
 const ELITE_MIN_QUALITY := WeaponQuality.Grade.UNCOMMON
 const BOSS_MIN_QUALITY := WeaponQuality.Grade.RARE
+## Nivel de mundo (WorldRegions, fase D): cada cristal recuperado suma a las Épicas y a
+## las Legendarias este tanto del peso total de la tabla. La Mítica nunca sale de botín.
+const WORLD_EPIC_SHARE := 0.02
+const WORLD_LEGENDARY_SHARE := 0.005
 
 
 ## Resultado de una tirada (antes de entregarlo).
@@ -20,7 +24,7 @@ class Drop:
 	var gear: Array[GearItem] = []
 
 
-static func roll(table: LootTable, rank: int, hero_level: int, rng: RandomNumberGenerator) -> Drop:
+static func roll(table: LootTable, rank: int, hero_level: int, rng: RandomNumberGenerator, world_level: int = 0) -> Drop:
 	var drop := Drop.new()
 	if table == null:
 		return drop
@@ -49,7 +53,7 @@ static func roll(table: LootTable, rank: int, hero_level: int, rng: RandomNumber
 			gear_chance = 1.0
 			min_quality = BOSS_MIN_QUALITY
 	if rng.randf() < gear_chance:
-		var item := GearItem.create(_pick_gear(table, rng), maxi(min_quality, _pick_quality(table, rng)), "", hero_level)
+		var item := GearItem.create(_pick_gear(table, rng), maxi(min_quality, _pick_quality(table, rng, world_level)), "", hero_level)
 		if item:
 			drop.gear.append(item)
 	return drop
@@ -72,15 +76,32 @@ static func _pick_gear(table: LootTable, rng: RandomNumberGenerator) -> StringNa
 	return pool[rng.randi_range(0, pool.size() - 1)]
 
 
-static func _pick_quality(table: LootTable, rng: RandomNumberGenerator) -> int:
+static func _pick_quality(table: LootTable, rng: RandomNumberGenerator, world_level: int = 0) -> int:
+	var weights := quality_weights(table, world_level)
 	var total := 0.0
-	for weight in table.quality_weights:
-		total += maxf(0.0, weight)
+	for weight in weights:
+		total += weight
 	if total <= 0.0:
 		return WeaponQuality.Grade.COMMON
 	var pick := rng.randf() * total
-	for grade in table.quality_weights.size():
-		pick -= maxf(0.0, table.quality_weights[grade])
+	for grade in weights.size():
+		pick -= weights[grade]
 		if pick < 0.0:
 			return grade
 	return WeaponQuality.Grade.COMMON
+
+
+## Pesos de calidad de la tabla con el nivel de mundo aplicado (sin negativos).
+static func quality_weights(table: LootTable, world_level: int = 0) -> PackedFloat32Array:
+	var weights := PackedFloat32Array()
+	var total := 0.0
+	for weight in table.quality_weights:
+		weights.append(maxf(0.0, weight))
+		total += maxf(0.0, weight)
+	if world_level <= 0 or total <= 0.0:
+		return weights
+	while weights.size() <= WeaponQuality.Grade.LEGENDARY:
+		weights.append(0.0)
+	weights[WeaponQuality.Grade.EPIC] += total * WORLD_EPIC_SHARE * world_level
+	weights[WeaponQuality.Grade.LEGENDARY] += total * WORLD_LEGENDARY_SHARE * world_level
+	return weights

@@ -572,6 +572,42 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.65.0 — Fase D: viaje entre regiones y la llegada a las Dunas Doradas
+
+Primer paso de la fase D de la historia (`docs/STORY.md` §11): el mundo ya tiene seis
+regiones y se viaja entre ellas desde un altar.
+
+- **Seis regiones en datos** (`WorldRegions`): nombre, cristal, color, sitio en el mapa del
+  mundo, franja de niveles y requisitos. Orden semilibre (§6.2): el Bosque primero; con el
+  Cristal de Vida se abren Dunas y Picos a la vez; con esos dos, Tierras Ardientes e Islas;
+  con los cinco, el Reino del Ocaso. Una región está cerrada, abierta o restaurada, y todo
+  sale de las misiones y los hitos (`chapterN_done`): **no cambia el guardado** ni hace falta
+  migrar partidas. Las partidas antiguas («legacy») ven todo abierto, pero sin cristales.
+- **Nivel de mundo**: un punto por cristal recuperado (0–5). Sube a 12 × nivel el nivel
+  mínimo de los enemigos de **todas** las regiones (al volver al Bosque con el Cristal de
+  Vida, sus enemigos van a nivel 12) y suma Épicas y Legendarias al botín
+  (`LootRoll.quality_weights`: +2 % y +0,5 % del peso de la tabla por cristal). La Mítica
+  nunca sale de botín. El prólogo no cambia.
+- **Altar de portales en la Plaza** (`PortalAltar`, sustituye al arco del Bosque): el arco
+  con un velo dorado y tres pilares a cada lado con el cristal de cada región. Gris si está
+  cerrada, pálido con su color si está abierta y brillante, con un disco de luz, si está
+  restaurada. Lo que cambia mientras estás delante se celebra con un estallido de su color.
+  2 896 triángulos, 11 mallas.
+- **Mapa del mundo** (`WorldTravelPanel`): el archipiélago con el Corazón en el centro y una
+  isla por región, con su estado, sus niveles y lo que falta para abrirla. Las restauradas
+  tienen un rayo de luz hasta el Corazón. Se abre desde el altar de la Plaza y desde el altar
+  de la aldea de Rama (botón «Otras regiones»).
+- **Dunas Doradas, la llegada** (`DunesBuilder`, región 2): un valle de arena entre dunas y
+  mesas de roca, apagado por la Penumbra, con el portal de vuelta, el oasis seco, palmeras
+  secas y la caravana atascada. Cuatro campamentos de apagados de nivel 12–22. Al morir se
+  vuelve a la entrada. El resto del capítulo 2 llegará en otra versión.
+- **Tamsa, la caravanera** (`DunesNpcModel`): un fénec con pañuelo turquesa, abrigo de
+  cuero y un bastón con campanilla. Misión nueva **«El sol que se enfría»** (`r2_arrival`):
+  empieza al devolver el Cristal de Vida; se cruza a las Dunas y se habla con Tamsa.
+- El TODO del altar de portales de `docs/PENDING.md` queda hecho.
+- Herramienta nueva: `tools/preview/capture_place.gd` hace una captura de un lugar del juego
+  con el capítulo 1 terminado (`-- dunes`, `-- plaza -1,-7.5 nombre`, `--world`).
+
 ## v0.64.1 — Diseño propio para todas las armas avanzadas
 
 Como los Colmillos de gel, el resto de las armas del Rey Limo ya tienen forma propia, modelada

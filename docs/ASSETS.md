@@ -196,6 +196,9 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Compuerta del canal (v0.60.0) | dos pilares, losa que sube y palanca sobre una roca | 72 · 2 · 2 (más 676 en el lote del bosque) |
 | Mirador de Sefi | losas, poste y banderín azul que gira al encontrarlo | 48 · 1 · 1 (más 936 en el lote) |
 | Círculo de la Penumbra | suelo oscuro, seis piedras con runas, la piedra de la Prueba con su cristal, y barrotes | 1 712 · 5 · 3 |
+| Altar de portales (v0.65.0, Plaza) | el arco del portal con velo dorado, losa, seis pilares con cuenco de oro y el cristal de cada región | 2 896 · 11 · 5 |
+| Tamsa, la caravanera (v0.65.0, Dunas) | fénec con orejas grandes, pañuelo turquesa, abrigo de cuero y bastón con campanilla | 6 514 · 27 · 17 (como Sefi) |
+| Dunas Doradas (v0.65.0) | mesas de arenisca, palmeras secas, dunas sin contorno, dos carros con toldo a rayas, cajas, barriles y el oasis seco | lote del mapa |
 
 Las mallas de `TempleDoor` se hacen una vez por tipo y las comparten todas las puertas, con
 un único material de color por vértice. Hojas: `PIECES=lock|boss|seal|open|bars
@@ -205,7 +208,9 @@ con `tools/preview/sap_pieces.gd`; las de los puzzles encadenados, `PIECES=crank
 con `tools/preview/chain_pieces.gd`; las de fuera del templo (v0.59.0),
 `PIECES=river|stone|ledge|shaft` (y `_open`) `|heart` con `tools/preview/sap_outdoor_pieces.gd`. Las de las secundarias (v0.60.0), `PIECES=canal_gate|lookout|dusk` con
 `tools/preview/side_pieces.gd`. Las raíces crecidas son una malla por paso (sólo hay
-uno o dos por piso).
+uno o dos por piso). El altar: `-- node res://scripts/world/portal_altar.gd`; Tamsa:
+`-- npc tamsa`. Para ver un lugar entero como en el juego:
+`Godot --path . -s res://tools/preview/capture_place.gd -- dunes` (o `plaza`, con `x,z` y un nombre).
 
 Con corona y escala ×1,3, los jefes miden: lobo alfa 3 630 triángulos (1,54 m), escarabajo
 coloso 4 066 (1,63 m), champiñón anciano 1 794 (1,85 m) y espectro mayor 3 294 (3,01 m).

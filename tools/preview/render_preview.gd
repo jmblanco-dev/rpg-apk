@@ -12,7 +12,7 @@ extends SceneTree
 ##   weapon <variant_id|all>    héroe con el arma + primer plano del arma sola
 ##   armor <id[,id…]>           héroe con esas prendas (ids de resources/items/armor)
 ##   enemy <id|all>             enemigo de scenes/enemies/<id>.tscn
-##   npc <bram|rama|pip|sefi>   PNJ del mundo
+##   npc <bram|rama|pip|sefi|tamsa>   PNJ del mundo
 ##   node <res://….gd|.tscn|.glb>  cualquier Node3D (un modelo nuevo o un .glb tal cual)
 ##
 ## Opciones:
@@ -47,6 +47,7 @@ const NPCS := {
 	"rama": "RamaModel",
 	"pip": "ForestNpcModel:0",
 	"sefi": "ForestNpcModel:1",
+	"tamsa": "DunesNpcModel",
 }
 
 var _cell: int = 384
@@ -266,6 +267,8 @@ func _make_npc(id: String) -> Node3D:
 			return RamaModel.new()
 		"ForestNpcModel":
 			return ForestNpcModel.new(int(parts[1]))
+		"DunesNpcModel":
+			return DunesNpcModel.new()
 	return null
 
 

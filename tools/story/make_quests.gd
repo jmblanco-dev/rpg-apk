@@ -12,6 +12,7 @@ const L := StorySpeakers.LUMO
 const B := StorySpeakers.BRAM
 const R := StorySpeakers.RAMA
 const S := StorySpeakers.SEFI
+const T := StorySpeakers.TAMSA
 
 
 func _initialize() -> void:
@@ -432,6 +433,35 @@ func _initialize() -> void:
 	dusk.reward_xp = 300
 	dusk.reward_gold = 220
 	quests.append(dusk)
+
+	# --- Capítulo 2 (fase D): la llegada a las Dunas Doradas -----------------------------
+	# Con el Cristal de Vida se abren Dunas y Picos (docs/STORY.md §6.2). De momento sólo
+	# está construida la llegada a las Dunas: la caravana de Tamsa atrapada por la tormenta.
+	var dunes := _quest(&"r2_arrival", "El sol que se enfría", "Un portal dorado se ha encendido en el altar de la Plaza. Al otro lado, una caravana pide ayuda.", [
+		_step(O.REACH, &"dunes", 1, "Cruza a las Dunas Doradas desde el altar de portales"),
+		_step(O.TALK, T, 1, "Habla con la caravanera", [
+			[L, "¡Uf, qué frío para ser un desierto! El sol está ahí… pero no calienta."],
+			[L, "Mira, una caravana medio hundida en la arena. ¡Y alguien junto a los carros!"],
+		]),
+	])
+	dunes.chapter = 2
+	dunes.prerequisites = [&"r1_heart"] as Array[StringName]
+	dunes.intro = _lines([
+		[L, "¿Has visto el altar de la Plaza? Con el Cristal de Vida han despertado dos pilares más: uno dorado y uno azul."],
+		[L, "El dorado lleva a las Dunas Doradas. El azul, a los Picos de Cristal… pero ese aún está helado."],
+		[L, "Toca el arco del altar y elige las Dunas en el mapa. ¡Vamos!"],
+	])
+	dunes.outro = _lines([
+		[T, "¡Un farol! Por las dunas benditas, una luz de verdad…"],
+		[T, "Me llamo Tamsa. Llevábamos agua y semillas al oasis grande cuando nos alcanzó una tormenta gris."],
+		[T, "Desde entonces el sol no calienta, los pozos se secan y la arena se traga los carros. Mis camellos no quieren dar un paso."],
+		[L, "Es la Penumbra. Aquí también se ha llevado el color… y el calor del Cristal del Sol."],
+		[T, "Si vas a buscarlo, no irás sin compañía, farolito. Pero hasta que amaine el viento, ni la caravana puede moverse."],
+		[L, "Volveremos en cuanto el viento lo permita. ¡Aguanta, Tamsa!"],
+	])
+	dunes.reward_xp = 160
+	dunes.reward_gold = 90
+	quests.append(dunes)
 
 	var catalog := QuestCatalog.new()
 	for quest in quests:

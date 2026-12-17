@@ -49,6 +49,13 @@ const ZONES := {
 		"contrast": 1.06, "saturation": 0.98, "brightness": 0.97,
 		"fog": Color(0.3, 0.33, 0.32), "fog_amount": 0.5,
 	},
+	## Región 2 · Dunas Doradas (fase D): sol bajo y frío, arena apagada y polvo gris.
+	WorldRegions.DUNES_LOCATION: {
+		"sun": Color(1.0, 0.92, 0.8), "sun_energy": 0.7,
+		"ambient": Color(0.74, 0.7, 0.72), "ambient_energy": 0.56,
+		"contrast": 1.05, "saturation": 0.98, "brightness": 1.0,
+		"fog": Color(0.7, 0.64, 0.58), "fog_amount": 0.45,
+	},
 	StoryProgress.SANCTUARY: {
 		"sun": Color(1.0, 0.86, 0.74), "sun_energy": 0.6,
 		"ambient": Color(0.68, 0.65, 0.72), "ambient_energy": 0.6,

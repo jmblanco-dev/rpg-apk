@@ -361,9 +361,8 @@ func _check_thorns(delta: float) -> void:
 
 # --- Fogatas y viaje -------------------------------------------------------------------
 
-## El altar de la aldea sólo lleva a la Plaza.
-## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): altar de portales entre regiones
-## (cada portal se enciende al recuperar el cristal de su región; docs/PENDING.md).
+## El altar de la aldea lleva también a la Plaza y, con alguna otra región abierta, al
+## mapa del mundo (fase D: altar de portales entre regiones, WorldRegions).
 func _use_campfire(_who: Player, id: StringName) -> void:
 	var options: Array[Dictionary] = [{"id": &"rest", "text": "Descansar", "detail": "Cura del todo. Los enemigos vuelven."}]
 	# Todas las fogatas van al mapa del panel (en su sitio del exterior; las de la cueva y
@@ -375,6 +374,8 @@ func _use_campfire(_who: Player, id: StringName) -> void:
 			"here": other == id, "locked": other != id and not state.can_travel(id, other)})
 	if id == RegionOne.VILLAGE_WAYPOINT:
 		options.append({"id": &"plaza", "text": "Plaza del Corazón", "detail": "Volver a la base por el portal", "at": RegionOne.PLAZA_PORTAL})
+		if _other_region_open():
+			options.append({"id": &"world", "text": "Otras regiones", "detail": "El mapa del mundo", "button": true})
 	var title := ("Altar de portales" if id == RegionOne.VILLAGE_WAYPOINT else "Fogata") + " · " + RegionOne.waypoint_name(id)
 	var panel := hud.open_travel(title, options)
 	if panel == null:
@@ -389,10 +390,20 @@ func _use_campfire(_who: Player, id: StringName) -> void:
 			_rest(id)
 		&"plaza":
 			main.travel(StoryProgress.PLAZA)
+		&"world":
+			main.open_world_travel()
 		_:
 			story.set_flag("r1_last_wp", String(choice))
 			var where := prepare_waypoint(story, choice)
 			main.travel(where, "Viajando a la fogata")
+
+
+## Hay otra región a la que ya se puede cruzar desde el altar de la aldea.
+func _other_region_open() -> bool:
+	for id in WorldRegions.ORDER:
+		if id != WorldRegions.FOREST and WorldRegions.can_travel(story, id):
+			return true
+	return false
 
 
 ## Dónde sale una fogata en el mapa de viaje (coordenadas del exterior): las de dentro

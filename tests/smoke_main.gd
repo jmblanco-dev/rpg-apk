@@ -1214,6 +1214,58 @@ func _check_temple() -> void:
 	await _frames(5)
 
 
+## Fase D: el altar de portales de la Plaza, el mapa del mundo y la llegada a las Dunas.
+## Se llega desde la Plaza (al final de _check_temple) con el Cristal de Vida recuperado.
+func _check_world_travel() -> void:
+	var plaza := current_scene
+	var story: StoryProgress = plaza.story
+	var altar: PortalAltar = plaza.arena.portal_altar
+	_check(altar != null and altar.arch.lit, "la Plaza tiene el altar de portales encendido")
+	if altar == null:
+		return
+	_check(altar.state_of(WorldRegions.FOREST) == WorldRegions.State.RESTORED and altar.state_of(WorldRegions.DUNES) == WorldRegions.State.OPEN, "el cristal del bosque brilla y el de las Dunas despierta [bosque %d · dunas %d]" % [altar.state_of(WorldRegions.FOREST), altar.state_of(WorldRegions.DUNES)])
+	story.profile.story["done"].erase("r2_arrival")
+	story.profile.story["active"].erase("r2_arrival")
+	story.start_available()
+	await _frames(3)
+	plaza.hud.dialogue.skip_all()
+	_check(story.is_active(&"r2_arrival"), "con el Cristal de Vida empieza la llegada a las Dunas")
+	var hero := plaza.get_node("Player") as Player
+	hero.global_position = plaza.arena.ALTAR_POSITION + Vector3(1.4, 0, 1.4)
+	await _frames(2)
+	altar.arch.interactable.interact(hero)
+	await _frames(2)
+	var panels: Array = plaza.hud.get_children().filter(func(node: Node) -> bool: return node is WorldTravelPanel)
+	_check(panels.size() == 1 and paused, "el altar abre el mapa del mundo")
+	if panels.size() != 1:
+		return
+	var world := panels[0] as WorldTravelPanel
+	var spots := world.destinations()
+	_check(WorldRegions.DUNES in spots and WorldRegions.FOREST in spots and not WorldRegions.PEAKS in spots, "se puede ir al Bosque y a las Dunas, aún no a los Picos (%s)" % [spots])
+	_check(world.select(WorldRegions.PEAKS) and not world.can_pick(WorldRegions.PEAKS), "los Picos se leen pero no se eligen")
+	world.select(WorldRegions.DUNES)
+	var dunes_main := await _travel_region(plaza, func() -> void: (world.find_child("Travel", true, false) as Button).pressed.emit(), DunesBuilder)
+	if dunes_main == null:
+		return
+	var dunes := dunes_main.arena as DunesBuilder
+	var walker := dunes_main.get_node("Player") as Player
+	_check(walker.global_position.distance_to(dunes.player_start()) < 2.0, "se llega a las Dunas junto al portal")
+	_check(EnemyScaling.zone_levels == Vector2i(12, 22), "los apagados de las Dunas van de nivel 12 a 22 (%s)" % EnemyScaling.zone_levels)
+	_check(dunes_main.spawner.camps.size() == dunes.camp_layout().size() and dunes_main.get_tree().get_nodes_in_group(&"enemies").size() >= 8, "las Dunas tienen sus campamentos")
+	_check(story.is_active(&"r2_arrival") and story.step_of(story.catalog.find(&"r2_arrival")) == 1, "llegar cumple «Cruza a las Dunas»")
+	_check(dunes.npc_model.is_marked(), "Tamsa tiene la «!»")
+	walker.global_position = DunesBuilder.NPC_POSITION + Vector3(1.2, 0, 1.2)
+	await _frames(2)
+	dunes.caravan.interact(walker)
+	await _frames(3)
+	dunes_main.hud.dialogue.skip_all()
+	_check(story.is_done(&"r2_arrival") and not dunes.npc_model.is_marked(), "Tamsa cuenta lo de la tormenta gris")
+	walker.global_position = DunesBuilder.PORTAL_POSITION + Vector3(1.4, 0, 1.4)
+	await _frames(2)
+	var back := await _travel_region(dunes_main, func() -> void: dunes.exit_portal.interactable.interact(walker), ArenaBuilder)
+	_check(back != null and story.location() == StoryProgress.PLAZA, "el portal de las Dunas vuelve a la Plaza")
+
+
 ## Cambia de lugar dentro de la región (puerta, sima…) y espera la escena nueva del tipo
 ## de escenario `kind` (o null).
 func _travel_region(from: Node, cross: Callable, kind: Variant) -> Node:
@@ -1938,6 +1990,8 @@ func _run() -> void:
 	await _check_forest()
 	await _frames(30)
 	await _check_temple()
+	await _frames(30)
+	await _check_world_travel()
 	await _frames(30)
 	var game_hud := current_scene.get_node("HUD") as Hud
 	var menu := game_hud.open_menu()

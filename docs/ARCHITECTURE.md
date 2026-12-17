@@ -69,8 +69,12 @@ scripts/
   visuals/           # ToonMaterials, HeroModel (KayKit) y modelos provisionales (SlimeModel,
                      #        MushroomModel) y WeaponTrail.
   world/             # ArenaBuilder, PropFactory, MeshBatcher. ClearingBuilder (prólogo) y
-                     #        ForestBuilder (exterior de la región 1).
-  region/            # Región 1 (docs/REGION1.md): RegionOne (datos), RegionState (guardado),
+                     #        ForestBuilder (exterior de la región 1). DunesBuilder (llegada a
+                     #        la región 2). PortalAltar: altar de portales de la Plaza.
+  region/            # WorldRegions: las seis regiones, su estado (sale de la historia), el
+                     #        nivel de mundo y el viaje entre ellas (fase D; mapa del mundo en
+                     #        ui/hud/world_travel_panel.gd).
+                     # Región 1 (docs/REGION1.md): RegionOne (datos), RegionState (guardado),
                      #        RegionPuzzles (lógica pura), RegionDirector (une mundo, historia
                      #        y HUD), CaveBuilder y TempleBuilder (sobre InteriorBuilder) y sus
                      #        piezas (fogata, higuera, cofre, esquirla, foco de Penumbra).
@@ -141,7 +145,8 @@ descansar en una hoguera (`respawn_camps`), al morir o al entrar desde la Plaza 
 recarga). Sin campamentos queda el modo antiguo de población continua; ya no lo usa ningún mapa
 jugable.
 
-**Escalado suave** (`EnemyScaling`): cada mapa tiene una franja de niveles (`main.ZONE_LEVELS`). El
+**Escalado suave** (`EnemyScaling`): cada mapa tiene una franja de niveles (`main.zone_levels_for`,
+subida al mínimo del nivel de mundo: 12 por cristal recuperado, `WorldRegions.with_floor`). El
 enemigo toma el nivel del héroe acotado a esa franja y gana un 7 % de vida y un 5 % de daño por nivel
 sobre `EnemyData.base_level`. Ningún golpe quita más del 40 % de la vida máxima del héroe
 (`Player.MAX_HIT_FRACTION`).

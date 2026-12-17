@@ -9,6 +9,7 @@ const RAMA := &"rama"
 const SEFI := &"sefi"
 const PIP := &"pip"
 const NOCTRA := &"noctra"
+const TAMSA := &"tamsa"
 
 ## id → [nombre, color]
 const INFO := {
@@ -18,6 +19,7 @@ const INFO := {
 	SEFI: ["Sefi", Color(0.45, 0.75, 1.0)],
 	PIP: ["Pip", Color(0.95, 0.7, 1.0)],
 	NOCTRA: ["Noctra", Color(0.55, 0.45, 0.9)],
+	TAMSA: ["Tamsa", Color(0.35, 0.85, 0.82)],
 }
 
 

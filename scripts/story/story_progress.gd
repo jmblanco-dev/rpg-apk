@@ -100,7 +100,7 @@ func location() -> String:
 	if in_prologue():
 		return CLEARING
 	var place := String(flag("location", PLAZA))
-	return place if place == PLAZA or RegionOne.is_location(place) else PLAZA
+	return place if place == PLAZA or RegionOne.is_location(place) or WorldRegions.is_location(place) else PLAZA
 
 
 func set_location(place: String) -> void:

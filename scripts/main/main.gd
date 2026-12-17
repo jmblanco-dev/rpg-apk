@@ -40,13 +40,17 @@ const BEAST_SCENES := {
 	&"shroom": preload("res://scenes/enemies/hop_shroom.tscn"),
 	&"wraith": preload("res://scenes/enemies/root_wraith.tscn"),
 }
-## Niveles del prólogo (EnemyScaling); los de la región, en RegionOne.LEVELS. La Plaza no escala.
+## Región 2 · Dunas Doradas (fase D): de momento sólo la llegada (DunesBuilder).
+const DUNES_SCRIPT := preload("res://scripts/world/dunes_builder.gd")
+## Niveles del prólogo (EnemyScaling); los de la región, en RegionOne.LEVELS; los de las
+## regiones nuevas, en WorldRegions. Todos suben con el nivel de mundo. La Plaza no escala.
 const PROLOGUE_LEVELS := Vector2i(1, 3)
 ## Objetivo sin misión, por lugar.
 const REGION_OBJECTIVES := {
 	RegionOne.FOREST: "Explora el bosque",
 	RegionOne.CAVE: "Explora la cueva de raíces",
 	RegionOne.TEMPLE: "Explora el templo",
+	WorldRegions.DUNES_LOCATION: "Explora las Dunas Doradas",
 }
 ## Plaza en calma: sólo muñecos.
 const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
@@ -94,7 +98,7 @@ func _enter_tree() -> void:
 	in_prologue = GameSession.progression.story.in_prologue()
 	location = GameSession.progression.story.location()
 	var region_floor := 0 if in_prologue or not RegionOne.is_location(location) else RegionState.new(GameSession.progression.story).floor_in(location)
-	EnemyScaling.zone_levels = PROLOGUE_LEVELS if in_prologue else RegionOne.levels_for(location, region_floor)
+	EnemyScaling.zone_levels = zone_levels_for(GameSession.progression.story, location, region_floor, in_prologue)
 	if in_prologue:
 		$Arena.set_script(CLEARING_SCRIPT)
 		$EnemySpawner.enemy_scenes = PROLOGUE_ENEMIES
@@ -109,6 +113,23 @@ func _enter_tree() -> void:
 		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
 		$EnemySpawner.camp_scenes = {&"slime": FOREST_ENEMIES[0], &"spore": FOREST_ENEMIES[1]}
 		$EnemySpawner.camp_scenes.merge(BEAST_SCENES)
+	elif location == WorldRegions.DUNES_LOCATION:
+		$Arena.set_script(DUNES_SCRIPT)
+		$EnemySpawner.enemy_scenes = FOREST_ENEMIES
+		$EnemySpawner.camp_scenes = {&"slime": FOREST_ENEMIES[0], &"spore": FOREST_ENEMIES[1]}
+		$EnemySpawner.camp_scenes.merge(BEAST_SCENES)
+
+
+## Franja de niveles de los enemigos de un lugar, subida al mínimo del nivel de mundo
+## (WorldRegions). El prólogo no la sube: es el tutorial y no hay cristales aún.
+static func zone_levels_for(progress: StoryProgress, place: String, floor_: int, prologue: bool) -> Vector2i:
+	if prologue:
+		return PROLOGUE_LEVELS
+	var levels := RegionOne.levels_for(place, floor_)
+	var region_id := WorldRegions.region_of(place)
+	if region_id != WorldRegions.FOREST and region_id != &"":
+		levels = WorldRegions.DATA[region_id]["levels"]
+	return WorldRegions.with_floor(levels, WorldRegions.world_level(progress))
 
 
 func _ready() -> void:
@@ -142,8 +163,10 @@ func _ready() -> void:
 		arena.apothecary.interacted.connect(func(_who: Player) -> void: hud.open_apothecary())
 	if arena is ClearingBuilder and (arena as ClearingBuilder).portal:
 		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
-	if arena.forest_portal:
-		arena.forest_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.FOREST))
+	if arena.portal_altar:
+		arena.portal_altar.interacted.connect(func(_who: Player) -> void: open_world_travel())
+	if arena is DunesBuilder:
+		_setup_dunes(arena as DunesBuilder)
 	_place_secrets()
 	if RegionOne.is_location(location) and not in_prologue:
 		region = RegionDirector.new()
@@ -190,7 +213,7 @@ func _ready() -> void:
 		warm.append(BOSS_SCENES[&"withered_root"])
 	if arena is TempleBuilder:
 		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
-	if region:
+	if region or arena is DunesBuilder:
 		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
 	# La escena ya está montada: fuera la cortina de carga, si la hay (v0.64.0).
@@ -384,7 +407,9 @@ func _connect_story() -> void:
 			story.start_available()
 			# Llegar a la región cumple los pasos «Ve a…» (y lo ya hecho en el templo).
 			if region:
-				region.on_arrived())
+				region.on_arrived()
+			elif arena is DunesBuilder:
+				story.notify(QuestObjective.Type.REACH, &"dunes"))
 
 
 func _on_quest_started(quest: QuestData) -> void:
@@ -480,8 +505,8 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 
 ## Forja abierta o no, y el marcador del minimapa como objetivo cuando toca hablar con Bram.
 func _refresh_world() -> void:
-	if arena.forest_portal:
-		_refresh_forest_portal()
+	if arena.portal_altar:
+		_refresh_portal_altar()
 	if arena.forge == null:
 		return
 	arena.forge.enabled = story.is_unlocked(StoryFeatures.FORGE)
@@ -589,24 +614,69 @@ static func travel_title(from: String, place: String) -> String:
 			return "Recorriendo la cueva" if from == RegionOne.CAVE else "Entrando en la cueva"
 		RegionOne.TEMPLE:
 			return "Recorriendo el templo" if from == RegionOne.TEMPLE else "Entrando en el templo"
+		WorldRegions.DUNES_LOCATION:
+			return "Cruzando a las Dunas Doradas"
 	return "Viajando"
 
 
-## Portal de la Plaza al bosque: se enciende con el capítulo 1; objetivo si toca ir.
-func _refresh_forest_portal() -> void:
-	var portal: PortalArch = arena.forest_portal
-	var open := story.is_active(&"forest_call") or story.is_done(&"forest_call")
-	if open and not portal.lit:
-		portal.light(true)
+# --- Viaje entre regiones (fase D) -------------------------------------------------------
+
+## Altar de portales de la Plaza: cada pilar con el cristal de su región; el arco se
+## enciende en cuanto hay una región abierta. Objetivo del minimapa si toca cruzar.
+func _refresh_portal_altar() -> void:
+	var altar: PortalAltar = arena.portal_altar
+	altar.refresh(story, _world_ready)
 	var going := false
 	for quest in story.active_quests():
 		var objective := story.current_objective(quest)
-		if objective and objective.type == QuestObjective.Type.REACH and objective.target == &"forest":
+		if objective and objective.type == QuestObjective.Type.REACH and WorldRegions.DATA.has(objective.target):
 			going = true
-	for child in portal.interactable.get_children():
-		if child is MinimapMarker:
-			child.kind = MinimapMarker.Kind.OBJECTIVE if going else MinimapMarker.Kind.POINT_OF_INTEREST
-			child.pin_to_edge = going
+	altar.set_objective(going)
+
+
+## Mapa del mundo para elegir región (altar de la Plaza y altar de la aldea).
+func open_world_travel() -> void:
+	var here := WorldRegions.region_of(location)
+	var panel := hud.open_world_travel(story, here)
+	if panel == null:
+		return
+	var choice: StringName = await panel.chosen
+	if not is_inside_tree() or choice == &"":
+		return
+	travel_to_region(choice)
+
+
+## Cruza a una región abierta y construida (a su llegada).
+func travel_to_region(id: StringName) -> bool:
+	if not WorldRegions.can_travel(story, id):
+		return false
+	var place := WorldRegions.arrival(id)
+	if place == "" or place == location:
+		return false
+	travel(place)
+	return true
+
+
+# --- Dunas Doradas: la llegada (fase D) ---------------------------------------------------
+
+## Lo poco que hay en las Dunas de momento: el portal de vuelta y la caravanera.
+func _setup_dunes(dunes: DunesBuilder) -> void:
+	dunes.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.PLAZA))
+	dunes.exit_portal.light(false)
+	dunes.caravan.interacted.connect(func(_who: Player) -> void:
+		if not story.notify(QuestObjective.Type.TALK, DunesBuilder.CARAVAN_NPC) and story.is_done(&"r2_arrival"):
+			hud.play_dialogue([DialogueLine.make(StorySpeakers.TAMSA, DunesBuilder.WAITING_LINE)] as Array[DialogueLine]))
+	story.changed.connect(func() -> void: dunes.set_npc_mark(_talk_pending(DunesBuilder.CARAVAN_NPC)))
+	dunes.set_npc_mark(_talk_pending(DunesBuilder.CARAVAN_NPC))
+
+
+## Alguna misión pide ahora hablar con `npc`.
+func _talk_pending(npc: StringName) -> bool:
+	for quest in story.active_quests():
+		var objective := story.current_objective(quest)
+		if objective and objective.type == QuestObjective.Type.TALK and objective.target == npc:
+			return true
+	return false
 
 
 ## Cortina de carga con `title` y se vuelve a construir la escena (cambio de lugar).
@@ -630,7 +700,7 @@ func _fade_and_reload(title: String) -> void:
 ## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.
 func _give_loot(enemy: Enemy) -> void:
 	var progression := player.progression
-	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng)
+	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng, WorldRegions.world_level(story))
 	var kept := progression.collect_loot(drop)
 	hud.show_loot(drop, kept)
 
@@ -644,6 +714,7 @@ func _zone_label() -> String:
 		RegionOne.FOREST: return "Bosque"
 		RegionOne.CAVE: return "Cueva · Raíces hondas" if int($Arena.get("cave_floor")) == 1 else "Cueva"
 		RegionOne.TEMPLE: return "Templo · piso %d" % int($Arena.get("temple_floor"))
+		WorldRegions.DUNES_LOCATION: return "Dunas"
 	return location
 
 
@@ -687,7 +758,12 @@ func _on_player_died() -> void:
 	var lost := RaidLedger.apply_death(story, player.progression.wallet)
 	var lost_text := RaidLedger.describe(lost)
 	var note := "Pierdes %s de esta incursión." % lost_text if lost_text != "" else "No pierdes nada de esta incursión."
-	hud.set_death_info(note, "Volver a la fogata" if RegionDirector.respawn_waypoint(story) != &"" else "Volver a la Plaza")
+	var back := "Volver a la Plaza"
+	if WorldRegions.is_location(location):
+		back = "Volver a la entrada"
+	elif RegionDirector.respawn_waypoint(story) != &"":
+		back = "Volver a la fogata"
+	hud.set_death_info(note, back)
 	GameSession.save_now()
 
 
@@ -702,7 +778,10 @@ func _restart() -> void:
 	# Se reaparece con la vida y el maná llenos.
 	if story:
 		story.set_flag(VITALS_FLAG, null)
-	if not practice and not in_prologue:
+	if not practice and not in_prologue and WorldRegions.is_location(location):
+		# Regiones nuevas sin fogatas todavía: se reaparece en su entrada.
+		GameSession.save_now()
+	elif not practice and not in_prologue:
 		var waypoint := RegionDirector.respawn_waypoint(story)
 		if waypoint != &"":
 			story.set_location(RegionDirector.prepare_waypoint(story, waypoint))
@@ -710,6 +789,8 @@ func _restart() -> void:
 			story.set_location(StoryProgress.PLAZA)
 		GameSession.save_now()
 	var title := "Volviendo a la fogata"
+	if WorldRegions.is_location(location):
+		title = "Volviendo a la entrada"
 	if in_prologue or practice:
 		title = "Reapareciendo"
 	elif story and story.location() == StoryProgress.PLAZA:

@@ -25,6 +25,8 @@ var _done := false
 ## Las opciones con sitio en el mapa: {"id", "text", "detail", "at", "here", "locked"}.
 var _pins: Array[Dictionary] = []
 var _rest: Dictionary = {}
+## Opciones sin sitio en el mapa que van como botón (fase D: «Otras regiones»).
+var _buttons: Array[Dictionary] = []
 var _selected: Dictionary = {}
 var _map: Control
 var _scale := 1.0
@@ -39,8 +41,8 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
-## `options`: [{"id", "text", "detail", "at": Vector3?, "here": bool?, "locked": bool?}].
-## La de id &"rest" (descansar) va como botón; las demás, como pines en el mapa.
+## `options`: [{"id", "text", "detail", "at": Vector3?, "here": bool?, "locked": bool?, "button": bool?}].
+## La de id &"rest" (descansar) y las de "button" van como botón; las demás, como pines.
 func open(title: String, options: Array[Dictionary]) -> void:
 	Sfx.play(Sfx.UI_OPEN)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,6 +50,8 @@ func open(title: String, options: Array[Dictionary]) -> void:
 	for option in options:
 		if option["id"] == &"rest":
 			_rest = option
+		elif option.get("button", false):
+			_buttons.append(option)
 		elif option.has("at"):
 			_pins.append(option)
 	_axes = MiniMap.camera_axes(get_viewport().get_camera_3d())
@@ -146,6 +150,11 @@ func _build(title: String) -> void:
 		rest.name = "Option_rest"
 		rest.pressed.connect(choose.bind(&"rest"))
 		column.add_child(rest)
+	for option in _buttons:
+		var button := UiStyle.make_button("%s\n%s" % [option["text"], option["detail"]], Color(0.36, 0.62, 0.9), Vector2(260, 84), 18)
+		button.name = "Option_%s" % option["id"]
+		button.pressed.connect(choose.bind(option["id"]))
+		column.add_child(button)
 	column.add_child(UiStyle.section_title("Viajar a"))
 	_name_label = UiStyle.make_label("", 22, Color.WHITE, 6)
 	_name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

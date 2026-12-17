@@ -45,9 +45,10 @@ const PATHS: Array = [
 	[Vector2(0, 0), Vector2(4.2, 17)],
 	[Vector2(0, 0), Vector2(-3.0, -10.6)],
 ]
-## Portal al Bosque Esmeralda (se enciende con el capítulo 1).
-const FOREST_PORTAL_POSITION := Vector3(-3.4, 0.0, -12.6)
-const FOREST_VEIL := Color(0.45, 1.0, 0.5)
+## Altar de portales (fase D): el arco del viaje entre regiones y un pilar por región.
+## Antes era sólo el portal del Bosque, algo más al fondo (-3.4, -12.6): las alas de
+## pilares no cabían junto a la valla.
+const ALTAR_POSITION := Vector3(-3.0, 0.0, -11.2)
 const PLAZA_RADIUS := 4.8
 ## Forja de Bram (lado lejano: el horno es alto).
 const FORGE_POSITION := Vector3(2.0, 0.0, -8.0)
@@ -66,9 +67,8 @@ var forge: Interactable
 var apothecary: Interactable
 ## Bram junto a su yunque: hablar con él abre la forja.
 var bram_model: BramModel
-## Piedra del desafío: empieza y termina el entrenamiento (lo conecta main.gd).
-## Portal al Bosque (sólo en la Plaza; lo enciende y lo conecta main.gd).
-var forest_portal: PortalArch
+## Altar de portales (sólo en la Plaza; lo enciende y lo conecta main.gd).
+var portal_altar: PortalAltar
 ## Secretos con gemas (sólo los que aún no se han encontrado; los pone main.gd).
 const SECRET_SPOTS := {
 	&"arena_rocks": Vector3(-12.6, 0.0, 2.2),
@@ -110,7 +110,7 @@ func build() -> void:
 	_build_forge()
 	_build_apothecary()
 	_build_training()
-	_build_forest_portal()
+	_build_portal_altar()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
@@ -571,16 +571,20 @@ func _build_apothecary() -> void:
 	apothecary.add_child(marker)
 
 
-## Portal al Bosque Esmeralda, en el lado lejano (es alto), mirando a la plaza.
-func _build_forest_portal() -> void:
-	forest_portal = PortalArch.new()
-	forest_portal.name = "ForestPortal"
-	forest_portal.position = FOREST_PORTAL_POSITION
+## Altar de portales en el lado lejano (es alto), mirando a la plaza.
+func _build_portal_altar() -> void:
+	portal_altar = PortalAltar.new()
+	portal_altar.name = "PortalAltar"
+	portal_altar.position = ALTAR_POSITION
 	# De cara a la cámara (que mira desde +X+Z), como el del claro.
-	forest_portal.rotation.y = PI * 0.25
-	add_child(forest_portal)
-	forest_portal.setup("Ir al Bosque Esmeralda", FOREST_VEIL)
-	_add_obstacle(FOREST_PORTAL_POSITION, 1.2)
+	portal_altar.rotation.y = PI * 0.25
+	add_child(portal_altar)
+	_add_obstacle(ALTAR_POSITION, 1.2)
+	var facing := Basis(Vector3.UP, PI * 0.25)
+	for point in PortalAltar.pylon_points():
+		var at := ALTAR_POSITION + facing * point
+		_contact_shadow(at, 0.6)
+		_add_obstacle(at, 0.4, 2.0)
 
 
 ## Campo de entrenamiento: suelo de tierra batida, balas de paja y un armero. Sólo

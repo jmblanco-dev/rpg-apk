@@ -1,0 +1,79 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_xfdmy"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_swkfo"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_sktjj"]
+
+[sub_resource type="Resource" id="Resource_b2bu6"]
+script = ExtResource("1_xfdmy")
+text = "¿Has visto el altar de la Plaza? Con el Cristal de Vida han despertado dos pilares más: uno dorado y uno azul."
+
+[sub_resource type="Resource" id="Resource_bygvf"]
+script = ExtResource("1_xfdmy")
+text = "El dorado lleva a las Dunas Doradas. El azul, a los Picos de Cristal… pero ese aún está helado."
+
+[sub_resource type="Resource" id="Resource_ynnma"]
+script = ExtResource("1_xfdmy")
+text = "Toca el arco del altar y elige las Dunas en el mapa. ¡Vamos!"
+
+[sub_resource type="Resource" id="Resource_6n47x"]
+script = ExtResource("2_swkfo")
+type = 2
+target = &"dunes"
+text = "Cruza a las Dunas Doradas desde el altar de portales"
+
+[sub_resource type="Resource" id="Resource_wn1xc"]
+script = ExtResource("1_xfdmy")
+text = "¡Uf, qué frío para ser un desierto! El sol está ahí… pero no calienta."
+
+[sub_resource type="Resource" id="Resource_cuqo1"]
+script = ExtResource("1_xfdmy")
+text = "Mira, una caravana medio hundida en la arena. ¡Y alguien junto a los carros!"
+
+[sub_resource type="Resource" id="Resource_f5td2"]
+script = ExtResource("2_swkfo")
+type = 3
+target = &"tamsa"
+text = "Habla con la caravanera"
+intro = Array[ExtResource("1_xfdmy")]([SubResource("Resource_wn1xc"), SubResource("Resource_cuqo1")])
+
+[sub_resource type="Resource" id="Resource_ml51g"]
+script = ExtResource("1_xfdmy")
+speaker = &"tamsa"
+text = "¡Un farol! Por las dunas benditas, una luz de verdad…"
+
+[sub_resource type="Resource" id="Resource_dvxim"]
+script = ExtResource("1_xfdmy")
+speaker = &"tamsa"
+text = "Me llamo Tamsa. Llevábamos agua y semillas al oasis grande cuando nos alcanzó una tormenta gris."
+
+[sub_resource type="Resource" id="Resource_s2jv5"]
+script = ExtResource("1_xfdmy")
+speaker = &"tamsa"
+text = "Desde entonces el sol no calienta, los pozos se secan y la arena se traga los carros. Mis camellos no quieren dar un paso."
+
+[sub_resource type="Resource" id="Resource_syrf8"]
+script = ExtResource("1_xfdmy")
+text = "Es la Penumbra. Aquí también se ha llevado el color… y el calor del Cristal del Sol."
+
+[sub_resource type="Resource" id="Resource_ofkld"]
+script = ExtResource("1_xfdmy")
+speaker = &"tamsa"
+text = "Si vas a buscarlo, no irás sin compañía, farolito. Pero hasta que amaine el viento, ni la caravana puede moverse."
+
+[sub_resource type="Resource" id="Resource_ysq1n"]
+script = ExtResource("1_xfdmy")
+text = "Volveremos en cuanto el viento lo permita. ¡Aguanta, Tamsa!"
+
+[resource]
+script = ExtResource("3_sktjj")
+id = &"r2_arrival"
+chapter = 2
+title = "El sol que se enfría"
+summary = "Un portal dorado se ha encendido en el altar de la Plaza. Al otro lado, una caravana pide ayuda."
+objectives = Array[ExtResource("2_swkfo")]([SubResource("Resource_6n47x"), SubResource("Resource_f5td2")])
+prerequisites = Array[StringName]([&"r1_heart"])
+intro = Array[ExtResource("1_xfdmy")]([SubResource("Resource_b2bu6"), SubResource("Resource_bygvf"), SubResource("Resource_ynnma")])
+outro = Array[ExtResource("1_xfdmy")]([SubResource("Resource_ml51g"), SubResource("Resource_dvxim"), SubResource("Resource_s2jv5"), SubResource("Resource_syrf8"), SubResource("Resource_ofkld"), SubResource("Resource_ysq1n")])
+reward_xp = 160
+reward_gold = 90

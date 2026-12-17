@@ -33,6 +33,7 @@ const SUITES: Array[String] = [
 	"res://tests/test_forest_layout.gd",
 	"res://tests/test_potions.gd",
 	"res://tests/test_water.gd",
+	"res://tests/test_world_regions.gd",
 ]
 
 

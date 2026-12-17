@@ -242,6 +242,17 @@ func open_travel(title: String, options: Array[Dictionary]) -> TravelPanel:
 	return panel
 
 
+## Mapa del mundo del altar de portales (fase D). `here`: región en la que se está.
+func open_world_travel(story: StoryProgress, here: StringName = &"") -> WorldTravelPanel:
+	if not _can_open():
+		return null
+	var panel := WorldTravelPanel.new()
+	add_child(panel)
+	panel.open(story, here)
+	guides.on_screen_opened(panel)
+	return panel
+
+
 ## Conversación con retrato (pausa hasta leerla). Devuelve la señal de fin para `await`.
 func play_dialogue(lines: Array[DialogueLine]) -> Signal:
 	if not lines.is_empty():
