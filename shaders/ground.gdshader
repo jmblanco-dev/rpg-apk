@@ -20,6 +20,13 @@ uniform vec4 sand : source_color = vec4(0.98, 0.83, 0.58, 1.0);
 uniform vec4 sand_center : source_color = vec4(1.0, 0.88, 0.66, 1.0);
 uniform vec4 sand_edge : source_color = vec4(0.86, 0.7, 0.45, 1.0);
 
+// Detalle pintado (v0.68.0), todo en el mundo y sin texturas: manchas grandes de tono
+// (más cálido o más frío), trazos cortos de pincel sobre la hierba y, en la arena del
+// desierto, ondas del viento. `detail` = 0 lo apaga.
+uniform float detail = 1.0;
+uniform bool ripples = false;
+const vec2 STROKE_WIND = vec2(0.928, 0.371);
+
 #include "res://shaders/toon_light.gdshaderinc"
 #include "res://shaders/penumbra.gdshaderinc"
 
@@ -29,12 +36,81 @@ void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+float hash12(vec2 p) {
+	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+	p3 += dot(p3, p3.yzx + 33.33);
+	return fract((p3.x + p3.y) * p3.z);
+}
+
+float value_noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash12(i), hash12(i + vec2(1.0, 0.0)), u.x),
+		mix(hash12(i + vec2(0.0, 1.0)), hash12(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+
+// Un trazo corto por celda (sin salir de ella: una sola evaluación por capa). Devuelve la
+// cobertura; `tone` > 0 = trazo claro, < 0 = oscuro.
+float stroke_layer(vec2 p, float size, float seed, out float tone) {
+	vec2 cell = floor(p / size);
+	float h1 = hash12(cell + seed);
+	float h2 = hash12(cell + seed + 17.0);
+	float h3 = hash12(cell + seed + 41.0);
+	tone = h3 > 0.55 ? 1.0 : -1.0;
+	if (h1 > 0.62) {
+		return 0.0;
+	}
+	vec2 center = (cell + 0.5 + (vec2(h1, h2) - 0.5) * 0.35) * size;
+	float angle = atan(STROKE_WIND.y, STROKE_WIND.x) + (h2 - 0.5) * 0.9;
+	vec2 along = vec2(cos(angle), sin(angle));
+	float half_length = size * (0.24 + h3 * 0.12);
+	vec2 d = p - center;
+	float t = clamp(dot(d, along), -half_length, half_length);
+	// Más fino en las puntas.
+	float width = size * 0.075 * (1.0 - pow(abs(t) / half_length, 2.0) * 0.7);
+	float dist = length(d - along * t) - width;
+	float aa = max(fwidth(dist), 0.0001);
+	return 1.0 - smoothstep(-aa, aa, dist);
+}
+
 void fragment() {
 	vec2 uv = (world_position.xz - bounds.xy) / bounds.zw;
 	vec4 m = vertex_mask ? COLOR : texture(mask, uv);
 	vec3 grass = mix(grass_base.rgb, grass_light.rgb, smoothstep(0.35, 0.75, m.g));
 	grass = mix(grass, grass_patch.rgb, smoothstep(0.56, 0.6, m.b) * 0.9);
 	grass = mix(grass, grass_outer.rgb, m.a);
+	vec2 p = world_position.xz;
+	if (detail > 0.0) {
+		// Manchas grandes: unas zonas tiran a amarillo cálido y otras a verde frío.
+		float big = value_noise(p * 0.09) * 0.65 + value_noise(p * 0.23 + 7.3) * 0.35;
+		vec3 warm = grass * vec3(1.07, 1.04, 0.84);
+		vec3 cool = grass * vec3(0.9, 0.97, 1.02);
+		grass = mix(grass, mix(cool, warm, smoothstep(0.25, 0.75, big)), 0.75 * detail);
+		if (ripples) {
+			// Ondas de arena perpendiculares al viento, dobladas por el ruido.
+			vec2 across = vec2(-STROKE_WIND.y, STROKE_WIND.x);
+			float bend = value_noise(p * 0.18) * 3.2 + value_noise(p * 0.6) * 0.6;
+			float phase = (dot(p, STROKE_WIND) + bend) / 0.95;
+			float wave = fract(phase);
+			float aa = max(fwidth(phase), 0.0001) * 1.5;
+			// Cresta: una línea de sombra fina y una franja clara justo antes.
+			float shade = smoothstep(0.78 - aa, 0.78 + aa, wave) * (1.0 - smoothstep(0.9 - aa, 0.9 + aa, wave));
+			float lit = smoothstep(0.55 - aa, 0.55 + aa, wave) * (1.0 - smoothstep(0.78 - aa, 0.78 + aa, wave));
+			float fade = smoothstep(0.3, 0.6, value_noise(p * 0.11 + 3.1));
+			grass *= 1.0 - shade * 0.13 * fade * detail;
+			grass *= 1.0 + lit * 0.05 * fade * detail;
+		} else {
+			// Trazos de pincel: dos capas desfasadas, unos claros y otros oscuros.
+			float tone_a;
+			float tone_b;
+			float a = stroke_layer(p, 0.62, 0.0, tone_a);
+			float b = stroke_layer(p + vec2(0.31, 0.2), 0.62, 9.0, tone_b);
+			float patchy = smoothstep(0.2, 0.7, value_noise(p * 0.35 + 11.0));
+			float k = 0.55 + patchy * 0.45;
+			grass *= 1.0 + (a * tone_a * (tone_a > 0.0 ? 0.11 : 0.13) + b * tone_b * (tone_b > 0.0 ? 0.11 : 0.13)) * k * detail;
+		}
+	}
 	// Camino: borde algo más oscuro (sombra del escalón) y centro más claro.
 	float edge = smoothstep(0.42, 0.46, m.r);
 	float inner = smoothstep(0.5, 0.56, m.r);

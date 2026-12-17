@@ -681,6 +681,8 @@ func travel_to_region(id: StringName) -> bool:
 
 ## Lo poco que hay en las Dunas de momento: el portal de vuelta y la caravanera.
 func _setup_dunes(dunes: DunesBuilder) -> void:
+	# Huellas del héroe en la arena (v0.68.0).
+	add_child(Footprints.follow(player))
 	dunes.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: travel(StoryProgress.PLAZA))
 	dunes.exit_portal.light(false)
 	dunes.caravan.interacted.connect(func(_who: Player) -> void:

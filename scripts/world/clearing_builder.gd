@@ -209,6 +209,8 @@ func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 	var key := "%s|%d" % [shadow, sway]
 	if not _tint_cache.has(key):
 		var material := ToonMaterials.vertex_colored_sway(sway, 0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
+		if sway == ToonMaterials.Sway.GRASS:
+			ToonMaterials.track_push(material)
 		_dim(material)
 		_tint_cache[key] = material
 	return _tint_cache[key]
@@ -394,8 +396,10 @@ func _add_bush(position_: Vector3, size: float) -> void:
 
 func _build_scatter() -> void:
 	var limit := half_size - 0.6
-	for i in int(300 * decor_density):
+	for i in int(900 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _rng.randf() > PropFactory.meadow(point.x, point.z):
+			continue
 		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3) or point.distance_to(LAIR_POSITION) < 2.8:
 			continue
 		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.8, 1.4), _vary(ASH_GRASS, 0.04), _rng.randf() * TAU, false)

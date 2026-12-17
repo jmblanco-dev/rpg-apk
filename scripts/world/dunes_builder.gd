@@ -110,6 +110,8 @@ func _tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 	var key := "%s|%d" % [shadow, sway]
 	if not _tint_cache.has(key):
 		var material := ToonMaterials.vertex_colored_sway(sway, 0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
+		if sway == ToonMaterials.Sway.GRASS:
+			ToonMaterials.track_push(material)
 		_dim(material)
 		_tint_cache[key] = material
 	return _tint_cache[key]
@@ -127,6 +129,7 @@ func _ground_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"grass_base", SAND)
 	material.set_shader_parameter(&"grass_patch", SAND.darkened(0.07))
 	material.set_shader_parameter(&"grass_outer", SAND.darkened(0.18))
+	material.set_shader_parameter(&"ripples", true)
 	material.set_shader_parameter(&"sand", Color(0.82, 0.66, 0.46))
 	material.set_shader_parameter(&"sand_center", Color(0.86, 0.7, 0.5))
 	material.set_shader_parameter(&"sand_edge", Color(0.74, 0.58, 0.4))
@@ -293,8 +296,10 @@ func _build_inner_dunes() -> void:
 ## Matas secas, piedrecitas y algún cactus redondo.
 func _build_scatter() -> void:
 	var limit := half_size - 0.6
-	for i in int(160 * decor_density):
+	for i in int(420 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _rng.randf() > PropFactory.meadow(point.x, point.z):
+			continue
 		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
 			continue
 		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.7, 1.2), _vary(Color(0.78, 0.72, 0.46), 0.05), _rng.randf() * TAU, false)

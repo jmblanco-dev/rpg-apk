@@ -152,16 +152,63 @@ static func box() -> Mesh:
 		return mesh)
 
 
+static var _meadow_noise: FastNoiseLite
+
+
+## Cuánta hierba crece en un punto del mundo (v0.68.0): de 0,12 (calvas) a 1 (prado
+## espeso). Los constructores intentan más matas y se quedan con esta proporción: la
+## hierba sale en manchas y no repartida por igual. Igual en todos los mapas.
+static func meadow(x: float, z: float) -> float:
+	if _meadow_noise == null:
+		_meadow_noise = FastNoiseLite.new()
+		_meadow_noise.seed = 3
+		_meadow_noise.frequency = 0.075
+		_meadow_noise.fractal_octaves = 2
+	var n := _meadow_noise.get_noise_2d(x, z) * 0.5 + 0.5
+	return lerpf(0.12, 1.0, smoothstep(0.32, 0.68, n))
+
+
+## Mata de hierba (v0.68.0): seis hojas planas y afiladas de alturas distintas, abiertas
+## hacia fuera, con el pie oscuro y la punta clara (color de vértice: la instancia pone el
+## tono). Normales hacia arriba: se ilumina como el suelo y no parpadea al girar. Cada hoja
+## lleva sus dos caras (el material recorta las traseras). 36 triángulos.
 static func grass_tuft() -> Mesh:
 	return _cached("grass", func() -> Mesh:
-		var blade := PrismMesh.new()
-		blade.size = Vector3(0.09, 0.34, 0.02)
-		var parts := []
-		for i in 4:
-			var angle := TAU * i / 4.0 + 0.3
-			var xform := Transform3D(Basis(Vector3.UP, angle).rotated(Vector3(cos(angle), 0, sin(angle)), 0.25), Vector3(cos(angle) * 0.05, 0.16, sin(angle) * 0.05))
-			parts.append([blade, xform])
-		return merge(parts))
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		const BLADES := 6
+		for i in BLADES:
+			var angle := TAU * i / BLADES + rng.randf_range(-0.35, 0.35)
+			var out := Vector3(cos(angle), 0, sin(angle))
+			var side := out.cross(Vector3.UP)
+			var height := rng.randf_range(0.24, 0.44) * (1.15 if i % 3 == 0 else 1.0)
+			var width := rng.randf_range(0.035, 0.05)
+			var root := out * rng.randf_range(0.0, 0.07)
+			var lean := out * height * rng.randf_range(0.25, 0.5)
+			var base_l := root - side * width
+			var base_r := root + side * width
+			var mid := root + Vector3(0, height * 0.55, 0) + lean * 0.35
+			var mid_l := mid - side * width * 0.65
+			var mid_r := mid + side * width * 0.65
+			var tip := root + Vector3(0, height, 0) + lean
+			var dark := Color(0.58, 0.58, 0.58)
+			var middle := Color(0.82, 0.82, 0.82)
+			var light := Color(1.0, 1.0, 1.0)
+			var triangles := [
+				[base_l, dark, base_r, dark, mid_r, middle],
+				[base_l, dark, mid_r, middle, mid_l, middle],
+				[mid_l, middle, mid_r, middle, tip, light],
+			]
+			for tri: Array in triangles:
+				# Cara delantera y trasera.
+				for order: Array in [[0, 2, 4], [0, 4, 2]]:
+					for k: int in order:
+						tool.set_normal(Vector3.UP)
+						tool.set_color(tri[k + 1])
+						tool.add_vertex(tri[k])
+		return tool.commit())
 
 
 static func flower() -> Mesh:

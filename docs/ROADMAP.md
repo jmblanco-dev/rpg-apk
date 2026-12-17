@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.68.0 — Suelo pintado y hierba viva
+
+- **Suelo pintado** (`shaders/ground.gdshader`, todo por píxel y sin texturas): manchas
+  grandes de tono, unas más cálidas y otras más frías, y trazos cortos de pincel sobre la
+  hierba, unos claros y otros oscuros. En las Dunas Doradas, ondas de arena dobladas por el
+  viento (`ripples`).
+- **Matas nuevas** (`PropFactory.grass_tuft`): seis hojas planas y afiladas de alturas
+  distintas, pie oscuro y punta clara, 36 triángulos (antes cuatro prismas, 32).
+- **Hierba en manchas** (`PropFactory.meadow`): prados espesos y calvas en vez de matas
+  repartidas por igual, en la Plaza, el bosque, el claro del prólogo y las dunas.
+- **La hierba se aparta**: se tumba hacia fuera al pasar el héroe (empuje en
+  `shaders/wind.gdshaderinc`; `ToonMaterials.set_push` cada fotograma). Sin parámetros
+  globales de shader: tocar `project.godot` cambiaría la huella nativa.
+- **Borde de los caminos**: una orla de hierba y piedrecitas donde la hierba se encuentra
+  con la arena (Plaza y bosque). La hierba no atraviesa el arco del portal ni las puertas.
+- **Huellas en la arena** (`Footprints`): el héroe deja pisadas alternas en las dunas, que
+  se borran en 5 s. Un solo MultiMesh.
+- `capture_place.gd` imprime el coste de dibujo (mediana de 15 fotogramas: triángulos y
+  llamadas), y `--walk` hace andar al héroe antes de la foto.
+- Coste medido (antes → ahora): bosque 90 000 → 96 000 triángulos, dunas 155 000 → 158 000,
+  Plaza 294 000 → 304 000; llamadas de dibujo iguales (±1). La Plaza y las dunas ya
+  pasaban del presupuesto de 100 000 antes de este cambio (pendiente de revisar).
+
 ## v0.67.0 — Más efectos: estelas, bajas con luz y botín que vuela
 
 - **Estelas en cinta** (`RibbonTrail`): los proyectiles mágicos dejan una cinta de su color

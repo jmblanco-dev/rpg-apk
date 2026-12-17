@@ -30,7 +30,8 @@ const DEAD_VARIANTS := 2
 const CRAG_VARIANTS := 2
 const GROUND_STEP := 0.5
 const TREES_PER_M2 := 0.05
-const TUFTS_PER_M2 := 0.17
+## Intentos por m² (v0.68.0): sólo cuajan en proporción a PropFactory.meadow.
+const TUFTS_PER_M2 := 0.55
 const STONES_PER_M2 := 0.0125
 ## Metros de bosque que se dibujan más allá del borde jugable.
 const OUTER := 16.0
@@ -436,6 +437,10 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 		var point := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
 		if maxf(absf(point.x) - half.x, absf(point.y) - half.y) > 1.0:
 			continue
+		if rng.randf() > PropFactory.meadow(point.x, point.y):
+			continue
+		if not _grass_room(ctx, point):
+			continue
 		var wobble := noise.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.35
 		if ForestLayout.path_amount_in(point, ctx["paths"], ctx["glades"], wobble) > 0.4:
 			continue
@@ -451,6 +456,21 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 				_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.8, 1.3), _vary(rng, REED, 0.04), yaw)
 		else:
 			_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.8, 1.4), _vary(rng, grass_color, 0.04), yaw)
+	# Borde de los caminos (v0.68.0): orla de hierba y piedrecitas donde el camino acaba.
+	for i in roundi(CHUNK * CHUNK * 0.35 * density):
+		var point := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
+		if maxf(absf(point.x) - half.x, absf(point.y) - half.y) > 1.0 or not _grass_room(ctx, point):
+			continue
+		var wobble := noise.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.35
+		var amount := ForestLayout.path_amount_in(point, ctx["paths"], ctx["glades"], wobble)
+		if amount < 0.3 or amount > 0.44:
+			continue
+		if _pairs_distance(point, ctx["river"]) < ForestLayout.RIVER_WIDTH * 0.5 + 0.4:
+			continue
+		if rng.randf() < 0.65:
+			_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.7, 1.1), _vary(rng, grass_color, 0.04), rng.randf() * TAU)
+		else:
+			_add(ctx["batches"], &"stone", &"flat", point, 0.03, Vector3(0.13, 0.08, 0.12) * rng.randf_range(0.7, 1.4), _vary(rng, STONE, 0.06), rng.randf() * TAU)
 	var stones := roundi(CHUNK * CHUNK * STONES_PER_M2 * density * (4.0 if zone == &"ridge" else 1.0))
 	for i in stones:
 		var point := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
@@ -463,6 +483,18 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 		if reserved:
 			continue
 		_add(ctx["batches"], &"stone", &"flat", point, 0.05, Vector3(0.22, 0.14, 0.2) * rng.randf_range(0.8, 1.6), _vary(rng, STONE, 0.05), rng.randf() * TAU)
+
+
+## La hierba no atraviesa el arco del portal, las puertas ni los sitios reservados
+## (piedras de misión, cofres…): con más matas (v0.68.0) se notaba.
+func _grass_room(ctx: Dictionary, point: Vector2) -> bool:
+	for door: Vector3 in [RegionOne.PLAZA_PORTAL, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR]:
+		if point.distance_squared_to(Vector2(door.x, door.z)) < 9.0:
+			return false
+	for spot: Vector2 in ctx["reserved"]:
+		if point.distance_squared_to(spot) < 1.44:
+			return false
+	return true
 
 
 ## Flores que salen con el color: alrededor de las higueras y en la aldea.

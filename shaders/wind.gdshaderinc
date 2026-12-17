@@ -7,6 +7,10 @@
 uniform float sway = 0.0;
 uniform float sway_floor = 0.0;
 
+// Empuje (v0.68.0): la hierba se aparta del héroe. xyz = su posición; w = radio (0 = nada).
+// Lo pone ToonMaterials.set_push cada fotograma en los materiales de hierba.
+uniform vec4 push = vec4(0.0);
+
 const vec3 WIND_DIRECTION = vec3(0.928, 0.0, 0.371);
 
 vec3 wind_offset(vec3 local_vertex, mat4 model, float time) {
@@ -17,6 +21,15 @@ vec3 wind_offset(vec3 local_vertex, mat4 model, float time) {
 	float gust = 0.55 + 0.45 * sin(time * 0.35 + origin.x * 0.05);
 	float wave = 0.35 + sin(time * 1.7 + phase) * 0.5 + sin(time * 2.9 + phase * 1.9) * 0.18;
 	vec3 world_offset = WIND_DIRECTION * (wave * gust * sway * height);
+	if (push.w > 0.0) {
+		vec2 away = origin.xz - push.xz;
+		float distance_xz = length(away);
+		float k = 1.0 - smoothstep(push.w * 0.3, push.w, distance_xz);
+		vec2 direction = distance_xz > 0.001 ? away / distance_xz : vec2(1.0, 0.0);
+		// Se tumba hacia fuera y baja un poco: más la punta que el pie.
+		world_offset.xz += direction * k * height * 1.5;
+		world_offset.y -= k * height * 0.4;
+	}
 	// Del mundo al espacio local de la pieza (las instancias llevan giro y escala).
 	return inverse(basis) * world_offset;
 }

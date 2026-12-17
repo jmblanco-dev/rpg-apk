@@ -108,6 +108,34 @@ enum Sway { NONE, GRASS, FOLIAGE }
 const SWAY_PARAMS := {Sway.GRASS: [0.4, 0.02], Sway.FOLIAGE: [0.07, 0.7]}
 
 
+## Materiales de hierba que se apartan del héroe (v0.68.0). Débiles: los que se borran
+## con su escena desaparecen solos de la lista.
+static var _pushed: Array[WeakRef] = []
+const PUSH_RADIUS := 0.9
+
+
+## Apunta un material de hierba (y su contorno, si tiene) para el empuje del héroe. Los
+## constructores que duplican el material llaman a esto con su copia.
+static func track_push(material: ShaderMaterial) -> void:
+	var current := material
+	while current:
+		_pushed.append(weakref(current))
+		current = current.next_pass as ShaderMaterial
+
+
+## Dónde está el héroe: la hierba cercana se aparta. Barato: unos pocos materiales.
+static func set_push(at: Vector3) -> void:
+	var value := Vector4(at.x, at.y, at.z, PUSH_RADIUS)
+	var index := _pushed.size() - 1
+	while index >= 0:
+		var material := _pushed[index].get_ref() as ShaderMaterial
+		if material == null:
+			_pushed.remove_at(index)
+		else:
+			material.set_shader_parameter(&"push", value)
+		index -= 1
+
+
 static func vertex_colored_sway(sway: Sway, rim: float = 0.0, outlined: bool = false) -> ShaderMaterial:
 	if sway == Sway.NONE:
 		return vertex_colored(rim, outlined)
@@ -123,6 +151,8 @@ static func vertex_colored_sway(sway: Sway, rim: float = 0.0, outlined: bool = f
 		line.set_shader_parameter(&"sway", params[0])
 		line.set_shader_parameter(&"sway_floor", params[1])
 		material.next_pass = line
+	if sway == Sway.GRASS:
+		track_push(material)
 	_cache[key] = material
 	return material
 

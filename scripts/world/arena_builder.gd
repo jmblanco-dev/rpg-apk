@@ -718,12 +718,25 @@ func _build_edge_wall() -> void:
 
 func _build_scatter() -> void:
 	var limit := half_size - 0.6
-	for i in int(420 * decor_density):
+	for i in int(1300 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		if _rng.randf() > PropFactory.meadow(point.x, point.z):
+			continue
 		if _path_amount(point.x, point.z) > 0.4 or not is_free(point, 0.3):
 			continue
 		var tint := _vary(GRASS_BLADE, 0.05)
 		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.9, 1.6), tint, _rng.randf() * TAU, false)
+	# Borde de los caminos (v0.68.0): una orla de hierba y piedrecitas donde la hierba
+	# se encuentra con la arena.
+	for i in int(1500 * decor_density):
+		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
+		var amount := _path_amount(point.x, point.z)
+		if amount < 0.3 or amount > 0.44 or not is_free(point, 0.25):
+			continue
+		if _rng.randf() < 0.65:
+			_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.7, 1.15), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
+		else:
+			_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.03, 0), Vector3(0.13, 0.08, 0.12) * _rng.randf_range(0.7, 1.4), _vary(STONE, 0.07), _rng.randf() * TAU, false)
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
 	for cluster in int(26 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))

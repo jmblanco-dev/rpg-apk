@@ -66,6 +66,14 @@ func _run() -> void:
 		await process_frame
 		if skip and main.has_node("HUD"):
 			main.get_node("HUD").dialogue.skip_all()
+	# --walk: el héroe recorre unos metros en zigzag antes de la foto (huellas, hierba).
+	if args.has("--walk"):
+		var player := main.get_node("Player") as Player
+		var start := player.global_position
+		for i in 70:
+			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
+			await physics_frame
+			await process_frame
 	if world:
 		main.call("open_world_travel")
 		for i in 10:
@@ -76,6 +84,18 @@ func _run() -> void:
 	for shot in shots:
 		if shot > 0:
 			await create_timer(1.0, true, false, true).timeout
+		# Coste de dibujo (presupuesto en docs/ASSETS.md): mediana de 15 fotogramas, porque
+		# las sombras no se dibujan todas en cada uno y un solo fotograma engaña.
+		var vp := root.get_viewport().get_viewport_rid()
+		var triangles: Array[int] = []
+		var calls: Array[int] = []
+		for i in 15:
+			await process_frame
+			triangles.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+			calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		triangles.sort()
+		calls.sort()
+		print("Coste: %d triángulos · %d llamadas de dibujo (mediana; %d–%d triángulos)" % [triangles[7], calls[7], triangles[0], triangles[14]])
 		var image := root.get_viewport().get_texture().get_image()
 		var name_ := label if shots == 1 else "%s_%d" % [label, shot]
 		var path := ProjectSettings.globalize_path(OUT + "place_%s.png" % name_)
