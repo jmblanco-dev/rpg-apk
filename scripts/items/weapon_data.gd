@@ -74,8 +74,12 @@ enum DamageType { PHYSICAL, MAGIC }
 @export var slash_color: Color = Color(0.75, 0.92, 1.0)
 ## Modelo propio (.glb hecho en tools/blender/) que sustituye a las piezas procedurales
 ## de la mano. Empuñadura en el origen y hoja hacia −Y; el material de cada pieza sale
-## de su nombre (HeroModel.MODEL_ROLES). Sólo estilos de hoja: espada, mandoble y dagas.
+## de su nombre (HeroModel.MODEL_ROLES). Espada, mandoble, dagas y (v0.64.1) bastón, que
+## sube por +Y con el cabezal arriba. El arco sigue siendo procedural.
 @export var model: PackedScene
+## Escudo propio de la espada (tools/blender/<id>.py → <id>_shield.glb): cara hacia −X,
+## centrado en el origen. Sin él, el escudo redondo procedural.
+@export var offhand_model: PackedScene
 ## Peso del golpe: escala la pausa al impacto (hit stop), la sacudida de cámara
 ## y el aplastamiento del cuerpo. 1 = espada; mandoble > 1; dagas < 1.
 @export_range(0.3, 2.5) var hit_weight: float = 1.0

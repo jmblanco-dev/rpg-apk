@@ -1,8 +1,10 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3]
 
 [ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="1_i3sx2"]
+[ext_resource type="PackedScene" path="res://assets/weapons/royal_aegis.glb" id="2_lmdl1"]
 [ext_resource type="Script" path="res://scripts/combat/passives/guard_passive.gd" id="2_v3cmb"]
 [ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_lmdl1"]
+[ext_resource type="PackedScene" path="res://assets/weapons/royal_aegis_shield.glb" id="3_vbu7p"]
 [ext_resource type="Script" path="res://scripts/combat/skills/shield_bash_skill.gd" id="4_vbu7p"]
 [ext_resource type="Script" path="res://scripts/combat/skills/judgment_leap_skill.gd" id="5_e5jhu"]
 
@@ -64,3 +66,5 @@ essence_id = &"royal_essence"
 blade_color = Color(1, 0.92, 0.55, 1)
 accent_color = Color(0.45, 0.95, 0.45, 1)
 slash_color = Color(1, 0.9, 0.5, 1)
+model = ExtResource("2_lmdl1")
+offhand_model = ExtResource("3_vbu7p")

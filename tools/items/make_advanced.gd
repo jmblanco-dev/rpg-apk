@@ -82,6 +82,8 @@ func _make_weapons() -> void:
 		# Modelo propio (tools/blender/<id>.py → assets/weapons/<id>.glb), si lo tiene.
 		var model_path := "res://assets/weapons/%s.glb" % spec[0]
 		weapon.model = load(model_path) as PackedScene if ResourceLoader.exists(model_path) else null
+		var shield_path := "res://assets/weapons/%s_shield.glb" % spec[0]
+		weapon.offhand_model = load(shield_path) as PackedScene if ResourceLoader.exists(shield_path) else null
 		var path := "res://resources/weapons/%s.tres" % spec[0]
 		ResourceSaver.save(weapon, path)
 		if catalog.find(weapon.variant_id) == null:

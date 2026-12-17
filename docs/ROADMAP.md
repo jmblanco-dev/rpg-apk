@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.64.1 — Diseño propio para todas las armas avanzadas
+
+Como los Colmillos de gel, el resto de las armas del Rey Limo ya tienen forma propia, modelada
+en Blender por script (`tools/blender/<id>.py`, con las piezas comunes en `weapon_kit.py`):
+
+- **Égida real**: espada de hoja ancha con un canal de gel, guarda en forma de corona y pomo
+  en gota, y un **escudo propio** (rodela abombada con borde de gel, corona dorada en relieve y
+  un umbo de gel). `WeaponData.offhand_model` sustituye al escudo redondo procedural.
+- **Cuchilla del Rey**: mandoble de cuchilla con la punta en bisel, una veta de gel y tres
+  trozos de la corona del Rey clavados en el lomo; guarda con dos ganchos.
+- **Cetro gelatinoso**: asta de gel con anillos dorados, una corona de cinco puntas que abraza
+  el orbe (brilla con el color del Éter) y una gota de gel que resbala por el asta.
+- `HeroModel` acepta modelos propios también en el bastón y dos papeles nuevos de pieza:
+  `Gold` (oro) y `Haft` (asta de gel del color de acento). Cada arma, de 280 a 480 triángulos.
+
 ## v0.64.0 — Pantallas de carga, series de golpes y el parpadeo del mago
 
 - **Pantalla de carga con lo que está pasando.** Al cambiar de lugar ya no se queda la

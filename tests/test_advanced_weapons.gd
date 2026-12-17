@@ -103,16 +103,43 @@ func test_custom_model_replaces_procedural_blades() -> void:
 
 
 ## Cada pieza de un modelo propio tiene un papel conocido (si no, se pintaría como metal),
-## y sólo lo usan estilos de hoja.
+## y el arco (procedural) no tiene.
 func test_custom_models_only_use_known_parts() -> void:
 	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
 		if weapon.model == null:
 			continue
-		assert_true(weapon.style in [WeaponData.Style.SWORD_SHIELD, WeaponData.Style.GREATSWORD, WeaponData.Style.DAGGERS], "%s: estilo de hoja" % weapon.variant_id)
-		var scene := weapon.model.instantiate()
-		for mesh in scene.find_children("*", "MeshInstance3D", true, false):
-			var known := false
-			for prefix: String in HeroModel.MODEL_ROLES:
-				known = known or String(mesh.name).begins_with(prefix)
-			assert_true(known, "%s: pieza «%s» con papel" % [weapon.variant_id, mesh.name])
-		scene.free()
+		assert_true(weapon.style != WeaponData.Style.BOW, "%s: el arco no usa modelo" % weapon.variant_id)
+		for packed: PackedScene in [weapon.model, weapon.offhand_model]:
+			if packed == null:
+				continue
+			var scene := packed.instantiate()
+			for mesh in scene.find_children("*", "MeshInstance3D", true, false):
+				var known := false
+				for prefix: String in HeroModel.MODEL_ROLES:
+					known = known or String(mesh.name).begins_with(prefix)
+				assert_true(known, "%s: pieza «%s» con papel" % [weapon.variant_id, mesh.name])
+			scene.free()
+
+
+## v0.64.1: todas las armas avanzadas tienen diseño propio; la Égida, también su escudo.
+func test_every_advanced_weapon_has_its_own_model() -> void:
+	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
+		if weapon.advanced:
+			assert_true(weapon.model != null, "%s tiene modelo propio" % weapon.variant_id)
+	var aegis := WeaponCatalog.get_default().find(&"royal_aegis")
+	assert_true(aegis.offhand_model != null, "la Égida tiene escudo propio")
+	var model := HeroModel.new()
+	model.set_weapon_visual(WeaponInstance.create(aegis, G.EPIC))
+	model._build()
+	assert_eq(model.sword.find_children("Blade*", "MeshInstance3D", true, false).size(), 1, "espada del modelo")
+	assert_eq(model.offhand.find_children("Blade*", "MeshInstance3D", true, false).size(), 1, "escudo del modelo")
+	assert_eq(model._blade_parts.size(), 2, "espada y escudo brillan con la calidad")
+	model.free()
+	var scepter := HeroModel.new()
+	scepter.set_weapon_visual(WeaponInstance.create(WeaponCatalog.get_default().find(&"royal_scepter")))
+	scepter._build()
+	var orb := scepter.sword.find_children("Blade*", "MeshInstance3D", true, false)
+	assert_eq(orb.size(), 1, "el cetro lleva su orbe")
+	if not orb.is_empty():
+		assert_true((orb[0] as MeshInstance3D).material_override != null, "el orbe brilla")
+	scepter.free()

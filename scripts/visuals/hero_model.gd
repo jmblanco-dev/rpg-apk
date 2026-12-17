@@ -520,7 +520,10 @@ func _build_weapon() -> void:
 					_build_dagger(pivot)
 		WeaponData.Style.STAFF:
 			_grip_r.rotation = STAFF_TILT
-			_build_staff()
+			if custom:
+				_build_model(sword, custom)
+			else:
+				_build_staff()
 		WeaponData.Style.BOW:
 			_build_bow()
 		_:
@@ -534,7 +537,8 @@ func _build_weapon() -> void:
 
 ## Pieza de un modelo propio (WeaponData.model) → material. La hoja recibe el de la
 ## calidad (_apply_blade_material); el núcleo y la gema brillan con el color del tajo.
-enum ModelRole { BLADE, GLOW, METAL, GRIP }
+## Gold es oro fijo (gold_color) y Haft un asta de gel del color de acento que brilla un poco.
+enum ModelRole { BLADE, GLOW, METAL, GRIP, GOLD, HAFT }
 const MODEL_ROLES := {
 	"Blade": ModelRole.BLADE,
 	"Core": ModelRole.GLOW,
@@ -542,6 +546,8 @@ const MODEL_ROLES := {
 	"Guard": ModelRole.METAL,
 	"Pommel": ModelRole.METAL,
 	"Grip": ModelRole.GRIP,
+	"Gold": ModelRole.GOLD,
+	"Haft": ModelRole.HAFT,
 }
 
 
@@ -563,6 +569,10 @@ func _build_model(pivot: Node3D, scene: PackedScene) -> void:
 				mesh.material_override = ToonMaterials.toon(glow_color, 0.5, mesh.name.begins_with("Gem"), glow_color, 0.9, 0.7)
 			ModelRole.GRIP:
 				mesh.material_override = ToonMaterials.toon(leather_color, 0.3, false)
+			ModelRole.GOLD:
+				mesh.material_override = ToonMaterials.toon(gold_color, 0.4, true, Color.BLACK, 1.0, 0.6)
+			ModelRole.HAFT:
+				mesh.material_override = ToonMaterials.toon(weapon_accent, 0.45, true, weapon_accent, 0.25, 0.7)
 			_:
 				mesh.material_override = ToonMaterials.toon(weapon_accent, 0.4, true, Color.BLACK, 1.0, 0.6)
 
@@ -593,6 +603,10 @@ func _build_shield() -> void:
 	var shield := _pivot(offhand, "Shield", SHIELD_OFFSET)
 	# Las piezas tienen la cara decorada hacia -X: media vuelta para que mire hacia fuera.
 	shield.basis = Basis.from_euler(SHIELD_ROTATION) * Basis(Vector3.UP, PI)
+	var custom: PackedScene = _weapon.data.offhand_model if _weapon and _weapon.data else null
+	if custom:
+		_build_model(shield, custom)
+		return
 	_part(shield, _cylinder(0.34, 0.34, 0.07), gold_color, Vector3.ZERO, Vector3.ONE, Vector3(0, 0, PI * 0.5), true, 0.4, 0.5)
 	_part(shield, _cylinder(0.28, 0.28, 0.08), shield_color.darkened(0.05), Vector3(-0.014, 0, 0), Vector3.ONE, Vector3(0, 0, PI * 0.5), false)
 	_part(shield, _box(Vector3(0.02, 0.36, 0.08)), gold_color, Vector3(-0.06, 0, 0), Vector3.ONE, Vector3.ZERO, false)

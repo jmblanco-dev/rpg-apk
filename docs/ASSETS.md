@@ -8,7 +8,8 @@
 - **Armas, enemigos y escenario:** generados por código (`scripts/visuals/`, `scripts/world/`):
   primitivas low-poly, material *toon* con borde (*rim*) y contorno.
 - **Armas con forma propia** (diseño propio): modeladas en Blender **por script**, en
-  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`. De momento, los Colmillos de gel.
+  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`. Todas las avanzadas (v0.64.1): Colmillos
+  de gel, Égida real (con su escudo, `<id>_shield.glb`), Cuchilla del Rey y Cetro gelatinoso.
 
 ## Armas hechas en Blender
 
@@ -21,12 +22,15 @@ godot --headless --path . --import
 ```
 
 - La empuñadura en el origen y la hoja hacia −Z de Blender (−Y en Godot); el grosor en Y.
-- Cada pieza es un objeto con nombre: `Blade`, `Core`, `Gem`, `Guard`, `Pommel`, `Grip`.
+- Las piezas comunes (lofts de hoja, púas, exportar) están en `tools/blender/weapon_kit.py`.
+- Cada pieza es un objeto con nombre: `Blade`, `Core`, `Gem`, `Guard`, `Pommel`, `Grip`, `Gold`
+  (oro fijo) y `Haft` (asta de gel del color de acento).
   `HeroModel` ignora los materiales del `.glb` y pone los toon según el nombre
   (`HeroModel.MODEL_ROLES`): la hoja, el brillo de calidad; núcleo y gema, el color del tajo;
   guarda y pomo, `accent_color`; empuñadura, cuero.
-- Se asigna en `WeaponData.model`. Sólo estilos de hoja (espada, mandoble, dagas: en las dos
-  manos). Para las avanzadas, `tools/items/make_advanced.gd` lo recoge solo si existe
+- Se asigna en `WeaponData.model`: espada, mandoble, dagas (en las dos manos) y bastón (sube
+  por +Z con el cabezal arriba; el orbe es `Blade`). El escudo propio va en
+  `WeaponData.offhand_model`, con la cara hacia −X. El arco sigue siendo procedural. Para las avanzadas, `tools/items/make_advanced.gd` lo recoge solo si existe
   `assets/weapons/<id>.glb`, así no se pierde al regenerarlas.
 - Comprobar con `render_preview.gd -- weapon <id>` y con
   `render_preview.gd -- node res://assets/weapons/<id>.glb` (el modelo suelto).
