@@ -84,8 +84,10 @@ static func skinned_outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 
 
 ## Material cuyo color viene del vértice o de la instancia del MultiMesh.
-static func vertex_colored(rim: float = 0.0, outlined: bool = false) -> ShaderMaterial:
-	var key := "vertex|%.2f|%s" % [rim, outlined]
+## `outline_width`: PROP_OUTLINE para decorado, CHARACTER_OUTLINE para personajes
+## hechos de piezas unidas (MergedParts).
+static func vertex_colored(rim: float = 0.0, outlined: bool = false, outline_width: float = PROP_OUTLINE) -> ShaderMaterial:
+	var key := "vertex|%.2f|%s|%.2f" % [rim, outlined, outline_width]
 	if _cache.has(key):
 		return _cache[key]
 	var material := ShaderMaterial.new()
@@ -93,7 +95,7 @@ static func vertex_colored(rim: float = 0.0, outlined: bool = false) -> ShaderMa
 	material.set_shader_parameter(&"use_vertex_color", true)
 	material.set_shader_parameter(&"rim", rim)
 	if outlined:
-		material.next_pass = outline(PROP_OUTLINE)
+		material.next_pass = outline(outline_width)
 	_cache[key] = material
 	return material
 

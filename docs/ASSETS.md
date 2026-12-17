@@ -104,6 +104,9 @@ junto a los recursos al incorporar un pack.
 - Escena visible: ≤ 100 000 triángulos, ≤ 150 llamadas de dibujo (3D, sombras y HUD; el HUD
   son ~30 con `CanvasBatch`), 1 luz direccional con sombras.
 - Texturas: atlas de paleta 256×256 o 512×512, compresión ETC2/ASTC.
+- Modelos hechos de piezas (PNJ, muñecos, v0.69.0): juntar las piezas fijas con
+  `MergedParts` (dos mallas: con contorno y sin él). Cada pieza suelta es una llamada de
+  dibujo y su contorno otra.
 - Decorado de los mapas (v0.68.1): `PropFactory.blob_lite`, `pebble` y `mound` en lugar de
   `blob` (396 triángulos, y el doble con contorno). Medir con
   `capture_place.gd -- <sitio> [x,z] [nombre] [--walk] [--breakdown]`.

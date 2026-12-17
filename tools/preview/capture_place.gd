@@ -78,6 +78,13 @@ func _run() -> void:
 		main.call("open_world_travel")
 		for i in 10:
 			await process_frame
+	# --hide <nombre>: oculta ese nodo (y los que se llamen igual) antes de medir.
+	var hide_at := args.find("--hide")
+	if hide_at >= 0 and hide_at + 1 < args.size():
+		for node in main.find_children(args[hide_at + 1], "Node3D", true, false):
+			(node as Node3D).visible = false
+		for i in 3:
+			await process_frame
 	# --breakdown: cuánto pesa cada parte de la escena (la oculta y mide la diferencia).
 	if args.has("--breakdown"):
 		await _breakdown(main)

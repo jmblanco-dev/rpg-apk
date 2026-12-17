@@ -13,6 +13,8 @@ const TARGET_RED := Color(0.86, 0.26, 0.24)
 var rig: Node3D
 var _meshes: Array[MeshInstance3D] = []
 var _built := false
+## Piezas fijas unidas en dos mallas (MergedParts, v0.69.0): eran 19 llamadas de dibujo.
+var _parts := MergedParts.new(0.25)
 
 
 func _ready() -> void:
@@ -68,18 +70,12 @@ func _build() -> void:
 		for tilt: float in [-0.7, 0.7]:
 			_part(PropFactory.box(), Vector3(0.075 * side, 1.52, 0.18), Vector3(0.07, 0.016, 0.02), ROPE.darkened(0.3), Vector3(0, 0, tilt))
 	_part(PropFactory.box(), Vector3(0, 1.41, 0.18), Vector3(0.1, 0.016, 0.02), ROPE.darkened(0.3))
+	_meshes = _parts.build(rig)
 
 
+## Las piezas de más de 0,3 m llevan contorno.
 func _part(mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, rotation_: Vector3 = Vector3.ZERO) -> void:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = ToonMaterials.toon(color, 0.25, scale_.length() > 0.3)
-	instance.position = at
-	instance.scale = scale_
-	instance.rotation = rotation_
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rig.add_child(instance)
-	_meshes.append(instance)
+	_parts.add_part(mesh, at, scale_, color, scale_.length() > 0.3, rotation_)
 
 
 static var _disc_mesh: CylinderMesh

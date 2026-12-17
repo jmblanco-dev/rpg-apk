@@ -18,6 +18,10 @@ var _crown: Node3D
 var _leaf_material: ShaderMaterial
 var _eyes: Array[MeshInstance3D] = []
 var _time: float = 0.0
+## Piezas fijas unidas (MergedParts, v0.69.0): las del tronco y las de la copa. Eran 31
+## llamadas de dibujo.
+var _trunk_parts := MergedParts.new(0.25)
+var _crown_parts := MergedParts.new(0.25)
 
 
 func _ready() -> void:
@@ -57,14 +61,19 @@ func _build() -> void:
 	for i in 6:
 		var angle := TAU * i / 6.0 + 0.3
 		var direction := Vector3(cos(angle), 0, sin(angle))
-		var root := _part(self, PropFactory.blob(i % 4, 0.1), direction * 0.8 + Vector3(0, 0.12, 0), Vector3(0.62, 0.22, 0.3), BARK_DARK)
-		root.rotation.y = -angle
+		_part(self, PropFactory.blob(i % 4, 0.1), direction * 0.8 + Vector3(0, 0.12, 0), Vector3(0.62, 0.22, 0.3), BARK_DARK, Vector3(0, -angle, 0))
 	# Cara: cejas de corteza, ojos (rendijas que se abren), nariz de nudo y boca.
 	# (Baja en el tronco y por fuera de él: la copa no la tapa desde la cámara.)
 	for side: float in [-1.0, 1.0]:
-		var brow := _part(self, PropFactory.box(), Vector3(side * 0.24, 1.5, 0.89), Vector3(0.3, 0.08, 0.12), BARK_DARK)
-		brow.rotation.z = side * -0.25
-		var eye := _part(self, PropFactory.blob(0, 0.02), Vector3(side * 0.24, 1.34, 0.91), Vector3(0.1, 0.05, 0.05), EYE)
+		_part(self, PropFactory.box(), Vector3(side * 0.24, 1.5, 0.89), Vector3(0.3, 0.08, 0.12), BARK_DARK, Vector3(0, 0, side * -0.25))
+		# Los ojos van aparte: se abren con el vigor.
+		var eye := MeshInstance3D.new()
+		eye.mesh = PropFactory.blob(0, 0.02)
+		eye.material_override = ToonMaterials.toon(EYE, 0.25, false)
+		eye.position = Vector3(side * 0.24, 1.34, 0.91)
+		eye.scale = Vector3(0.1, 0.05, 0.05)
+		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(eye)
 		_eyes.append(eye)
 	_part(self, PropFactory.blob(1), Vector3(0, 1.15, 0.96), Vector3(0.13, 0.15, 0.13), BARK.lightened(0.08))
 	_part(self, PropFactory.box(), Vector3(0, 0.95, 0.97), Vector3(0.28, 0.05, 0.06), BARK_DARK)
@@ -78,24 +87,27 @@ func _build() -> void:
 	_crown.position = Vector3(0, 2.7, -0.45)
 	add_child(_crown)
 	for side: float in [-1.0, 1.0]:
-		var branch := _part(_crown, PropFactory.trunk(), Vector3(side * 0.7, 0.1, 0), Vector3(0.16, 1.4, 0.16), BARK)
-		branch.rotation.z = side * -0.95
+		_part(_crown, PropFactory.trunk(), Vector3(side * 0.7, 0.1, 0), Vector3(0.16, 1.4, 0.16), BARK, Vector3(0, 0, side * -0.95))
 	_leaf_material = ToonMaterials.toon(LEAF_DIM, 0.3, true).duplicate() as ShaderMaterial
 	var clumps := [[Vector3(0, 0.9, -0.1), 1.25], [Vector3(-1.1, 0.55, 0), 0.85], [Vector3(1.1, 0.6, 0), 0.9], [Vector3(-0.5, 1.4, -0.2), 0.8], [Vector3(0.6, 1.35, -0.1), 0.75]]
+	# Las cinco matas en una malla, con el material que cambia de color.
+	var leaves := []
 	for i in clumps.size():
-		var clump := _part(_crown, PropFactory.blob(i % 4), clumps[i][0], Vector3(1.0, 0.78, 0.95) * float(clumps[i][1]), LEAF_DIM)
-		clump.material_override = _leaf_material
+		leaves.append([PropFactory.blob(i % 4), Transform3D(Basis.from_scale(Vector3(1.0, 0.78, 0.95) * float(clumps[i][1])), clumps[i][0])])
+	var crown_leaves := MeshInstance3D.new()
+	crown_leaves.name = "Leaves"
+	crown_leaves.mesh = PropFactory.merge(leaves)
+	crown_leaves.material_override = _leaf_material
+	crown_leaves.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crown.add_child(crown_leaves)
 	for i in 5:
 		var angle := TAU * i / 5.0
 		_part(_crown, PropFactory.flower(), Vector3(cos(angle) * 0.9, 1.2 + sin(angle * 2.0) * 0.3, sin(angle) * 0.6 + 0.5), Vector3.ONE * 1.6, FLOWER)
+	_trunk_parts.build(self)
+	_crown_parts.build(_crown)
 
 
-func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_: Vector3, color: Color) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = ToonMaterials.toon(color, 0.25, scale_.length() > 0.4)
-	instance.position = at
-	instance.scale = scale_
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(instance)
-	return instance
+## `parent`: el propio Rama (tronco) o `_crown` (copa, se mece). Las piezas de más de
+## 0,4 m llevan contorno.
+func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, rotation_: Vector3 = Vector3.ZERO) -> void:
+	(_crown_parts if parent == _crown else _trunk_parts).add_part(mesh, at, scale_, color, scale_.length() > 0.4, rotation_)

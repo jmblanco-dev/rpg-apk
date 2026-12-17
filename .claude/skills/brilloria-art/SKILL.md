@@ -58,8 +58,14 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
 - **PNJ y escenario**: `scripts/visuals/*_model.gd` y `scripts/world/` (`PropFactory`).
 
 Para todos: mira hacia **+Z** y tiene el pivote en el suelo (escalar en Y aplasta sin
-hundir). Cada pieza es un `MeshInstance3D` creado con un `_part(...)` local, con
-`cast_shadow = OFF`. Bajo cada criatura va `ToonMaterials.make_blob_shadow(radio)`.
+hundir). Las piezas se colocan con un `_part(...)` local, con `cast_shadow = OFF`. Bajo
+cada criatura va `ToonMaterials.make_blob_shadow(radio)`.
+
+En PNJ y muñecos, `_part` no crea un `MeshInstance3D` por pieza: las añade a un
+`MergedParts`, que al final las junta en dos mallas (con contorno y sin él). Cada pieza
+suelta costaba una llamada de dibujo y otra su contorno. Lo que se mueve por su cuenta
+(un brazo, las orejas) lleva su propio `MergedParts` colgado del nodo que se mueve; lo que
+cambia de material (un farol que se enciende, brillo de latón) va aparte.
 
 ## Materiales: sólo ToonMaterials
 

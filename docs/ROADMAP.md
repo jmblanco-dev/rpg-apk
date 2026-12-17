@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.69.0 — Personajes de una pieza
+
+- **Piezas unidas** (`MergedParts`): los PNJ y el muñeco de práctica estaban hechos de
+  piezas sueltas (bolas, cajas, conos) y cada una era una llamada de dibujo, más otra por su
+  contorno. Ahora las piezas fijas se juntan en una malla con el color en el vértice: una
+  con contorno y otra sin él, con el mismo sombreado toon y el mismo grosor de contorno.
+  Lo que se mueve por su cuenta va en su propio grupo colgado del nodo que se mueve: el
+  brazo del martillo de Bram, las orejas de Tamsa y la copa de Rama.
+- Siguen aparte lo que cambia de material: el farol de Pip, la campanilla de Tamsa, los
+  ojos y las hojas de Rama (las cinco matas, unidas en una malla con su material), los
+  cristales del altar.
+- Mallas por modelo (antes → ahora): Bram 29 → 5, muñeco 19 → 3, Pip 21 → 4, Sefi 24 → 3,
+  Tamsa 27 → 6, Rama 31 → 7. Mismo aspecto en las hojas de vista previa; el muñeco sigue
+  destellando entero al recibir golpes.
+- Llamadas de dibujo (antes → ahora): Plaza al entrar 152 → 112, esquina de los muñecos
+  197 → 149, junto a Rama 168 → 124, junto a Sefi 131 → 112. Triángulos iguales, salvo
+  cuando un modelo asoma por el borde de la vista: la caja de la malla unida es más grande
+  y se dibuja entero (junto a Sefi, +5 000 por la copa de Rama; el bosque sigue por debajo
+  de 100 000).
+- `capture_place.gd --hide <nombre>`: oculta ese nodo antes de medir.
+- Pendiente: los enemigos (11–25 mallas, articulados; habría que unir pieza a pieza por
+  hueso) y el héroe KayKit (25 llamadas, con esqueleto).
+
 ## v0.68.1 — La Plaza y las dunas dentro del presupuesto de dibujo
 
 - **Mallas ligeras para el decorado** (`PropFactory`): `blob_lite` (14 lados y 3 anillos,

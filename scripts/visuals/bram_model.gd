@@ -3,7 +3,7 @@ extends Node3D
 ## Bram, el herrero de la Plaza del Corazón (docs/STORY.md §3): un tejón grandote con
 ## delantal de cuero, gafas de forja en la frente y el martillo en la mano. Está junto a
 ## su yunque y de vez en cuando da un par de golpes (sin partículas: el horno ya echa
-## chispas). Hecho con piezas, como ForestNpcModel. Mira hacia +Z. Una «!» dorada
+## chispas). Hecho con piezas unidas en dos mallas (MergedParts, v0.69.0). Mira hacia +Z. Una «!» dorada
 ## flota encima cuando toca hablar con él (`set_mark`).
 ##
 ## Antes la «Forja de Bram» era sólo un yunque y un horno: no se veía quién mejoraba el
@@ -27,6 +27,9 @@ var _body: Node3D
 var _arm: Node3D
 var _mark: Label3D
 var _time: float = 0.0
+## Piezas que se están juntando (ver MergedParts): las del cuerpo y las del brazo.
+var _body_parts := MergedParts.new(0.3)
+var _arm_parts := MergedParts.new(0.3)
 
 
 func _ready() -> void:
@@ -74,8 +77,7 @@ func _build() -> void:
 	_part(PropFactory.box(), Vector3(0, 0.62, 0.36), Vector3(0.62, 0.78, 0.08), APRON)
 	_part(PropFactory.box(), Vector3(0, 0.88, 0.4), Vector3(0.22, 0.14, 0.03), APRON.darkened(0.2))
 	for side: float in [-1.0, 1.0]:
-		var strap := _part(PropFactory.box(), Vector3(side * 0.2, 1.12, 0.26), Vector3(0.06, 0.4, 0.04), STRAP)
-		strap.rotation.x = -0.4
+		_part(PropFactory.box(), Vector3(side * 0.2, 1.12, 0.26), Vector3(0.06, 0.4, 0.04), STRAP, false, Vector3(-0.4, 0, 0))
 		# Patas cortas.
 		_part(PropFactory.blob_lite(3, 0.04), Vector3(side * 0.22, 0.08, 0.1), Vector3(0.14, 0.08, 0.18), FUR_DARK)
 	# Cabeza: gris con la franja blanca del tejón y antifaz oscuro.
@@ -94,24 +96,20 @@ func _build() -> void:
 		_part(PropFactory.blob_lite(0, 0.0), head + Vector3(side * 0.11, 0.24, 0.27), Vector3(0.055, 0.05, 0.02), GLASS)
 	_part(PropFactory.box(), head + Vector3(0, 0.24, 0.0), Vector3(0.74, 0.05, 0.5), STRAP)
 	# Brazo izquierdo (+X) en jarras; el derecho (-X) lleva el martillo y se mueve.
-	var rest := _part(PropFactory.blob(2, 0.04), Vector3(0.5, 0.86, 0.1), Vector3(0.12, 0.26, 0.12), FUR_DARK)
-	rest.rotation.z = 0.5
+	_part(PropFactory.blob(2, 0.04), Vector3(0.5, 0.86, 0.1), Vector3(0.12, 0.26, 0.12), FUR_DARK, false, Vector3(0, 0, 0.5))
 	_arm = Node3D.new()
 	_arm.name = "HammerArm"
 	_arm.position = Vector3(-0.46, 1.08, 0.08)
 	_body.add_child(_arm)
-	_part(PropFactory.blob(2, 0.04), Vector3(0, -0.2, 0.06), Vector3(0.12, 0.26, 0.12), FUR_DARK, _arm)
+	_part(PropFactory.blob(2, 0.04), Vector3(0, -0.2, 0.06), Vector3(0.12, 0.26, 0.12), FUR_DARK, true)
 	var hammer := Vector3(0, -0.38, 0.22)
-	_part(PropFactory.box(), hammer + Vector3(0, 0, 0.16), Vector3(0.05, 0.05, 0.42), HANDLE, _arm)
-	_part(PropFactory.box(), hammer + Vector3(0, 0, 0.4), Vector3(0.24, 0.13, 0.14), IRON, _arm)
+	_part(PropFactory.box(), hammer + Vector3(0, 0, 0.16), Vector3(0.05, 0.05, 0.42), HANDLE, true)
+	_part(PropFactory.box(), hammer + Vector3(0, 0, 0.4), Vector3(0.24, 0.13, 0.14), IRON, true)
+	_body_parts.build(_body)
+	_arm_parts.build(_arm)
 
 
-func _part(mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, parent: Node3D = null) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = ToonMaterials.toon(color, 0.3, scale_.length() > 0.35)
-	instance.position = at
-	instance.scale = scale_
-	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(parent if parent else _body).add_child(instance)
-	return instance
+## `on_arm`: pieza del brazo del martillo (se mueve con él). Las de más de 0,35 m llevan
+## contorno.
+func _part(mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, on_arm: bool = false, rotation_: Vector3 = Vector3.ZERO) -> void:
+	(_arm_parts if on_arm else _body_parts).add_part(mesh, at, scale_, color, scale_.length() > 0.35, rotation_)
