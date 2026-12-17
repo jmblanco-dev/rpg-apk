@@ -35,6 +35,20 @@ godot --headless --path . --import
 - Comprobar con `render_preview.gd -- weapon <id>` y con
   `render_preview.gd -- node res://assets/weapons/<id>.glb` (el modelo suelto).
 
+## Iconos de arma (`assets/icons/weapons/`, v0.70.0)
+
+Salen de los modelos 3D: cada variante del catálogo se monta como en el héroe, se separa de
+la mano y se fotografía sola, con fondo transparente (128 px). El eje largo de cada pieza
+va en diagonal y su cara ancha mira a la cámara. El escudo o la otra daga van detrás.
+
+```
+/Applications/Godot.app/Contents/MacOS/Godot --path . -s res://tools/preview/render_weapon_icons.gd [-- <variant_id>]
+godot --headless --path . --import
+```
+
+Hay que repetirlo al añadir o cambiar el aspecto de un arma. `ItemIcon` usa estos PNG si
+el arma no trae su propio `icon` (y si no hay PNG, el glifo dibujado de su estilo).
+
 ## Personajes del héroe (`assets/characters/kaykit/`)
 
 | Archivo | Aspecto (`resources/appearance/*.tres`) |

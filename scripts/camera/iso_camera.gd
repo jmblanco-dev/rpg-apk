@@ -16,6 +16,11 @@ extends Camera3D
 var _focus: Vector3 = Vector3.ZERO
 var _look_ahead_offset: Vector3 = Vector3.ZERO
 var _trauma: float = 0.0
+## Acercamiento breve (v0.70.0, `punch`): fracción de view_height que se quita, a dónde
+## va y cuánto se sostiene (en tiempo real: también durante la cámara lenta).
+var _zoom := 0.0
+var _zoom_target := 0.0
+var _zoom_hold := 0.0
 
 
 func _ready() -> void:
@@ -37,6 +42,28 @@ func snap_to_target() -> void:
 ## Añade trauma (0..1). La sacudida es proporcional al cuadrado del trauma.
 func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+
+## Acerca la cámara un momento: `amount` 0.1 = un 10 % más cerca, `hold` segundos (reales).
+func punch(amount: float, hold: float = 0.35) -> void:
+	_zoom_target = maxf(_zoom_target, amount)
+	_zoom_hold = maxf(_zoom_hold, hold)
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.01)
+	if _zoom_hold > 0.0:
+		_zoom_hold -= real
+		if _zoom_hold <= 0.0:
+			_zoom_target = 0.0
+	if _zoom == _zoom_target and _zoom == 0.0:
+		return
+	# Entra deprisa y sale despacio.
+	var sharp := 14.0 if _zoom_target > _zoom else 3.5
+	_zoom = lerpf(_zoom, _zoom_target, 1.0 - exp(-sharp * real))
+	if absf(_zoom - _zoom_target) < 0.001:
+		_zoom = _zoom_target
+	size = view_height * (1.0 - _zoom)
 
 
 func _physics_process(delta: float) -> void:

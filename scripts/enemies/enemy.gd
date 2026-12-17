@@ -21,6 +21,8 @@ var _armor_note := 0.0
 var _knockback: Vector3 = Vector3.ZERO
 var _dead: bool = false
 var _pop_tween: Tween
+## Bajas recientes (tiempo en ms): para saber si una muerte cierra una pelea de verdad.
+static var _recent_kills: Array[int] = []
 
 
 func _ready() -> void:
@@ -83,6 +85,9 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	Sfx.play_weapon(Sfx.CRIT if critical else Sfx.HIT, family)
 	if model.has_method("flash"):
 		model.call("flash", Color(1, 1, 1, 1.0), 0.2 if skill_hit else 0.11)
+	# Crítico fuerte (v0.70.0): la cámara se acerca un pelo.
+	if critical and amount >= data.max_health * 0.25:
+		CombatFX.camera_punch(0.05, 0.15)
 	if skill_hit:
 		_skill_pop()
 	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)
@@ -158,6 +163,7 @@ func _on_died() -> void:
 	# v0.67.0: la luz que la Penumbra le había quitado vuelve a subir (no en los muñecos).
 	if data.id != &"training_dummy":
 		CombatFX.spirit_release(center + Vector3(0, data.bar_height * 0.3, 0), Color(1.0, 0.9, 0.55) if data.is_important() else Color(0.85, 0.95, 1.0))
+	_finish_cam()
 	var tween := create_tween()
 	if animator and animator.has_method("play_death"):
 		var duration: float = animator.call("play_death")
@@ -169,7 +175,40 @@ func _on_died() -> void:
 	tween.tween_callback(queue_free)
 
 
+## Remate (v0.70.0): un jefe que cae, o el último enemigo de una pelea (no queda ninguno
+## cerca y hubo varias bajas seguidas), se ven a cámara lenta y un poco más cerca.
+func _finish_cam() -> void:
+	if data.id == &"training_dummy":
+		return
+	var now := Time.get_ticks_msec()
+	_recent_kills.append(now)
+	while not _recent_kills.is_empty() and now - _recent_kills[0] > 12000:
+		_recent_kills.pop_front()
+	if data.rank == EnemyData.Rank.BOSS:
+		CombatFX.slow_motion(1.4, 0.25)
+		CombatFX.camera_punch(0.14, 0.8)
+		return
+	for other: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if other != self and (other as Node3D).global_position.distance_to(global_position) < 18.0:
+			return
+	if _recent_kills.size() >= 3 or data.rank == EnemyData.Rank.ELITE:
+		_recent_kills.clear()
+		CombatFX.slow_motion(0.7, 0.35)
+		CombatFX.camera_punch(0.08, 0.4)
+
+
+## Sale de la Penumbra (v0.70.0): un charco oscuro se abre en el suelo y el enemigo sube
+## de él estirándose; los muñecos de práctica sólo aparecen.
 func _play_spawn() -> void:
-	model.scale = Vector3(0.01, 0.01, 0.01)
-	var tween := create_tween()
-	tween.tween_property(model, "scale", Vector3.ONE * data.model_scale, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	var full := Vector3.ONE * data.model_scale
+	if data.id == &"training_dummy":
+		model.scale = Vector3(0.01, 0.01, 0.01)
+		create_tween().tween_property(model, "scale", full, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		return
+	CombatFX.penumbra_pool(global_position, data.body_radius * 1.8)
+	var depth := -maxf(0.6, data.bar_height * 0.7)
+	model.position.y = depth
+	model.scale = full * Vector3(0.6, 1.3, 0.6)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(model, "position:y", 0.0, 0.5).set_delay(0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(model, "scale", full, 0.55).set_delay(0.12).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

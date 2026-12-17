@@ -73,6 +73,12 @@ var _lean_speed := Vector2.ZERO
 var _last_local := Vector3.ZERO
 var _accel := Vector3.ZERO
 var _run_dust: CPUParticles3D
+## Gesto de reposo (v0.70.0): tras FIDGET_AFTER s quieto y sin hacer nada, Idle_B (mira
+## alrededor). Se corta al moverse o con cualquier acción.
+const FIDGET_CLIP := &"Idle_B"
+const FIDGET_AFTER := 6.0
+var _still := 0.0
+var _fidget := false
 
 
 ## Color del parpadeo del mago.
@@ -212,6 +218,13 @@ static func fit(clip: StringName, contact_at: float, total: float) -> Array:
 func _play(clip: StringName, full_body: bool, contact_at: float = 0.0, total: float = 0.0, period: float = 0.0) -> void:
 	if not HeroClips.has(clip):
 		return
+	# Cualquier acción corta el gesto de reposo (si va al cuerpo entero, lo sustituye).
+	if _fidget and clip != FIDGET_CLIP:
+		_fidget = false
+		_still = 0.0
+		if not full_body:
+			_tree.set(&"parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+			_remaining[&"full"] = 0.0
 	var layer := &"full" if full_body else &"upper"
 	var node := _full_anim if full_body else _upper_anim
 	var speed := 1.0
@@ -269,6 +282,7 @@ func _process(delta: float) -> void:
 	var backwards := clampf(-_blend.y, 0.0, 1.0)
 	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.1, _blend.length()) + backwards * 0.5)
 	_update_inertia(local, speed, delta)
+	_update_fidget(delta)
 
 	for layer: StringName in _speed_plan:
 		var plan: Array = _speed_plan[layer]
@@ -298,6 +312,31 @@ func _process(delta: float) -> void:
 			CombatFX.afterimage(_model)
 	else:
 		_ghost_timer = 0.0
+
+
+# --- Gesto de reposo ----------------------------------------------------------------------
+
+func _update_fidget(delta: float) -> void:
+	var busy := _player.dodge.is_active or _player.skills.is_active() or _player.combat.is_attacking
+	var moving := _blend.length() > 0.08
+	if _fidget:
+		if moving or busy:
+			_fidget = false
+			_still = 0.0
+			_tree.set(&"parameters/full/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FADE_OUT)
+			_remaining[&"full"] = 0.0
+		elif _remaining[&"full"] <= 0.0:
+			_fidget = false
+		return
+	if moving or busy or is_playing_action():
+		_still = 0.0
+		return
+	_still += delta
+	if _still >= FIDGET_AFTER and HeroClips.has(FIDGET_CLIP):
+		_play(FIDGET_CLIP, true, 0.0, HeroClips.length(FIDGET_CLIP))
+		_fidget = true
+		# El siguiente, más tarde y no siempre a la misma cadencia.
+		_still = -randf_range(4.0, 9.0)
 
 
 # --- Inercia y polvo al correr ------------------------------------------------------------
@@ -414,7 +453,10 @@ func _stop_twist() -> void:
 		_model.spin.rotation = Vector3.ZERO
 
 
-func _on_skill_started(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
+func _on_skill_started(skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
+	# La habilidad principal (la «ulti») acerca la cámara un momento (v0.70.0).
+	if slot == PlayerSkill.Slot.MAIN:
+		CombatFX.camera_punch(0.1, 0.5)
 	_stop_twist()
 	var spec := HeroClips.skill(skill)
 	_full_is_attack = false

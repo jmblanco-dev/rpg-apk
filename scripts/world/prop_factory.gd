@@ -251,18 +251,27 @@ static func grass_tuft() -> Mesh:
 		return tool.commit())
 
 
+## Flor (v0.70.0): cinco pétalos planos y anchos y un botón amarillo en el centro. Antes los
+## pétalos medían 5 cm y desde la cámara alta casi no se veían; ahora la flor mide ~0,25 m
+## y cuesta menos (96 triángulos en vez de 150). El color de la instancia tiñe los pétalos
+## (blancos en la malla); el botón se queda amarillento.
 static func flower() -> Mesh:
 	return _cached("flower", func() -> Mesh:
 		var petal := SphereMesh.new()
-		petal.radius = 0.05
-		petal.height = 0.06
-		petal.radial_segments = 5
-		petal.rings = 2
+		petal.radius = 1.0
+		petal.height = 2.0
+		petal.radial_segments = 4
+		petal.rings = 1
 		var parts := []
 		for i in 5:
-			var angle := TAU * i / 5.0
-			parts.append([petal, Transform3D(Basis(), Vector3(cos(angle) * 0.055, 0.12, sin(angle) * 0.055))])
-		return merge(parts))
+			var angle := TAU * i / 5.0 + 0.3
+			var out := Vector3(cos(angle), 0, sin(angle))
+			# Alargado hacia fuera, aplastado y un poco levantado en la punta.
+			var basis := Basis.looking_at(out, Vector3.UP) * Basis.from_scale(Vector3(0.05, 0.016, 0.075))
+			var lift := Basis(out.cross(Vector3.UP).normalized(), -0.25)
+			parts.append([petal, Transform3D(lift * basis, out * 0.075 + Vector3(0, 0.13, 0)), Color.WHITE])
+		parts.append([petal, Transform3D(Basis.from_scale(Vector3(0.04, 0.03, 0.04)), Vector3(0, 0.145, 0)), Color(1.0, 0.84, 0.32)])
+		return painted(parts))
 
 
 # --- Piezas pintadas (v0.53.0) -------------------------------------------------------------
@@ -319,6 +328,18 @@ static func _limb(from: Vector3, to: Vector3, bottom: float, top: float, segment
 	var side := up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT).normalized()
 	var basis := Basis(side, up * axis.length(), side.cross(up))
 	return [_cylinder(top, bottom, 1.0, segments), Transform3D(basis, (from + to) * 0.5)]
+
+
+## Raíz que asoma del suelo (v0.70.0): un arco bajo de tres tramos que se afina, entra y
+## sale de la tierra. Mide ~1 m de largo con escala 1; unos 70 triángulos.
+static func root_arc() -> Mesh:
+	return _cached("root_arc", func() -> Mesh:
+		var points := [Vector3(-0.55, -0.06, 0.0), Vector3(-0.22, 0.1, 0.04), Vector3(0.18, 0.08, -0.03), Vector3(0.52, -0.05, 0.02)]
+		var widths := [0.09, 0.075, 0.055, 0.035]
+		var parts := []
+		for i in points.size() - 1:
+			parts.append(_limb(points[i], points[i + 1], widths[i], widths[i + 1], 6))
+		return merge(parts))
 
 
 ## Seta gigante de la Hondonada: pie claro con bulbo, sombrero en cúpula con borde, láminas

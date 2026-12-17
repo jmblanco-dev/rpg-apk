@@ -7,7 +7,8 @@ extends RefCounted
 
 const DEFAULT_PATH := "user://settings.cfg"
 
-enum Quality { LOW, HIGH }
+## Calidad gráfica (v0.70.0: tres niveles). Qué cambia cada uno: GraphicsSettings.
+enum Quality { LOW, MEDIUM, HIGH }
 
 ## Tipos de vibración: [duración ms, intensidad 0–1].
 enum Haptic { HURT, DODGE, BIG_KILL, LEVEL_UP, TOGGLE }

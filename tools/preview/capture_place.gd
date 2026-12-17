@@ -55,7 +55,8 @@ func _run() -> void:
 	for i in 90:
 		await process_frame
 	var main := current_scene
-	var skip := not args.has("--seq")
+	# --quiet: salta los diálogos también con --seq.
+	var skip := not args.has("--seq") or args.has("--quiet")
 	if skip and main.has_node("HUD"):
 		main.get_node("HUD").dialogue.skip_all()
 	if at.is_finite():
@@ -74,6 +75,24 @@ func _run() -> void:
 			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
 			await physics_frame
 			await process_frame
+	# --bag [pestaña]: mochila con un arma de cada calidad, y la ficha abierta en esa
+	# pestaña (por defecto la de equipo), para ver iconos y marcos.
+	var bag_at := args.find("--bag")
+	if bag_at >= 0:
+		var player := main.get_node("Player") as Player
+		var ids := [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff", &"hunter_bow", &"royal_fangs"]
+		for grade in WeaponQuality.Grade.size():
+			player.progression.inventory.add(GearItem.create(ids[grade % ids.size()], grade))
+		var tab_name := args[bag_at + 1].to_upper() if bag_at + 1 < args.size() and not args[bag_at + 1].begins_with("-") else "EQUIPMENT"
+		main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
+		for i in 20:
+			await process_frame
+	# --hud <método>: abre esa pantalla del HUD (open_settings, open_menu…) antes de la foto.
+	var hud_at := args.find("--hud")
+	if hud_at >= 0 and hud_at + 1 < args.size():
+		main.get_node("HUD").call(args[hud_at + 1])
+		for i in 20:
+			await process_frame
 	if world:
 		main.call("open_world_travel")
 		for i in 10:
@@ -85,6 +104,18 @@ func _run() -> void:
 			(node as Node3D).visible = false
 		for i in 3:
 			await process_frame
+	# --restore: vuelve el color (el bosque entero desde Rama, o el claro del prólogo desde
+	# el héroe) y espera un poco antes de la foto. Con --fresh o --prologue, para que haya
+	# Penumbra que quitar; con --seq se ve la onda avanzar.
+	if args.has("--restore"):
+		var arena: Node = main.get("arena")
+		if arena.has_method("restore_forest"):
+			arena.call("restore_forest", true)
+		elif arena.has_method("restore"):
+			arena.call("restore", (main.get_node("Player") as Node3D).global_position, true)
+		else:
+			RestoreWave.play((main.get_node("Player") as Node3D).global_position, 24.0, 3.0, 1.0)
+		await create_timer(1.2, true, false, true).timeout
 	# --breakdown: cuánto pesa cada parte de la escena (la oculta y mide la diferencia).
 	if args.has("--breakdown"):
 		await _breakdown(main)
@@ -94,6 +125,8 @@ func _run() -> void:
 	for shot in shots:
 		if shot > 0:
 			await create_timer(1.0, true, false, true).timeout
+			if skip and main.has_node("HUD"):
+				main.get_node("HUD").dialogue.skip_all()
 		# Coste de dibujo (presupuesto en docs/ASSETS.md): mediana de 15 fotogramas, porque
 		# las sombras no se dibujan todas en cada uno y un solo fotograma engaña.
 		var vp := root.get_viewport().get_viewport_rid()

@@ -16,6 +16,7 @@ static var _flash_material: StandardMaterial3D
 static var _marker_material: ShaderMaterial
 static var _marker_mesh: PlaneMesh
 static var _hitstop_active := false
+static var _slowmo_tween: Tween
 
 
 static func _scene() -> Node:
@@ -38,13 +39,43 @@ static func _spawn(node: Node3D, at: Vector3) -> bool:
 ## Congela el juego un instante al impactar: da "peso" a los golpes.
 static func hitstop(duration: float, time_scale: float = 0.05) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	if tree == null or _hitstop_active or duration <= 0.0:
+	if tree == null or _hitstop_active or duration <= 0.0 or slow_motion_active():
 		return
 	_hitstop_active = true
 	Engine.time_scale = time_scale
 	await tree.create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
+	# Si entretanto empezó una cámara lenta, ella devuelve el tiempo a su ritmo.
+	if not slow_motion_active():
+		Engine.time_scale = 1.0
 	_hitstop_active = false
+
+
+## Cámara lenta (v0.70.0): el tiempo baja a `time_scale` y vuelve poco a poco a 1 en
+## `duration` segundos reales. Para el último enemigo de una pelea y los jefes.
+static func slow_motion(duration: float, time_scale: float = 0.3) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null or duration <= 0.0:
+		return
+	if _slowmo_tween and _slowmo_tween.is_valid():
+		_slowmo_tween.kill()
+	Engine.time_scale = time_scale
+	_slowmo_tween = tree.create_tween().set_ignore_time_scale(true)
+	_slowmo_tween.tween_interval(duration * 0.45)
+	_slowmo_tween.tween_property(Engine, "time_scale", 1.0, duration * 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+static func slow_motion_active() -> bool:
+	return _slowmo_tween != null and _slowmo_tween.is_valid() and _slowmo_tween.is_running()
+
+
+## Acerca la cámara del juego un momento (IsoCamera.punch).
+static func camera_punch(amount: float, hold: float = 0.35) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var camera := tree.get_first_node_in_group(&"game_camera")
+	if camera and camera.has_method("punch"):
+		camera.punch(amount, hold)
 
 
 static func shake(amount: float) -> void:
@@ -61,6 +92,7 @@ static func shake(amount: float) -> void:
 static func burst(at: Vector3, color: Color, amount: int = 14, speed: float = 4.0, size: float = 0.12, lifetime: float = 0.45, gravity: float = -10.0, spread: float = 75.0) -> void:
 	if _particle_mesh == null:
 		burst_assets()
+	amount = maxi(2, roundi(amount * GraphicsSettings.particle_scale()))
 	var particles := CPUParticles3D.new()
 	particles.one_shot = true
 	particles.explosiveness = 0.95
@@ -702,6 +734,21 @@ static func _light_pillar(at: Vector3, color: Color) -> void:
 	tween.tween_property(pillar, "scale", Vector3(1.3, 4.6, 1.3), 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	tween.tween_property(pillar, "transparency", 1.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(pillar.queue_free)
+
+
+## Charco de Penumbra del que sale un enemigo (v0.70.0): se abre, suelta jirones
+## violeta oscuro hacia arriba y se cierra.
+static func penumbra_pool(at: Vector3, radius: float) -> void:
+	var marker := create_ground_marker(0.2, Color(0.16, 0.08, 0.26, 0.85))
+	if not _spawn(marker, at + Vector3(0, 0.04, 0)):
+		return
+	var tween := marker.create_tween()
+	marker.set_instance_shader_parameter(&"fill", 1.0)
+	tween.tween_property(marker, "scale", Vector3(radius, 1.0, radius), 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.45)
+	tween.tween_property(marker, "scale", Vector3(0.01, 1.0, 0.01), 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(marker.queue_free)
+	burst(at + Vector3(0, 0.1, 0), Color(0.34, 0.2, 0.5), 14, 2.6, 0.18, 0.7, 2.0, 25.0)
 
 
 static func spawn_puff(at: Vector3) -> void:

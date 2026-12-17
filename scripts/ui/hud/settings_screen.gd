@@ -377,8 +377,8 @@ func _quality_row() -> Control:
 	var refresh := func() -> void:
 		for quality: int in buttons:
 			_paint(buttons[quality], PICK_COLOR if GameSettings.quality == quality else OFF_COLOR)
-	for entry: Array in [[GameSettings.Quality.LOW, "Baja"], [GameSettings.Quality.HIGH, "Alta"]]:
-		var button := UiStyle.make_button(entry[1], OFF_COLOR, Vector2(96, 54), 21)
+	for entry: Array in [[GameSettings.Quality.LOW, "Baja"], [GameSettings.Quality.MEDIUM, "Media"], [GameSettings.Quality.HIGH, "Alta"]]:
+		var button := UiStyle.make_button(entry[1], OFF_COLOR, Vector2(88, 54), 21)
 		UiStyle.tighten_button(button, 10)
 		button.name = "Quality_%s" % entry[1]
 		var quality: GameSettings.Quality = entry[0]
@@ -386,6 +386,7 @@ func _quality_row() -> Control:
 			GameSettings.quality = quality
 			GameSettings.save()
 			GraphicsSettings.apply(get_viewport())
+			GraphicsSettings.apply_scene(get_tree().current_scene)
 			refresh.call())
 		buttons[quality] = button
 		row.add_child(button)

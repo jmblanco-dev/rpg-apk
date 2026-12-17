@@ -148,7 +148,15 @@ func _ready() -> void:
 	player.global_position = arena.player_start()
 	camera.target = player
 	camera.snap_to_target()
-	ZoneAtmosphere.apply($WorldEnvironment.environment, $Sun, StoryProgress.CLEARING if in_prologue else location)
+	var zone := StoryProgress.CLEARING if in_prologue else location
+	ZoneAtmosphere.apply($WorldEnvironment.environment, $Sun, zone)
+	# Sombras de nubes (v0.70.0): al aire libre y no en calidad baja.
+	GraphicsSettings.apply_scene(self)
+	if ZoneAtmosphere.clouds_for(zone) > 0.0 and GraphicsSettings.clouds():
+		add_child(CloudShadows.create(player, ZoneAtmosphere.clouds_for(zone)))
+	# Rayos de luz entre los árboles del bosque (v0.70.0).
+	if zone == StoryProgress.FOREST and GraphicsSettings.light_shafts():
+		add_child(LightShafts.create(player))
 	spawner.setup(player, arena)
 	spawner.camps = arena.camp_layout()
 	spawner.enemy_killed.connect(_on_enemy_killed)
@@ -436,7 +444,7 @@ func _on_quest_started(quest: QuestData) -> void:
 	# Saliendo hacia otro lugar: la presentación se cuenta al llegar (_play_pending_intros).
 	if _leaving:
 		return
-	hud.show_toast("Nueva misión: %s" % quest.title, UiStyle.GOLD, 2.4)
+	hud.show_notice("Nueva misión", quest.title, UiStyle.GOLD, 2.8)
 	_play_intro(quest)
 	_refresh_objective()
 
@@ -461,7 +469,7 @@ func _play_notices() -> void:
 func _play_pending_intros() -> void:
 	for quest in story.active_quests():
 		if not story.has_seen("intro:%s" % quest.id) and not quest.intro.is_empty():
-			hud.show_toast("Nueva misión: %s" % quest.title, UiStyle.GOLD, 2.4)
+			hud.show_notice("Nueva misión", quest.title, UiStyle.GOLD, 2.8)
 			_play_intro(quest)
 
 

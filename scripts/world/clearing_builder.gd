@@ -166,6 +166,7 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 	if not animated:
 		_finish_restore()
 		return
+	RestoreWave.play(origin, RESTORE_REACH, RESTORE_TIME, 1.2)
 	var tween := create_tween().set_parallel(true)
 	tween.tween_method(_set_restore_radius, 0.0, RESTORE_REACH, RESTORE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(_blooms, "scale", Vector3.ONE, 1.4).set_delay(1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -411,13 +412,19 @@ func _build_scatter() -> void:
 	# Lo que florece al volver el color (también donde estaba la guarida).
 	_target_batch = _bloom_batch
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
-	for cluster in int(34 * decor_density):
+	# Manchas de flores (v0.70.0): menos y más llenas, con un color principal y otro
+	# salpicado, más apretadas en el centro.
+	for cluster in int(22 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if cluster < 6:
 			center = LAIR_POSITION + Vector3(_rng.randf_range(-2.2, 2.2), 0, _rng.randf_range(-2.2, 2.2))
-		var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
-		for i in _rng.randi_range(3, 6):
-			var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+		var main_color: Color = flower_colors[_rng.randi() % flower_colors.size()]
+		var accent: Color = flower_colors[_rng.randi() % flower_colors.size()]
+		for i in _rng.randi_range(6, 12):
+			var color := accent if _rng.randf() < 0.25 else main_color
+			var spread := _rng.randf()
+			var angle := _rng.randf() * TAU
+			var point := center + Vector3(cos(angle), 0, sin(angle)) * spread * spread * 1.4
 			if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
 				continue
 			_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.25), color, _rng.randf() * TAU, false)

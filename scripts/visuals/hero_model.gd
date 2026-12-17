@@ -57,6 +57,13 @@ var _face: MeshInstance3D
 var _face_source: StringName = &"knight"
 ## Piezas puestas por las prendas (se rehacen al cambiar de equipo).
 var _outfit_nodes: Array[Node] = []
+## Capa que ondea (v0.70.0, Wardrobe._cape): hueso «cape» y su muelle (x: hacia atrás,
+## y: de lado), movido por la marcha del héroe.
+var _cape_bone := -1
+var _cape_angle := Vector2.ZERO
+var _cape_speed := Vector2.ZERO
+var _cape_last := Vector3.INF
+var _cape_time := 0.0
 
 
 func _ready() -> void:
@@ -223,6 +230,12 @@ func _build() -> void:
 	character.position.y = -SPIN_CENTER
 	spin.add_child(character)
 	skeleton = character.get_node(HeroClips.SKELETON) as Skeleton3D
+	# El hueso de la capa existe antes de vestir, para que la piel de la capa lo encuentre.
+	_cape_bone = skeleton.find_bone(String(Wardrobe.CAPE_BONE))
+	if _cape_bone < 0 and skeleton.find_bone("chest") >= 0:
+		skeleton.add_bone(String(Wardrobe.CAPE_BONE))
+		_cape_bone = skeleton.find_bone(String(Wardrobe.CAPE_BONE))
+		skeleton.set_bone_parent(_cape_bone, skeleton.find_bone("chest"))
 	# Del personaje sólo queda el rostro (sin pelo ni barba: HairKit); lo demás lo
 	# visten las prendas y el peinado elegido.
 	_face = null
@@ -274,6 +287,9 @@ func _dress() -> void:
 			mesh.name = part.name
 			mesh.mesh = part.mesh
 			mesh.skin = part.skin
+			if part.has("cape_rest") and _cape_bone >= 0:
+				skeleton.set_bone_rest(_cape_bone, part.cape_rest)
+				skeleton.reset_bone_pose(_cape_bone)
 			skeleton.add_child(mesh)
 			mesh.skeleton = NodePath("..")
 			_restyle(mesh, entry[1])
@@ -690,3 +706,33 @@ func _apply_blade_material() -> void:
 	var blade := ToonMaterials.toon(_weapon.data.blade_color, 0.6, true, glow, energy, 0.8)
 	for part in _blade_parts:
 		part.material_override = blade
+
+
+# --- Capa (v0.70.0) -------------------------------------------------------------------
+
+const CAPE_STIFFNESS := 70.0
+const CAPE_DAMPING := 7.0
+## Cuánto se levanta la capa por m/s de marcha hacia delante (rad) y su tope.
+const CAPE_PER_SPEED := 0.11
+const CAPE_MAX := 0.75
+
+
+func _process(delta: float) -> void:
+	if _cape_bone < 0 or skeleton == null or delta <= 0.0:
+		return
+	_cape_time += delta
+	var at := global_position
+	var velocity := Vector3.ZERO if _cape_last == Vector3.INF else (at - _cape_last) / delta
+	_cape_last = at
+	var local := global_basis.inverse() * velocity
+	var forward := maxf(local.z, 0.0) + absf(local.x) * 0.4
+	var flutter := sin(_cape_time * 9.0) * 0.05 * clampf(forward / 4.0, 0.0, 1.0) + sin(_cape_time * 1.7) * 0.03
+	var target := Vector2(minf(0.06 + forward * CAPE_PER_SPEED, CAPE_MAX) + flutter, clampf(-local.x * 0.06, -0.35, 0.35))
+	_cape_speed += (target - _cape_angle) * CAPE_STIFFNESS * delta
+	_cape_speed *= exp(-CAPE_DAMPING * delta)
+	_cape_angle += _cape_speed * delta
+	# Los ejes del modelo (+X a un lado, +Z delante) llevados al espacio del pecho.
+	var chest := skeleton.get_bone_parent(_cape_bone)
+	var to_chest := skeleton.get_bone_global_pose(chest).basis.orthonormalized().inverse()
+	var swing := Quaternion((to_chest * Vector3.RIGHT).normalized(), _cape_angle.x) * Quaternion((to_chest * Vector3.BACK).normalized(), _cape_angle.y)
+	skeleton.set_bone_pose_rotation(_cape_bone, swing)

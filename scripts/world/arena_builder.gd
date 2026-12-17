@@ -90,6 +90,8 @@ var _time: float = 0.0
 func _ready() -> void:
 	_batch.cell_size = BATCH_CELL
 	_batch.split_min = 12
+	# Calidad gráfica (v0.70.0): menos hierba y adornos en Baja y Media.
+	decor_density *= GraphicsSettings.decor_scale()
 	build()
 
 
@@ -770,14 +772,20 @@ func _build_scatter() -> void:
 		else:
 			_put(PropFactory.pebble(_rng.randi() % 4), point + Vector3(0, 0.03, 0), Vector3(0.13, 0.08, 0.12) * _rng.randf_range(0.7, 1.4), _vary(STONE, 0.07), _rng.randf() * TAU, false)
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
-	for cluster in int(26 * decor_density):
+	# Manchas de flores (v0.70.0): menos y más llenas, con un color principal y otro
+	# salpicado, más apretadas en el centro.
+	for cluster in int(36 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
-		var color: Color = flower_colors[_rng.randi() % flower_colors.size()]
-		for i in _rng.randi_range(3, 6):
-			var point := center + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+		var main_color: Color = flower_colors[_rng.randi() % flower_colors.size()]
+		var accent: Color = flower_colors[_rng.randi() % flower_colors.size()]
+		for i in _rng.randi_range(6, 12):
+			var color := accent if _rng.randf() < 0.25 else main_color
+			var spread := _rng.randf()
+			var angle := _rng.randf() * TAU
+			var point := center + Vector3(cos(angle), 0, sin(angle)) * spread * spread * 1.4
 			if _path_amount(point.x, point.z) > 0.3 or not is_free(point, 0.2):
 				continue
-			_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(0.8, 1.2), color, _rng.randf() * TAU, false)
+			_put(PropFactory.flower(), point, Vector3.ONE * _rng.randf_range(1.0, 1.4), color, _rng.randf() * TAU, false)
 	for i in int(22 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if point.length() < PLAZA_RADIUS + 0.5 or not is_free(point, 0.5):

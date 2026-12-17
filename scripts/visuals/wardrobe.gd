@@ -184,6 +184,8 @@ static func _part(character: StringName, piece: String) -> Dictionary:
 			part.mesh = _shifted(source.mesh, Vector3(0, 0, MASK_FORWARD))
 		elif split.size() > 1:
 			part.mesh = _split_leg(source.mesh, source.skin, source.bones, split[1] == "foot")
+		elif piece == "Cape":
+			part.merge(_cape(source.mesh, source.skin, source.bones), true)
 	_parts[key] = part
 	return part
 
@@ -331,3 +333,76 @@ static func _bind_bone_name(skin: Skin, bind: int, bones: PackedStringArray) -> 
 		return String(named)
 	var bone := skin.get_bind_bone(bind)
 	return bones[bone] if bone >= 0 and bone < bones.size() else ""
+
+
+# --- Capa que ondea (v0.70.0) ------------------------------------------------------------
+## El esqueleto KayKit no tiene hueso de capa: la capa va pegada al pecho y se movía como
+## una tabla. Aquí se le da uno propio («cape», hijo de «chest», arriba y detrás) y la tela
+## pasa a pesar sobre él más cuanto más abajo está (lo de arriba sigue en el pecho).
+## HeroModel crea el hueso con el reposo `cape_rest` y lo mueve con la marcha.
+const CAPE_BONE := &"cape"
+## Cuánto de la tela del bajo sigue al hueso de la capa (el resto, al cuerpo).
+const CAPE_FOLLOW := 0.95
+
+
+## → {mesh, skin, cape_rest}: la capa con pesos nuevos, su piel con el hueso «cape» y el
+## reposo de ese hueso respecto al pecho.
+static func _cape(source: Mesh, skin: Skin, bones: PackedStringArray) -> Dictionary:
+	var chest_bind := -1
+	for bind in skin.get_bind_count():
+		if _bind_bone_name(skin, bind, bones) == "chest":
+			chest_bind = bind
+	if chest_bind < 0:
+		return {}
+	var top := -INF
+	var bottom := INF
+	for surface in source.get_surface_count():
+		for v: Vector3 in source.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			top = maxf(top, v.y)
+			bottom = minf(bottom, v.y)
+	var height := maxf(top - bottom, 0.01)
+	# Pivote: arriba de la capa, a la profundidad media de su borde de arriba.
+	var depth := 0.0
+	var count := 0
+	for surface in source.get_surface_count():
+		for v: Vector3 in source.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			if v.y > top - height * 0.15:
+				depth += v.z
+				count += 1
+	var pivot := Vector3(0.0, top - height * 0.08, depth / maxi(count, 1))
+	var chest_pose := skin.get_bind_pose(chest_bind)
+	var rest := Transform3D(Basis(), chest_pose * pivot)
+	var new_skin := skin.duplicate() as Skin
+	var cape_bind := new_skin.get_bind_count()
+	new_skin.add_named_bind(String(CAPE_BONE), rest.affine_inverse() * chest_pose)
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var bone_ids: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+		var per_vertex := bone_ids.size() / maxi(1, vertices.size())
+		for vertex in vertices.size():
+			var base := vertex * per_vertex
+			var follow := pow(clampf((pivot.y - vertices[vertex].y) / height, 0.0, 1.0), 1.1) * CAPE_FOLLOW
+			# La influencia más floja deja su hueco al hueso de la capa.
+			var weakest := 0
+			for k in per_vertex:
+				if weights[base + k] < weights[base + weakest]:
+					weakest = k
+			var rest_sum := 0.0
+			for k in per_vertex:
+				if k != weakest:
+					rest_sum += weights[base + k]
+			for k in per_vertex:
+				if k == weakest:
+					bone_ids[base + k] = cape_bind
+					weights[base + k] = follow
+				elif rest_sum > 0.0:
+					weights[base + k] = weights[base + k] / rest_sum * (1.0 - follow)
+		arrays[Mesh.ARRAY_BONES] = bone_ids
+		arrays[Mesh.ARRAY_WEIGHTS] = weights
+		var flags: int = source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+		result.surface_set_material(result.get_surface_count() - 1, source.surface_get_material(surface))
+	return {"mesh": result, "skin": new_skin, "cape_rest": rest}

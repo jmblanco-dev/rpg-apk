@@ -317,6 +317,7 @@ var bloom_count := 0
 
 func _bloom_moment(center: Vector3, reach: float, time: float, strength: float) -> void:
 	bloom_count += 1
+	RestoreWave.play(center, reach, time, strength)
 	var ring := CombatFX.create_ground_marker(0.5, BLOOM_GOLD)
 	ring.name = "BloomWave"
 	add_child(ring)

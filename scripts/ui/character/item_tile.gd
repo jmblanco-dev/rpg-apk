@@ -62,6 +62,7 @@ func _draw() -> void:
 	var center := Vector2(rect.size.x * 0.5, rect.size.y * (0.44 if caption != "" else 0.5))
 	var k := minf(rect.size.x, rect.size.y) / 84.0
 	if item:
+		_draw_grade_frame(rect, center, k, grade_color)
 		ItemIcon.draw(self, item, center, k)
 		if item.quality > WeaponQuality.Grade.COMMON:
 			for i in item.quality:
@@ -76,6 +77,21 @@ func _draw() -> void:
 		var pill := Rect2(Vector2(rect.size.x - text_width - 14, -6), Vector2(text_width + 12, 18))
 		draw_style_box(UiStyle.box(badge_color, 9, UiStyle.INK, 2), pill)
 		draw_string(font, pill.position + Vector2(6, 13.5), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.INK)
+
+
+## Marco según la calidad (v0.70.0): halo del color de la calidad detrás del dibujo desde
+## rara, rombos en las esquinas desde épica y un filete interior desde legendaria.
+func _draw_grade_frame(rect: Rect2, center: Vector2, k: float, grade_color: Color) -> void:
+	if item.quality >= WeaponQuality.Grade.RARE:
+		for i in 4:
+			draw_circle(center, (34.0 - i * 7.0) * k, Color(grade_color, 0.08))
+	if item.quality >= WeaponQuality.Grade.EPIC:
+		var inset := 10.0 * k
+		var tip := grade_color.lightened(0.35)
+		for corner: Vector2 in [Vector2(rect.size.x - inset, inset + 5.0), Vector2(inset, rect.size.y - inset), Vector2(rect.size.x - inset, rect.size.y - inset)]:
+			HudArt.diamond(self, corner, 4.5 * k, tip)
+	if item.quality >= WeaponQuality.Grade.LEGENDARY:
+		draw_style_box(UiStyle.box(Color.TRANSPARENT, 11, Color(grade_color.lightened(0.3), 0.7), 2), Rect2(rect.position + Vector2(7, 12), rect.size - Vector2(14, 19)))
 
 
 ## Dibujo de un objeto por ranura (las armas, por estilo). `k` = escala (1 ≈ 84 px de casilla).

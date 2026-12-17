@@ -73,7 +73,8 @@ func _run() -> void:
 			# Lo que hace el generador con sus enemigos: avisar a la escena de la baja.
 			foe.died.connect(Callable(main, "_on_enemy_killed"))
 	(main.get_node("Camera") as IsoCamera).snap_to_target()
-	for i in 30:
+	# --spawn: empieza a fotografiar en cuanto aparece el enemigo (para ver cómo sale).
+	for i in (2 if args.has("--spawn") else 30):
 		await process_frame
 		hud.dialogue.skip_all()
 	var frames: Array[Image] = []

@@ -4,6 +4,9 @@ extends Node
 ## reposo, paso al moverse, encogerse antes de atacar y estirarse al golpear, mareo en
 ## la ventana de castigo. Los ataques con aviso además destellan en rojo; los rápidos
 ## no (así se distinguen a simple vista). Muelle de gelatina al recibir golpes.
+## Cada forma muere a su manera (v0.70.0, `play_death`): el lobo cae de lado, el
+## escarabajo se da la vuelta y patalea, la seta se desinfla soltando esporas y el
+## espectro sube y se deshace en jirones.
 
 @export var ai_path: NodePath = ^"../AI"
 @export var model_path: NodePath = ^"../Model"
@@ -137,3 +140,60 @@ func _on_hit(push: Vector3, critical: bool) -> void:
 	_jelly.kick(Vector3(0.18, -0.22, 0.18) * k)
 	var local := _model.global_basis.inverse() * push
 	_lean.impulse(Vector3(local.z, 0, -local.x) * 6.0 * k)
+
+
+## Muerte propia de cada forma; devuelve cuánto dura (luego Enemy encoge el modelo).
+func play_death() -> float:
+	_set_overlay(false)
+	var enemy := get_parent() as Enemy
+	var rig := _model.rig
+	var at := enemy.global_position
+	var color := enemy.data.body_color
+	var tween := create_tween().set_parallel(true)
+	match _model.shape:
+		BeastModel.Shape.BEETLE:
+			# Se da la vuelta, patalea panza arriba y se queda quieto.
+			tween.tween_property(rig, "position:y", 0.45, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tween.tween_property(rig, "position:y", 0.12, 0.16).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tween.tween_property(rig, "rotation:z", PI, 0.3).set_trans(Tween.TRANS_QUAD)
+			tween.tween_method(_kick_legs, 0.0, 1.0, 0.6).set_delay(0.3)
+			CombatFX.burst(at + Vector3(0, 0.4, 0), color.lightened(0.2), 12, 4.0, 0.14, 0.5, -12.0, 60.0)
+			_delayed(0.3, func() -> void: CombatFX.shockwave(at, Color(color, 0.6), 1.2, 0.3))
+			return 0.95
+		BeastModel.Shape.SHROOM:
+			# Se aplasta, suelta una nube de esporas y se desinfla.
+			tween.tween_property(rig, "scale", Vector3(1.35, 0.6, 1.35), 0.12).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tween.tween_property(rig, "scale", Vector3(0.8, 0.35, 0.8), 0.4).set_delay(0.12).set_trans(Tween.TRANS_SINE)
+			CombatFX.burst(at + Vector3(0, 0.6, 0), enemy.data.accent_color.lightened(0.3), 22, 2.2, 0.2, 1.1, 1.5, 80.0)
+			CombatFX.burst(at + Vector3(0, 0.3, 0), color, 10, 3.5, 0.12, 0.5, -10.0, 70.0)
+			return 0.55
+		BeastModel.Shape.WRAITH:
+			# Sube, se estira y se deshace en jirones oscuros.
+			tween.tween_property(rig, "position:y", 1.1, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tween.tween_property(rig, "scale", Vector3(0.45, 1.5, 0.45), 0.7).set_trans(Tween.TRANS_SINE)
+			tween.tween_property(rig, "rotation:y", TAU, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			for arm in _model.arms:
+				tween.tween_property(arm, "rotation:x", 1.2, 0.5)
+			CombatFX.burst(at + Vector3(0, 0.8, 0), Color(0.3, 0.2, 0.42), 18, 1.6, 0.22, 1.0, 2.5, 50.0)
+			_delayed(0.45, func() -> void: CombatFX.burst(at + Vector3(0, 1.6, 0), color.lightened(0.3), 14, 3.0, 0.14, 0.7, 1.0, 180.0))
+			return 0.75
+		_:
+			# Lobo: cae de lado con las patas tiesas y levanta ceniza.
+			tween.tween_property(rig, "rotation:z", 1.45, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tween.tween_property(rig, "position:y", -0.1, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			for leg in _model.legs:
+				tween.tween_property(leg, "rotation:x", 0.0, 0.2)
+			_delayed(0.32, func() -> void:
+				CombatFX.burst(at + Vector3(0, 0.2, 0), Color(0.62, 0.58, 0.56), 14, 2.5, 0.2, 0.8, -3.0, 85.0)
+				CombatFX.shockwave(at, Color(0.7, 0.66, 0.62, 0.5), 1.4, 0.3))
+			return 0.85
+
+
+## Patas al aire: pataleo que se va apagando.
+func _kick_legs(k: float) -> void:
+	for i in _model.legs.size():
+		_model.legs[i].rotation.x = sin(k * 30.0 + i * 1.7) * 0.7 * (1.0 - k)
+
+
+func _delayed(seconds: float, action: Callable) -> void:
+	get_tree().create_timer(seconds).timeout.connect(action)

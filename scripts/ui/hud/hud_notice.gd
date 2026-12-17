@@ -1,0 +1,86 @@
+class_name HudNotice
+extends Control
+## Aviso lateral (v0.70.0): «Nueva misión», «Fogata descubierta»… Entra deslizándose desde
+## el borde derecho bajo el objetivo, se queda un momento y vuelve a salir. Antes estos
+## avisos salían centrados arriba, encima del combate.
+## Varios seguidos hacen cola: cada uno espera a que salga el anterior.
+
+const SIZE := Vector2(330, 62)
+const SLIDE := 0.32
+
+var _kicker := ""
+var _text := ""
+var _color := UiStyle.GOLD
+var _age := 0.0
+var _duration := 0.0
+var _queue: Array[Array] = []
+var _batch := CanvasBatch.new(self)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = SIZE
+	size = SIZE
+	set_process(false)
+
+
+## `kicker`: línea pequeña de arriba («NUEVA MISIÓN»); `text`: el nombre.
+func show_notice(kicker: String, text: String, color: Color = UiStyle.GOLD, duration: float = 2.6) -> void:
+	if is_showing():
+		_queue.append([kicker, text, color, duration])
+		return
+	_kicker = kicker
+	_text = text
+	_color = color
+	_duration = duration
+	_age = 0.0
+	set_process(true)
+
+
+func is_showing() -> bool:
+	return _duration > 0.0 and _age < _duration + SLIDE * 2.0
+
+
+func get_text() -> String:
+	return _text
+
+
+func _process(delta: float) -> void:
+	_age += delta
+	queue_redraw()
+	if not is_showing():
+		_duration = 0.0
+		if _queue.is_empty():
+			set_process(false)
+		else:
+			var next: Array = _queue.pop_front()
+			show_notice(next[0], next[1], next[2], next[3])
+
+
+func _draw() -> void:
+	_batch.begin()
+	if is_showing():
+		_draw_notice()
+	_batch.flush()
+
+
+func _draw_notice() -> void:
+	# 0 → fuera (a la derecha), 1 → en su sitio.
+	var enter := _ease_out(clampf(_age / SLIDE, 0.0, 1.0))
+	var leave := _ease_in(clampf((_age - _duration - SLIDE) / SLIDE, 0.0, 1.0))
+	var shown := enter * (1.0 - leave)
+	var rect := Rect2(Vector2((1.0 - shown) * (SIZE.x + 24.0), 0), SIZE)
+	HudArt.plate(_batch, rect, 14, 1.0)
+	# Franja del color del aviso en el borde izquierdo y un rombo de remate.
+	_batch.draw_rect(Rect2(rect.position + Vector2(8, 10), Vector2(5, SIZE.y - 20)), _color)
+	HudArt.diamond(_batch, rect.position + Vector2(10.5, SIZE.y * 0.5), 6.0, _color.lightened(0.3))
+	UiStyle.text(_batch, rect.position + Vector2(24, 21), _kicker.to_upper(), 15, _color, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 34, 4)
+	UiStyle.text(_batch, rect.position + Vector2(24, 46), _text, 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 34, 6)
+
+
+static func _ease_out(t: float) -> float:
+	return 1.0 - pow(1.0 - t, 3.0)
+
+
+static func _ease_in(t: float) -> float:
+	return t * t * t

@@ -27,8 +27,11 @@ const PALETTE := {
 static func draw(canvas, item: GearItem, c: Vector2, k: float) -> void:
 	var texture := _texture(item)
 	if texture:
-		var side := 58.0 * k
+		# Los iconos sacados del modelo traen margen transparente: algo más grandes.
+		var side := (66.0 if item.weapon and item.weapon.icon == null else 58.0) * k
 		canvas.draw_texture_rect(texture, Rect2(c - Vector2(side, side) * 0.5, Vector2(side, side)), false)
+		if item.weapon:
+			_crown(canvas, item.weapon, c, k)
 		_set_emblem(canvas, item, c, k)
 		return
 	if item.weapon:
@@ -44,14 +47,30 @@ static func draw(canvas, item: GearItem, c: Vector2, k: float) -> void:
 
 static func _texture(item: GearItem) -> Texture2D:
 	if item.weapon:
-		return item.weapon.icon
+		return item.weapon.icon if item.weapon.icon else rendered_weapon_icon(item.weapon.variant_id)
 	if item.armor:
 		return item.armor.icon
 	return null
 
 
+## Iconos sacados del modelo 3D de cada arma (v0.70.0, tools/preview/render_weapon_icons.gd).
+const RENDERED_WEAPONS := "res://assets/icons/weapons/%s.png"
+static var _rendered: Dictionary = {}
+
+
+static func rendered_weapon_icon(variant_id: StringName) -> Texture2D:
+	if not _rendered.has(variant_id):
+		var path := RENDERED_WEAPONS % variant_id
+		_rendered[variant_id] = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	return _rendered[variant_id]
+
+
 static func _weapon(canvas, weapon: WeaponData, c: Vector2, k: float) -> void:
 	UiIcons.weapon_glyph(canvas, weapon.style, c, 0.95 * k, weapon.blade_color)
+	_crown(canvas, weapon, c, k)
+
+
+static func _crown(canvas, weapon: WeaponData, c: Vector2, k: float) -> void:
 	if weapon.advanced:
 		# Corona del jefe: arma avanzada.
 		var at := c + Vector2(15, -17) * k

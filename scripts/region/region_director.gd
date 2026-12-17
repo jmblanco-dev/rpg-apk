@@ -329,7 +329,7 @@ func _discover_campfires() -> void:
 		story.set_flag("r1_last_wp", String(id))
 		fire.light(true)
 		Sfx.play(Sfx.MASTERY_UP)
-		hud.show_toast("Fogata descubierta: %s" % RegionOne.waypoint_name(id), Color(1.0, 0.7, 0.35), 2.4)
+		hud.show_notice("Fogata descubierta", RegionOne.waypoint_name(id), Color(1.0, 0.7, 0.35), 2.6)
 		story.notify(QuestObjective.Type.REACH, &"waypoint")
 		if state.discovered().size() == RegionOne.WAYPOINTS.size():
 			_claim(&"r1_explorer")

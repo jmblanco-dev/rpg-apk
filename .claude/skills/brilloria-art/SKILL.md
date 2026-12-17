@@ -36,6 +36,8 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   salen del recurso (`blade_color`, `accent_color`, `slash_color` en `resources/weapons/*.tres`):
   una variante nueva del mismo estilo suele ser sólo un `.tres` con otros colores. Si cambias
   la longitud de la hoja, ajusta también `get_trail_segments()`.
+- **Iconos de arma**: salen del modelo (`tools/preview/render_weapon_icons.gd`, v0.70.0).
+  Tras crear o cambiar un arma, vuelve a sacarlos y `--import` (pasos en `docs/ASSETS.md`).
 - **Armas con forma propia** (hojas curvas, púas, guardas con forma): en Blender **por script**,
   `tools/blender/<id>.py` → `assets/weapons/<id>.glb`, asignado en `WeaponData.model`. Toma
   `tools/blender/royal_fangs.py` de plantilla. Objetos con nombre de papel (`Blade`, `Core`,

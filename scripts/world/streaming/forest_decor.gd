@@ -92,6 +92,7 @@ func prepare() -> void:
 	for i in ROCK_VARIANTS:
 		_meshes[StringName("rock%d" % i)] = PropFactory.blob_lite(i, 0.24)
 	_meshes[&"stone"] = PropFactory.pebble(1)
+	_meshes[&"root"] = PropFactory.root_arc()
 	_meshes[&"trunk"] = PropFactory.trunk()
 	_meshes[&"cone"] = PropFactory.cone()
 	_meshes[&"grass"] = PropFactory.grass_tuft()
@@ -467,10 +468,14 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 			continue
 		if _pairs_distance(point, ctx["river"]) < ForestLayout.RIVER_WIDTH * 0.5 + 0.4:
 			continue
-		if rng.randf() < 0.65:
+		var roll := rng.randf()
+		if roll < 0.55:
 			_add(ctx["batches"], &"grass", &"grass", point, 0.0, Vector3.ONE * rng.randf_range(0.7, 1.1), _vary(rng, grass_color, 0.04), rng.randf() * TAU)
-		else:
+		elif roll < 0.8:
 			_add(ctx["batches"], &"stone", &"flat", point, 0.03, Vector3(0.13, 0.08, 0.12) * rng.randf_range(0.7, 1.4), _vary(rng, STONE, 0.06), rng.randf() * TAU)
+		else:
+			# Raíces que asoman (v0.70.0).
+			_add(ctx["batches"], &"root", &"flat", point, 0.0, Vector3.ONE * rng.randf_range(1.0, 1.6), _vary(rng, DEAD_WOOD_DARK, 0.05), rng.randf() * TAU)
 	var stones := roundi(CHUNK * CHUNK * STONES_PER_M2 * density * (4.0 if zone == &"ridge" else 1.0))
 	for i in stones:
 		var point := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
@@ -505,14 +510,20 @@ func _flowers(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 		var center: Vector2 = entry[0]
 		if not rect.grow(float(entry[2])).has_point(center):
 			continue
-		for cluster in roundi(10 * density):
+		# Manchas de flores (v0.70.0): menos y más llenas, con un color principal y otro
+		# salpicado, más apretadas en el centro.
+		for cluster in roundi(7 * density):
 			var at := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
 			var d := at.distance_to(center)
 			if d < float(entry[1]) or d > float(entry[2]):
 				continue
-			var color: Color = FLOWERS[rng.randi() % FLOWERS.size()]
-			for k in rng.randi_range(3, 6):
-				var point := at + Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.8, 0.8))
+			var main_color: Color = FLOWERS[rng.randi() % FLOWERS.size()]
+			var accent: Color = FLOWERS[rng.randi() % FLOWERS.size()]
+			for k in rng.randi_range(6, 11):
+				var color := accent if rng.randf() < 0.25 else main_color
+				var spread := rng.randf_range(0.0, 1.0)
+				var angle := rng.randf() * TAU
+				var point := at + Vector2(cos(angle), sin(angle)) * spread * spread * 1.4
 				var wobble := noise.get_noise_2d(point.x * 4.0, point.y * 4.0) * 0.35
 				if ForestLayout.path_amount_in(point, ctx["paths"], ctx["glades"], wobble) > 0.3:
 					continue

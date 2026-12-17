@@ -12,6 +12,12 @@ extends RefCounted
 ## Decisiones: la Plaza conserva el aspecto que ya tenía (sólo algo más cálida); el
 ## bosque y el claro, más frescos y verdosos; el santuario, gris ceniza con el sol bajo.
 
+## Gradación de color propia de cada lugar (v0.70.0, `adjustment_color_correction`): una
+## curva por canal que tiñe las sombras (`shade`, en torno al 25 % de brillo) y las luces
+## (`light`, en torno al 75 %): sombras frías en todos, luces cálidas en la Plaza y las
+## dunas, verdosas en el bosque. `clouds`: cuánto oscurecen las sombras de nubes
+## (CloudShadows); 0 = bajo techo, sin nubes.
+##
 ## Profundidad (m) donde empieza y acaba la niebla: la cámara está a 30 m del foco.
 const FOG_BEGIN := 30.0
 const FOG_END := 44.0
@@ -22,18 +28,21 @@ const ZONES := {
 		"ambient": Color(0.72, 0.71, 0.84), "ambient_energy": 0.56,
 		"contrast": 1.04, "saturation": 1.1, "brightness": 1.0,
 		"fog": Color(0.62, 0.78, 0.62), "fog_amount": 0.35,
+		"clouds": 0.3, "shade": Vector3(-0.015, -0.005, 0.035), "light": Vector3(0.025, 0.012, -0.02),
 	},
 	StoryProgress.FOREST: {
 		"sun": Color(0.93, 0.96, 0.9), "sun_energy": 0.66,
 		"ambient": Color(0.62, 0.72, 0.78), "ambient_energy": 0.58,
 		"contrast": 1.05, "saturation": 1.02, "brightness": 0.98,
 		"fog": Color(0.5, 0.62, 0.6), "fog_amount": 0.45,
+		"clouds": 0.26, "shade": Vector3(-0.02, 0.005, 0.03), "light": Vector3(0.0, 0.02, -0.01),
 	},
 	StoryProgress.CLEARING: {
 		"sun": Color(0.95, 0.95, 0.92), "sun_energy": 0.66,
 		"ambient": Color(0.66, 0.7, 0.78), "ambient_energy": 0.58,
 		"contrast": 1.05, "saturation": 1.0, "brightness": 0.98,
 		"fog": Color(0.56, 0.62, 0.62), "fog_amount": 0.42,
+		"clouds": 0.22, "shade": Vector3(-0.015, -0.005, 0.03), "light": Vector3(0.0, 0.0, 0.0),
 	},
 	## Región 1 · cueva de raíces: oscura y verdosa, con la luz de las setas.
 	RegionOne.CAVE: {
@@ -41,6 +50,7 @@ const ZONES := {
 		"ambient": Color(0.42, 0.5, 0.56), "ambient_energy": 0.62,
 		"contrast": 1.08, "saturation": 0.96, "brightness": 0.94,
 		"fog": Color(0.12, 0.14, 0.16), "fog_amount": 0.6,
+		"clouds": 0.0, "shade": Vector3(-0.02, 0.01, 0.03), "light": Vector3(-0.01, 0.02, 0.0),
 	},
 	## Región 1 · templo: piedra fría y luz de tragaluz.
 	RegionOne.TEMPLE: {
@@ -48,6 +58,7 @@ const ZONES := {
 		"ambient": Color(0.58, 0.62, 0.6), "ambient_energy": 0.6,
 		"contrast": 1.06, "saturation": 0.98, "brightness": 0.97,
 		"fog": Color(0.3, 0.33, 0.32), "fog_amount": 0.5,
+		"clouds": 0.0, "shade": Vector3(-0.01, -0.005, 0.02), "light": Vector3(0.02, 0.012, -0.01),
 	},
 	## Región 2 · Dunas Doradas (fase D): sol bajo y frío, arena apagada y polvo gris.
 	WorldRegions.DUNES_LOCATION: {
@@ -55,12 +66,14 @@ const ZONES := {
 		"ambient": Color(0.74, 0.7, 0.72), "ambient_energy": 0.56,
 		"contrast": 1.05, "saturation": 0.98, "brightness": 1.0,
 		"fog": Color(0.7, 0.64, 0.58), "fog_amount": 0.45,
+		"clouds": 0.34, "shade": Vector3(0.0, -0.015, 0.03), "light": Vector3(0.035, 0.012, -0.03),
 	},
 	StoryProgress.SANCTUARY: {
 		"sun": Color(1.0, 0.86, 0.74), "sun_energy": 0.6,
 		"ambient": Color(0.68, 0.65, 0.72), "ambient_energy": 0.6,
 		"contrast": 1.08, "saturation": 0.94, "brightness": 0.97,
 		"fog": Color(0.6, 0.57, 0.6), "fog_amount": 0.5,
+		"clouds": 0.24, "shade": Vector3(0.01, -0.01, 0.03), "light": Vector3(0.025, 0.0, -0.01),
 	},
 }
 
@@ -89,3 +102,27 @@ static func apply(environment: Environment, sun: DirectionalLight3D, zone: Strin
 	environment.fog_depth_curve = 1.6
 	environment.fog_sky_affect = 1.0
 	environment.background_color = look["fog"]
+	environment.adjustment_color_correction = grade_texture(look["shade"], look["light"])
+
+
+## Cuánto oscurecen las nubes en `zone` (0 = sin nubes).
+static func clouds_for(zone: String) -> float:
+	var look: Dictionary = ZONES.get(zone, ZONES[StoryProgress.PLAZA])
+	return look["clouds"]
+
+
+## Curva por canal: negro y blanco quedan igual; el 25 % se desplaza `shade` y el 75 %
+## `light` (en cada canal por separado: así se tiñen las sombras y las luces).
+static func grade_texture(shade: Vector3, light: Vector3) -> GradientTexture1D:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	gradient.colors = PackedColorArray([
+		Color(0, 0, 0),
+		Color(0.25 + shade.x, 0.25 + shade.y, 0.25 + shade.z),
+		Color(0.75 + light.x, 0.75 + light.y, 0.75 + light.z),
+		Color(1, 1, 1),
+	])
+	var texture := GradientTexture1D.new()
+	texture.gradient = gradient
+	texture.width = 256
+	return texture

@@ -46,6 +46,36 @@ func test_bad_values_are_clamped() -> void:
 	assert_eq(GameSettings.quality, GameSettings.Quality.HIGH)
 
 
+## v0.70.0: tres niveles, y cada uno quita algo más que el de encima.
+func test_quality_levels_scale_down_the_work() -> void:
+	GameSettings.ensure_loaded()
+	GameSettings.quality = GameSettings.Quality.MEDIUM
+	assert_eq(GameSettings.save(), OK)
+	GameSettings.use_path(PATH)
+	GameSettings.ensure_loaded()
+	assert_eq(GameSettings.quality, GameSettings.Quality.MEDIUM, "la calidad media se guarda")
+	var heights: Array[float] = []
+	var decor: Array[float] = []
+	var particles: Array[float] = []
+	for quality: int in [GameSettings.Quality.LOW, GameSettings.Quality.MEDIUM, GameSettings.Quality.HIGH]:
+		GameSettings.quality = quality as GameSettings.Quality
+		heights.append(GraphicsSettings.target_height())
+		decor.append(GraphicsSettings.decor_scale())
+		particles.append(GraphicsSettings.particle_scale())
+	for i in 2:
+		assert_true(heights[i] < heights[i + 1], "más resolución 3D al subir la calidad")
+		assert_true(decor[i] < decor[i + 1], "más hierba y adornos al subir la calidad")
+		assert_true(particles[i] < particles[i + 1], "más partículas al subir la calidad")
+	GameSettings.quality = GameSettings.Quality.LOW
+	assert_false(GraphicsSettings.shadows(), "en Baja no hay sombras del sol")
+	assert_false(GraphicsSettings.clouds())
+	GameSettings.quality = GameSettings.Quality.MEDIUM
+	assert_true(GraphicsSettings.shadows())
+	assert_false(GraphicsSettings.light_shafts(), "los rayos de luz, sólo en Alta")
+	GameSettings.quality = GameSettings.Quality.HIGH
+	assert_true(GraphicsSettings.light_shafts())
+
+
 func test_volume_drives_audio_buses() -> void:
 	GameSettings.ensure_loaded()
 	GameSettings.set_sfx_volume(0.0)

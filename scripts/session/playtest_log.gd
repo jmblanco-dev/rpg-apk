@@ -97,7 +97,7 @@ func restart() -> void:
 	data["renderer"] = "%s · %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()]
 	data["screen"] = "%d×%d" % [DisplayServer.screen_get_size().x, DisplayServer.screen_get_size().y]
 	data["version"] = UpdateChecker.current_version()
-	data["quality"] = "alta" if GameSettings.quality == GameSettings.Quality.HIGH else "baja"
+	data["quality"] = ["baja", "media", "alta"][GameSettings.quality]
 	_zone_entry()
 
 

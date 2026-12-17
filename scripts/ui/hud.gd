@@ -27,6 +27,8 @@ const TOP_GAP := 16.0
 @onready var minimap: MiniMap = $Frame/MiniMap
 @onready var menu_button: HudMenuButton = $Frame/MenuButton
 var fps_counter: FpsCounter
+## Avisos que entran por el lado (v0.70.0): misiones nuevas, fogatas.
+var notice: HudNotice
 @onready var quest_tracker: QuestTracker = $Frame/QuestTracker
 @onready var vitals: VitalsPanel = $Frame/Vitals
 @onready var joystick: TouchJoystick = $Frame/Joystick
@@ -63,6 +65,9 @@ var _skill_was_cooling: Array[bool] = [false, false]
 func _ready() -> void:
 	_perf = PerfMonitor.new()
 	add_child(_perf)
+	notice = HudNotice.new()
+	notice.name = "Notice"
+	frame.add_child(notice)
 	frame.resized.connect(_layout)
 	_layout()
 
@@ -322,6 +327,11 @@ func show_toast(text: String, color: Color, duration: float = 1.6) -> void:
 	banner.show_text(text, color, duration)
 
 
+## Aviso que entra por el lado bajo el objetivo (no tapa el combate).
+func show_notice(kicker: String, text: String, color: Color = UiStyle.GOLD, duration: float = 2.6) -> void:
+	notice.show_notice(kicker, text, color, duration)
+
+
 ## Objetivo activo (vacío para ocultarlo).
 func set_objective(text: String, progress: String = "") -> void:
 	quest_tracker.set_objective(text, progress)
@@ -470,6 +480,8 @@ func _layout() -> void:
 	boss_bar.scale = Vector2.ONE * (boss_width / BossHealthBar.SIZE.x)
 	boss_bar.position = Vector2(center_x - boss_width * 0.5, 0)
 	banner.position = Vector2(center_x - HudBanner.WIDTH * 0.5, 92)
+	if notice:
+		notice.position = Vector2(area.x - HudNotice.SIZE.x, right_top + quest_tracker.size.y + 6.0)
 	if fps_counter:
 		fps_counter.size = Vector2(120, 24)
 		fps_counter.position = Vector2(center_x - 60.0, area.y - 26.0)

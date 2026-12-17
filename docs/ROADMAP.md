@@ -572,6 +572,58 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.70.0 — Luz, vida y remates
+
+Lo que quedaba de la lista de mejoras gráficas.
+
+- **Luz y atmósfera**
+  - Sombras de nubes (`CloudShadows`): un decal con manchas de ruido que se desplaza
+    despacio sobre el suelo al aire libre. Su fuerza va por zona (`ZoneAtmosphere.clouds_for`);
+    en la cueva y el templo no hay.
+  - Rayos de luz entre los árboles del bosque (`LightShafts`): cinco haces suaves y
+    aditivos detrás del héroe, en el plano de la pantalla, que aparecen y se apagan.
+  - Color propio de cada región: `adjustment_color_correction` con una curva por zona
+    (sombras y luces algo teñidas).
+  - Vuelta del color más grande (`RestoreWave`): chispas doradas que suben desde el frente
+    de la onda mientras avanza, un pilar de luz en el centro, un pulso de saturación,
+    brillo y sol, y una sacudida suave. En cada higuera, al final del bosque y en el claro
+    del prólogo.
+- **Suelo**
+  - Flores en manchas de 6–12 con un color principal y otro salpicado, más juntas en el
+    centro.
+  - Flor nueva: pétalos planos y anchos y botón amarillo, ~0,25 m. Antes casi no se veía y
+    ahora cuesta menos (96 triángulos en vez de 150).
+  - Raíces que asoman en los bordes de los caminos del bosque (`PropFactory.root_arc`).
+- **Enemigos**
+  - Salen de la Penumbra: se abre un charco violeta (`CombatFX.penumbra_pool`) y el enemigo
+    sube de él estirándose.
+  - Muerte propia de cada bestia: el lobo cae de lado, el escarabajo se da la vuelta y
+    patalea, la seta se desinfla soltando esporas y el espectro sube y se deshace.
+  - El aviso antes de atacar, el retroceso y el aplastamiento al recibir golpes ya existían.
+- **Héroe**
+  - Capa que ondea: la capa tiene ahora un hueso propio, hijo del pecho, y la tela del bajo
+    pesa sobre él (`Wardrobe._cape`). Un muelle la levanta con la marcha y la mece de lado.
+  - Gesto de reposo: tras 6 s quieto sin hacer nada, Idle_B (mira alrededor). Se corta al
+    moverse o con cualquier acción.
+  - El polvo al correr y al esquivar y las salpicaduras en los vados ya existían.
+- **Cámara**
+  - Se acerca un momento con la habilidad principal y con los críticos fuertes (un 25 % de
+    la vida del enemigo o más).
+  - Cámara lenta (`CombatFX.slow_motion`) cuando cae un jefe, y con el último enemigo de
+    una pelea: no queda ninguno a 18 m y hubo tres bajas en 12 s, o era un subjefe.
+- **Interfaz**
+  - «Nueva misión» y «Fogata descubierta» entran por la derecha bajo el objetivo
+    (`HudNotice`) y hacen cola. Antes salían centrados encima del combate.
+  - Iconos de arma sacados de los modelos 3D (`tools/preview/render_weapon_icons.gd` →
+    `assets/icons/weapons/`). ItemIcon los usa si el arma no trae su `icon`.
+  - Marcos de calidad: halo desde rara, rombos en las esquinas desde épica y filete
+    interior desde legendaria.
+- **Calidad gráfica Baja / Media / Alta** (`GraphicsSettings`, tabla en su cabecera): alto
+  del 3D (620/760/900 px), sombras del sol, hierba y adornos (60/80/100 %), partículas de
+  combate (50/75/100 %), nubes y rayos de luz.
+- Herramientas: `capture_place.gd` gana `--restore`, `--quiet`, `--bag [pestaña]` y
+  `--hud <método>`; `capture_combat.gd` gana `--spawn`.
+
 ## v0.69.0 — Personajes de una pieza
 
 - **Piezas unidas** (`MergedParts`): los PNJ y el muñeco de práctica estaban hechos de
