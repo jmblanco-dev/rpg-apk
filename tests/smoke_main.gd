@@ -748,6 +748,9 @@ func _check_river_crossings(main: Node, forest: ForestBuilder, player: Player) -
 		player.velocity = Vector3.ZERO
 		await _frames(20)
 		var reached := await _walk_to(main, player, Vector3(goal.x, 0.0, goal.y), 6.0)
+		if label.begins_with("el vado"):
+			# v0.63.0: al vadear se abren ondas (dura 1,4 s cada una: alguna sigue viva).
+			_check(WaterFX.live_ripples() > 0, "al cruzar %s el agua hace ondas" % label)
 		_check(reached, "se cruza el río por %s (llega a %.1f m)" % [label, Vector2(player.global_position.x, player.global_position.z).distance_to(goal)])
 	if not log_was_open:
 		# Se deja como estaba: el tronco en pie y cerrando el paso.

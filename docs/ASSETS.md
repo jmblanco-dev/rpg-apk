@@ -74,6 +74,9 @@ la boca con cinemática inversa de dos huesos y echa la cabeza atrás. Se ve con
 - `water_foam.png` (v0.62.1, 256 px, se repite sin costuras): en rojo, los bordes de unas celdas
   de Voronoi (la red de espuma del río); en verde, manchas suaves. La hace
   `tools/textures/make_water_foam.gd` (`godot --headless --path . -s res://tools/textures/make_water_foam.gd`).
+  Desde la v0.63.0 el agua usa la textura de tres maneras: dos capas de la red y las manchas
+  para el color y la espuma, y una tercera más fina para las chispas. Además, hebras estiradas
+  de las manchas para las estelas. Todo lo reparte `WaterFX`.
 
 Para añadir un personaje: copiar su `.glb` (esqueleto `Rig_Medium`) a `assets/characters/kaykit/`,
 crear su `.tres` de `HeroAppearance` y añadirlo a `HeroAppearance.PATHS`.
@@ -184,6 +187,7 @@ godot --path . -s res://tools/preview/render_preview.gd -- enemy ash_wolf --lead
 | Boca de la cueva (v0.61.0) | siete peñas en montículo, dintel con musgo, cuatro colmillos, raíces, cuatro setas de luz y la boca oscura (el velo del portal) | lote del bosque (unas 30 piezas) |
 | Fachada del templo (v0.61.0) | hueco de la puerta, basas y capiteles, entablamento, alas, emblema, dos pebeteros, hiedra, columna rota y losas | lote del bosque (unas 60 piezas) |
 | Lecho del río (v0.61.0) | una caja plana de barro por tramo, bajo el agua | lote del bosque (10 piezas) |
+| Rocas del río (v0.63.0) | una roca que asoma cada dos tramos (con espuma) y cinco piedras del fondo por tramo junto a las orillas | lote del bosque (unas 45 piezas) |
 | Vado (v0.62.1) | dos hileras de 8 piedras planas y juntas, con contorno, de orilla a orilla | lote del bosque (16 piezas por vado) |
 | Compuerta del canal (v0.60.0) | dos pilares, losa que sube y palanca sobre una roca | 72 · 2 · 2 (más 676 en el lote del bosque) |
 | Mirador de Sefi | losas, poste y banderín azul que gira al encontrarlo | 48 · 1 · 1 (más 936 en el lote) |

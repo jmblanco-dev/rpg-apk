@@ -293,6 +293,18 @@ static func at_crossing(point: Vector2, extra: float = 0.0) -> bool:
 	return false
 
 
+## ¿Pisa agua del río? (v0.63.0) Sólo pasa en los vados: el puente, el tronco y el
+## puente de raíces van por encima, y fuera de los cruces el río tiene colisión.
+static func wading(point: Vector2) -> bool:
+	for spot: Vector2 in FORDS:
+		if point.distance_to(spot) > RIVER_WIDTH:
+			continue
+		var along := river_direction(spot)
+		if absf((point - spot).dot(along.orthogonal())) < RIVER_WIDTH * 0.5:
+			return true
+	return false
+
+
 ## Tramos de colisión del río (v0.62.1): [desde, hasta] a lo largo del cauce, cortados donde
 ## hay un cruce. Se alargan RIVER_JOINT m sólo en las juntas entre tramos (para que en las
 ## curvas no quede un hueco), nunca hacia un cruce. En la v0.61.0 se alargaban también

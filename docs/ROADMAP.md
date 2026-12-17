@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.63.0 — Agua viva
+
+- **Un río con profundidad.** Turquesa en la orilla, azul hondo en medio y un toque verdoso,
+  con degradados suaves en vez de bandas duras. La corriente se nota aunque la cámara esté
+  quieta: dos capas que bajan a distinto ritmo, más deprisa en medio que en las orillas, y
+  vetas largas muy suaves.
+- **Brillos controlados.** Manchas de luz suaves y chispas pequeñas que bajan con el agua.
+  Nada de franjas largas.
+- **Orillas transparentes.** Junto a la orilla el agua se aclara y deja ver el lecho y unas
+  piedras del fondo. En medio es opaca. La espuma de la orilla sale a trozos.
+- **Espuma en los obstáculos.** Las piedras de los vados, los postes del puente y unas rocas
+  nuevas que asoman en la corriente tienen un anillo de espuma, ondas que laten y una estela
+  en hebras río abajo. Cada tramo del río sólo mira sus obstáculos, para que salga barato.
+- **Rocío en los vados**: 6 gotas por vado, donde el agua choca con las piedras.
+- **El héroe en el agua.** Al vadear se abren ondas en círculo a cada paso, y al entrar y
+  al salir hay una salpicadura pequeña. Quieto en el agua también hace alguna onda suave.
+  Enemigos u objetos podrán usar lo mismo con `WaterFX.ripple`.
+- **El mismo agua en todas partes.** El estanque de la cascada, el del molino y el canal
+  usan el mismo aspecto (colores, brillos, ondas); sólo cambian la corriente y la forma.
+- **Calidad gráfica Baja**: el agua quita los brillos, la espuma de los obstáculos, las
+  ondas y el rocío, y se queda con color y corriente.
+- Por dentro: `WaterFX` (`scripts/world/water_fx.gd`) tiene el material compartido, los
+  obstáculos y las ondas. El sombreador no lee la profundidad ni la imagen de la pantalla,
+  que en el renderizador Mobile obligaría a copiarla en cada fotograma: la profundidad sale
+  de la distancia a la orilla. Sin reflejos reales, olas en la malla ni simulación de
+  fluidos.
+
 ## v0.62.1 — Beber pociones, cruzar el río y agua nueva
 
 - **Se ve beber.** Al tomar una poción el héroe se lleva un frasco del color de la poción a

@@ -87,6 +87,9 @@ en una fogata o al morir.
   Desde la v0.62.1 los vados miden 1,4 m a cada lado: dos hileras de piedras planas, juntas,
   como un camino. La colisión del río son tramos que se cortan justo en cada cruce
   (`ForestLayout.river_collision_runs`) y sólo se alargan en las juntas entre tramos.
+  En la v0.63.0 el agua ganó profundidad, brillos, espuma alrededor de piedras y postes,
+  rocas en la corriente y ondas al vadear (`WaterFX`; `ForestLayout.wading` dice si se pisa
+  agua: sólo en los vados).
 - **Rutas**: aldea → puente → Bosque marchito; de ahí al norte (Cascada), al oeste (Claro →
   cueva), al noroeste (Ciénaga → Templo) y al sur (Hondonada, que vuelve al Claro). Al templo
   también se llega desde la cueva por el oeste. La Cresta, por el camino del este (sin cruzar

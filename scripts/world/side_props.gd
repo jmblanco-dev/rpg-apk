@@ -107,6 +107,8 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 	disc.radial_segments = 16
 	built.pool_water.mesh = disc
 	forest._set_water_kind(built.pool_water, ForestBuilder.Water.POOL)
+	built.pool_water.set_instance_shader_parameter(&"origin", pool)
+	built.pool_water.set_instance_shader_parameter(&"radius", 2.1)
 	built.pool_water.position = pool + Vector3(0, 0.1, 0)
 	built.pool_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	built.pool_water.visible = false

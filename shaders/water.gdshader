@@ -1,15 +1,18 @@
-// Agua de la región 1 (v0.50.3): estanque, canal y cascada con un solo material.
-// Antes eran planos de un color sin movimiento. Todo se anima con TIME en la GPU
-// (sin partículas nuevas ni CPU) y cada pieza dice qué es por instancia:
-//   kind 0 = estanque: ondas que salen de `origin` y espuma en el borde (`radius`).
-//   kind 1 = canal: corriente que avanza en la dirección `flow` (xz) con brillos.
+// Agua de todo el juego (v0.63.0): río, canal, estanque y cascada con un solo material
+// (WaterFX.material()). Todo se anima con TIME en la GPU; nada lee la profundidad ni la
+// imagen de la pantalla (en el renderizador Mobile eso obliga a copiarla cada fotograma).
+// La «profundidad» sale de lo que ya se sabe: la distancia a la orilla.
+//   kind 0 = estanque: hondo en medio, orilla con espuma en `radius` desde `origin`.
+//   kind 1 = canal: estrecho y rápido en la dirección `flow` (xz).
 //   kind 2 = cascada: hilos que caen y espuma abajo.
-//   kind 3 = río (v0.52.0): ancho, con la corriente en `flow`. Desde la v0.62.1 es agua
-//   dibujada: tres bandas de color planas y la red de espuma de una textura que baja con
-//   el agua, más en las orillas. Cada tramo dice su centro (`origin`) y su medio ancho
-//   (`radius`).
-// `tint` es el color (gris con la Penumbra, azul al volver la vida); `tint.a` lo
-// usa el vaciado del estanque para apagarla.
+//   kind 3 = río: corriente en `flow`, más rápida en medio; `origin` es el centro del
+//   tramo y `radius` su medio ancho. Espuma alrededor de sus obstáculos (`obs_from`,
+//   `obs_count` dentro de `obstacles`).
+// Estilo: fantasía estilizada, no dibujos planos ni foto. Turquesa en la orilla, azul hondo
+// en medio, un toque verdoso; bandas suaves, brillos pequeños y rotos que bajan con el
+// agua (nunca franjas largas: desde arriba parecían un rayo de luz), espuma a trozos.
+// `tint` es el color base (gris con la Penumbra, azul al volver la vida); `tint.a` lo usa
+// el vaciado del estanque para apagarla. `detail` = 0 con la calidad gráfica Baja.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 
@@ -18,8 +21,18 @@ instance uniform int kind = 0;
 instance uniform vec3 origin = vec3(0.0);
 instance uniform float radius = 3.6;
 instance uniform vec2 flow = vec2(1.0, 0.0);
-// Espuma del río (v0.62.1): rojo, red de celdas; verde, manchas (tools/textures).
+instance uniform int obs_from = 0;
+instance uniform int obs_count = 0;
+
+// Espuma (tools/textures/make_water_foam.gd): rojo, red de celdas; verde, manchas suaves.
 uniform sampler2D foam_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
+// Obstáculos: x, z, radio. Ondas: x, z, nacimiento (en `clock`), fuerza.
+uniform vec4 obstacles[40];
+uniform vec4 ripples[6];
+uniform float clock = 0.0;
+uniform float detail = 1.0;
+
+const float RIPPLE_LIFE = 1.4;
 
 varying vec3 world;
 
@@ -31,31 +44,49 @@ float hash(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
 }
 
-float hash2(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+// Los tres tonos del agua a partir del color base; con la Penumbra (tint gris) se apagan.
+vec3 water_color(float depth, float shade) {
+	vec3 base = tint.rgb;
+	vec3 shallow = mix(base * vec3(0.6, 0.98, 0.86), vec3(0.42, 0.72, 0.6) * dot(base, vec3(0.33)), 0.25);
+	vec3 middle = base * vec3(0.42, 0.78, 0.7);
+	vec3 deep = base * vec3(0.3, 0.5, 0.58);
+	vec3 color = mix(shallow, middle, smoothstep(0.08, 0.5, depth));
+	color = mix(color, deep, smoothstep(0.45, 0.95, depth));
+	color *= shade;
+	float saturation = (max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b))) / max(base.b, 0.01);
+	float luma = dot(color, vec3(0.3, 0.55, 0.15));
+	return mix(vec3(luma), color, clamp(saturation * 2.2, 0.0, 1.0));
 }
 
-// Ruido de valor suave (dos octavas bastan: es agua vista desde arriba).
-float vnoise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	float a = hash2(i);
-	float b = hash2(i + vec2(1.0, 0.0));
-	float c = hash2(i + vec2(0.0, 1.0));
-	float d = hash2(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+// Brillos controlados: manchas suaves donde coinciden las dos capas, y chispas cortas
+// (puntos de una tercera capa, más fina) sólo dentro de esas manchas. Todo baja con el agua.
+float glints(vec4 a1, vec4 a2, vec4 a3) {
+	float soft = smoothstep(0.66, 0.86, a1.g * 0.55 + a2.g * 0.55) * 0.14;
+	float sparkle = smoothstep(0.86, 0.97, a3.g) * smoothstep(0.5, 0.8, a1.g * 0.7 + a2.g * 0.5) * 0.55;
+	return (soft + sparkle) * detail;
 }
 
-float fbm(vec2 p) {
-	return vnoise(p) * 0.65 + vnoise(p * 2.3 + vec2(5.2, 1.3)) * 0.35;
-}
-
-// Brillos que serpentean: dos senos cruzados, sólo las crestas.
-float glints(vec2 p, float t) {
-	float a = sin(p.x * 2.3 + sin(p.y * 1.7 + t * 0.9) * 1.4 + t * 1.3);
-	float b = sin(p.y * 2.9 + sin(p.x * 1.3 - t * 0.7) * 1.2 - t * 1.1);
-	return smoothstep(0.82, 0.98, a * 0.5 + b * 0.5);
+// Ondas que se abren donde algo toca el agua (WaterFX.ripple).
+float ripple_light(vec2 at) {
+	if (detail < 0.5) {
+		return 0.0;
+	}
+	float light = 0.0;
+	for (int i = 0; i < 6; i++) {
+		vec4 r = ripples[i];
+		float age = clock - r.z;
+		if (age < 0.0 || age > RIPPLE_LIFE) {
+			continue;
+		}
+		float dist = length(at - r.xy);
+		float fade = (1.0 - age / RIPPLE_LIFE) * r.w;
+		float outer = 0.25 + age * 1.9;
+		float inner = outer * 0.55;
+		float width = 0.06 + age * 0.05;
+		light += (1.0 - smoothstep(0.0, width, abs(dist - outer))) * fade * 0.8;
+		light += (1.0 - smoothstep(0.0, width, abs(dist - inner))) * fade * 0.45;
+	}
+	return light;
 }
 
 void fragment() {
@@ -63,65 +94,103 @@ void fragment() {
 	float light = 0.0;
 	float alpha = tint.a;
 	float t = TIME;
-	if (kind == 0) {
-		vec2 d = world.xz - origin.xz;
-		float dist = length(d);
-		float rings = smoothstep(0.86, 1.0, sin(dist * 3.4 - t * 2.6) * 0.5 + 0.5) * (1.0 - smoothstep(0.0, radius, dist)) * 0.7;
-		float foam = smoothstep(radius - 0.55, radius - 0.1, dist);
-		light = max(rings, glints(world.xz * 0.9, t) * 0.55);
-		color = mix(color * 0.82, color, smoothstep(radius, 0.0, dist));
-		color = mix(color, vec3(1.0), foam * 0.75);
-		alpha = mix(alpha, min(1.0, alpha + 0.2), foam);
-	} else if (kind == 1) {
-		vec2 dir = normalize(flow);
-		vec2 side = vec2(-dir.y, dir.x);
-		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
-		float streak = smoothstep(0.7, 0.95, sin(p.y * 3.0 - t * 4.0 + sin(p.x * 5.0) * 1.5) * 0.5 + 0.5);
-		light = max(streak * 0.6, glints(p * vec2(2.0, 0.6) + vec2(0.0, -t * 1.6), t) * 0.5);
-	} else if (kind == 3) {
-		// v0.62.1: agua dibujada y barata. Antes había crestas y destellos claros alargados
-		// con la corriente sobre un azul claro, y desde arriba parecía un rayo de luz.
-		// Ahora: tres bandas de color planas (honda, media, orilla) con bordes ondulados y
-		// la «red» de espuma de una textura que se repite (water_foam.png), en dos capas
-		// que bajan a distinto ritmo; más espuma en las orillas, a trozos. Sin brillos.
-		vec2 dir = normalize(flow);
-		vec2 side = vec2(-dir.y, dir.x);
-		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
-		// 0 en el centro del cauce, 1 en la orilla.
-		float edge = clamp(abs(dot(world.xz - origin.xz, side)) / max(radius, 0.1), 0.0, 1.0);
-		float speed = mix(1.1, 0.5, edge);
-		vec2 q1 = p * vec2(0.2, 0.14) - vec2(0.0, t * speed * 0.14);
-		vec2 q2 = p * vec2(0.27, 0.2) + vec2(0.37, 0.11) - vec2(t * 0.02, t * speed * 0.2);
-		vec4 a1 = texture(foam_tex, q1);
-		vec4 a2 = texture(foam_tex, q2);
-		// Bandas: el borde de cada una ondula con las manchas (verde de la textura).
-		float wobble = (a1.g - 0.5) * 0.22;
-		float band = edge + wobble;
-		vec3 deep = tint.rgb * vec3(0.42, 0.56, 0.68);
-		vec3 middle = tint.rgb * vec3(0.58, 0.72, 0.8);
-		vec3 shore = mix(tint.rgb * vec3(0.72, 0.86, 0.86), vec3(0.42, 0.5, 0.42), 0.25);
-		color = deep;
-		color = mix(color, middle, step(0.38, band));
-		color = mix(color, shore, step(0.74, band));
-		// Espuma: la red de una capa, cortada por la otra para que salga a trozos; en
-		// medio casi no hay, junto a la orilla mucha.
-		float web = a1.r * (0.35 + a2.g * 0.9);
-		float need = mix(0.89, 0.32, smoothstep(0.5, 0.98, edge));
-		float foam = step(need, web);
-		// Línea de orilla rota.
-		foam = max(foam, step(0.93 - a2.g * 0.12, edge + (a2.r - 0.5) * 0.08));
-		color = mix(color, vec3(0.86, 0.92, 0.94) * max(tint.b, 0.55) * 1.2, foam * 0.85);
-		alpha = mix(0.9, 0.78, smoothstep(0.5, 1.0, edge));
-		alpha = mix(alpha * tint.a / 0.8, 0.95, foam);
-	} else {
-		// Hilos verticales: cada columna cae a su ritmo; abajo, espuma.
+	if (kind == 2) {
+		// Cascada: hilos verticales, cada columna a su ritmo; abajo, espuma.
 		float column = floor(world.x * 7.0 + world.z * 7.0);
 		float speed = 2.2 + hash(column) * 1.6;
 		float threads = smoothstep(0.55, 0.9, fract(world.y * 0.55 + t * speed * 0.35 + hash(column + 3.0)));
 		float foam = 1.0 - smoothstep(0.0, 0.9, world.y);
-		light = threads * 0.55 + foam * 0.7;
-		color = mix(color * 0.9, color, threads);
+		light = threads * 0.5 + foam * 0.7;
+		color = mix(water_color(0.4, 0.95), water_color(0.1, 1.05), threads);
+	} else {
+		// Coordenadas de la corriente: x a lo ancho, y a lo largo (el agua va hacia +y).
+		vec2 dir = kind == 0 ? vec2(0.0, 1.0) : normalize(flow);
+		vec2 side = vec2(-dir.y, dir.x);
+		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));
+		// edge: 0 en el centro, 1 en la orilla. speed: lo que avanza el agua.
+		float edge;
+		float speed;
+		if (kind == 0) {
+			edge = clamp(length(world.xz - origin.xz) / max(radius, 0.1), 0.0, 1.0);
+			speed = 0.12;
+		} else if (kind == 1) {
+			edge = 0.45;
+			speed = 1.8;
+		} else {
+			edge = clamp(abs(dot(world.xz - origin.xz, side)) / max(radius, 0.1), 0.0, 1.0);
+			speed = mix(1.15, 0.45, edge * edge);
+		}
+		// Dos capas que bajan a distinto ritmo (la de encima algo de lado).
+		vec2 q1 = p * vec2(0.2, 0.14) - vec2(0.0, t * speed * 0.14);
+		vec2 q2 = p * vec2(0.27, 0.2) + vec2(0.37, 0.11) - vec2(t * 0.02, t * speed * 0.21);
+		if (kind == 0) {
+			q1 = world.xz * 0.22 + vec2(t * 0.015, t * 0.01);
+			q2 = world.xz * 0.3 + vec2(0.37, 0.11) - vec2(t * 0.012, t * 0.02);
+		}
+		vec4 a1 = texture(foam_tex, q1);
+		vec4 a2 = texture(foam_tex, q2);
+		vec4 a3 = vec4(0.0);
+		if (detail > 0.5) {
+			a3 = texture(foam_tex, (kind == 0 ? world.xz : p) * vec2(1.7, 1.0) + vec2(0.61, 0.23) - vec2(0.0, t * (speed * 0.3 + 0.03)));
+		}
+		// Profundidad aparente: honda en medio, con el borde ondulado por las manchas.
+		float depth = 1.0 - edge + (a1.g - 0.5) * 0.22;
+		// Vetas largas de corriente, muy suaves (variación de brillo, no franjas).
+		float vein = texture(foam_tex, p * vec2(0.45, 0.05) - vec2(0.0, t * speed * 0.05)).g;
+		float shade = 0.9 + (a1.g * 0.6 + a2.g * 0.4) * 0.14 + (vein - 0.5) * 0.08;
+		color = water_color(depth, shade);
+		light = glints(a1, a2, a3);
+		// Espuma: la red de una capa, cortada por la otra para que salga a trozos; en medio
+		// casi nada, junto a la orilla mucha. Bordes suaves.
+		float web = a1.r * (0.35 + a2.g * 0.9);
+		float need = mix(1.15, 0.34, smoothstep(0.45, 0.98, edge));
+		if (kind == 1) {
+			need = 0.8;
+		} else if (kind == 0) {
+			need = mix(1.15, 0.45, smoothstep(0.78, 0.98, edge));
+		}
+		float foam = smoothstep(need - 0.05, need + 0.04, web);
+		// Línea de orilla rota.
+		foam = max(foam, smoothstep(0.9, 0.95, edge + (a2.r - 0.5) * 0.08 + a2.g * 0.05));
+		if (kind == 0) {
+			// Anillos suaves que salen del centro del estanque.
+			float dist = length(world.xz - origin.xz);
+			light += smoothstep(0.93, 1.0, sin(dist * 3.0 - t * 1.6) * 0.5 + 0.5) * (1.0 - edge) * 0.15 * detail;
+		}
+		if (kind == 3 && detail > 0.5) {
+			// Piedras y postes: anillo de espuma, ondas que laten y estela río abajo.
+			for (int i = obs_from; i < obs_from + obs_count; i++) {
+				vec4 o = obstacles[i];
+				vec2 d = world.xz - o.xy;
+				float dist = length(d);
+				if (dist > o.z + 3.2) {
+					continue;
+				}
+				float jag = (a2.r - 0.5) * 0.14 + (a1.g - 0.5) * 0.1;
+				float ring = 1.0 - smoothstep(o.z + 0.06, o.z + 0.26 + jag, dist);
+				float along = dot(d, dir);
+				float across = abs(dot(d, side));
+				float spread = o.z * 0.75 + max(along, 0.0) * 0.2;
+				float wake = step(0.0, along) * (1.0 - smoothstep(spread, spread + 0.2, across)) * exp(-along * 1.1);
+				// Estela en hebras a lo largo de la corriente (no la red de celdas).
+				float strand = texture(foam_tex, vec2(dot(world.xz, side) * 0.9, along * 0.12 - t * 0.35)).g;
+				wake *= smoothstep(0.45, 0.7, strand) * 0.75;
+				foam = max(foam, max(ring, wake));
+				float pulse = smoothstep(0.82, 0.96, sin(dist * 8.0 - t * 4.5) * 0.5 + 0.5);
+				light += pulse * (1.0 - smoothstep(o.z, o.z + 0.9, dist)) * 0.3;
+			}
+		}
+		light += ripple_light(world.xz);
+		vec3 foam_color = mix(vec3(0.86, 0.93, 0.95), vec3(dot(tint.rgb, vec3(0.33))), 0.25) * 1.08;
+		color = mix(color, foam_color, foam * 0.85);
+		// Transparente en lo poco hondo (se ve el lecho), opaca en medio y en la espuma.
+		float clear = kind == 0 ? smoothstep(0.7, 1.0, edge) : smoothstep(0.35, 1.0, edge);
+		alpha = mix(0.92, 0.5, clear) * tint.a / 0.8;
+		if (kind == 1) {
+			alpha = 0.85 * tint.a / 0.8;
+		}
+		alpha = mix(alpha, 0.95 * min(1.0, tint.a / 0.8 + 0.2), foam);
 	}
-	ALBEDO = mix(color, vec3(1.0), clamp(light, 0.0, 1.0) * 0.8);
+	ALBEDO = mix(color, vec3(0.92, 0.98, 1.0), clamp(light, 0.0, 1.0) * 0.75);
 	ALPHA = clamp(alpha, 0.0, 1.0);
 }

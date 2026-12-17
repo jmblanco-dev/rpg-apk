@@ -17,6 +17,7 @@ const MIN_SCALE := 0.6
 
 static func apply(viewport: Viewport) -> void:
 	GameSettings.ensure_loaded()
+	WaterFX.apply_quality()
 	if not OS.has_feature("mobile"):
 		return
 	Engine.max_fps = TARGET_FPS

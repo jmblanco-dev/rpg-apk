@@ -1,0 +1,63 @@
+extends "res://tests/test_case.gd"
+## Agua compartida (v0.63.0): obstáculos por tramo, ondas, calidad y vadeo.
+
+func before_each() -> void:
+	GameSettings.quality = GameSettings.Quality.HIGH
+	WaterFX.apply_quality()
+
+
+func test_one_material_for_every_water() -> void:
+	assert_true(WaterFX.material() == WaterFX.material(), "río, canal, estanque y cascada comparten material")
+	assert_true(WaterFX.material().get_shader_parameter(&"foam_tex") != null, "lleva la textura de espuma")
+
+
+func test_obstacles_go_to_their_nearest_segment() -> void:
+	var segments := [[Vector2(0, 0), Vector2(0, 10)], [Vector2(0, 10), Vector2(0, 20)]]
+	var ranges := WaterFX.set_obstacles([Vector3(0.5, 15, 0.3), Vector3(-0.5, 2, 0.3), Vector3(0, 18, 0.2)], segments)
+	assert_eq(ranges[0], [0, 1], "el primer tramo tiene una piedra")
+	assert_eq(ranges[1], [1, 2], "el segundo, dos, seguidas en la lista")
+	var packed: PackedVector4Array = WaterFX.material().get_shader_parameter(&"obstacles")
+	assert_true(packed[0].is_equal_approx(Vector4(-0.5, 2, 0.3, 0)), "ordenadas por tramo")
+
+
+func test_obstacles_never_overflow_the_shader_array() -> void:
+	var many: Array = []
+	for i in WaterFX.MAX_OBSTACLES + 10:
+		many.append(Vector3(0, i * 0.1, 0.2))
+	var ranges := WaterFX.set_obstacles(many, [[Vector2(0, 0), Vector2(0, 10)]])
+	assert_eq(int(ranges[0][1]), WaterFX.MAX_OBSTACLES, "se recortan a lo que cabe en el sombreador")
+
+
+func test_ripples_live_and_fade() -> void:
+	WaterFX.material()
+	WaterFX.tick(1000.0)
+	WaterFX.tick(0.0)
+	var before := WaterFX.live_ripples()
+	WaterFX.ripple(Vector3(1, 0, 2))
+	assert_eq(WaterFX.live_ripples(), before + 1, "una onda nueva")
+	WaterFX.tick(WaterFX.RIPPLE_LIFE + 0.1)
+	assert_eq(WaterFX.live_ripples(), 0, "al rato se apaga")
+	for i in WaterFX.RIPPLES + 3:
+		WaterFX.ripple(Vector3(i, 0, 0))
+	assert_eq(WaterFX.live_ripples(), WaterFX.RIPPLES, "nunca más de las que caben: la vieja se reemplaza")
+
+
+func test_low_quality_turns_effects_off() -> void:
+	WaterFX.material()
+	GameSettings.quality = GameSettings.Quality.LOW
+	WaterFX.apply_quality()
+	assert_eq(float(WaterFX.material().get_shader_parameter(&"detail")), 0.0, "sin brillos, espuma de obstáculos ni ondas")
+	WaterFX.tick(WaterFX.RIPPLE_LIFE + 0.1)
+	WaterFX.ripple(Vector3.ZERO)
+	assert_eq(WaterFX.live_ripples(), 0, "en calidad Baja no hay ondas")
+	GameSettings.quality = GameSettings.Quality.HIGH
+	WaterFX.apply_quality()
+	assert_eq(float(WaterFX.material().get_shader_parameter(&"detail")), 1.0, "en Alta vuelven")
+
+
+func test_wading_only_at_fords() -> void:
+	for ford: Vector2 in ForestLayout.FORDS:
+		assert_true(ForestLayout.wading(ford), "en medio del vado se pisa agua")
+		var across := ForestLayout.river_direction(ford).orthogonal()
+		assert_false(ForestLayout.wading(ford + across * (ForestLayout.RIVER_WIDTH * 0.5 + 1.0)), "en la orilla, no")
+	assert_false(ForestLayout.wading(ForestLayout.BRIDGES[0]), "por el puente se va por encima")

@@ -30,11 +30,7 @@ const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 ## Lecho del río y orilla mojada (v0.61.0).
 const RIVERBED := Color(0.36, 0.33, 0.27)
 ## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
-const WATER_SHADER := preload("res://shaders/water.gdshader")
-## Espuma del río (tools/textures/make_water_foam.gd).
-const WATER_FOAM := preload("res://assets/shaders/water_foam.png")
 enum Water { POOL, CHANNEL, FALL, RIVER }
-static var _water_material: ShaderMaterial
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
 const ROOT_WOOD := Color(0.42, 0.31, 0.36)
 const BRIDGE_WOOD := Color(0.62, 0.46, 0.32)
@@ -75,6 +71,13 @@ var _reserved: Array[Vector3] = []
 var streamer: ChunkStreamer
 var decor: ForestDecor
 var _river_water: Array[MeshInstance3D] = []
+## Piedras y postes metidos en el río: x, z, radio (espuma y estela, v0.63.0).
+var _water_obstacles: Array[Vector3] = []
+## ¿Estaba el héroe en el agua? Y cuánto falta para su siguiente onda.
+var _hero_wet := false
+## Rocío de los vados y bruma de la cascada (se apagan con la calidad gráfica Baja).
+var _water_spray: Array[CPUParticles3D] = []
+var _wade_wait := 0.0
 ## Partículas de ambiente que siguen al héroe (el mapa es demasiado grande para llenarlo).
 var _followers: Array[Node3D] = []
 ## Atajos (v0.54.0): id → ShortcutGate. RegionDirector los abre y guarda.
@@ -447,6 +450,13 @@ func open_hollow(animated: bool = true) -> void:
 func _process(delta: float) -> void:
 	if _wheel_spinning and _wheel:
 		_wheel.rotation.x += delta * 1.6
+	WaterFX.tick(delta)
+	var spray_on := not WaterFX.is_low()
+	if not _water_spray.is_empty() and _water_spray[0].emitting != spray_on:
+		for spray in _water_spray:
+			spray.emitting = spray_on
+	if streamer and streamer.target and streamer.target.is_inside_tree():
+		_wade(streamer.target, delta)
 	if streamer and streamer.target and streamer.target.is_inside_tree():
 		_follow(streamer.target.global_position)
 
@@ -608,6 +618,7 @@ func _build_waterfall() -> void:
 	mist.position = fall + Vector3(0, 0.4, 1.4)
 	mist.gravity = Vector3(0, 0.6, 0)
 	add_child(mist)
+	_water_spray.append(mist)
 	# Estanque (obstáculo hasta que se vacía) y cortina que cierra el hueco.
 	_pond = MeshInstance3D.new()
 	_pond.name = "Pool"
@@ -762,11 +773,7 @@ func _set_water(live: bool) -> void:
 
 ## Pone el agua animada (material compartido) a una pieza; el color va por instancia.
 func _set_water_kind(mesh: MeshInstance3D, kind: Water) -> void:
-	if _water_material == null:
-		_water_material = ShaderMaterial.new()
-		_water_material.shader = WATER_SHADER
-		_water_material.set_shader_parameter(&"foam_tex", WATER_FOAM)
-	mesh.material_override = _water_material
+	mesh.material_override = WaterFX.material()
 	mesh.set_instance_shader_parameter(&"kind", int(kind))
 	mesh.set_instance_shader_parameter(&"tint", WATER_GRAY)
 
@@ -987,6 +994,42 @@ func _build_river() -> void:
 		_build_bridge(spot)
 	for spot: Vector2 in ForestLayout.FORDS:
 		_build_ford(spot)
+	_build_river_rocks()
+	# v0.63.0: cada tramo de río recibe los obstáculos que tiene cerca (espuma y estela).
+	var segments: Array = []
+	for i in line.size() - 1:
+		segments.append([line[i], line[i + 1]])
+	var ranges := WaterFX.set_obstacles(_water_obstacles, segments)
+	for i in mini(_river_water.size(), ranges.size()):
+		_river_water[i].set_instance_shader_parameter(&"obs_from", int(ranges[i][0]))
+		_river_water[i].set_instance_shader_parameter(&"obs_count", int(ranges[i][1]))
+
+
+## Rocas que asoman en medio de la corriente (v0.63.0) y piedras del fondo que se ven
+## por transparencia junto a las orillas. Nunca cerca de un cruce. Van en el lote.
+func _build_river_rocks() -> void:
+	var line: Array = ForestLayout.RIVER
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6300
+	for i in line.size() - 1:
+		var a: Vector2 = line[i]
+		var b: Vector2 = line[i + 1]
+		var dir := (b - a).normalized()
+		var side := dir.orthogonal()
+		# Piedras del fondo, junto a las dos orillas.
+		for k in 5:
+			var spot := a.lerp(b, rng.randf_range(0.1, 0.9)) + side * rng.randf_range(1.2, 2.2) * (1.0 if k % 2 == 0 else -1.0)
+			if ForestLayout.at_crossing(spot, 1.5):
+				continue
+			_put(PropFactory.blob(rng.randi() % 4, 0.16), Vector3(spot.x, 0.0, spot.y), Vector3(rng.randf_range(0.35, 0.6), 0.06, rng.randf_range(0.3, 0.5)), _vary(STONE, 0.05), rng.randf() * TAU, false)
+		# Una roca que asoma, en tramos alternos.
+		if i % 2 == 1:
+			var at := a.lerp(b, rng.randf_range(0.35, 0.65)) + side * rng.randf_range(0.6, 1.4) * (1.0 if rng.randf() < 0.5 else -1.0)
+			if ForestLayout.at_crossing(at, 4.0):
+				continue
+			var size := rng.randf_range(0.5, 0.75)
+			_put(PropFactory.blob(rng.randi() % 4, 0.2), Vector3(at.x, 0.12, at.y), Vector3(size, 0.38, size * 0.85), _vary(STONE, 0.05), rng.randf() * TAU, true)
+			_water_obstacles.append(Vector3(at.x, at.y, size * 0.5))
 
 
 func _river_direction(at: Vector2) -> Vector2:
@@ -1010,6 +1053,8 @@ func _build_bridge(at: Vector2) -> void:
 		for k in 4:
 			var post := rail + Vector3(across.x, 0, across.y) * (-length * 0.5 + k * length / 3.0)
 			_put(PropFactory.box(), post + Vector3(0, 0.4, 0), Vector3(0.16, 0.8, 0.16), _vary(DEAD_WOOD_DARK, 0.03), yaw)
+			if absf(Vector2(post.x - at.x, post.z - at.y).dot(across)) < ForestLayout.RIVER_WIDTH * 0.5:
+				_water_obstacles.append(Vector3(post.x, post.z, 0.14))
 		var from := Vector2(rail.x, rail.z) - across * length * 0.5
 		var to := Vector2(rail.x, rail.z) + across * length * 0.5
 		_box(from, to, 0.3, 1.2)
@@ -1029,6 +1074,24 @@ func _build_ford(at: Vector2) -> void:
 			var spot := at + offset + along * (s_ + stagger) + Vector2(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06))
 			# Con contorno (sombra activada): cada piedra se ve suelta.
 			_put(PropFactory.blob(_rng.randi() % 4, 0.16), Vector3(spot.x, 0.1, spot.y), Vector3(0.6, 0.22, 0.52), _vary(STONE, 0.05), _rng.randf() * TAU, true)
+			if absf((spot - at).dot(across)) < ForestLayout.RIVER_WIDTH * 0.5:
+				_water_obstacles.append(Vector3(spot.x, spot.y, 0.28))
+	# v0.63.0: rocío fino donde el agua choca con las piedras, río abajo (6 gotas; con la
+	# calidad gráfica Baja no sale).
+	var flow := _river_direction(at)
+	var spray := _make_particles(6, 0.7, Color(0.9, 0.96, 1.0), 0.05)
+	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	spray.emission_box_extents = Vector3(ForestLayout.RIVER_WIDTH * 0.4, 0.05, 0.15)
+	spray.position = Vector3(at.x + flow.x * 0.7, 0.15, at.y + flow.y * 0.7)
+	spray.rotation.y = atan2(across.x, across.y) - PI * 0.5
+	spray.direction = Vector3(0, 1, 0)
+	spray.spread = 25.0
+	spray.gravity = Vector3(0, -4.0, 0)
+	spray.initial_velocity_min = 0.8
+	spray.initial_velocity_max = 1.4
+	spray.emitting = not WaterFX.is_low()
+	add_child(spray)
+	_water_spray.append(spray)
 
 
 # --- Acantilados, raíces y zarzas (ForestLayout) ---------------------------------------
@@ -1129,3 +1192,29 @@ func _box(a: Vector2, b: Vector2, width: float, height: float) -> CollisionShape
 	shape.rotation.y = atan2(b.x - a.x, b.y - a.y)
 	_body.add_child(shape)
 	return shape
+
+
+# --- El héroe en el agua (v0.63.0) ------------------------------------------------------
+
+## Ondas al andar por el agua de un vado o de la orilla, y una salpicadura al entrar y al
+## salir. Lo mismo valdría para enemigos u objetos: basta con llamar a WaterFX.ripple.
+func _wade(body: Node3D, delta: float) -> void:
+	var at := body.global_position
+	var wet := at.y < 0.4 and ForestLayout.wading(Vector2(at.x, at.z))
+	if wet != _hero_wet:
+		_hero_wet = wet
+		WaterFX.ripple(at, 1.0)
+		if not WaterFX.is_low():
+			CombatFX.burst(at + Vector3(0, 0.15, 0), Color(0.85, 0.95, 1.1), 8, 2.2, 0.07, 0.4, -9.0, 50.0)
+	if not wet:
+		return
+	_wade_wait -= delta
+	var moving := body is CharacterBody3D and Vector2((body as CharacterBody3D).velocity.x, (body as CharacterBody3D).velocity.z).length() > 0.8
+	if moving and _wade_wait <= 0.0:
+		_wade_wait = 0.32
+		WaterFX.ripple(at, 0.7)
+		if not WaterFX.is_low():
+			CombatFX.burst(at + Vector3(0, 0.1, 0), Color(0.85, 0.95, 1.1), 4, 1.6, 0.06, 0.3, -9.0, 40.0)
+	elif not moving and _wade_wait <= -0.9:
+		_wade_wait = 0.0
+		WaterFX.ripple(at, 0.35)
