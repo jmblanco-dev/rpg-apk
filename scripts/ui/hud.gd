@@ -555,19 +555,16 @@ func _on_hero_leveled_up(level: int, rewards: LevelRewards) -> void:
 	banner.show_ribbon("¡NIVEL %d!" % level, "  ·  ".join(gains), UiStyle.GOLD, 2.2)
 
 
-## La historia abre funciones: cinta «¡Nuevo!» y Lumo lo explica. Pasa una sola vez por
-## función, así que pausa hasta que se lea (v0.51.0: antes no pausaba y en el prólogo te
-## pegaban mientras leías).
+## La historia abre funciones: el botón o la pestaña aparecen ya, pero lo que Lumo
+## cuenta (y su guía) espera a un rato de calma, de uno en uno (Guides, v0.65.1).
 func _on_milestone_reached(_milestone: StringName, features: Array[StringName]) -> void:
 	if features.is_empty():
 		return
 	refresh_features()
-	var names: PackedStringArray = []
-	var lines: PackedStringArray = []
-	for feature in features:
-		names.append(StoryFeatures.display_name(feature))
-		if StoryFeatures.lumo_line(feature) != "":
-			lines.append(StoryFeatures.lumo_line(feature))
+
+
+## Lección de Guides: cinta «¡Nuevo!» y Lumo lo explica (pausa hasta que se lea).
+func announce_features(names: PackedStringArray, lines: PackedStringArray) -> void:
 	if not lines.is_empty():
 		dialogue.play([DialogueLine.make(StorySpeakers.LUMO, " ".join(lines))] as Array[DialogueLine])
 	banner.show_ribbon("¡NUEVO!", " · ".join(names), Color(1.0, 0.86, 0.4), 2.6)

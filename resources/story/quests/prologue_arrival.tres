@@ -31,17 +31,12 @@ text = "Derrota a los apagados"
 intro = Array[ExtResource("1_lber7")]([SubResource("Resource_k0lvn"), SubResource("Resource_fgjlq")])
 
 [sub_resource type="Resource" id="Resource_4vkdk"]
-script = ExtResource("1_lber7")
-text = "¡Eso es! Tu arma guarda un truco: el botón pequeño junto al de atacar. ¡Pruébalo!"
-
-[sub_resource type="Resource" id="Resource_wyee5"]
 script = ExtResource("2_45vfa")
 type = 4
 target = &"secondary"
 text = "Usa el truco de tu arma"
-intro = Array[ExtResource("1_lber7")]([SubResource("Resource_4vkdk")])
 
-[sub_resource type="Resource" id="Resource_0k7y1"]
+[sub_resource type="Resource" id="Resource_wyee5"]
 script = ExtResource("1_lber7")
 text = "¡Qué brillo! Pero algo grande se mueve entre los árboles…"
 
@@ -50,8 +45,8 @@ script = ExtResource("3_5re1q")
 id = &"prologue_arrival"
 title = "La llegada"
 summary = "Un portal te ha dejado en un claro gris. Lumo te enseña a defenderte."
-objectives = Array[ExtResource("2_45vfa")]([SubResource("Resource_y501w"), SubResource("Resource_wyee5")])
+objectives = Array[ExtResource("2_45vfa")]([SubResource("Resource_y501w"), SubResource("Resource_4vkdk")])
 intro = Array[ExtResource("1_lber7")]([SubResource("Resource_41tt5"), SubResource("Resource_prjmv"), SubResource("Resource_bt2vy")])
-outro = Array[ExtResource("1_lber7")]([SubResource("Resource_0k7y1")])
+outro = Array[ExtResource("1_lber7")]([SubResource("Resource_wyee5")])
 reward_xp = 40
 reward_gold = 20

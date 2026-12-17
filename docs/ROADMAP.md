@@ -572,6 +572,26 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.65.1 — Un prólogo con calma y guías que no deciden por ti
+
+- **Empezar sin golpes.** La primera vez en el claro, los apagados aparecen cuando Lumo
+  ya ha dado la bienvenida y explicado los controles, con dos segundos para probar a
+  moverse. Antes salían a la vez que el héroe y pegaban antes del primer cartel.
+- **Una cosa nueva cada vez.** Al abrirse una función (el truco del arma, el equipo, el
+  golpe fuerte, los atributos…) el botón aparece ya, pero lo que cuenta Lumo, el cartel
+  «¡NUEVO!» y su guía esperan a un rato de calma: sin enemigos a menos de 11 m, sin
+  diálogos ni pantallas abiertas y tras 4 s tranquilos desde lo último que se enseñó. Van
+  de una en una y la guía sale justo después de su explicación (`Guides`, lecciones en
+  `guides_pending`). Antes, en la primera pelea salían tres explicaciones seguidas.
+- **Las guías ya no aplican, mejoran ni equipan por ti.** Los pasos «Toca para seguir» sólo
+  explican: el toque se lo queda la guía aunque caiga sobre el botón resaltado (antes
+  pulsaba «Mejorar» o «Fusionar»). La guía de atributos ya no obliga a repartir un punto ni
+  a pulsar «Aplicar», y la de equipo enseña «Equipar» sin ponerte la pieza.
+- El jefe del prólogo aparece 1,5 s después de su presentación (antes 0,6 s), y el paso
+  «Usa el truco de tu arma» ya no repite lo que Lumo acaba de contar.
+- `tools/preview/capture_place.gd`: `--prologue` (partida nueva), `--fresh` (primera vez en
+  el Bosque) y `--seq` (una captura por segundo).
+
 ## v0.65.0 — Fase D: viaje entre regiones y la llegada a las Dunas Doradas
 
 Primer paso de la fase D de la historia (`docs/STORY.md` §11): el mundo ya tiene seis

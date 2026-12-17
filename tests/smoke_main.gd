@@ -1525,14 +1525,17 @@ func _check_guides(main: Node, player: Player) -> void:
 		sheet.equipment_tab.select_bag_item(helm)
 		await _frames(3)
 		hud.dialogue.skip_all()
-		_check(guides.step_index() == 3, "y luego «Equipar»")
-		player.progression.equip_item(helm)
+		_check(guides.step_index() == 3, "y luego enseña «Equipar»")
+		# «Toca para seguir» sólo explica: el toque sobre «Equipar» no la equipa (v0.65.1).
+		var action := hud.find_child("Action", true, false) as Control
+		for down in [true, false]:
+			var touch := InputEventScreenTouch.new()
+			touch.pressed = down
+			touch.position = action.get_global_rect().get_center() if action else Vector2(10, 10)
+			root.push_input(touch)
 		await _frames(3)
 		hud.dialogue.skip_all()
-		_check(guides.step_index() == 4, "tras equipar, el último paso enseña la ranura")
-		guides._tapped = true
-		await _frames(3)
-		hud.dialogue.skip_all()
+		_check(player.progression.inventory.get_equipped(helm.slot()) != helm, "la guía no equipa la pieza por ti")
 		_check(guides.current == &"" and guides.has_seen(Guides.EQUIP), "la guía se marca como vista")
 		_check(not guides.start(Guides.EQUIP), "y no se repite")
 		sheet.close()
@@ -1545,11 +1548,19 @@ func _check_guides(main: Node, player: Player) -> void:
 	guides._skip.pressed.emit()
 	await _frames(2)
 	_check(guides.current == &"" and guides.has_seen(Guides.ATTRIBUTES) and not paused, "«Saltar guía» la cierra, la marca y devuelve el juego")
-	# Hitos: una función nueva apunta su guía y arranca cuando el juego está libre.
+	# Hitos (v0.65.1): una función nueva deja una lección que espera un rato de calma; al
+	# contarla Lumo, su guía va justo detrás.
 	player.progression.story.profile.story["flags"].erase("guide_map")
-	guides.queue(Guides.MAP)
+	guides._on_milestone(&"map_charted", [StoryFeatures.MAP] as Array[StringName])
+	_check(guides.pending_lessons().size() == 1, "un hito deja su lección pendiente")
+	await _frames(6)
+	_check(guides.current == &"" and guides.pending_lessons().size() == 1, "sin rato de calma, la lección espera")
+	guides._unqueue(StringName(guides.pending_lessons()[0]))
+	guides._teach(PackedStringArray([String(StoryFeatures.MAP)]))
+	_check(hud.dialogue.is_busy(), "Lumo cuenta lo nuevo")
+	hud.dialogue.skip_all()
 	await _frames(20)
-	_check(guides.current == Guides.MAP, "la guía apuntada arranca sola (%s)" % guides.current)
+	_check(guides.current == Guides.MAP, "y su guía arranca justo después (%s)" % guides.current)
 	guides.skip()
 	await _frames(2)
 	Guides.enabled = false

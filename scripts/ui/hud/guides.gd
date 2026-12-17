@@ -6,10 +6,16 @@ extends CanvasLayer
 ## (bandera `guide_<id>` en la historia) y se puede saltar.
 ##
 ## Disparadores:
-##  - Hitos de la historia (StoryFeatures): se apuntan como pendientes en la partida
-##    (`guides_pending`) y arrancan en cuanto el juego está libre (sin diálogos ni otras
-##    pantallas), también tras cambiar de escena.
+##  - Hitos de la historia (StoryFeatures): cada hito deja una **lección** pendiente en la
+##    partida (`guides_pending`, entrada «lesson:<función>,…»): Lumo cuenta lo nuevo, sale
+##    el cartel «¡NUEVO!» y, justo después, su guía si la tiene. Las lecciones van de una
+##    en una y sólo con calma (v0.65.1): sin enemigos cerca, sin diálogos ni pantallas, y
+##    tras TEACH_GAP segundos tranquilos desde lo último que se enseñó. Antes todo salía a
+##    la vez en mitad de la primera pelea del prólogo.
 ##  - Pantallas que se abren por primera vez (forja, fusión, viaje): `on_screen_opened`.
+##
+## Los pasos «Toca para seguir» sólo explican: el toque se lo queda la guía (no pulsa el
+## botón resaltado). Las guías no obligan a aplicar, mejorar ni equipar (v0.65.1).
 ##
 ## Mientras hay una guía el juego está en pausa (`holding`); el HUD deja abrir sus
 ## pantallas igualmente (Hud._paused). Lo que se resalta recibe el toque aunque esté en
@@ -38,6 +44,11 @@ const BY_FEATURE := {
 	StoryFeatures.MAP: MAP,
 }
 const PENDING_FLAG := "guides_pending"
+const LESSON_PREFIX := "lesson:"
+## Segundos de calma (jugando, sin enemigos cerca) entre una lección y la siguiente.
+const TEACH_GAP := 4.0
+## «Sin enemigos cerca»: ninguno vivo a menos de estos metros del héroe.
+const CALM_RADIUS := 11.0
 ## Si el objetivo de un paso no aparece en este tiempo, el paso se salta.
 const MISSING_SECONDS := 2.5
 const DIM := Color(0.02, 0.01, 0.06, 0.72)
@@ -64,6 +75,10 @@ var _layer: Control
 var _bubble: Label
 var _skip: Button
 var _paused_by_me := false
+## Segundos seguidos de calma (se reinicia con cada diálogo, guía, pantalla o enemigo cerca).
+var _quiet := 0.0
+## Guía que va pegada a la lección que se acaba de contar (arranca sin esperar la calma).
+var _follow_up: StringName = &""
 
 
 func setup(owner_hud: Hud, hero: CharacterProgression) -> void:
@@ -177,6 +192,7 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_update_quiet(delta)
 	if current == &"":
 		_try_pending()
 		return
@@ -217,6 +233,12 @@ func _input(event: InputEvent) -> void:
 	if not at.is_finite():
 		return
 	if _skip.get_global_rect().has_point(at):
+		return
+	# «Toca para seguir»: cualquier toque vale y se lo queda la guía (no pulsa lo resaltado).
+	if _step >= 0 and _step < _steps.size() and _steps[_step].get("tap", false):
+		if UiStyle.is_press(event) and _hole.has_area():
+			_tapped = true
+		get_viewport().set_input_as_handled()
 		return
 	if _hole.has_area() and _hole.grow(6.0).has_point(at):
 		if UiStyle.is_press(event):
@@ -262,6 +284,7 @@ func _finish(skipped: bool) -> void:
 	if _paused_by_me and not hud.has_open_screen() and not (hud.dialogue and hud.dialogue.is_busy()):
 		get_tree().paused = false
 	_paused_by_me = false
+	_quiet = 0.0
 	GameSession.mark_dirty()
 	guide_finished.emit(id, skipped)
 
@@ -276,15 +299,78 @@ func _try_pending() -> void:
 		return
 	if hud._player == null or hud._player.health.is_dead:
 		return
-	var id := StringName(pending[0])
+	var entry := String(pending[0])
+	# La guía de la lección recién contada va enseguida; lo demás espera su rato de calma.
+	if StringName(entry) != _follow_up and _quiet < TEACH_GAP:
+		return
+	_follow_up = &""
+	if entry.begins_with(LESSON_PREFIX):
+		_unqueue(StringName(entry))
+		_teach(entry.trim_prefix(LESSON_PREFIX).split(",", false))
+		return
+	var id := StringName(entry)
 	if not start(id):
 		_unqueue(id)
 
 
+## Lumo cuenta lo que se ha abierto, sale el cartel y su guía queda la primera de la cola.
+func _teach(features: PackedStringArray) -> void:
+	var names: PackedStringArray = []
+	var lines: PackedStringArray = []
+	var guides: Array[StringName] = []
+	for raw in features:
+		var feature := StringName(raw)
+		names.append(StoryFeatures.display_name(feature))
+		if StoryFeatures.lumo_line(feature) != "":
+			lines.append(StoryFeatures.lumo_line(feature))
+		if BY_FEATURE.has(feature) and not has_seen(BY_FEATURE[feature]):
+			guides.append(BY_FEATURE[feature])
+	_quiet = 0.0
+	hud.announce_features(names, lines)
+	var pending := _pending()
+	for i in range(guides.size() - 1, -1, -1):
+		pending.erase(String(guides[i]))
+		pending.insert(0, String(guides[i]))
+	story.set_flag(PENDING_FLAG, pending)
+	if not guides.is_empty():
+		_follow_up = guides[0]
+
+
+## Calma: jugando (sin pausa, diálogo ni pantalla), vivo y sin enemigos cerca.
+func is_calm() -> bool:
+	if hud == null or hud._player == null or hud._player.health.is_dead:
+		return false
+	if get_tree().paused or hud.has_open_screen() or (hud.dialogue and hud.dialogue.is_busy()):
+		return false
+	var hero := hud._player
+	# Muñecos de la Plaza: no son peligro.
+	if hero.practice:
+		return true
+	return TargetFinder.find_nearest(hero.global_position, get_tree().get_nodes_in_group(&"enemies"), CALM_RADIUS) == null
+
+
+func _update_quiet(delta: float) -> void:
+	if current != &"" or not is_calm():
+		_quiet = 0.0
+	else:
+		_quiet += delta
+
+
+## Lecciones que quedan por contar (tests).
+func pending_lessons() -> Array:
+	return _pending().filter(func(entry: String) -> bool: return entry.begins_with(LESSON_PREFIX))
+
+
 func _on_milestone(_milestone: StringName, features: Array[StringName]) -> void:
+	var told: PackedStringArray = []
 	for feature in features:
-		if BY_FEATURE.has(feature):
-			queue(BY_FEATURE[feature])
+		if StoryFeatures.lumo_line(feature) != "" or BY_FEATURE.has(feature):
+			told.append(String(feature))
+	if told.is_empty():
+		return
+	var pending := _pending()
+	pending.append(LESSON_PREFIX + ",".join(told))
+	story.set_flag(PENDING_FLAG, pending)
 
 
 func _pending() -> Array:
@@ -407,18 +493,13 @@ func _equip_steps() -> Array[Dictionary]:
 		return []
 	var steps := _menu_steps(GameMenu.INVENTORY, "Entra en el Inventario.", func() -> bool: return _sheet() != null)
 	steps.append({
-		"text": "Esta es la pieza que te ha caído. Tócala.",
+		"text": "Esta es la pieza que te ha caído. Tócala para ver qué tiene.",
 		"target": func() -> Rect2: return _rect_of("Bag_%s" % item.uid),
 		"done": func() -> bool: return _sheet() != null and _sheet().equipment_tab.selected_item() == item,
 	})
 	steps.append({
-		"text": "Pulsa «Equipar» para ponértela.",
+		"text": "Si te gusta, «Equipar» te la pone: lo que llevas se ve en tu héroe. Tú decides. Toca para seguir.",
 		"target": func() -> Rect2: return _rect_of("Action"),
-		"done": func() -> bool: return progression.inventory.get_equipped(item.slot()) == item,
-	})
-	steps.append({
-		"text": "¡Hecho! Lo que llevas puesto se ve en tu héroe. Toca para seguir.",
-		"target": func() -> Rect2: return _rect_of("Slot_%s" % GearSlot.key(item.slot())),
 		"tap": true,
 	})
 	return steps
@@ -427,14 +508,9 @@ func _equip_steps() -> Array[Dictionary]:
 func _attribute_steps() -> Array[Dictionary]:
 	var steps := _menu_steps(GameMenu.CHARACTER, "Entra en tu Personaje.", func() -> bool: return _sheet() != null)
 	steps.append({
-		"text": "Con «+» repartes los puntos que ganas al subir de nivel.",
+		"text": "Al subir de nivel ganas puntos. Con «+» los repartes y con «Aplicar» te los quedas, cuando quieras. Toca para seguir.",
 		"target": func() -> Rect2: return _first_enabled_plus(),
-		"done": func() -> bool: return _sheet() != null and _sheet().hero_tab.pending_total() > 0,
-	})
-	steps.append({
-		"text": "Pulsa «Aplicar» para quedártelos.",
-		"target": func() -> Rect2: return _rect_of("Apply"),
-		"done": func() -> bool: return _sheet() != null and _sheet().hero_tab.pending_total() == 0,
+		"tap": true,
 	})
 	steps.append({
 		"text": "Y aquí están los talentos: cambian cómo luchas.",
@@ -462,7 +538,7 @@ func _forge_steps() -> Array[Dictionary]:
 			"tap": true,
 		},
 		{
-			"text": "El precio sale aquí; cuando lo tengas, pulsa el botón. Toca para seguir.",
+			"text": "El precio sale aquí. Cuando tengas lo que pide, este botón la mejora. Toca para seguir.",
 			"target": func() -> Rect2: return _rect_of("Action"),
 			"tap": true,
 		},
@@ -482,7 +558,7 @@ func _fusion_steps() -> Array[Dictionary]:
 			"tap": true,
 		},
 		{
-			"text": "Las que sirven se marcan en naranja. Con tres, pulsa «Fusionar». Toca para seguir.",
+			"text": "Las que sirven se marcan en naranja. Con tres, este botón las fusiona. Toca para seguir.",
 			"target": func() -> Rect2: return _rect_of("Action"),
 			"tap": true,
 		},
@@ -516,7 +592,7 @@ func _travel_steps() -> Array[Dictionary]:
 			"done": func() -> bool: return _screen(TravelPanel) != null and (_screen(TravelPanel) as TravelPanel).has_selection(),
 		},
 		{
-			"text": "Pulsa «Viajar» para ir allí al momento.",
+			"text": "Con «Viajar» llegas allí al momento. Toca para seguir.",
 			"target": func() -> Rect2: return _rect_of("Travel"),
 			"tap": true,
 		},

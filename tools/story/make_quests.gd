@@ -24,9 +24,8 @@ func _initialize() -> void:
 			[L, "Esas criaturas grises son apagados: la Penumbra les ha robado el color."],
 			[L, "Muévete con el círculo de la izquierda y ataca con el botón grande. ¡Y rueda para esquivar!"],
 		]),
-		_step(O.USE_SKILL, &"secondary", 1, "Usa el truco de tu arma", [
-			[L, "¡Eso es! Tu arma guarda un truco: el botón pequeño junto al de atacar. ¡Pruébalo!"],
-		]),
+		# Sin presentación propia: Lumo ya lo cuenta al abrirse la habilidad (Guides).
+		_step(O.USE_SKILL, &"secondary", 1, "Usa el truco de tu arma"),
 	])
 	arrival.chapter = 0
 	arrival.intro = _lines([

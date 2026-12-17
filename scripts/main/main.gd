@@ -57,6 +57,10 @@ const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
 const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
 const QUEST_DELAY := 1.2
+## Tras la bienvenida del prólogo, segundos para probar a moverse antes de los apagados.
+const WELCOME_CALM := 2.0
+## Tras la presentación de un jefe, segundos antes de que aparezca.
+const BOSS_DELAY := 1.5
 
 @onready var arena: ArenaBuilder = $Arena
 @onready var player: Player = $Player
@@ -204,7 +208,10 @@ func _ready() -> void:
 		RaidLedger.begin(story, player.progression.wallet)
 	# Campamentos fijos (tras _connect_story: el claro ya en calma no los pone).
 	if not spawner.paused:
-		spawner.spawn_camps()
+		if in_prologue and not story.has_seen("intro:prologue_arrival"):
+			_spawn_camps_after_welcome()
+		else:
+			spawner.spawn_camps()
 	# Antes de que aparezca el primer enemigo: compila los shaders del combate.
 	var warm: Array[PackedScene] = spawner.enemy_scenes.duplicate()
 	if in_prologue:
@@ -412,6 +419,19 @@ func _connect_story() -> void:
 				story.notify(QuestObjective.Type.REACH, &"dunes"))
 
 
+## Primera vez en el prólogo (v0.65.1): los apagados salen cuando Lumo ya ha dado la
+## bienvenida y ha explicado los controles, no antes (te pegaban antes del primer cartel).
+func _spawn_camps_after_welcome() -> void:
+	await get_tree().create_timer(QUEST_DELAY + 0.3, false).timeout
+	while is_inside_tree() and hud.dialogue.is_busy():
+		await get_tree().create_timer(0.2, true).timeout
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(WELCOME_CALM, false).timeout
+	if is_inside_tree() and not spawner.paused:
+		spawner.spawn_camps()
+
+
 func _on_quest_started(quest: QuestData) -> void:
 	# Saliendo hacia otro lugar: la presentación se cuenta al llegar (_play_pending_intros).
 	if _leaving:
@@ -493,7 +513,7 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 	# (En la región los jefes despiertan al entrar en su sala: RegionDirector.)
 	if objective.type == QuestObjective.Type.DEFEAT_BOSS and BOSS_SCENES.has(objective.target) and region == null and not RegionOne.is_location(location):
 		# Cuando acabe la conversación, para no pelear con el juego en pausa.
-		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+		get_tree().create_timer(BOSS_DELAY).timeout.connect(func() -> void:
 			if is_inside_tree() and story.current_objective(quest) == objective:
 				spawn_boss(objective.target))
 	if objective.type == QuestObjective.Type.REACH and objective.target == &"portal" and arena is ClearingBuilder:
