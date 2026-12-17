@@ -9,8 +9,10 @@ const MARKER_SHADER := preload("res://shaders/ground_marker.gdshader")
 static var _particle_mesh: Mesh
 static var _particle_material: StandardMaterial3D
 static var _shrink_curve: Curve
-static var _slash_mesh: ArrayMesh
-static var _slash_materials: Dictionary = {}
+static var _slash_meshes: Dictionary = {}
+static var _slash_material: ShaderMaterial
+static var _flash_mesh: ArrayMesh
+static var _flash_material: StandardMaterial3D
 static var _marker_material: ShaderMaterial
 static var _marker_mesh: PlaneMesh
 static var _hitstop_active := false
@@ -186,6 +188,8 @@ static func kick_dust(color: Color) -> CPUParticles3D:
 ## Mismo emisor compartido que burst() (sin materiales nuevos).
 static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_color: Color) -> void:
 	var extra := 1.6 if critical else 1.0
+	# v0.66.0: un destello en estrella marca el instante del golpe (antes, sólo motas).
+	impact_flash(at, 1.1 if family == &"greatsword" else (0.7 if family == &"dagger" else 0.9), critical)
 	match family:
 		&"sword", &"greatsword":
 			var heavy := family == &"greatsword"
@@ -308,65 +312,118 @@ static func _add_bolt(label: Label3D) -> void:
 
 # --- Tajo del arma ---------------------------------------------------------------
 
-## Media luna que barre el arco del arma.
-## `from_left`: barre al revés (golpes con la mano izquierda, v0.64.0).
-static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degrees: float, color: Color, from_left: bool = false) -> void:
-	if _slash_mesh == null:
-		_slash_mesh = _build_slash_mesh(150.0)
-	var key := color.to_html()
-	if not _slash_materials.has(key):
-		var material := StandardMaterial3D.new()
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		material.cull_mode = BaseMaterial3D.CULL_DISABLED
-		material.vertex_color_use_as_albedo = true
-		material.albedo_color = Color(color.r * 1.6, color.g * 1.6, color.b * 1.6)
-		_slash_materials[key] = material
-	var mesh := MeshInstance3D.new()
-	mesh.mesh = _slash_mesh
-	mesh.material_override = _slash_materials[key]
-	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not _spawn(mesh, origin + Vector3(0, 0.75, 0)):
+const SLASH_SHADER := preload("res://shaders/slash.gdshader")
+## Duración del tajo (s): la cabeza recorre el arco y la cola la sigue hasta borrarlo.
+const SLASH_TIME := 0.2
+## Inclinación del plano del tajo (rad): de lado se veía plano desde la cámara alta.
+const SLASH_TILT := 0.3
+
+## Media luna que se dibuja al paso de la hoja (v0.66.0, shaders/slash.gdshader): filo
+## blanco en la cabeza, cuerpo del color del arma y una cola que se apaga. Antes era una
+## media luna lisa que giraba un poco y se quedaba quieta desvaneciéndose.
+## `from_left`: barre al revés (golpes con la mano izquierda). `tilt`: inclinación del
+## plano (-1…1, en SLASH_TILT): cada golpe de la serie cae con otro ángulo.
+static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degrees: float, color: Color, from_left: bool = false, tilt: float = 0.0, heavy: bool = false) -> void:
+	var arc := snappedf(clampf(arc_degrees, 40.0, 360.0), 10.0)
+	if not _slash_meshes.has(arc):
+		_slash_meshes[arc] = _build_slash_mesh(arc)
+	if _slash_material == null:
+		_slash_material = ShaderMaterial.new()
+		_slash_material.shader = SLASH_SHADER
+	var pivot := Node3D.new()
+	pivot.name = "Slash"
+	if not _spawn(pivot, origin + Vector3(0, 0.8, 0)):
 		return
-	var yaw := atan2(direction.x, direction.z)
-	var width := clampf(arc_degrees / 150.0, 0.4, 2.0)
-	# Barre de derecha a izquierda del personaje, igual que el brazo.
-	var side := -1.0 if from_left else 1.0
-	mesh.rotation.y = yaw - 0.5 * side
-	mesh.scale = Vector3(radius * 0.75 * width, 1.0, radius * 0.75)
-	var tween := mesh.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(mesh, "rotation:y", yaw + 0.35 * side, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tween.tween_property(mesh, "scale", Vector3(radius * width, 1.0, radius), 0.16).set_ease(Tween.EASE_OUT)
-	tween.tween_property(mesh, "transparency", 1.0, 0.2).set_delay(0.06)
-	tween.chain().tween_callback(mesh.queue_free)
+	pivot.rotation.y = atan2(direction.x, direction.z)
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = _slash_meshes[arc]
+	mesh.material_override = _slash_material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.rotation.z = SLASH_TILT * tilt
+	var size := radius * (1.0 if heavy else 0.92)
+	mesh.scale = Vector3(-size if from_left else size, 1.0, size)
+	mesh.set_instance_shader_parameter(&"tint", color)
+	mesh.set_instance_shader_parameter(&"tail", 0.7 if heavy else 0.55)
+	mesh.set_instance_shader_parameter(&"progress", 0.15)
+	pivot.add_child(mesh)
+	var time := SLASH_TIME * (1.25 if heavy else 1.0)
+	var tween := pivot.create_tween()
+	tween.tween_method(func(value: float) -> void: mesh.set_instance_shader_parameter(&"progress", value), 0.15, 1.8, time).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(pivot.queue_free)
 
 
+## Arco plano en XZ centrado en +Z, de radio 1: UV.x a lo largo (0 a la derecha del
+## héroe, 1 a la izquierda), UV.y de dentro (0) a fuera (1).
 static func _build_slash_mesh(arc_degrees: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments := 18
+	var segments := clampi(int(arc_degrees / 8.0), 10, 40)
 	var half := deg_to_rad(arc_degrees) * 0.5
-	var previous_inner := Vector3.ZERO
-	var previous_outer := Vector3.ZERO
-	var previous_alpha := 0.0
-	for i in segments + 1:
-		var t := float(i) / segments
-		var angle := lerpf(-half, half, t)
-		var taper := sin(t * PI)
-		var inner_radius := 1.0 - 0.42 * taper
-		var inner := Vector3(sin(angle) * inner_radius, 0, cos(angle) * inner_radius)
-		var outer := Vector3(sin(angle), 0, cos(angle))
-		# Más intenso en el borde de ataque (t alto) para dar sensación de barrido.
-		var alpha := taper * lerpf(0.35, 1.0, t)
-		if i > 0:
-			for vertex: Array in [[previous_inner, previous_alpha * 0.2], [previous_outer, previous_alpha], [outer, alpha], [previous_inner, previous_alpha * 0.2], [outer, alpha], [inner, alpha * 0.2]]:
-				tool.set_color(Color(1, 1, 1, vertex[1]))
-				tool.add_vertex(vertex[0])
-		previous_inner = inner
-		previous_outer = outer
-		previous_alpha = alpha
+	for i in segments:
+		var corners: Array = []
+		for k in 2:
+			var t := float(i + k) / segments
+			var angle := lerpf(-half, half, t)
+			# Más ancho en el centro del arco, fino en las puntas.
+			var inner := 1.0 - 0.38 * sin(t * PI) - 0.06
+			corners.append([Vector3(sin(angle) * inner, 0, cos(angle) * inner), Vector2(t, 0.0)])
+			corners.append([Vector3(sin(angle), 0, cos(angle)), Vector2(t, 1.0)])
+		for index in [0, 1, 3, 0, 3, 2]:
+			tool.set_uv(corners[index][1])
+			tool.add_vertex(corners[index][0])
+	return tool.commit()
+
+
+## Destello del impacto (v0.66.0): una estrella plana que salta y se encoge en el punto
+## del golpe, mirando a la cámara. Más grande y caliente en los críticos.
+static func impact_flash(at: Vector3, size: float = 0.9, critical: bool = false) -> void:
+	if _flash_mesh == null:
+		_flash_mesh = _build_star_mesh()
+		_flash_material = StandardMaterial3D.new()
+		_flash_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_flash_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_flash_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_flash_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_flash_material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		_flash_material.vertex_color_use_as_albedo = true
+		_flash_material.no_depth_test = true
+		_flash_material.albedo_color = Color(1.6, 1.6, 1.6)
+	var flash := MeshInstance3D.new()
+	flash.name = "ImpactFlash"
+	flash.mesh = _flash_mesh
+	flash.material_override = _flash_material
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(flash, at):
+		return
+	var big := size * (1.5 if critical else 1.0)
+	flash.scale = Vector3.ONE * big * 0.35
+	var turn := randf() * TAU
+	flash.rotation.z = turn
+	var tween := flash.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(flash, "scale", Vector3.ONE * big, 0.05).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(flash, "transparency", 1.0, 0.13).set_delay(0.04)
+	tween.tween_property(flash, "rotation:z", turn + 0.4, 0.17)
+	tween.chain().tween_callback(flash.queue_free)
+
+
+## Estrella de cuatro puntas largas y cuatro cortas, blanca en el centro.
+static func _build_star_mesh() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var points := 8
+	for i in points:
+		var a0 := TAU * i / points
+		var a1 := TAU * (i + 0.5) / points
+		var a2 := TAU * (i + 1) / points
+		var long_ray := 0.5 if i % 2 == 0 else 0.26
+		var next_ray := 0.5 if (i + 1) % 2 == 0 else 0.26
+		var tip := Vector3(cos(a0), sin(a0), 0) * long_ray
+		var valley := Vector3(cos(a1), sin(a1), 0) * 0.08
+		var tip2 := Vector3(cos(a2), sin(a2), 0) * next_ray
+		for vertex: Array in [[Vector3.ZERO, 1.0], [tip, 0.0], [valley, 0.35], [Vector3.ZERO, 1.0], [valley, 0.35], [tip2, 0.0]]:
+			tool.set_color(Color(1.0, 0.95, 0.8, vertex[1]))
+			tool.add_vertex(vertex[0])
 	return tool.commit()
 
 

@@ -30,6 +30,11 @@ const MIN_SPEED := 0.6
 const MAX_SPEED := 2.4
 ## Recuperación que se deja ver tras el golpe antes de volver a la locomoción.
 const RECOVER_TIME := 0.22
+## Golpes con anticipación (v0.66.0): la carga recorre WINDUP_SHARE del camino hasta el
+## impacto en WINDUP_TIME del tiempo (más lenta) y el resto sale de golpe. El impacto cae
+## en el mismo instante que antes; antes todo el clip iba a la misma velocidad.
+const WINDUP_SHARE := 0.6
+const WINDUP_TIME := 0.78
 ## Por debajo de esta fracción de la velocidad máxima los golpes son de cuerpo entero.
 const STILL_BLEND := 0.35
 
@@ -51,6 +56,10 @@ var _trails: Array[WeaponTrail] = []
 var _blend := Vector2.ZERO
 ## Segundos que le quedan a cada capa antes de fundirse (0: la decide el clip).
 var _remaining := {&"upper": 0.0, &"full": 0.0}
+## Cambios de velocidad pendientes de cada capa: [[segundos, velocidad], …] (v0.66.0).
+var _speed_plan := {&"upper": [], &"full": []}
+## Giro y cabeceo del cuerpo en cada golpe (v0.66.0).
+var _twist_tween: Tween
 var _full_is_attack: bool = false
 ## Inercia del cuerpo: muelle amortiguado sobre la inclinación de `Rig` (x: adelante, z: lado).
 const LEAN_STIFFNESS := 140.0
@@ -222,6 +231,13 @@ func _play(clip: StringName, full_body: bool, contact_at: float = 0.0, total: fl
 		speed = fitted[0]
 		offset = fitted[1]
 		span = fitted[2]
+	_speed_plan[layer] = []
+	if contact_at > 0.0 and period <= 0.0 and total > 0.0:
+		# Mismo recorrido hasta el impacto, repartido: carga lenta y golpe rápido.
+		var slow := speed * WINDUP_SHARE / WINDUP_TIME
+		var fast := speed * (1.0 - WINDUP_SHARE) / (1.0 - WINDUP_TIME)
+		_speed_plan[layer] = [[contact_at * WINDUP_TIME, fast], [contact_at, speed]]
+		speed = slow
 	node.animation = clip
 	node.start_offset = offset
 	node.timeline_length = span
@@ -254,6 +270,15 @@ func _process(delta: float) -> void:
 	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.1, _blend.length()) + backwards * 0.5)
 	_update_inertia(local, speed, delta)
 
+	for layer: StringName in _speed_plan:
+		var plan: Array = _speed_plan[layer]
+		if plan.is_empty():
+			continue
+		for step: Array in plan:
+			step[0] -= delta
+		while not plan.is_empty() and float(plan[0][0]) <= 0.0:
+			_tree.set("parameters/%s_speed/scale" % layer, float(plan[0][1]))
+			plan.pop_front()
 	for layer: StringName in _remaining:
 		if _remaining[layer] > 0.0:
 			_remaining[layer] -= delta
@@ -362,9 +387,35 @@ func _squash_strike(duration: float, finisher: bool, data: WeaponData) -> void:
 	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 + 0.03 * k, 1.0 - 0.05 * k, 1.0 + 0.03 * k), duration * contact * 0.86).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_squash_tween.tween_property(_model.rig, "scale", Vector3(1.0 - 0.03 * k, 1.0 + 0.06 * k, 1.0 - 0.03 * k), duration * contact * 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
 	_squash_tween.tween_property(_model.rig, "scale", Vector3.ONE, duration * (1.0 - contact)).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_twist_strike(duration, finisher, k)
+
+
+## Giro del cuerpo con el golpe (v0.66.0): se recoge hacia atrás al cargar, se lanza
+## hacia delante girando al soltar y vuelve. Los golpes de la serie alternan el lado.
+func _twist_strike(duration: float, finisher: bool, k: float) -> void:
+	if _twist_tween:
+		_twist_tween.kill()
+	var spin := _model.spin
+	if _player.dodge.is_active or _leap_tween and _leap_tween.is_running():
+		return
+	var contact := _contact()
+	var side := 1.0 if _player.combat.combo_index % 2 == 0 else -1.0
+	var twist := (0.16 if finisher else 0.11) * side
+	var lean := 0.05 * k
+	_twist_tween = create_tween()
+	_twist_tween.tween_property(spin, "rotation", Vector3(-lean, -twist, 0), duration * contact * WINDUP_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_twist_tween.tween_property(spin, "rotation", Vector3(lean * 2.2, twist, 0), duration * contact * (1.0 - WINDUP_TIME)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	_twist_tween.tween_property(spin, "rotation", Vector3.ZERO, duration * (1.0 - contact) + RECOVER_TIME).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _stop_twist() -> void:
+	if _twist_tween and _twist_tween.is_valid():
+		_twist_tween.kill()
+		_model.spin.rotation = Vector3.ZERO
 
 
 func _on_skill_started(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
+	_stop_twist()
 	var spec := HeroClips.skill(skill)
 	_full_is_attack = false
 	_play(spec["clip"], true, spec["contact_at"], spec["total"], spec["period"])
@@ -407,6 +458,7 @@ func _on_dodge_started(_direction: Vector3) -> void:
 		_model.rig.position.y = 0.0
 	if _squash_tween:
 		_squash_tween.kill()
+	_stop_twist()
 	if _dodge_tween:
 		_dodge_tween.kill()
 	for trail in _trails:
@@ -500,6 +552,21 @@ func _rebuild_trails() -> void:
 		add_child(trail)
 		trail.setup(segment[0], segment[1], segment[2])
 		_trails.append(trail)
+
+
+## Hacia qué lado barre la hoja ahora mismo, mirando hacia `aim`: +1 de izquierda a
+## derecha del héroe, -1 de derecha a izquierda, 0 si no se sabe (v0.66.0: el tajo sigue
+## al arma; cada golpe de la serie barre hacia un lado).
+func blade_sweep(aim: Vector3) -> float:
+	var right := aim.cross(Vector3.UP)
+	right.y = 0.0
+	if right.length_squared() < 0.0001:
+		return 0.0
+	var motion := Vector3.ZERO
+	for trail in _trails:
+		motion += trail.tip_motion()
+	var side := motion.dot(right.normalized())
+	return 0.0 if absf(side) < 0.05 else signf(side)
 
 
 # --- Daño y muerte ---------------------------------------------------------------------------

@@ -315,9 +315,16 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 	# Las dagas (v0.64.0): izquierda, derecha y remate con las dos (dos tajos cruzados).
 	var daggers := data.style == WeaponData.Style.DAGGERS
 	var from_left := daggers and not _finisher and combo_index % 2 == 0
-	CombatFX.slash(origin, aim, reach, arc, color, from_left)
+	# El tajo barre hacia donde va la hoja de verdad (cada clip de la serie va a un lado).
+	var sweep := _player.animator.blade_sweep(aim) if _player.animator else 0.0
+	if sweep != 0.0:
+		from_left = sweep > 0.0
+	# Cada golpe de la serie inclina el tajo a un lado; el remate, plano y más largo.
+	var tilt := 0.0 if _finisher else (1.0 if combo_index % 2 == 0 else -1.0)
+	var heavy := _finisher or data.hit_weight >= 1.4
+	CombatFX.slash(origin, aim, reach, arc, color, from_left, tilt, heavy)
 	if daggers and _finisher:
-		CombatFX.slash(origin, aim, reach, arc, color, true)
+		CombatFX.slash(origin, aim, reach, arc, color, true, 0.6, heavy)
 	if _finisher and arc >= 300.0:
 		CombatFX.shockwave(origin, Color(data.slash_color, 0.8), reach, 0.3)
 	var hits := 0

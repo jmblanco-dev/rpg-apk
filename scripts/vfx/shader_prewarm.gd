@@ -80,6 +80,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	# Efectos reales (partículas, tajo, onda), en el mismo sitio bajo el suelo.
 	CombatFX.burst(at, Color(1, 1, 1), 2)
 	CombatFX.slash(at, Vector3.FORWARD, 1.0, 120.0, Color(1, 1, 1))
+	CombatFX.impact_flash(at)
 	CombatFX.shockwave(at, Color(1, 1, 1, 0.5), 1.0)
 	# Glifos de los números de daño (tamaño normal y crítico).
 	for size in [58, 80]:

@@ -46,6 +46,19 @@ func _ready() -> void:
 	material_override = material
 
 
+## Cuánto se ha movido la punta en los últimos `window` segundos (dirección del tajo).
+func tip_motion(window: float = 0.08) -> Vector3:
+	if _samples.size() < 2:
+		return Vector3.ZERO
+	var newest: Vector3 = _samples[-1][1]
+	var oldest := newest
+	for i in range(_samples.size() - 1, -1, -1):
+		if float(_samples[i][2]) > window:
+			break
+		oldest = _samples[i][1]
+	return newest - oldest
+
+
 func clear() -> void:
 	_samples.clear()
 	_mesh.clear_surfaces()

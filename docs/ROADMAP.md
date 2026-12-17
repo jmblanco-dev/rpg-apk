@@ -572,6 +572,26 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.66.0 — Golpes con más peso y la Tormenta arcana donde están los enemigos
+
+- **Tajo nuevo** (`shaders/slash.gdshader`, `CombatFX.slash`): una media luna que se dibuja
+  al paso de la hoja, con filo blanco en la cabeza, cuerpo del color del arma y una cola
+  que se apaga en 0,2 s. Barre hacia donde va la hoja de verdad (lo lee de su estela,
+  `PlayerAnimator.blade_sweep`) y cada golpe de la serie inclina el plano a un lado; el
+  remate y las armas pesadas, más largo. Antes era una media luna lisa y pálida que se
+  quedaba quieta desvaneciéndose y a veces iba al revés que la espada.
+- **Destello de impacto** (`CombatFX.impact_flash`): una estrella que salta y gira en el
+  punto del golpe, más grande en los críticos y con el mandoble.
+- **Golpes básicos con anticipación**: la carga va más lenta y el golpe sale de golpe (el
+  impacto cae en el mismo instante que antes), y el cuerpo se recoge al cargar y gira
+  inclinándose hacia delante al soltar, alternando el lado en cada golpe de la serie.
+- **Tormenta arcana** (Bastón arcano y Cetro gelatinoso): los meteoros caen sobre el grupo
+  de enemigos más nutrido (uno sobre cada uno y el resto en espiral por esa zona), con el
+  círculo de runas sobre la zona. Antes, con pocos enemigos, el resto caía en corro
+  alrededor del héroe. Sin enemigos, cae delante. Lógica pura en `plan_storm` (tests).
+- Herramienta: `tools/preview/capture_combat.gd -- <arma> [skill|main] [--wide]` hace una
+  hoja de fotogramas del héroe golpeando un muñeco de la Plaza.
+
 ## v0.65.1 — Un prólogo con calma y guías que no deciden por ti
 
 - **Empezar sin golpes.** La primera vez en el claro, los apagados aparecen cuando Lumo
