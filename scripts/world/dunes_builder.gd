@@ -194,13 +194,13 @@ func _add_palm(position_: Vector3, size: float, dry: bool) -> void:
 
 ## Duna baja de arena (la pieza baja del borde). Sin contorno: con él parecía un cráter;
 ## sin él se funde con el suelo como un montón de arena.
-func _add_bush(position_: Vector3, size: float) -> void:
-	_put(PropFactory.blob(_rng.randi() % 4, 0.1), position_ + Vector3(0, 0.05 * size, 0), Vector3(1.6, 0.8, 1.25) * size, _vary(SAND_LIGHT, 0.03), _rng.randf() * TAU, false)
+func _add_bush(position_: Vector3, size: float, _simple: bool = false) -> void:
+	_put(PropFactory.mound(_rng.randi() % 4, 0.1), position_ + Vector3(0, 0.05 * size, 0), Vector3(1.6, 0.8, 1.25) * size, _vary(SAND_LIGHT, 0.03), _rng.randf() * TAU, false)
 
 
 func _add_rock(position_: Vector3, size: float) -> void:
 	_contact_shadow(position_, 1.6 * size)
-	_put(PropFactory.blob(_rng.randi() % 4, 0.22), position_ + Vector3(0, size * 0.25, 0), Vector3(size, size * 0.7, size * 0.85), _vary(SANDSTONE_DARK, 0.05), _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.22), position_ + Vector3(0, size * 0.25, 0), Vector3(size, size * 0.7, size * 0.85), _vary(SANDSTONE_DARK, 0.05), _rng.randf() * TAU)
 
 
 # --- Elementos ---------------------------------------------------------------------------
@@ -255,10 +255,10 @@ func _add_cart(at: Vector3, yaw: float, sink: float) -> void:
 	var tilt := Vector3(0, 0, sink)
 	_put(PropFactory.box(), at + Vector3(0, 0.62 - sink * 0.6, 0), Vector3(1.4, 0.5, 2.4), _vary(CART_WOOD, 0.03), yaw, true, tilt)
 	# Toldo: media barra de lona con dos franjas turquesa.
-	_put(PropFactory.blob(1, 0.04), at + Vector3(0, 1.05 - sink * 0.6, 0), Vector3(0.78, 0.62, 1.2), CANVAS, yaw, true, tilt)
+	_put(PropFactory.blob_lite(1, 0.04), at + Vector3(0, 1.05 - sink * 0.6, 0), Vector3(0.78, 0.62, 1.2), CANVAS, yaw, true, tilt)
 	# Dos franjas turquesa que abrazan la lona (un corte un poco más ancho de la misma forma).
 	for stripe: float in [-0.55, 0.55]:
-		_put(PropFactory.blob(1, 0.04), at + facing * Vector3(0, 1.05 - sink * 0.6, stripe), Vector3(0.81, 0.645, 0.2), CANVAS_STRIPE, yaw, false, tilt)
+		_put(PropFactory.blob_lite(1, 0.04), at + facing * Vector3(0, 1.05 - sink * 0.6, stripe), Vector3(0.81, 0.645, 0.2), CANVAS_STRIPE, yaw, false, tilt)
 	for side: float in [-1.0, 1.0]:
 		for end: float in [-0.75, 0.75]:
 			var wheel := at + facing * Vector3(side * 0.78, 0.38 - (sink * 0.7 if side > 0 else 0.0), end)
@@ -307,14 +307,14 @@ func _build_scatter() -> void:
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if not is_free(point, 0.4):
 			continue
-		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.2, 0.12, 0.18) * _rng.randf_range(0.8, 1.6), _vary(SANDSTONE, 0.06), _rng.randf() * TAU, false)
+		_put(PropFactory.pebble(_rng.randi() % 4), point + Vector3(0, 0.05, 0), Vector3(0.2, 0.12, 0.18) * _rng.randf_range(0.8, 1.6), _vary(SANDSTONE, 0.06), _rng.randf() * TAU, false)
 	for i in int(9 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if _path_amount(point.x, point.z) > 0.2 or not is_free(point, 0.8):
 			continue
 		var size := _rng.randf_range(0.7, 1.1)
-		_put(PropFactory.blob(0, 0.06), point + Vector3(0, 0.3 * size, 0), Vector3(0.32, 0.36, 0.32) * size, _vary(Color(0.42, 0.62, 0.4), 0.04), 0.0)
-		_put(PropFactory.blob(1, 0.06), point + Vector3(0.28, 0.32, 0.05) * size, Vector3(0.14, 0.2, 0.14) * size, _vary(Color(0.42, 0.62, 0.4), 0.04), 0.0)
+		_put(PropFactory.blob_lite(0, 0.06), point + Vector3(0, 0.3 * size, 0), Vector3(0.32, 0.36, 0.32) * size, _vary(Color(0.42, 0.62, 0.4), 0.04), 0.0)
+		_put(PropFactory.blob_lite(1, 0.06), point + Vector3(0.28, 0.32, 0.05) * size, Vector3(0.14, 0.2, 0.14) * size, _vary(Color(0.42, 0.62, 0.4), 0.04), 0.0)
 		_add_obstacle(point, 0.35 * size, 1.0)
 
 

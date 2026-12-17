@@ -600,7 +600,7 @@ func _build_figs() -> void:
 # --- Acantilados, cascada y puertas ------------------------------------------------
 
 func _add_cliff_rock(at: Vector3, size: float) -> void:
-	_put(PropFactory.blob(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
 
 
 func _build_waterfall() -> void:
@@ -642,7 +642,7 @@ func _build_waterfall() -> void:
 	add_child(_pond)
 	for i in 12:
 		var angle := TAU * i / 12.0
-		_put(PropFactory.blob(i % 4, 0.2), RegionOne.POOL + Vector3(cos(angle), 0, sin(angle)) * (RegionOne.POOL_RADIUS + 0.3) + Vector3(0, 0.12, 0), Vector3(0.45, 0.25, 0.4), _vary(STONE_DARK, 0.04), angle)
+		_put(PropFactory.blob_lite(i % 4, 0.2), RegionOne.POOL + Vector3(cos(angle), 0, sin(angle)) * (RegionOne.POOL_RADIUS + 0.3) + Vector3(0, 0.12, 0), Vector3(0.45, 0.25, 0.4), _vary(STONE_DARK, 0.04), angle)
 	_pool_shape = _collider(RegionOne.POOL, Vector3(RegionOne.POOL_RADIUS * 1.6, 2, RegionOne.POOL_RADIUS * 1.6))
 	# El hueco tras la cascada: rocas a los lados y la cortina por delante.
 	var hollow := RegionOne.FALL_HOLLOW
@@ -713,7 +713,7 @@ func _build_waterfall() -> void:
 		add_child(spill)
 		_spills.append(spill)
 		var lever_at: Vector3 = at + lever_offsets[i]
-		_put(PropFactory.blob(i % 4, 0.2), lever_at + Vector3(0, 0.25, 0), Vector3(0.4, 0.4, 0.4), _vary(STONE_DARK, 0.03))
+		_put(PropFactory.blob_lite(i % 4, 0.2), lever_at + Vector3(0, 0.25, 0), Vector3(0.4, 0.4, 0.4), _vary(STONE_DARK, 0.03))
 		var arm := Node3D.new()
 		arm.position = lever_at + Vector3(0, 0.5, 0)
 		add_child(arm)
@@ -811,9 +811,9 @@ func _build_cave_mouth() -> void:
 	for side: float in [-1.0, 1.0]:
 		_add_obstacle(at.call(Vector3(side * 2.5, 0, -0.5)), 1.5)
 	# Dintel: una losa de roca sobre la boca, con musgo encima.
-	_put(PropFactory.blob(2, 0.2), at.call(Vector3(0, 2.75, -0.45)), Vector3(3.6, 0.85, 1.5), _vary(CLIFF.darkened(0.05), 0.03), 0.1)
+	_put(PropFactory.blob_lite(2, 0.2), at.call(Vector3(0, 2.75, -0.45)), Vector3(3.6, 0.85, 1.5), _vary(CLIFF.darkened(0.05), 0.03), 0.1)
 	for k in 4:
-		_put(PropFactory.blob(k % 4, 0.3), at.call(Vector3(-1.2 + k * 0.8, 3.3, -0.4 + (k % 2) * 0.3)), Vector3(0.7, 0.22, 0.6), _vary(MOSS, 0.05), k * 1.3, false)
+		_put(PropFactory.blob_lite(k % 4, 0.3), at.call(Vector3(-1.2 + k * 0.8, 3.3, -0.4 + (k % 2) * 0.3)), Vector3(0.7, 0.22, 0.6), _vary(MOSS, 0.05), k * 1.3, false)
 	# Colmillos de piedra bajo el dintel y raíces que cuelgan.
 	for x: float in [-1.05, -0.45, 0.35, 1.0]:
 		_put(PropFactory.cone(5), at.call(Vector3(x, 2.4, -0.25)), Vector3(0.22, 0.55 + absf(x) * 0.15, 0.22), _vary(CLIFF.darkened(0.12), 0.03), x, false, Vector3(PI, 0, 0))
@@ -825,9 +825,9 @@ func _build_cave_mouth() -> void:
 		var size: float = spot[1]
 		_put(PropFactory.giant_mushroom(Color(0.42, 0.9, 0.78)), at.call(spot[0]), Vector3.ONE * size, Color.WHITE, size * 7.0, false)
 	for spot: Vector3 in [Vector3(-1.3, 0, 1.6), Vector3(1.2, 0, 2.0), Vector3(2.8, 0, 1.0), Vector3(-2.9, 0, 0.8)]:
-		_put(PropFactory.blob(int(spot.x * 3.0) & 3, 0.24), at.call(spot) + Vector3(0, 0.12, 0), Vector3(0.45, 0.3, 0.4), _vary(STONE_DARK, 0.05), spot.z, false)
+		_put(PropFactory.blob_lite(int(spot.x * 3.0) & 3, 0.24), at.call(spot) + Vector3(0, 0.12, 0), Vector3(0.45, 0.3, 0.4), _vary(STONE_DARK, 0.05), spot.z, false)
 	# Tierra oscura y pisada a la entrada.
-	_put(PropFactory.blob(1, 0.05), at.call(Vector3(0, 0.02, 0.6)), Vector3(2.6, 0.02, 1.8), Color(0.32, 0.29, 0.25), 0.0, false)
+	_put(PropFactory.blob_lite(1, 0.05), at.call(Vector3(0, 0.02, 0.6)), Vector3(2.6, 0.02, 1.8), Color(0.32, 0.29, 0.25), 0.0, false)
 
 
 ## El templo: fachada de piedra con columnas y escalinata. Hasta despertar las tres
@@ -891,8 +891,8 @@ func _build_temple_facade(door: Vector3) -> void:
 			var x := side * (2.7 + k * 0.55)
 			var length := 1.0 + k * 0.45
 			_put(PropFactory.trunk(), door + Vector3(x, 4.1 - length * 0.5, 0.48), Vector3(0.06, length, 0.06), _vary(MOSS.darkened(0.15), 0.04), 0.0, false)
-			_put(PropFactory.blob(k, 0.3), door + Vector3(x, 4.1 - length, 0.5), Vector3(0.26, 0.2, 0.18), _vary(LEAF, 0.05), k, false)
-		_put(PropFactory.blob(2, 0.3), door + Vector3(side * 4.4, 4.4, -0.3), Vector3(1.1, 0.3, 0.9), _vary(MOSS, 0.05), side, false)
+			_put(PropFactory.blob_lite(k, 0.3), door + Vector3(x, 4.1 - length, 0.5), Vector3(0.26, 0.2, 0.18), _vary(LEAF, 0.05), k, false)
+		_put(PropFactory.blob_lite(2, 0.3), door + Vector3(side * 4.4, 4.4, -0.3), Vector3(1.1, 0.3, 0.9), _vary(MOSS, 0.05), side, false)
 	# El emblema: una hoja de cristal sobre la puerta.
 	_put(PropFactory.crystal(), door + Vector3(0, 4.7, 0.25), Vector3(0.34, 0.62, 0.16), Color(0.5, 1.0, 0.62), 0.0, false, Vector3(0, 0, PI * 0.25))
 	# Columna rota a un lado y su tambor caído.
@@ -916,7 +916,7 @@ func _build_thorn_pocket() -> void:
 		if absf(wrapf(angle - gap_angle, -PI, PI)) < 0.4:
 			continue
 		var at := center + Vector3(cos(angle), 0, sin(angle)) * 3.2
-		_put(PropFactory.blob(i % 4, 0.24), at + Vector3(0, 0.7, 0), Vector3(1.2, 1.4, 1.1), _vary(STONE_DARK, 0.05), angle)
+		_put(PropFactory.blob_lite(i % 4, 0.24), at + Vector3(0, 0.7, 0), Vector3(1.2, 1.4, 1.1), _vary(STONE_DARK, 0.05), angle)
 		_collider(at, Vector3(1.6, 2.5, 1.6))
 	var gap := center + Vector3(cos(gap_angle), 0, sin(gap_angle)) * 3.2
 	_add_thorns(gap, 1.4)
@@ -931,7 +931,7 @@ func _add_thorns(at: Vector3, radius: float) -> void:
 		var angle := TAU * i / 9.0
 		var spot := at + Vector3(cos(angle), 0, sin(angle)) * radius * 0.6 * (0.4 + 0.6 * float(i % 3) / 2.0)
 		var base := MeshInstance3D.new()
-		base.mesh = PropFactory.blob(i % 4, 0.25)
+		base.mesh = PropFactory.blob_lite(i % 4, 0.25)
 		base.material_override = clump
 		base.scale = Vector3(0.35, 0.25, 0.35)
 		base.position = spot + Vector3(0, 0.12, 0)
@@ -948,7 +948,7 @@ func _add_thorns(at: Vector3, radius: float) -> void:
 ## Nido de alimañas bajo la segunda higuera: tierra removida y huesos.
 func _build_vermin_nest() -> void:
 	var nest := RegionOne.VERMIN_NEST
-	_put(PropFactory.blob(2, 0.3), nest + Vector3(0, 0.15, 0), Vector3(2.2, 0.35, 1.9), Color(0.42, 0.36, 0.3), 0.4, false)
+	_put(PropFactory.blob_lite(2, 0.3), nest + Vector3(0, 0.15, 0), Vector3(2.2, 0.35, 1.9), Color(0.42, 0.36, 0.3), 0.4, false)
 	for i in 5:
 		var angle := TAU * i / 5.0
 		_put(PropFactory.trunk(), nest + Vector3(cos(angle) * 1.3, 0.1, sin(angle) * 1.1), Vector3(0.06, 0.5, 0.06), Color(0.9, 0.88, 0.8), angle, false, Vector3(PI * 0.5, 0, 0))
@@ -1083,7 +1083,7 @@ func _build_river_rocks() -> void:
 			var spot: Vector2 = sample[0] + (sample[1] as Vector2).orthogonal() * float(sample[2]) * rng.randf_range(0.5, 0.85) * (1.0 if k % 2 == 0 else -1.0)
 			if ForestLayout.at_crossing(spot, 1.5):
 				continue
-			_put(PropFactory.blob(rng.randi() % 4, 0.16), Vector3(spot.x, 0.0, spot.y), Vector3(rng.randf_range(0.35, 0.6), 0.06, rng.randf_range(0.3, 0.5)), _vary(STONE, 0.05), rng.randf() * TAU, false)
+			_put(PropFactory.blob_lite(rng.randi() % 4, 0.16), Vector3(spot.x, 0.0, spot.y), Vector3(rng.randf_range(0.35, 0.6), 0.06, rng.randf_range(0.3, 0.5)), _vary(STONE, 0.05), rng.randf() * TAU, false)
 		# Una roca que asoma, en tramos alternos.
 		if i % 2 == 1:
 			var sample: Array = own[own.size() / 2 + rng.randi_range(-2, 2)]
@@ -1091,7 +1091,7 @@ func _build_river_rocks() -> void:
 			if ForestLayout.at_crossing(at, 4.0):
 				continue
 			var size := rng.randf_range(0.5, 0.75)
-			_put(PropFactory.blob(rng.randi() % 4, 0.2), Vector3(at.x, 0.12, at.y), Vector3(size, 0.38, size * 0.85), _vary(STONE, 0.05), rng.randf() * TAU, true)
+			_put(PropFactory.blob_lite(rng.randi() % 4, 0.2), Vector3(at.x, 0.12, at.y), Vector3(size, 0.38, size * 0.85), _vary(STONE, 0.05), rng.randf() * TAU, true)
 			_water_obstacles.append(Vector3(at.x, at.y, size * 0.5))
 
 
@@ -1136,7 +1136,7 @@ func _build_ford(at: Vector2) -> void:
 		for s_: float in [-0.5, 0.5]:
 			var spot := at + offset + along * (s_ + stagger) + Vector2(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06))
 			# Con contorno (sombra activada): cada piedra se ve suelta.
-			_put(PropFactory.blob(_rng.randi() % 4, 0.16), Vector3(spot.x, 0.1, spot.y), Vector3(0.6, 0.22, 0.52), _vary(STONE, 0.05), _rng.randf() * TAU, true)
+			_put(PropFactory.blob_lite(_rng.randi() % 4, 0.16), Vector3(spot.x, 0.1, spot.y), Vector3(0.6, 0.22, 0.52), _vary(STONE, 0.05), _rng.randf() * TAU, true)
 			if absf((spot - at).dot(across)) < ForestLayout.RIVER_WIDTH * 0.5:
 				_water_obstacles.append(Vector3(spot.x, spot.y, 0.28))
 	# v0.63.0: rocío fino donde el agua choca con las piedras, río abajo (6 gotas; con la

@@ -88,10 +88,10 @@ var _bloom_centers: Array = []  # [centro Vector2, radio menor, radio mayor]
 ## En el hilo principal, una vez (ChunkStreamer la llama antes del primer trozo).
 func prepare() -> void:
 	for i in BLOB_VARIANTS:
-		_meshes[StringName("blob%d" % i)] = PropFactory.blob(i)
+		_meshes[StringName("blob%d" % i)] = PropFactory.blob_lite(i)
 	for i in ROCK_VARIANTS:
-		_meshes[StringName("rock%d" % i)] = PropFactory.blob(i, 0.24)
-	_meshes[&"stone"] = PropFactory.blob(1, 0.22)
+		_meshes[StringName("rock%d" % i)] = PropFactory.blob_lite(i, 0.24)
+	_meshes[&"stone"] = PropFactory.pebble(1)
 	_meshes[&"trunk"] = PropFactory.trunk()
 	_meshes[&"cone"] = PropFactory.cone()
 	_meshes[&"grass"] = PropFactory.grass_tuft()

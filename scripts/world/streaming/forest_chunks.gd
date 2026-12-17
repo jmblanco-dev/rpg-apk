@@ -33,9 +33,9 @@ var _shapes: Dictionary = {}
 ## En el hilo principal, una vez: crea mallas y materiales compartidos.
 func prepare() -> void:
 	_meshes = {
-		&"trunk": PropFactory.trunk(), &"cone": PropFactory.cone(), &"blob0": PropFactory.blob(0),
-		&"blob1": PropFactory.blob(1), &"blob2": PropFactory.blob(2), &"blob3": PropFactory.blob(3),
-		&"grass": PropFactory.grass_tuft(), &"stone": PropFactory.blob(1, 0.22),
+		&"trunk": PropFactory.trunk(), &"cone": PropFactory.cone(), &"blob0": PropFactory.blob_lite(0),
+		&"blob1": PropFactory.blob_lite(1), &"blob2": PropFactory.blob_lite(2), &"blob3": PropFactory.blob_lite(3),
+		&"grass": PropFactory.grass_tuft(), &"stone": PropFactory.pebble(1),
 	}
 	var contact := PlaneMesh.new()
 	contact.size = Vector2.ONE * 2.0

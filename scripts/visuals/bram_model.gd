@@ -77,21 +77,21 @@ func _build() -> void:
 		var strap := _part(PropFactory.box(), Vector3(side * 0.2, 1.12, 0.26), Vector3(0.06, 0.4, 0.04), STRAP)
 		strap.rotation.x = -0.4
 		# Patas cortas.
-		_part(PropFactory.blob(3, 0.04), Vector3(side * 0.22, 0.08, 0.1), Vector3(0.14, 0.08, 0.18), FUR_DARK)
+		_part(PropFactory.blob_lite(3, 0.04), Vector3(side * 0.22, 0.08, 0.1), Vector3(0.14, 0.08, 0.18), FUR_DARK)
 	# Cabeza: gris con la franja blanca del tejón y antifaz oscuro.
 	var head := Vector3(0, 1.42, 0.06)
 	_part(PropFactory.blob(0, 0.03), head, Vector3(0.38, 0.32, 0.36), FUR)
 	_part(PropFactory.blob(1, 0.02), head + Vector3(0, 0.04, 0.12), Vector3(0.11, 0.3, 0.26), STRIPE)
 	_part(PropFactory.blob(1, 0.02), head + Vector3(0, -0.1, 0.26), Vector3(0.2, 0.13, 0.16), STRIPE)
-	_part(PropFactory.blob(0, 0.0), head + Vector3(0, -0.06, 0.42), Vector3(0.07, 0.05, 0.05), NOSE)
+	_part(PropFactory.blob_lite(0, 0.0), head + Vector3(0, -0.06, 0.42), Vector3(0.07, 0.05, 0.05), NOSE)
 	for side: float in [-1.0, 1.0]:
-		_part(PropFactory.blob(2, 0.02), head + Vector3(side * 0.17, 0.0, 0.22), Vector3(0.1, 0.07, 0.1), FUR_DARK)
-		_part(PropFactory.blob(0, 0.0), head + Vector3(side * 0.15, 0.02, 0.32), Vector3(0.035, 0.04, 0.02), EYE)
-		_part(PropFactory.blob(0, 0.0), head + Vector3(side * 0.15 + 0.012, 0.035, 0.335), Vector3(0.012, 0.014, 0.01), Color.WHITE)
-		_part(PropFactory.blob(0, 0.03), head + Vector3(side * 0.3, 0.2, -0.04), Vector3(0.09, 0.08, 0.05), FUR_DARK)
+		_part(PropFactory.blob_lite(2, 0.02), head + Vector3(side * 0.17, 0.0, 0.22), Vector3(0.1, 0.07, 0.1), FUR_DARK)
+		_part(PropFactory.blob_lite(0, 0.0), head + Vector3(side * 0.15, 0.02, 0.32), Vector3(0.035, 0.04, 0.02), EYE)
+		_part(PropFactory.blob_lite(0, 0.0), head + Vector3(side * 0.15 + 0.012, 0.035, 0.335), Vector3(0.012, 0.014, 0.01), Color.WHITE)
+		_part(PropFactory.blob_lite(0, 0.03), head + Vector3(side * 0.3, 0.2, -0.04), Vector3(0.09, 0.08, 0.05), FUR_DARK)
 		# Gafas de forja en la frente.
-		_part(PropFactory.blob(0, 0.0), head + Vector3(side * 0.11, 0.24, 0.24), Vector3(0.08, 0.07, 0.04), GOGGLE)
-		_part(PropFactory.blob(0, 0.0), head + Vector3(side * 0.11, 0.24, 0.27), Vector3(0.055, 0.05, 0.02), GLASS)
+		_part(PropFactory.blob_lite(0, 0.0), head + Vector3(side * 0.11, 0.24, 0.24), Vector3(0.08, 0.07, 0.04), GOGGLE)
+		_part(PropFactory.blob_lite(0, 0.0), head + Vector3(side * 0.11, 0.24, 0.27), Vector3(0.055, 0.05, 0.02), GLASS)
 	_part(PropFactory.box(), head + Vector3(0, 0.24, 0.0), Vector3(0.74, 0.05, 0.5), STRAP)
 	# Brazo izquierdo (+X) en jarras; el derecho (-X) lleva el martillo y se mueve.
 	var rest := _part(PropFactory.blob(2, 0.04), Vector3(0.5, 0.86, 0.1), Vector3(0.12, 0.26, 0.12), FUR_DARK)

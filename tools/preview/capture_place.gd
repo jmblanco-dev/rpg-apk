@@ -78,6 +78,9 @@ func _run() -> void:
 		main.call("open_world_travel")
 		for i in 10:
 			await process_frame
+	# --breakdown: cuánto pesa cada parte de la escena (la oculta y mide la diferencia).
+	if args.has("--breakdown"):
+		await _breakdown(main)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# --seq: además, una captura cada segundo durante 8 s (para efectos que pasan).
 	var shots := 9 if args.has("--seq") else 1
@@ -103,3 +106,93 @@ func _run() -> void:
 		print("OK  %s" % path)
 	GameSession.delete_hero()
 	quit()
+
+
+
+func _median_cost() -> Vector2i:
+	var vp := root.get_viewport().get_viewport_rid()
+	var triangles: Array[int] = []
+	var calls: Array[int] = []
+	for i in 9:
+		await process_frame
+		triangles.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
+		calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+	triangles.sort()
+	calls.sort()
+	return Vector2i(triangles[4], calls[4])
+
+
+## Oculta cada hijo de la escena (y de su constructor de mapa) y apunta lo que baja el
+## coste. También las sombras de las luces direccionales.
+func _breakdown(main: Node) -> void:
+	var total: Vector2i = await _median_cost()
+	print("Desglose · total %d triángulos · %d llamadas" % [total.x, total.y])
+	var parts: Array[Node] = []
+	for child in main.get_children():
+		parts.append(child)
+	var arena: Variant = main.get("arena")
+	if arena is Node and arena != main:
+		for child in (arena as Node).get_children():
+			parts.append(child)
+	var rows: Array = []
+	for part in parts:
+		if not (part is Node3D) or not (part as Node3D).visible:
+			continue
+		(part as Node3D).visible = false
+		var cost: Vector2i = await _median_cost()
+		(part as Node3D).visible = true
+		var saved := total - cost
+		if saved.x > 500 or saved.y > 1:
+			rows.append([saved.x, saved.y, String(part.get_path()).trim_prefix(String(main.get_path()) + "/") + _describe(part)])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	# Totales por tipo de malla en los lotes del mapa (piezas × triángulos × pasadas).
+	var kinds := {}
+	for node in main.find_children("*", "MultiMeshInstance3D", true, false):
+		var instance := node as MultiMeshInstance3D
+		if not instance.is_visible_in_tree():
+			continue
+		var mesh := instance.multimesh.mesh
+		var passes := 2 if instance.material_override and instance.material_override.next_pass else 1
+		var triangles := _mesh_triangles(mesh)
+		var key := "%d tri%s" % [triangles, " +contorno" if passes == 2 else ""]
+		if not kinds.has(key):
+			kinds[key] = [0, 0]
+		kinds[key][0] += triangles * instance.multimesh.instance_count * passes
+		kinds[key][1] += instance.multimesh.instance_count
+	var kind_rows := []
+	for key: String in kinds:
+		kind_rows.append([kinds[key][0], kinds[key][1], key])
+	kind_rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("Por malla (todas las piezas, también fuera de cámara):")
+	for row: Array in kind_rows.slice(0, 12):
+		print("  %7d triángulos · %4d piezas · %s" % row)
+	for row: Array in rows:
+		print("  %7d triángulos · %3d llamadas · %s" % row)
+	for light in main.find_children("*", "DirectionalLight3D", true, false):
+		var directional := light as DirectionalLight3D
+		if not directional.shadow_enabled:
+			continue
+		directional.shadow_enabled = false
+		var cost: Vector2i = await _median_cost()
+		directional.shadow_enabled = true
+		print("  %7d triángulos · %3d llamadas · sombras de %s (%d cortes, %.0f m)" % [total.x - cost.x, total.y - cost.y, directional.name, directional.directional_shadow_mode, directional.directional_shadow_max_distance])
+
+
+## Qué hay en un lote: malla, triángulos por pieza, piezas y si da sombra.
+func _describe(node: Node) -> String:
+	if not (node is MultiMeshInstance3D):
+		return ""
+	var instance := node as MultiMeshInstance3D
+	var mesh := instance.multimesh.mesh
+	var triangles := _mesh_triangles(mesh)
+	var aabb := instance.get_aabb()
+	return "  [%s · %d tri × %d · sombra %s · caja %.0fx%.0f m]" % [mesh.resource_name if mesh.resource_name != "" else mesh.get_class(), triangles, instance.multimesh.instance_count, instance.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, aabb.size.x, aabb.size.z]
+
+
+func _mesh_triangles(mesh: Mesh) -> int:
+	var triangles := 0
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+		triangles += (indices as PackedInt32Array).size() / 3 if indices != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	return triangles

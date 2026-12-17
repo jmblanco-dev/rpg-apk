@@ -113,6 +113,46 @@ static func blob(variant: int = 0, roughness: float = 0.12) -> Mesh:
 		return smooth(mesh, roughness * 0.4, 1000 + variant))
 
 
+## Como `blob` pero más ligera (v0.68.1), para el decorado de los mapas: matas, rocas,
+## montículos. Desde la cámara alta no se distingue y cuesta menos de un tercio (unos 110
+## triángulos en vez de 396; los que llevan contorno se dibujan dos veces). Los modelos de
+## personajes siguen con `blob`.
+static func blob_lite(variant: int = 0, roughness: float = 0.12) -> Mesh:
+	return _cached("blob_lite%d_%.2f" % [variant, roughness], func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		# Desde la cámara alta el contorno lo dan los lados, no los anillos: 14 lados
+		# mantienen redondas las rocas grandes; con 3 anillos basta para el sombreado toon.
+		mesh.radial_segments = 14
+		mesh.rings = 3
+		return smooth(mesh, roughness * 0.4, 1000 + variant))
+
+
+## Montículo grande y achatado (v0.68.1): los 18 lados de `blob` (el contorno, lo que se
+## ve desde arriba, sale igual de redondo) con 4 anillos: unos 180 triángulos en vez de 396.
+static func mound(variant: int = 0, roughness: float = 0.12) -> Mesh:
+	return _cached("mound%d_%.2f" % [variant, roughness], func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		mesh.radial_segments = 18
+		mesh.rings = 4
+		return smooth(mesh, roughness * 0.4, 1000 + variant))
+
+
+## Piedrecita suelta (v0.68.1): 80 triángulos. Para lo que mide menos de medio metro
+## y no lleva contorno (antes era un `blob` de 396).
+static func pebble(variant: int = 0) -> Mesh:
+	return _cached("pebble%d" % variant, func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		mesh.radial_segments = 8
+		mesh.rings = 4
+		return smooth(mesh, 0.09, 1000 + variant))
+
+
 static func prism_column(variant: int = 0) -> Mesh:
 	return _cached("column%d" % variant, func() -> Mesh:
 		var mesh := CylinderMesh.new()

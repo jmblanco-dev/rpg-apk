@@ -334,7 +334,7 @@ func _build_lair() -> void:
 	_target_batch = _gloom_batch
 	for i in 4:
 		var angle := TAU * i / 4.0 + 0.7
-		_put(PropFactory.blob(i), base + Vector3(cos(angle), 0, sin(angle)) * 3.0 + Vector3(0, 0.12, 0), Vector3.ONE * 0.12, PENUMBRA, 0.0, false)
+		_put(PropFactory.blob_lite(i), base + Vector3(cos(angle), 0, sin(angle)) * 3.0 + Vector3(0, 0.12, 0), Vector3.ONE * 0.12, PENUMBRA, 0.0, false)
 	_target_batch = null
 
 
@@ -372,7 +372,7 @@ func _add_pine(position_: Vector3, size: float) -> void:
 	var color := _vary(ASH_PINE, 0.04)
 	var tiers := [[1.25, 1.3, 1.25], [0.98, 1.1, 2.0], [0.68, 0.95, 2.7]]
 	for tier: Array in tiers:
-		_put(PropFactory.cone(), position_ + Vector3(0, tier[2] * size, 0), Vector3(tier[0], tier[1], tier[0]) * size, color, _rng.randf() * TAU)
+		_put(PropFactory.cone(10), position_ + Vector3(0, tier[2] * size, 0), Vector3(tier[0], tier[1], tier[0]) * size, color, _rng.randf() * TAU)
 		color = color.lightened(0.05)
 	_foliage = false
 
@@ -382,15 +382,15 @@ func _add_round_tree(position_: Vector3, size: float) -> void:
 	_put(PropFactory.trunk(), position_ + Vector3(0, 0.6 * size, 0), Vector3(0.2, 1.2, 0.2) * size, _vary(DEAD_WOOD))
 	_foliage = true
 	var color := _vary(ASH_LEAF, 0.04)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.0, 0.82, 1.0) * size, color, _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.0, 0.82, 1.0) * size, color, _rng.randf() * TAU)
 	_foliage = false
 
 
-func _add_bush(position_: Vector3, size: float) -> void:
+func _add_bush(position_: Vector3, size: float, _simple: bool = false) -> void:
 	_contact_shadow(position_, 0.85 * size)
 	_foliage = true
 	var color := _vary(ASH_LEAF.darkened(0.12), 0.04)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.45, 0.65) * size, color, _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.45, 0.65) * size, color, _rng.randf() * TAU)
 	_foliage = false
 
 
@@ -407,7 +407,7 @@ func _build_scatter() -> void:
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if not is_free(point, 0.5):
 			continue
-		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
+		_put(PropFactory.pebble(_rng.randi() % 4), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.05), _rng.randf() * TAU, false)
 	# Lo que florece al volver el color (también donde estaba la guarida).
 	_target_batch = _bloom_batch
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]

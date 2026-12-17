@@ -23,7 +23,7 @@ const EDGE_RISE_WIDTH := 3.0
 const EDGE_RISE := 0.9
 ## Lado de las celdas en que se parten los lotes de decorado (MeshBatcher, v0.52.0): la
 ## cámara sólo dibuja las celdas que ve.
-const BATCH_CELL := 16.0
+const BATCH_CELL := 10.0
 ## Separación de la hilera de rocas y matas que cierra el borde.
 const EDGE_STEP := 1.3
 
@@ -89,6 +89,7 @@ var _time: float = 0.0
 
 func _ready() -> void:
 	_batch.cell_size = BATCH_CELL
+	_batch.split_min = 12
 	build()
 
 
@@ -190,12 +191,16 @@ func is_free(point: Vector3, clearance: float) -> bool:
 func _build_ground() -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var cells := int(ground_extent * 2.0)
-	var row := cells + 1
+	# Rejilla desigual (v0.68.1): 1 m sólo en el talud del borde, donde el suelo se curva;
+	# 2 m en el llano de dentro y en las lomas de fuera. Misma forma, un tercio de
+	# triángulos (antes 1 m en todo el mapa: unos 15 000).
+	var steps := _ground_steps()
+	var row := steps.size()
+	var cells := row - 1
 	for iz in row:
 		for ix in row:
-			var x := -ground_extent + ix
-			var z := -ground_extent + iz
+			var x: float = steps[ix]
+			var z: float = steps[iz]
 			tool.add_vertex(Vector3(x, _ground_height(x, z), z))
 	for iz in cells:
 		for ix in cells:
@@ -217,6 +222,26 @@ func _build_ground() -> void:
 	var plane := WorldBoundaryShape3D.new()
 	floor_shape.shape = plane
 	_body.add_child(floor_shape)
+
+
+## Coordenadas de la rejilla del suelo en un eje (las mismas en x y en z).
+func _ground_steps() -> PackedFloat32Array:
+	var bank_from := half_size + EDGE_RISE_START - 1.0
+	var bank_to := half_size + EDGE_RISE_START + EDGE_RISE_WIDTH + 1.0
+	var steps := PackedFloat32Array()
+	var at := -ground_extent
+	while at < ground_extent - 0.001:
+		steps.append(at)
+		var away := absf(at)
+		var step := 1.0 if away >= bank_from - 0.001 and away <= bank_to + 0.001 else 2.0
+		# Sin saltarse el principio o el final del talud.
+		var next := at + step
+		for edge: float in [-bank_to, -bank_from, bank_from, bank_to]:
+			if at < edge - 0.001 and next > edge + 0.001:
+				next = edge
+		at = minf(next, ground_extent)
+	steps.append(ground_extent)
+	return steps
 
 
 ## Fuera del área jugable el terreno sube: un talud bajo justo tras el borde (v0.50.3,
@@ -413,17 +438,17 @@ func _add_pillar(base: Vector3, height: float, broken: bool) -> void:
 		_put(PropFactory.box(), base + Vector3(0, 0.42 + height, 0), Vector3(1.2, 0.25, 1.2), _vary(STONE_DARK))
 	for i in 3:
 		var moss := base + Vector3(_rng.randf_range(-0.8, 0.8), 0.05, _rng.randf_range(-0.8, 0.8))
-		_put(PropFactory.blob(i), moss, Vector3(0.35, 0.12, 0.3), _vary(MOSS), _rng.randf() * TAU, false)
+		_put(PropFactory.blob_lite(i), moss, Vector3(0.35, 0.12, 0.3), _vary(MOSS), _rng.randf() * TAU, false)
 	_add_obstacle(base, 0.8)
 
 
 func _add_rock_cluster(center: Vector3, size: float) -> void:
 	_contact_shadow(center, 1.9 * size)
-	_put(PropFactory.blob(_rng.randi() % 4, 0.2), center + Vector3(0, size * 0.35, 0), Vector3(size, size * 0.8, size * 0.9), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.2), center + Vector3(0, size * 0.35, 0), Vector3(size, size * 0.8, size * 0.9), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
 	for i in 3:
 		var offset := Vector3(_rng.randf_range(-1.3, 1.3), 0, _rng.randf_range(-1.3, 1.3)) * size
 		var small := size * _rng.randf_range(0.3, 0.5)
-		_put(PropFactory.blob(_rng.randi() % 4, 0.2), center + offset + Vector3(0, small * 0.3, 0), Vector3(small, small * 0.7, small), _vary(STONE, 0.05), _rng.randf() * TAU)
+		_put(PropFactory.blob_lite(_rng.randi() % 4, 0.2), center + offset + Vector3(0, small * 0.3, 0), Vector3(small, small * 0.7, small), _vary(STONE, 0.05), _rng.randf() * TAU)
 	_add_obstacle(center, size * 0.95)
 
 
@@ -548,7 +573,7 @@ func _build_apothecary() -> void:
 	# Frascos sobre el mostrador y el alambique de cobre.
 	for spot: Array in [[Vector3(-0.75, 1.2, 0.25), Color(1.0, 0.32, 0.4)], [Vector3(-0.45, 1.2, 0.35), Color(0.36, 0.58, 1.0)], [Vector3(-0.6, 1.18, 0.05), Color(1.0, 0.32, 0.4)]]:
 		_put(PropFactory.crystal(), at.call(spot[0]), Vector3(0.16, 0.3, 0.16), spot[1], 0.4, false)
-	_put(PropFactory.blob(0, 0.04), at.call(Vector3(0.6, 1.33, 0.15)), Vector3(0.46, 0.4, 0.46), COPPER, 0.0)
+	_put(PropFactory.blob_lite(0, 0.04), at.call(Vector3(0.6, 1.33, 0.15)), Vector3(0.46, 0.4, 0.46), COPPER, 0.0)
 	_put(PropFactory.prism_column(1), at.call(Vector3(0.6, 1.62, 0.15)), Vector3(0.08, 0.32, 0.08), COPPER.darkened(0.1), 0.0, false)
 	_put(PropFactory.trunk(), at.call(Vector3(0.82, 1.66, 0.15)), Vector3(0.04, 0.5, 0.04), COPPER.darkened(0.1), 0.0, false, Vector3(0, 0, -1.1))
 	# Letrero con una gota roja, colgado de un poste.
@@ -596,7 +621,7 @@ func _build_training() -> void:
 		obstacles.append({"position": point, "radius": 0.7})
 	for at: Vector3 in [Vector3(-11.8, 0, -2.4), Vector3(-7.0, 0, -5.8)]:
 		var yaw := _rng.randf() * TAU
-		_put(PropFactory.blob(3, 0.06), at + Vector3(0, 0.32, 0), Vector3(0.62, 0.36, 0.44), Color(0.93, 0.78, 0.42), yaw)
+		_put(PropFactory.blob_lite(3, 0.06), at + Vector3(0, 0.32, 0), Vector3(0.62, 0.36, 0.44), Color(0.93, 0.78, 0.42), yaw)
 		_put(PropFactory.box(), at + Vector3(0, 0.33, 0), Vector3(0.06, 0.74, 0.92), Color(0.55, 0.4, 0.28), yaw, false)
 		_add_obstacle(at, 0.55, 1.0)
 	# Armero: dos postes y un travesaño con mangos.
@@ -618,7 +643,7 @@ func _add_pine(position_: Vector3, size: float) -> void:
 	for tier: Array in tiers:
 		var radius: float = tier[0] * size
 		var height: float = tier[1] * size
-		_put(PropFactory.cone(), position_ + Vector3(0, tier[2] * size, 0), Vector3(radius, height, radius), color, _rng.randf() * TAU)
+		_put(PropFactory.cone(10), position_ + Vector3(0, tier[2] * size, 0), Vector3(radius, height, radius), color, _rng.randf() * TAU)
 		color = color.lightened(0.06)
 	_foliage = false
 
@@ -629,17 +654,24 @@ func _add_round_tree(position_: Vector3, size: float) -> void:
 	_foliage = true
 	var color := AUTUMN if _rng.randf() < 0.18 else LEAF
 	color = _vary(color, 0.05)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.05, 0.9, 1.05) * size, color, _rng.randf() * TAU)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0.45, 2.35, 0.2) * size, Vector3(0.7, 0.62, 0.7) * size, color.lightened(0.08), _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4), position_ + Vector3(0, 1.75 * size, 0), Vector3(1.05, 0.9, 1.05) * size, color, _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4), position_ + Vector3(0.45, 2.35, 0.2) * size, Vector3(0.7, 0.62, 0.7) * size, color.lightened(0.08), _rng.randf() * TAU)
 	_foliage = false
 
 
-func _add_bush(position_: Vector3, size: float) -> void:
+## `simple`: una sola bola (la fila de atrás del borde, medio tapada por la de delante:
+## la segunda bola no se veía y costaba otros 220 triángulos con su contorno). Sus tiradas
+## de `_rng` se hacen igual: el resto del decorado sale en el mismo sitio.
+func _add_bush(position_: Vector3, size: float, simple: bool = false) -> void:
 	_contact_shadow(position_, 0.85 * size)
 	_foliage = true
 	var color := _vary(LEAF.darkened(0.1), 0.05)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.5, 0.65) * size, color, _rng.randf() * TAU)
-	_put(PropFactory.blob(_rng.randi() % 4), position_ + Vector3(0.35, 0.25, 0.25) * size, Vector3(0.45, 0.38, 0.45) * size, color.lightened(0.07), _rng.randf() * TAU)
+	var big_variant := _rng.randi() % 4
+	var small_variant := _rng.randi() % 4
+	_put(PropFactory.blob_lite(big_variant), position_ + Vector3(0, 0.3 * size, 0), Vector3(0.7, 0.5, 0.65) * size, color, _rng.randf() * TAU)
+	var small_yaw := _rng.randf() * TAU
+	if not simple:
+		_put(PropFactory.blob_lite(small_variant), position_ + Vector3(0.35, 0.25, 0.25) * size, Vector3(0.45, 0.38, 0.45) * size, color.lightened(0.07), small_yaw)
 	if _rng.randf() < 0.4:
 		_put(PropFactory.flower(), position_ + Vector3(0.1, 0.42, 0.1) * size, Vector3.ONE * 1.4, Color(1.0, 0.45, 0.5), _rng.randf() * TAU, false)
 	_foliage = false
@@ -647,7 +679,7 @@ func _add_bush(position_: Vector3, size: float) -> void:
 
 func _add_rock(position_: Vector3, size: float) -> void:
 	_contact_shadow(position_, 1.6 * size)
-	_put(PropFactory.blob(_rng.randi() % 4, 0.22), position_ + Vector3(0, size * 0.25, 0), Vector3(size, size * 0.7, size * 0.85), _vary(STONE_DARK, 0.06), _rng.randf() * TAU)
+	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.22), position_ + Vector3(0, size * 0.25, 0), Vector3(size, size * 0.7, size * 0.85), _vary(STONE_DARK, 0.06), _rng.randf() * TAU)
 
 
 func _build_border_decor() -> void:
@@ -711,7 +743,7 @@ func _build_edge_wall() -> void:
 			# Segunda fila, un poco más atrás y desplazada: tapa los huecos.
 			var back := point + normal * 1.4 + tangent * EDGE_STEP * 0.5
 			var back_at := Vector3(back.x, _ground_height(back.x, back.y), back.y)
-			_add_bush(back_at, _rng.randf_range(1.0, 1.4) if near_camera else _rng.randf_range(1.2, 1.7))
+			_add_bush(back_at, _rng.randf_range(1.0, 1.4) if near_camera else _rng.randf_range(1.2, 1.7), true)
 			along += EDGE_STEP * _rng.randf_range(0.85, 1.1)
 	_rng.state = saved
 
@@ -736,7 +768,7 @@ func _build_scatter() -> void:
 		if _rng.randf() < 0.65:
 			_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.7, 1.15), _vary(GRASS_BLADE, 0.05), _rng.randf() * TAU, false)
 		else:
-			_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.03, 0), Vector3(0.13, 0.08, 0.12) * _rng.randf_range(0.7, 1.4), _vary(STONE, 0.07), _rng.randf() * TAU, false)
+			_put(PropFactory.pebble(_rng.randi() % 4), point + Vector3(0, 0.03, 0), Vector3(0.13, 0.08, 0.12) * _rng.randf_range(0.7, 1.4), _vary(STONE, 0.07), _rng.randf() * TAU, false)
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
 	for cluster in int(26 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
@@ -750,7 +782,7 @@ func _build_scatter() -> void:
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if point.length() < PLAZA_RADIUS + 0.5 or not is_free(point, 0.5):
 			continue
-		_put(PropFactory.blob(_rng.randi() % 4, 0.22), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.06), _rng.randf() * TAU, false)
+		_put(PropFactory.pebble(_rng.randi() % 4), point + Vector3(0, 0.05, 0), Vector3(0.22, 0.14, 0.2) * _rng.randf_range(0.8, 1.6), _vary(STONE, 0.06), _rng.randf() * TAU, false)
 	for i in 10:
 		var side := _rng.randf_range(-limit, limit)
 		var point := Vector3(side, 0, -limit + _rng.randf_range(0, 1.5)) if i % 2 == 0 else Vector3(-limit + _rng.randf_range(0, 1.5), 0, side)
@@ -758,7 +790,7 @@ func _build_scatter() -> void:
 			continue
 		var size := _rng.randf_range(0.7, 1.2)
 		_put(PropFactory.trunk(), point + Vector3(0, 0.12 * size, 0), Vector3(0.07, 0.24, 0.07) * size, Color(0.95, 0.9, 0.82), 0.0, false)
-		_put(PropFactory.blob(i % 4, 0.05), point + Vector3(0, 0.26 * size, 0), Vector3(0.2, 0.11, 0.2) * size, Color(0.88, 0.25, 0.22), 0.0, false)
+		_put(PropFactory.blob_lite(i % 4, 0.05), point + Vector3(0, 0.26 * size, 0), Vector3(0.2, 0.11, 0.2) * size, Color(0.88, 0.25, 0.22), 0.0, false)
 
 
 # --- Ambiente --------------------------------------------------------------

@@ -572,6 +572,30 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.68.1 — La Plaza y las dunas dentro del presupuesto de dibujo
+
+- **Mallas ligeras para el decorado** (`PropFactory`): `blob_lite` (14 lados y 3 anillos,
+  112 triángulos en vez de 396) para matas, rocas y copas de los mapas; `pebble` (80) para
+  las piedrecitas sueltas; `mound` (18 lados, 180) para los montículos grandes de las dunas,
+  con el contorno igual de redondo. Desde la cámara alta el contorno lo dan los lados, no
+  los anillos. Los personajes siguen con `blob`, salvo los detalles pequeños de Bram (ojos,
+  nariz, gafas, orejas, pies: 8 400 → 5 000 triángulos, mismo aspecto).
+- **Lotes en celdas más pequeñas** (`ArenaBuilder.BATCH_CELL` 16 → 10 m, `split_min` 12):
+  la cámara deja de dibujar lo que queda fuera de cuadro. Antes un lote de 24 matas cubría
+  todo el mapa y se dibujaba entero.
+- **Suelo de la Plaza con rejilla desigual**: 1 m sólo en el talud del borde, 2 m en el
+  resto (15 500 → 5 200 triángulos, misma forma).
+- La fila de atrás del borde lleva matas de una sola bola (la segunda no se veía) y los
+  pinos del borde, conos de 10 lados.
+- `capture_place.gd --breakdown`: oculta cada parte de la escena y apunta cuánto baja el
+  coste; también el total por malla.
+- Coste medido (antes → ahora, triángulos · llamadas): Plaza al entrar 304 000 · 158 →
+  91 000 · 152; esquina de los muñecos 302 000 · 175 → 123 000 · 197; dunas 158 000 · 94 →
+  75 000 · 107, norte de las dunas 213 000 · 147 → 96 000 · 125; bosque 96 000 → 82 000.
+  Más llamadas en algunos puntos porque las celdas son más pequeñas. En la esquina de los
+  muñecos, unas 125 de las 197 llamadas son de personajes (héroe, Bram, tres muñecos, el
+  altar: una por pieza y otra por su contorno).
+
 ## v0.68.0 — Suelo pintado y hierba viva
 
 - **Suelo pintado** (`shaders/ground.gdshader`, todo por píxel y sin texturas): manchas
@@ -593,7 +617,7 @@ monetización): ver `docs/PROGRESSION.md`.
   llamadas), y `--walk` hace andar al héroe antes de la foto.
 - Coste medido (antes → ahora): bosque 90 000 → 96 000 triángulos, dunas 155 000 → 158 000,
   Plaza 294 000 → 304 000; llamadas de dibujo iguales (±1). La Plaza y las dunas ya
-  pasaban del presupuesto de 100 000 antes de este cambio (pendiente de revisar).
+  pasaban del presupuesto de 100 000 antes de este cambio (resuelto en v0.68.1).
 
 ## v0.67.0 — Más efectos: estelas, bajas con luz y botín que vuela
 

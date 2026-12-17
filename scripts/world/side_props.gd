@@ -97,7 +97,7 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 	var pool: Vector3 = SideQuests.POOL_BASIN
 	for k in 10:
 		var angle := TAU * k / 10.0
-		forest._put(PropFactory.blob(k % 4, 0.2), pool + Vector3(cos(angle), 0, sin(angle)) * 2.3 + Vector3(0, 0.12, 0), Vector3(0.5, 0.26, 0.45), forest._vary(CANAL_STONE, 0.04), angle)
+		forest._put(PropFactory.blob_lite(k % 4, 0.2), pool + Vector3(cos(angle), 0, sin(angle)) * 2.3 + Vector3(0, 0.12, 0), Vector3(0.5, 0.26, 0.45), forest._vary(CANAL_STONE, 0.04), angle)
 	forest._put(PropFactory.box(), pool + Vector3(0, 0.02, 0), Vector3(3.8, 0.04, 3.8), CANAL_BED, 0.0, false)
 	built.pool_water = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
@@ -140,7 +140,7 @@ static func _canal_gate(forest: ForestBuilder, built: Built, i: int) -> void:
 		forest._put(PropFactory.prism_column(i % 3), at + across * s * 0.86 + Vector3(0, 0.75, 0), Vector3(0.24, 1.5, 0.24), forest._vary(CANAL_STONE, 0.04))
 	# Palanca a un lado, hacia la cámara.
 	var lever_at: Vector3 = SideQuests.canal_lever(i)
-	forest._put(PropFactory.blob(i % 4, 0.2), lever_at + Vector3(0, 0.25, 0), Vector3(0.42, 0.42, 0.42), forest._vary(CANAL_STONE, 0.03))
+	forest._put(PropFactory.blob_lite(i % 4, 0.2), lever_at + Vector3(0, 0.25, 0), Vector3(0.42, 0.42, 0.42), forest._vary(CANAL_STONE, 0.03))
 	var arm := Node3D.new()
 	arm.position = lever_at + Vector3(0, 0.5, 0)
 	arm.rotation.z = 0.6
@@ -201,7 +201,7 @@ static func _lookout(forest: ForestBuilder, built: Built, id: StringName) -> voi
 	for k in 5:
 		var angle := TAU * k / 5.0 + 0.4
 		forest._put(PropFactory.flagstone(), at + Vector3(cos(angle), 0, sin(angle)) * 1.1 + Vector3(0, 0.06, 0), Vector3(0.9, 0.5, 0.9), forest._vary(CANAL_STONE, 0.05), angle, false)
-	forest._put(PropFactory.blob(2, 0.18), at + Vector3(-0.5, 0.3, -0.6), Vector3(0.7, 0.6, 0.6), forest._vary(CANAL_STONE, 0.04))
+	forest._put(PropFactory.blob_lite(2, 0.18), at + Vector3(-0.5, 0.3, -0.6), Vector3(0.7, 0.6, 0.6), forest._vary(CANAL_STONE, 0.04))
 	forest._put(PropFactory.trunk(), at + Vector3(-0.5, 0.6, -0.6), Vector3(0.09, 2.2, 0.09), LOOKOUT_POST)
 	var flag := MeshInstance3D.new()
 	flag.name = "Lookout_%s" % id
@@ -259,7 +259,7 @@ static func _dusk_circle(forest: ForestBuilder, built: Built) -> void:
 	forest.add_child(rune_mesh)
 	# La piedra de la Prueba: obelisco negro con un cristal morado encima.
 	var obelisk: Array = []
-	obelisk.append([PropFactory.blob(1, 0.2), Transform3D(Basis().scaled(Vector3(1.3, 0.4, 1.3)), Vector3(0, 0.2, 0)), DUSK_STONE.darkened(0.2)])
+	obelisk.append([PropFactory.blob_lite(1, 0.2), Transform3D(Basis().scaled(Vector3(1.3, 0.4, 1.3)), Vector3(0, 0.2, 0)), DUSK_STONE.darkened(0.2)])
 	obelisk.append([PropFactory.prism_column(0), Transform3D(Basis().scaled(Vector3(0.55, 2.2, 0.55)), Vector3(0, 1.3, 0)), DUSK_STONE.darkened(0.35)])
 	var body := MeshInstance3D.new()
 	body.mesh = PropFactory.painted(obelisk)
