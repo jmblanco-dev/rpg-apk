@@ -10,6 +10,8 @@ signal closed
 enum Tab { HERO, EQUIPMENT, TALENTS, SETS }
 
 const TAB_TITLES := {Tab.HERO: "Héroe", Tab.EQUIPMENT: "Equipo", Tab.TALENTS: "Talentos", Tab.SETS: "Sets"}
+## Icono de cada pestaña (UiIcons, v0.71.0).
+const TAB_ICONS := {Tab.HERO: &"helm", Tab.EQUIPMENT: &"bag", Tab.TALENTS: &"star", Tab.SETS: &"bookmark"}
 
 var hero_tab: HeroTab
 var talents_tab: TalentsTab
@@ -96,6 +98,7 @@ func _build() -> void:
 	backdrop.color = Color(0.03, 0.02, 0.08, 0.78)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
+	add_child(UiStyle.vignette())
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -107,6 +110,7 @@ func _build() -> void:
 	var frame := UiCard.new()
 	frame.color = Color(0.13, 0.11, 0.22)
 	frame.radius = 28
+	frame.ornate = true
 	frame.padding = 18
 	margin.add_child(frame)
 	var column := VBoxContainer.new()
@@ -174,9 +178,16 @@ func _draw_tabs() -> void:
 		if active:
 			UiStyle.card(_tabs, segment, UiStyle.GOLD, int(segment.size.y * 0.5), Color.TRANSPARENT, true)
 		var open := is_tab_open(_progression, tab)
-		UiStyle.text(_tabs, Vector2(segment.position.x, segment.get_center().y + 8), TAB_TITLES[tab], 21, Color.WHITE if active else (Color(0.7, 0.68, 0.82) if open else Color(0.42, 0.4, 0.52)), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 7 if active else 5)
-		if not open:
-			UiIcons.padlock(_tabs, Vector2(segment.position.x + 26, segment.get_center().y), 9.0, Color(0.55, 0.52, 0.66))
+		# Icono + nombre, centrados juntos en el segmento.
+		var title: String = TAB_TITLES[tab]
+		var text_width := UiStyle.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		var left := segment.get_center().x - (text_width + 30.0) * 0.5
+		var tint := Color.WHITE if active else (Color(0.7, 0.68, 0.82) if open else Color(0.42, 0.4, 0.52))
+		if open:
+			UiIcons.draw(_tabs, TAB_ICONS[tab], Vector2(left + 10.0, segment.get_center().y), 10.0, UiStyle.GOLD.lightened(0.4) if active else Color(0.62, 0.58, 0.76))
+		else:
+			UiIcons.padlock(_tabs, Vector2(left + 10.0, segment.get_center().y), 9.0, Color(0.55, 0.52, 0.66))
+		UiStyle.text(_tabs, Vector2(left + 30.0, segment.get_center().y + 8), title, 21, tint, HORIZONTAL_ALIGNMENT_LEFT, -1, 7 if active else 5)
 		if _tab_has_points(tab):
 			var dot := Vector2(segment.end.x - 14, segment.position.y + 12)
 			_tabs.draw_circle(dot, 8, UiStyle.INK)

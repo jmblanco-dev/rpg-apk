@@ -75,6 +75,18 @@ func _run() -> void:
 			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
 			await physics_frame
 			await process_frame
+	# --level N: sube al héroe hasta ese nivel antes de abrir menús (talentos, atributos).
+	var level_at := args.find("--level")
+	if level_at >= 0 and level_at + 1 < args.size():
+		var hero := main.get_node("Player") as Player
+		for i in 200:
+			if hero.progression.profile.level >= int(args[level_at + 1]):
+				break
+			hero.progression.grant_xp(500)
+		for i in 30:
+			await process_frame
+			if main.has_node("HUD"):
+				main.get_node("HUD").dialogue.skip_all()
 	# --bag [pestaña]: mochila con un arma de cada calidad, y la ficha abierta en esa
 	# pestaña (por defecto la de equipo), para ver iconos y marcos.
 	var bag_at := args.find("--bag")
@@ -84,15 +96,24 @@ func _run() -> void:
 		for grade in WeaponQuality.Grade.size():
 			player.progression.inventory.add(GearItem.create(ids[grade % ids.size()], grade))
 		var tab_name := args[bag_at + 1].to_upper() if bag_at + 1 < args.size() and not args[bag_at + 1].begins_with("-") else "EQUIPMENT"
+		if tab_name == "SETS":
+			# Un set guardado para ver una tarjeta llena junto a las vacías.
+			player.progression.sets.save(-1, "Pícara veloz")
 		main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
-		for i in 20:
+		await create_timer(0.8, true, false, true).timeout
+		# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
+		for i in 4:
 			await process_frame
+			RenderingServer.force_draw(false, 0.0)
 	# --hud <método>: abre esa pantalla del HUD (open_settings, open_menu…) antes de la foto.
 	var hud_at := args.find("--hud")
 	if hud_at >= 0 and hud_at + 1 < args.size():
 		main.get_node("HUD").call(args[hud_at + 1])
-		for i in 20:
+		await create_timer(0.8, true, false, true).timeout
+		# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
+		for i in 4:
 			await process_frame
+			RenderingServer.force_draw(false, 0.0)
 	if world:
 		main.call("open_world_travel")
 		for i in 10:

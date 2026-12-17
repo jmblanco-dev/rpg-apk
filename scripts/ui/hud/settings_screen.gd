@@ -109,9 +109,10 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(_on_dim_input)
 	add_child(dim)
+	add_child(UiStyle.vignette())
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.97), 26, 24))
+	UiStyle.ornate_panel(panel, 24)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -124,10 +125,11 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 16)
 	column.add_child(header)
-	var title := UiStyle.make_label("Ajustes", 34, UiStyle.GOLD, 10)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	var close_button := UiStyle.make_button("✕", Color(0.85, 0.36, 0.36), Vector2(64, 60), 26)
+	header.add_child(UiStyle.window_title("Ajustes", 32))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(spacer)
+	var close_button := UiStyle.make_button("✕", Color(0.85, 0.36, 0.36), Vector2(60, 54), 24)
 	UiStyle.tighten_button(close_button)
 	close_button.name = "Close"
 	close_button.pressed.connect(close)
@@ -219,7 +221,7 @@ func open_log() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_log_view.add_child(dim)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.98), 26, 22))
+	UiStyle.ornate_panel(panel, 22)
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel.offset_left = 60
 	panel.offset_right = -60
@@ -299,14 +301,37 @@ func _grid(parent: Control) -> GridContainer:
 	return grid
 
 
+## Iconos de cada ajuste (UiIcons).
+const ROW_ICONS := {"Música": &"music", "Efectos": &"sound", "Vibración": &"wind", "Números de daño": &"burst",
+	"Calidad gráfica": &"display", "Mostrar FPS": &"speed"}
+
+
+## Fila de un ajuste: placa oscura con icono y nombre a la izquierda; el control a la derecha.
 func _row(title: String) -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size = Vector2(440, 0)
+	row.custom_minimum_size = Vector2(450, 64)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_theme_constant_override("separation", 10)
-	var label := UiStyle.make_label(title, 22, Color.WHITE, 7)
+	row.draw.connect(func() -> void:
+		HudArt.plate(row, Rect2(Vector2.ZERO, row.size), 14, 0.9)
+		if ROW_ICONS.has(title):
+			UiIcons.draw(row, ROW_ICONS[title], Vector2(30, row.size.y * 0.5), 12.0, Color(0.78, 0.74, 0.95)))
+	var lead := Control.new()
+	lead.custom_minimum_size = Vector2(50 if ROW_ICONS.has(title) else 14, 0)
+	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lead)
+	var label := UiStyle.make_label(title, 21, Color.WHITE, 7)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	return row
+
+
+## Margen derecho de una fila (después del control).
+func _end(row: HBoxContainer) -> void:
+	var tail := Control.new()
+	tail.custom_minimum_size = Vector2(2, 0)
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(tail)
 
 
 func _note_row(text: String) -> Control:
@@ -343,9 +368,14 @@ func _volume_row(key: String, title: String, value: float, setter: Callable) -> 
 	minus.pressed.connect(change.bind(-1))
 	plus.pressed.connect(change.bind(1))
 	refresh.call()
+	minus.custom_minimum_size = Vector2(50, 46)
+	plus.custom_minimum_size = Vector2(50, 46)
+	minus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plus.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(minus)
 	row.add_child(shown)
 	row.add_child(plus)
+	_end(row)
 	row.name = "Setting_%s" % key
 	_controls[key] = row
 	return row
@@ -354,21 +384,48 @@ func _volume_row(key: String, title: String, value: float, setter: Callable) -> 
 ## Interruptor Sí/No.
 func _toggle_row(key: String, title: String, getter: Callable, setter: Callable) -> Control:
 	var row := _row(title)
-	var button := UiStyle.make_button("", ON_COLOR, Vector2(110, 54), 22)
-	button.name = "Toggle"
-	var refresh := func() -> void:
-		var on: bool = getter.call()
-		button.text = "Sí" if on else "No"
-		_paint(button, ON_COLOR if on else OFF_COLOR)
+	var button := _switch(getter)
 	button.pressed.connect(func() -> void:
 		setter.call(not getter.call())
 		GameSettings.save()
-		refresh.call())
-	refresh.call()
+		button.queue_redraw())
 	row.add_child(button)
+	_end(row)
 	row.name = "Setting_%s" % key
 	_controls[key] = button
 	return row
+
+
+## Interruptor deslizante (pista verde con «SÍ» o gris con «NO» y una perilla).
+## Sigue siendo un Button: `pressed` lo cambia.
+func _switch(getter: Callable) -> Button:
+	var button := Button.new()
+	button.name = "Toggle"
+	button.custom_minimum_size = Vector2(104, 48)
+	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.pressed.connect(Sfx.play.bind(Sfx.UI_TAP))
+	button.draw.connect(func() -> void:
+		var on: bool = getter.call()
+		var track := Rect2(Vector2(0, 4), Vector2(button.size.x, button.size.y - 8))
+		var radius := int(track.size.y * 0.5)
+		var fill := ON_COLOR if on else Color(0.24, 0.22, 0.32)
+		button.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), radius), Rect2(track.position + Vector2(0, 3), track.size))
+		button.draw_style_box(UiStyle.box(fill, radius, UiStyle.INK, 3), track)
+		button.draw_style_box(UiStyle.box(Color(0, 0, 0, 0.18), radius - 4), Rect2(track.position + Vector2(4, 4), Vector2(track.size.x - 8, 6)))
+		var knob_r := track.size.y * 0.5 - 5.0
+		var knob := Vector2(track.end.x - knob_r - 6.0 if on else track.position.x + knob_r + 6.0, track.get_center().y)
+		button.draw_circle(knob + Vector2(0, 2), knob_r + 1.0, Color(UiStyle.INK, 0.45))
+		button.draw_circle(knob, knob_r + 1.5, UiStyle.INK)
+		button.draw_circle(knob, knob_r - 1.0, Color(0.96, 0.95, 1.0))
+		button.draw_circle(knob - Vector2(0, knob_r * 0.35), knob_r * 0.45, Color(1, 1, 1, 0.6))
+		var label_x := track.position.x + 10.0 if on else knob.x + knob_r + 4.0
+		var label_w := knob.x - knob_r - 4.0 - label_x if on else track.end.x - 8.0 - label_x
+		UiStyle.text(button, Vector2(label_x, track.get_center().y + 6), "SÍ" if on else "NO", 16, Color.WHITE if on else Color(0.7, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, label_w, 5))
+	return button
 
 
 func _quality_row() -> Control:
@@ -378,7 +435,8 @@ func _quality_row() -> Control:
 		for quality: int in buttons:
 			_paint(buttons[quality], PICK_COLOR if GameSettings.quality == quality else OFF_COLOR)
 	for entry: Array in [[GameSettings.Quality.LOW, "Baja"], [GameSettings.Quality.MEDIUM, "Media"], [GameSettings.Quality.HIGH, "Alta"]]:
-		var button := UiStyle.make_button(entry[1], OFF_COLOR, Vector2(88, 54), 21)
+		var button := UiStyle.make_button(entry[1], OFF_COLOR, Vector2(80, 46), 19)
+		button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		UiStyle.tighten_button(button, 10)
 		button.name = "Quality_%s" % entry[1]
 		var quality: GameSettings.Quality = entry[0]
@@ -391,6 +449,7 @@ func _quality_row() -> Control:
 		buttons[quality] = button
 		row.add_child(button)
 	refresh.call()
+	_end(row)
 	row.name = "Setting_quality"
 	_controls["quality"] = row
 	return row

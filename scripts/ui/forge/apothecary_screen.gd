@@ -97,6 +97,7 @@ func _build() -> void:
 	backdrop.color = Color(0.05, 0.02, 0.04, 0.8)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
+	add_child(UiStyle.vignette())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -107,6 +108,7 @@ func _build() -> void:
 	var frame := UiCard.new()
 	frame.color = Color(0.16, 0.11, 0.15)
 	frame.radius = 28
+	frame.ornate = true
 	frame.padding = 18
 	margin.add_child(frame)
 	var column := VBoxContainer.new()

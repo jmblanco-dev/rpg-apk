@@ -240,10 +240,16 @@ static func section_title(value: String, color: Color = GOLD) -> Control:
 	title.draw.connect(func() -> void:
 		var f := font()
 		var width := f.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		text(title, Vector2(2, 19), value, 15, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		HudArt.diamond(title, Vector2(7, 13), 4.0, color)
+		text(title, Vector2(20, 19), value, 15, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 		var y := 13.0
-		if title.size.x > width + 20.0:
-			title.draw_line(Vector2(width + 14.0, y), Vector2(title.size.x, y), Color(color, 0.25), 2.0))
+		if title.size.x > width + 40.0:
+			# Línea que se desvanece hacia la derecha (v0.71.0).
+			var start := width + 32.0
+			var span := title.size.x - start
+			for k in 4:
+				var a := start + span * k / 4.0
+				title.draw_line(Vector2(a, y), Vector2(a + span / 4.0, y), Color(color, 0.32 - k * 0.07), 2.0))
 	return title
 
 
@@ -254,3 +260,108 @@ static func tighten_button(button: Button, margin: int = 6) -> void:
 		style.content_margin_left = margin
 		style.content_margin_right = margin
 		button.add_theme_stylebox_override(state, style)
+
+
+# --- Marco de grimorio (v0.71.0) ----------------------------------------------------------
+# Las ventanas de menú (ficha, menú, ajustes, misiones, forja…) comparten un marco: sombra,
+# borde de tinta, cuerpo con degradado, doble filete dorado por dentro, remates en las
+# esquinas y un blasón arriba en el centro. Fondo: velo oscuro con viñeta.
+
+const FRAME_COLOR := Color(0.13, 0.11, 0.22)
+
+
+static func ornate_frame(canvas, rect: Rect2, color: Color = FRAME_COLOR, radius: int = 26) -> void:
+	canvas.draw_style_box(box(Color(INK, 0.55), radius + 2), Rect2(rect.position + Vector2(0, 7), rect.size).grow(2))
+	canvas.draw_style_box(box(INK, radius), rect)
+	var body := rect.grow(-4.0)
+	var inner_radius := maxi(6, radius - 4)
+	canvas.draw_style_box(box(color.darkened(0.25), inner_radius), body)
+	# Degradado: más claro arriba, en capas.
+	const STEPS := 8
+	for i in STEPS:
+		var fraction := 1.0 - float(i + 1) / (STEPS + 1)
+		var layer := Rect2(body.position, Vector2(body.size.x, maxf(inner_radius * 2.0, body.size.y * fraction)))
+		canvas.draw_style_box(_top_box(color.darkened(0.25 - 0.28 * float(i + 1) / STEPS), inner_radius), layer)
+	# Doble filete dorado.
+	var trim := body.grow(-6.0)
+	canvas.draw_style_box(_outline_box(Color(GOLD, 0.5), maxi(4, inner_radius - 6), 2), trim)
+	canvas.draw_style_box(_outline_box(Color(GOLD, 0.16), maxi(4, inner_radius - 10), 1), trim.grow(-5.0))
+	# Remates de las esquinas: rombo y dos trazos a lo largo de los bordes.
+	var inset := 14.0
+	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
+		var at := rect.position + Vector2(inset + corner.x * (rect.size.x - inset * 2.0), inset + corner.y * (rect.size.y - inset * 2.0))
+		var along_x := Vector2(1.0 - corner.x * 2.0, 0)
+		var along_y := Vector2(0, 1.0 - corner.y * 2.0)
+		canvas.draw_line(at + along_x * 10.0, at + along_x * 34.0, Color(GOLD, 0.75), 2.0, true)
+		canvas.draw_line(at + along_y * 10.0, at + along_y * 34.0, Color(GOLD, 0.75), 2.0, true)
+		canvas.draw_circle(at + along_x * 38.0, 2.2, Color(GOLD, 0.75))
+		canvas.draw_circle(at + along_y * 38.0, 2.2, Color(GOLD, 0.75))
+		HudArt.diamond(canvas, at, 5.0)
+	# Blasón arriba y abajo en el centro.
+	var top := Vector2(rect.get_center().x, rect.position.y + 2.0)
+	HudArt.diamond(canvas, top, 8.0)
+	HudArt.diamond(canvas, top + Vector2(-20, 0), 4.0, HudArt.GOLD_DARK.lightened(0.3))
+	HudArt.diamond(canvas, top + Vector2(20, 0), 4.0, HudArt.GOLD_DARK.lightened(0.3))
+	HudArt.diamond(canvas, Vector2(rect.get_center().x, rect.end.y - 2.0), 5.0)
+
+
+static func _outline_box(color: Color, radius: int, width: int) -> StyleBoxFlat:
+	var key := "line|%s|%d|%d" % [color.to_html(), radius, width]
+	if not _boxes.has(key):
+		var style := StyleBoxFlat.new()
+		style.draw_center = false
+		style.set_corner_radius_all(radius)
+		style.border_color = color
+		style.set_border_width_all(width)
+		style.anti_aliasing = true
+		_boxes[key] = style
+	return _boxes[key]
+
+
+## Panel (PanelContainer) con el marco de grimorio en vez de una caja: `margin` de dentro.
+static func ornate_panel(panel: PanelContainer, margin: int = 26, color: Color = FRAME_COLOR) -> void:
+	var empty := StyleBoxEmpty.new()
+	empty.set_content_margin_all(margin)
+	empty.content_margin_top = margin + 6
+	panel.add_theme_stylebox_override("panel", empty)
+	panel.draw.connect(func() -> void: ornate_frame(panel, Rect2(Vector2.ZERO, panel.size), color))
+
+
+static var _vignette: GradientTexture2D
+
+
+## Velo de las pantallas de menú: viñeta (más oscuro en los bordes). Se pone encima del velo
+## plano que ya tenga la pantalla; no recibe toques.
+static func vignette() -> TextureRect:
+	if _vignette == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		gradient.colors = PackedColorArray([Color(0.03, 0.02, 0.08, 0.0), Color(0.03, 0.02, 0.08, 0.25), Color(0.02, 0.01, 0.05, 0.75)])
+		_vignette = GradientTexture2D.new()
+		_vignette.gradient = gradient
+		_vignette.fill = GradientTexture2D.FILL_RADIAL
+		_vignette.fill_from = Vector2(0.5, 0.5)
+		_vignette.fill_to = Vector2(1.05, 1.05)
+		_vignette.width = 256
+		_vignette.height = 256
+	var rect := TextureRect.new()
+	rect.texture = _vignette
+	rect.stretch_mode = TextureRect.STRETCH_SCALE
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+## Título de ventana sobre una cinta: rombos a los lados y texto dorado.
+static func window_title(value: String, size: int = 30, color: Color = GOLD) -> Control:
+	var title := Control.new()
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var width := font().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	title.custom_minimum_size = Vector2(width + 64, size + 18)
+	title.draw.connect(func() -> void:
+		var mid := title.size.y * 0.5
+		HudArt.diamond(title, Vector2(10, mid), 5.0)
+		HudArt.diamond(title, Vector2(title.size.x - 10, mid), 5.0)
+		text(title, Vector2(0, mid + size * 0.36), value, size, color, HORIZONTAL_ALIGNMENT_CENTER, title.size.x, maxi(6, int(size * 0.3))))
+	return title

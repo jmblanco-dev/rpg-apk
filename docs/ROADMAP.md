@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.71.0 — Menús de grimorio
+
+Los menús con un estilo propio y más útiles.
+
+- **Marco común** (`UiStyle.ornate_frame`, `UiCard.ornate`, `UiStyle.ornate_panel`): sombra,
+  degradado, doble filete dorado, remates en las esquinas y un blasón arriba. Lo llevan la
+  ficha, el Códice, la forja, el boticario, el cofre, el menú, Ajustes, Misiones, el mapa y
+  los paneles de viaje. Detrás, una viñeta (`UiStyle.vignette`). Títulos de ventana con
+  rombos (`UiStyle.window_title`) y títulos de sección con rombo y línea que se apaga.
+- **Iconos nuevos** en `UiIcons`: casco, pergamino, mochila, libro, mapa, tienda, engranaje,
+  marcador, estrella, nota musical, pantalla, guardado y reproducir.
+- **Ficha**: cada pestaña lleva su icono (casco, mochila, estrella, marcador).
+- **Menú de pausa**: casillas con medallón, nombre y un dato al día (nivel, misiones en
+  curso, objetos en la mochila, gemas), globo rojo con los puntos por gastar y, a la
+  izquierda, el héroe con su experiencia, oro y gemas.
+- **Ajustes**: cada ajuste en una placa con su icono; interruptores deslizantes en vez de
+  botones «Sí/No».
+- **Sets**: medallón con el número, el arma dibujada con sus habilidades, los atributos
+  con icono y las ramas de talento con su color. Los huecos vacíos dicen qué hacer y los
+  que aún no se pueden usar llevan candado.
+- **Talentos sin abrir**: las cinco ramas en sombra con candado y una barra de
+  experiencia hasta el nivel que los abre.
+- **Arreglos**: la pestaña Equipo y el Códice se salían por la derecha (filtros y nombres
+  de variante demasiado anchos).
+- Herramienta: `capture_place.gd --bag SETS` guarda un set de ejemplo; las capturas de
+  menús esperan en tiempo real y fuerzan el dibujo.
+
 ## v0.70.0 — Luz, vida y remates
 
 Lo que quedaba de la lista de mejoras gráficas.

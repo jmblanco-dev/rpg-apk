@@ -68,18 +68,72 @@ func _rebuild() -> void:
 		_build_branch(_path)
 
 
+## Aún sin talentos: las cinco ramas en sombra con un candado y, encima, cuánto falta.
 func _build_locked() -> void:
-	var card := UiCard.new()
-	card.color = Color(0.17, 0.14, 0.29)
-	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_child(card)
-	var message := "Los talentos se desbloquean en el nivel %d.\n¡Derrota enemigos para ganar experiencia!" % _progression.config.unlock_level(&"talents")
-	if not _progression.story.is_unlocked(StoryFeatures.TALENTS):
-		message = "Los talentos se abrirán más adelante en tu aventura.\nSigue las misiones de Lumo."
-	var label := UiStyle.make_label(message, 24, Color(0.85, 0.85, 0.95), 8)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	card.add_child(label)
+	var by_story := not _progression.story.is_unlocked(StoryFeatures.TALENTS)
+	var unlock_level := _progression.config.unlock_level(&"talents")
+	var banner := Control.new()
+	banner.custom_minimum_size = Vector2(0, 150)
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(banner)
+	var xp := _progression.experience
+	banner.draw.connect(func() -> void:
+		var rect := Rect2(Vector2.ZERO, banner.size)
+		HudArt.plate(banner, rect, 18, 1.0, true)
+		var lock_at := Vector2(80, rect.size.y * 0.5)
+		banner.draw_circle(lock_at, 46, Color(UiStyle.GOLD, 0.08))
+		banner.draw_circle(lock_at, 38, UiStyle.INK)
+		banner.draw_circle(lock_at, 35, Color(0.22, 0.19, 0.34))
+		UiIcons.padlock(banner, lock_at, 20.0, UiStyle.GOLD)
+		var x := 150.0
+		var width := rect.size.x - x - 40.0
+		if by_story:
+			UiStyle.text(banner, Vector2(x, 62), "Los talentos llegarán más adelante", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, width, 8)
+			UiStyle.text(banner, Vector2(x, 96), "Sigue las misiones de Lumo: te los enseñará cuando estés listo.", 17, Color(0.8, 0.8, 0.94), HORIZONTAL_ALIGNMENT_LEFT, width, 5)
+			return
+		UiStyle.text(banner, Vector2(x, 50), "Se desbloquean en el nivel %d" % unlock_level, 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, width, 8)
+		UiStyle.text(banner, Vector2(x, 78), "Derrota enemigos y completa misiones para ganar experiencia.", 16, Color(0.8, 0.8, 0.94), HORIZONTAL_ALIGNMENT_LEFT, width, 5)
+		UiStyle.bar(banner, Rect2(x, 96, width, 20), UiStyle.XP, xp.get_progress())
+		UiStyle.text(banner, Vector2(x, 136), "Nivel %d → %d" % [xp.level, unlock_level], 15, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		UiStyle.text(banner, Vector2(x, 136), "%d / %d exp." % [xp.xp, xp.xp_to_next()], 15, Color(0.85, 0.84, 0.95), HORIZONTAL_ALIGNMENT_RIGHT, width, 5))
+
+	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 12)
+	add_child(row)
+	var catalog := _progression.catalog
+	for path in PATHS:
+		var color := UiIcons.path_color(path)
+		var card := UiCard.new()
+		card.color = color.darkened(0.8).lerp(Color(0.12, 0.1, 0.2), 0.5)
+		card.radius = 24
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var column := VBoxContainer.new()
+		column.add_theme_constant_override("separation", 6)
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(column)
+		var emblem := Control.new()
+		emblem.custom_minimum_size = Vector2(0, 96)
+		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var icon := catalog.path_icon(path)
+		emblem.draw.connect(func() -> void:
+			var center := Vector2(emblem.size.x * 0.5, 50)
+			UiIcons.medallion(emblem, icon, center, 34.0, color, false)
+			UiIcons.padlock(emblem, center + Vector2(26, 24), 9.0, Color(0.7, 0.68, 0.8)))
+		column.add_child(emblem)
+		var title := UiStyle.make_label(TalentData.path_name(path), 21, Color(color.lightened(0.2), 0.65), 7)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		column.add_child(title)
+		var description := UiStyle.make_label(catalog.path_description(path), 13, Color(0.62, 0.6, 0.74), 4)
+		description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		column.add_child(description)
+		for talent in catalog.in_path(path):
+			if talent.is_skill_node():
+				var line := UiStyle.make_label(("Ulti · " if talent.icon == &"rune" else "") + talent.display_name, 13, Color(0.48, 0.46, 0.6), 4)
+				line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				column.add_child(line)
+		row.add_child(card)
 
 
 # --- Resumen de ramas ---------------------------------------------------------------------

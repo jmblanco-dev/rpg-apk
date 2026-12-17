@@ -101,6 +101,7 @@ func _build() -> void:
 	backdrop.color = Color(0.03, 0.03, 0.08, 0.82)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(backdrop)
+	add_child(UiStyle.vignette())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right"]:
@@ -111,6 +112,7 @@ func _build() -> void:
 	var frame := UiCard.new()
 	frame.color = Color(0.11, 0.12, 0.22)
 	frame.radius = 28
+	frame.ornate = true
 	frame.padding = 16
 	margin.add_child(frame)
 	var column := VBoxContainer.new()
@@ -119,14 +121,14 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
 	column.add_child(header)
-	header.add_child(UiStyle.make_label("Códice", 28, ACCENT, 9))
+	header.add_child(UiStyle.window_title("Códice", 28, ACCENT))
 	_segments = HBoxContainer.new()
 	_segments.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_segments.alignment = BoxContainer.ALIGNMENT_CENTER
 	_segments.add_theme_constant_override("separation", 8)
 	header.add_child(_segments)
 	for key: Section in SECTION_TITLES:
-		var button := UiStyle.make_button(SECTION_TITLES[key], Color(0.36, 0.5, 0.85), Vector2(150, 50), 18)
+		var button := UiStyle.make_button(SECTION_TITLES[key], Color(0.36, 0.5, 0.85), Vector2(132, 50), 17)
 		UiStyle.tighten_button(button)
 		button.name = "Section_%d" % key
 		button.pressed.connect(show_section.bind(key))

@@ -189,7 +189,9 @@ func _mastery_block(weapon: WeaponData, color: Color) -> Control:
 	bar.add_theme_stylebox_override("background", back)
 	box.add_child(bar)
 	var progress := "Nivel máximo" if mastery.is_max_level(weapon.style) else "%d / %d de experiencia para el nivel %d" % [mastery.xp(weapon.style), mastery.xp_to_next(weapon.style), current + 1]
-	box.add_child(UiStyle.make_label(progress, 12, Color(0.78, 0.78, 0.9), 4))
+	var progress_label := UiStyle.make_label(progress, 12, Color(0.78, 0.78, 0.9), 4)
+	progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(progress_label)
 	for row_level in range(1, mastery.config.max_level + 1):
 		box.add_child(_mastery_row(row_level, current, color))
 	return box
@@ -237,6 +239,7 @@ func _skill_picker(weapon: WeaponData, slot: int, base: WeaponSkill) -> Control:
 		button.name = "Skill_" + (String(id) if id != &"" else "initial")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.clip_text = true
+		button.custom_minimum_size.x = 30
 		button.tooltip_text = String(option[1]) if unlocked else "Desbloquéala en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower()
 		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
 		button.disabled = active or not unlocked
@@ -264,6 +267,8 @@ func _variant_picker(weapon: WeaponData, slot: int, base: WeaponSkill, variants:
 		var button := UiStyle.make_button(text, Color(0.3, 0.28, 0.42), Vector2(0, 32), 12)
 		button.name = "Variant_" + (String(id) if id != &"" else "original")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.clip_text = true
+		button.custom_minimum_size.x = 40
 		button.tooltip_text = "" if id == &"" else (String(option[1]) if unlocked else "Ábrela en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower())
 		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
 		button.disabled = active or not unlocked

@@ -18,6 +18,11 @@ signal pressed
 	set(value):
 		padding = value
 		_apply_padding()
+## Marco de grimorio (UiStyle.ornate_frame) en vez de tarjeta: para ventanas enteras.
+@export var ornate: bool = false:
+	set(value):
+		ornate = value
+		queue_redraw()
 @export var pressable: bool = false:
 	set(value):
 		pressable = value
@@ -48,6 +53,9 @@ func _apply_padding() -> void:
 
 
 func _draw() -> void:
+	if ornate:
+		UiStyle.ornate_frame(self, Rect2(Vector2.ZERO, size), color, radius)
+		return
 	var fill := color.lightened(0.06) if pressable and _hover and not _down else color
 	UiStyle.card(self, Rect2(Vector2.ZERO, size), fill, radius, accent, pressable and _down)
 

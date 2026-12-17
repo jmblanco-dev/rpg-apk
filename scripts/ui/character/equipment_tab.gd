@@ -193,7 +193,7 @@ func _build() -> void:
 	var doll := UiCard.new()
 	doll.color = Color(0.17, 0.14, 0.29)
 	doll.padding = 14
-	doll.custom_minimum_size.x = 500
+	doll.custom_minimum_size.x = 450
 	add_child(doll)
 	var doll_column := VBoxContainer.new()
 	doll_column.add_theme_constant_override("separation", 8)
@@ -226,7 +226,11 @@ func _build() -> void:
 	_summary.name = "Summary"
 	_summary.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_summary.custom_minimum_size = Vector2(460, 44)
+	_summary.custom_minimum_size = Vector2(410, 44)
+	# Placa con filete dorado detrás del resumen (v0.71.0).
+	var summary_box := UiStyle.box(Color(0.07, 0.05, 0.13, 0.7), 12, Color(UiStyle.GOLD, 0.28), 2).duplicate() as StyleBoxFlat
+	summary_box.set_content_margin_all(8)
+	_summary.add_theme_stylebox_override("normal", summary_box)
 	doll_column.add_child(_summary)
 
 	# Derecha: mochila y detalle.
@@ -264,7 +268,7 @@ func _build() -> void:
 		var chip := ItemTile.new()
 		chip.name = "Filter_%s" % GearSlot.key(slot)
 		chip.slot = slot
-		chip.custom_minimum_size = Vector2(44, 44)
+		chip.custom_minimum_size = Vector2(40, 44)
 		chip.silhouette_alpha = 0.8
 		chip.tooltip_text = GearSlot.display_name(slot)
 		chip.pressed.connect(set_filter.bind(slot))

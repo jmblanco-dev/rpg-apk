@@ -112,6 +112,70 @@ static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.5) * s, c, c + Vector2(0.38, 0.2) * s]), UiStyle.INK, w * 0.6)
 		&"speed":
 			draw(canvas, &"agility", c, s, color)
+		# --- Menús (v0.71.0) ---
+		&"helm", &"hero":
+			_poly(canvas, [Vector2(-0.78, 0.55), Vector2(-0.82, -0.15), Vector2(-0.5, -0.72), Vector2(0, -0.92), Vector2(0.5, -0.72), Vector2(0.82, -0.15), Vector2(0.78, 0.55), Vector2(0.3, 0.55), Vector2(0.3, 0.05), Vector2(-0.3, 0.05), Vector2(-0.3, 0.55)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.9) * s, c + Vector2(0, -0.1) * s]), color.darkened(0.35), w * 0.45)
+		&"scroll", &"quests":
+			_poly(canvas, [Vector2(-0.6, -0.8), Vector2(0.7, -0.8), Vector2(0.6, 0.8), Vector2(-0.7, 0.8)], c, s, color)
+			for k in 3:
+				var y := -0.35 + k * 0.32
+				UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.32, y) * s, c + Vector2(0.32, y) * s]), color.darkened(0.45), w * 0.35)
+			_poly(canvas, [Vector2(-0.85, -0.95), Vector2(0.85, -0.95), Vector2(0.85, -0.68), Vector2(-0.85, -0.68)], c, s, color.darkened(0.2))
+			_poly(canvas, [Vector2(-0.85, 0.68), Vector2(0.85, 0.68), Vector2(0.85, 0.95), Vector2(-0.85, 0.95)], c, s, color.darkened(0.2))
+		&"bag", &"inventory":
+			_poly(canvas, [Vector2(-0.8, -0.2), Vector2(0.8, -0.2), Vector2(0.72, 0.9), Vector2(-0.72, 0.9)], c, s, color)
+			_poly(canvas, [Vector2(-0.8, -0.45), Vector2(0.8, -0.45), Vector2(0.65, 0.12), Vector2(-0.65, 0.12)], c, s, color.darkened(0.18))
+			canvas.draw_arc(c + Vector2(0, -0.45) * s, s * 0.38, PI, TAU, 14, UiStyle.INK, w + 4.0, true)
+			canvas.draw_arc(c + Vector2(0, -0.45) * s, s * 0.38, PI, TAU, 14, color, w * 0.7, true)
+			_poly(canvas, [Vector2(-0.14, 0.02), Vector2(0.14, 0.02), Vector2(0.14, 0.3), Vector2(-0.14, 0.3)], c, s, UiStyle.GOLD)
+		&"book", &"codex":
+			_poly(canvas, [Vector2(-0.85, -0.75), Vector2(-0.05, -0.6), Vector2(-0.05, 0.9), Vector2(-0.85, 0.75)], c, s, color)
+			_poly(canvas, [Vector2(0.05, -0.6), Vector2(0.85, -0.75), Vector2(0.85, 0.75), Vector2(0.05, 0.9)], c, s, color.darkened(0.15))
+			for k in 2:
+				var y := -0.25 + k * 0.35
+				UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.65, y) * s, c + Vector2(-0.25, y + 0.07) * s]), color.darkened(0.45), w * 0.3)
+		&"map":
+			_poly(canvas, [Vector2(-0.9, -0.7), Vector2(-0.3, -0.9), Vector2(0.3, -0.7), Vector2(0.9, -0.9), Vector2(0.9, 0.7), Vector2(0.3, 0.9), Vector2(-0.3, 0.7), Vector2(-0.9, 0.9)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.3, -0.9) * s, c + Vector2(-0.3, 0.7) * s]), color.darkened(0.3), w * 0.35)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0.3, -0.7) * s, c + Vector2(0.3, 0.9) * s]), color.darkened(0.3), w * 0.35)
+			draw(canvas, &"cross_mark", c + Vector2(0.55, -0.15) * s, s * 0.28, Color(0.95, 0.3, 0.3))
+		&"cross_mark":
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.8, -0.8) * s, c + Vector2(0.8, 0.8) * s]), color, maxf(2.0, s * 0.35))
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0.8, -0.8) * s, c + Vector2(-0.8, 0.8) * s]), color, maxf(2.0, s * 0.35))
+		&"shop":
+			_poly(canvas, [Vector2(-0.85, -0.2), Vector2(0.85, -0.2), Vector2(0.72, 0.9), Vector2(-0.72, 0.9)], c, s, color)
+			_poly(canvas, [Vector2(-0.95, -0.75), Vector2(0.95, -0.75), Vector2(0.85, -0.2), Vector2(-0.85, -0.2)], c, s, Color(0.95, 0.4, 0.45))
+			draw(canvas, &"coin", c + Vector2(0, 0.35) * s, s * 0.34, UiStyle.GOLD)
+		&"gear", &"settings":
+			var teeth: Array[Vector2] = []
+			for i in 16:
+				var a := TAU * i / 16.0
+				var r := 0.95 if (i / 2) % 2 == 0 else 0.7
+				teeth.append(Vector2(cos(a), sin(a)) * r)
+			_poly(canvas, teeth, c, s, color)
+			canvas.draw_circle(c, s * 0.32, UiStyle.INK)
+			canvas.draw_circle(c, s * 0.2, color.darkened(0.4))
+		&"bookmark", &"sets":
+			_poly(canvas, [Vector2(-0.6, -0.95), Vector2(0.6, -0.95), Vector2(0.6, 0.95), Vector2(0, 0.45), Vector2(-0.6, 0.95)], c, s, color)
+			HudArt.star(canvas, c + Vector2(0, -0.25) * s, s * 0.32, UiStyle.GOLD)
+		&"star", &"talents":
+			HudArt.star(canvas, c, s * 0.95, color)
+		&"music", &"sound":
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.2, 0.55) * s, c + Vector2(-0.2, -0.8) * s, c + Vector2(0.7, -0.95) * s, c + Vector2(0.7, 0.3) * s]), color, maxf(3.0, w * 0.7))
+			for head: Vector2 in [Vector2(-0.5, 0.6), Vector2(0.4, 0.35)]:
+				canvas.draw_circle(c + head * s, s * 0.4, UiStyle.INK)
+				canvas.draw_circle(c + head * s, s * 0.3, color)
+		&"screen", &"display":
+			_poly(canvas, [Vector2(-0.9, -0.7), Vector2(0.9, -0.7), Vector2(0.9, 0.45), Vector2(-0.9, 0.45)], c, s, color)
+			_poly(canvas, [Vector2(-0.7, -0.5), Vector2(0.7, -0.5), Vector2(0.7, 0.25), Vector2(-0.7, 0.25)], c, s, color.darkened(0.55))
+			_poly(canvas, [Vector2(-0.35, 0.75), Vector2(0.35, 0.75), Vector2(0.2, 0.45), Vector2(-0.2, 0.45)], c, s, color.darkened(0.2))
+		&"save", &"slot":
+			_poly(canvas, [Vector2(-0.8, -0.85), Vector2(0.55, -0.85), Vector2(0.85, -0.55), Vector2(0.85, 0.85), Vector2(-0.8, 0.85)], c, s, color)
+			_poly(canvas, [Vector2(-0.45, -0.85), Vector2(0.35, -0.85), Vector2(0.35, -0.35), Vector2(-0.45, -0.35)], c, s, color.darkened(0.45))
+			_poly(canvas, [Vector2(-0.5, 0.15), Vector2(0.5, 0.15), Vector2(0.5, 0.85), Vector2(-0.5, 0.85)], c, s, color.lightened(0.4))
+		&"play", &"resume":
+			_poly(canvas, [Vector2(-0.55, -0.8), Vector2(0.85, 0), Vector2(-0.55, 0.8)], c, s, color)
 		_:
 			canvas.draw_circle(c, s * 0.5, color)
 

@@ -108,10 +108,11 @@ func _build() -> void:
 	dim.color = Color(0.03, 0.02, 0.08, 0.65)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
+	add_child(UiStyle.vignette())
 	var screen := get_viewport_rect().size
 	var side := clampf(minf(screen.x - 440.0, screen.y - 120.0), 300.0, 820.0)
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", UiStyle.panel_box(Color(0.15, 0.12, 0.24, 0.97), 26, 20))
+	UiStyle.ornate_panel(panel, 20)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH

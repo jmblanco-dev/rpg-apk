@@ -210,6 +210,7 @@ func open_menu() -> GameMenu:
 		return null
 	var menu := GameMenu.new()
 	menu.story = _player.progression.story
+	menu.progression = _player.progression
 	add_child(menu)
 	menu.section_chosen.connect(_on_menu_section)
 	menu.open()
