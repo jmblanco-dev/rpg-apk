@@ -135,17 +135,19 @@ en una fogata o al morir.
   (`RegionOne.HIDDEN_CHESTS`: dos raros y uno épico) que el mapa no marca hasta pasar cerca.
 - **Experiencia por tramos** (`XpBudget`, `tools/region/xp_budget.gd`): misiones, jefes,
   enemigos de la historia y cada campamento una vez y media (lo normal: volver a pasar por
-  media región tras descansar). La curva no cambia (es de `docs/PENDING.md`); bajan las
-  recompensas: lobo 26 → 13, escarabajo 55 → 28, champiñón 20 → 10, espectro 38 → 19, Raíz
+  media región tras descansar). Curva por tramos desde la v0.81.0 (antes 60 · n^1,5); en la
+  v0.54.0 bajaron las recompensas: lobo 26 → 13, escarabajo 55 → 28, champiñón 20 → 10, espectro 38 → 19, Raíz
   Apagada 450 → 350.
 
   | Tramo | XP | Acumulado | Nivel al acabar |
   |---|---|---|---|
-  | Prólogo | 696 | 696 | 4 |
-  | Bosque y cueva | 4 625 | 5 321 | 9 |
-  | Templo y Rama | 3 458 | 8 779 | 11 |
-  | Cántaro y Raíces hondas (v0.59.0) | 449 | 9 228 | 11 |
+  | Prólogo | 696 | 696 | 3 |
+  | Bosque y cueva | 4 625 | 5 321 | 8 |
+  | Templo y Rama | 3 458 | 8 779 | 10 |
+  | Cántaro y Raíces hondas (v0.59.0) | 449 | 9 228 | 10 |
   | Secundarias y la Prueba (v0.60.0) | 1 474 | 10 702 | 11 |
+
+  (Con la curva por tramos, v0.81.0. El 12 llega a los 12 715: repitiendo campamentos.)
 
   Desde la v0.60.0, cinco campamentos del exterior mezclan tipos y dos más tienen jefe (9
   en total). Una pasada por los 19 campamentos del exterior da 1 133 XP; la cueva, 168.

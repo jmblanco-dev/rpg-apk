@@ -11,10 +11,11 @@ donde encajaría (`grep -rn "TODO(prompt 5" scripts tools`).
 | **Nodos mixtos de talentos** | Piden puntos en **dos atributos** a la vez y permiten builds híbridas. | `TalentTree`, `TalentData.required_attributes` (ya admite varios), `tools/progression/make_talents.gd` |
 | **Sets de armadura avanzados** | Mejorar los sets de forma parecida a las armas avanzadas (ascender, esencias, fragmentos). | `GearSet`, `GearForge`, docs/EQUIPMENT.md §6–7 |
 | **Gacha / tienda** | Con gemas. **Ningún poder puede venir del pago.** Nada de dinero real, anuncios ni SDK de pago. | `ChestOpening`, `ChestScreen`, docs/EQUIPMENT.md §9 |
-| **Curva fina de XP y de atributos por tramos** | Ajustar en pruebas, por tramos de nivel en lugar de una sola fórmula. | `ProgressionConfig.xp_to_next`, `AttributeRules` |
+| **Atributos por tramos de nivel** | Puntos de atributo distintos por tramo de nivel (la parte de XP ya está hecha). | `ProgressionConfig.attribute_points_per_level`, `AttributeRules` |
 
 Hecho a petición del usuario: el **altar de portales entre regiones** (fase D, v0.65.0:
-`PortalAltar`, `WorldRegions`, `WorldTravelPanel`).
+`PortalAltar`, `WorldRegions`, `WorldTravelPanel`) y la **curva de XP por tramos** (v0.81.0:
+`ProgressionConfig.xp_tiers`).
 
 Reglas que ya siguen y no cambian: nivel máximo 80, la región 1 lleva al nivel ~10–12, gemas sólo
 de fuentes raras y en cantidades moderadas, una sola misión seguida para el waypoint y maestría

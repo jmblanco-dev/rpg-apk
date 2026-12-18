@@ -2087,7 +2087,7 @@ func _run() -> void:
 	enemy.take_hit(99999, enemy.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(5)
 	_check(player.progression.profile.xp == xp_reward, "derrotar un enemigo da %d XP" % xp_reward)
-	player.progression.grant_xp(550)
+	player.progression.grant_xp(915)
 	_check(player.level.level == 4, "puede subir varios niveles de golpe")
 	_check(player.health.max_health == player.stats.get_int(Stat.MAX_HEALTH) and player.health.max_health == 165 + _gear_bonus(player, Stat.MAX_HEALTH), "la vida máxima sube con el nivel")
 

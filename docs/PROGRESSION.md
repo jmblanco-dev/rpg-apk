@@ -83,8 +83,9 @@ Decisión abierta: si el origen se puede cambiar más adelante (y a qué coste).
 
 ## 4b. Ritmo de niveles (v0.48, prompt de combate)
 
-- **Nivel máximo 80.** La experiencia sale de enemigos, misiones y jefes; la curva no cambia
-  (60 × n^1,5).
+- **Nivel máximo 80.** La experiencia sale de enemigos, misiones y jefes. Desde la v0.81.0 la
+  curva va **por tramos** (`ProgressionConfig.xp_tiers`, ver docs/CHARACTER.md §3): 1–11 suave
+  para la región 1, 12–29 y 30–79 más empinados.
 - **La región 1** (prólogo, bosque y santuario) deja al héroe en el **nivel ~10–12**. La cuenta va
   en `test_region_one_takes_the_hero_to_level_10_to_12`: todas las misiones, los cuatro jefes,
   cada campamento una vez y cuatro pasadas más por el bosque. Las misiones y los jefes dan algo

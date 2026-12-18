@@ -8,6 +8,19 @@ max_level = 80
 xp_base = 60.0
 xp_exponent = 1.5
 xp_rounding = 5
+xp_tiers = [{
+"base": 130.0,
+"exponent": 1.2,
+"to": 11
+}, {
+"exponent": 1.6,
+"jump": 1.1,
+"to": 29
+}, {
+"exponent": 1.8,
+"jump": 1.15,
+"to": 79
+}]
 attribute_points_from_level = 1
 attribute_points_per_level = 3
 talent_points_from_level = 2

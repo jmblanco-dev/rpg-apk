@@ -45,8 +45,17 @@ La escena consume: `Player` lee `CharacterStats` (vida, resistencia, regeneraci�
 
 ## 3. Fórmulas (valores en `resources/progression/`)
 
-**Experiencia.** Para pasar del nivel n al n+1 hace falta `redondear_a_5(60 · n^1.5)`: 60, 170, 310,
-480, 670… 1 895 (nivel 10)… 4 970 (nivel 19). El total acumulado hasta el nivel 20 es 40 275 XP.
+**Experiencia (v0.81.0, por tramos: `ProgressionConfig.xp_tiers`).** Cada tramo tiene su fórmula y
+el siguiente arranca donde acaba el anterior (un poco por encima, `jump`), redondeado a 5:
+
+| Tramo | Niveles (desde) | Fórmula | XP por nivel | Para qué |
+|---|---|---|---|---|
+| 1 | 1–11 | 130 · n^1,2 | 130, 300, 485, 685 … 2 310 | Región 1: el prólogo deja en el 3, el bosque en el 8, el templo en el 10 y lo opcional en el 11 |
+| 2 | 12–29 | ×1,1 y n^1,6 | 2 820 … 11 575 | Regiones 2 y 3 (provisional) |
+| 3 | 30–79 | ×1,15 y n^1,8 | 14 055 … 80 290 | Más allá (provisional) |
+
+Hasta el 12 hacen falta 12 715 XP; hasta el 80, unos 2,3 millones. Antes era una sola fórmula
+(60 · n^1,5): el prólogo subía tres niveles en un minuto y lo opcional del final no daba ninguno.
 
 **Atributos (v0.46.0).** Cuatro: **Fuerza, Agilidad, Intelecto y Vitalidad**. Todos empiezan en 5 y
 **no suben solos**: cada nivel, desde el 1, da **3 puntos** que reparte el jugador (240 al nivel 80, el

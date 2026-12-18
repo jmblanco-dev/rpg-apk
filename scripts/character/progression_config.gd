@@ -3,12 +3,18 @@ extends Resource
 ## Configuración de la progresión por nivel (resources/progression/progression_config.tres).
 ## Ajustar la curva o las recompensas no requiere tocar código.
 ##
-## XP para pasar del nivel n al n+1 = redondear(xp_base × n ^ xp_exponent, a múltiplos de xp_rounding)
-## Con 60 · n^1.5: 60, 170, 310, 480, 670 … 4 970 (nivel 19 → 20).
-## Nivel máximo 80 y la región 1 deja al héroe en el ~10–12 (test en
-## test_character_progression.gd). La curva es provisional: se afina jugando.
-## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): curva fina de experiencia por tramos de
-## nivel (p. ej. 1–12, 13–30, 31–80) en lugar de una sola fórmula.
+## Curva por tramos (v0.81.0, `xp_tiers`). Cada tramo cubre hasta el nivel `to` (el nivel
+## desde el que se sube) con su propia fórmula:
+##   - el primero: base × n ^ exponente;
+##   - los siguientes siguen al anterior: arrancan en lo que pediría la fórmula del tramo
+##     anterior en su primer nivel × `jump` y crecen con su exponente: ancla × (n / inicio) ^ e.
+## Todo se redondea a múltiplos de xp_rounding. Valores (resources/progression/progression_config.tres):
+##   1–11 (región 1):   130 · n^1,2  → 130, 300, 485, 685 … 2 305 (nivel 11 → 12).
+##   12–29 (regiones 2–3): ×1,1 y n^1,6 → 2 820 … 11 575.
+##   30–79 (más allá):  ×1,15 y n^1,8 → 14 055 … 80 290 (2,3 millones hasta el 80).
+## Región 1 (XpBudget): el prólogo deja en el 3, el bosque en el 8, el templo en el 10 y lo
+## opcional del final en el 11; el 12 llega repitiendo campamentos (test en
+## test_character_progression.gd). Sin tramos se usa xp_base × n ^ xp_exponent.
 
 @export var max_level: int = 80
 
@@ -16,6 +22,9 @@ extends Resource
 @export var xp_base: float = 60.0
 @export var xp_exponent: float = 1.5
 @export var xp_rounding: int = 5
+## [{"to": nivel, "base": b, "exponent": e} para el primero;
+##  {"to": nivel, "exponent": e, "jump": j} para los siguientes]. Vacío = la fórmula de arriba.
+@export var xp_tiers: Array = []
 
 @export_group("Puntos de atributo")
 ## Nivel a partir del cual cada subida concede puntos de atributo.
@@ -40,7 +49,7 @@ extends Resource
 func xp_to_next(level: int) -> int:
 	if level >= max_level:
 		return 0
-	var raw := xp_base * pow(float(maxi(1, level)), xp_exponent)
+	var raw := _tier_xp(level) if not xp_tiers.is_empty() else xp_base * pow(float(maxi(1, level)), xp_exponent)
 	var step := maxi(1, xp_rounding)
 	return maxi(1, roundi(raw / step) * step)
 
@@ -81,3 +90,32 @@ func features_unlocked_between(from_level: int, to_level: int) -> Array[StringNa
 		if at > from_level and at <= to_level:
 			result.append(feature)
 	return result
+
+
+## XP sin redondear para subir desde `level` según los tramos.
+func _tier_xp(level: int) -> float:
+	var n := maxi(1, level)
+	for t in xp_tiers.size():
+		var tier: Dictionary = xp_tiers[t]
+		if n <= int(tier.get("to", max_level)) or t == xp_tiers.size() - 1:
+			return _tier_formula(t, n)
+	return 0.0
+
+
+## La fórmula del tramo `t` evaluada en `n` (aunque `n` no le toque: sirve de ancla).
+func _tier_formula(t: int, n: int) -> float:
+	var tier: Dictionary = xp_tiers[t]
+	var exponent := float(tier.get("exponent", 1.0))
+	if t == 0:
+		return float(tier.get("base", xp_base)) * pow(float(n), exponent)
+	var start := int((xp_tiers[t - 1] as Dictionary).get("to", 1)) + 1
+	var anchor := _tier_formula(t - 1, start) * float(tier.get("jump", 1.0))
+	return anchor * pow(float(n) / float(start), exponent)
+
+
+## Tramo (0, 1, 2…) al que pertenece `level` (para textos y tests).
+func tier_of(level: int) -> int:
+	for t in xp_tiers.size():
+		if level <= int((xp_tiers[t] as Dictionary).get("to", max_level)):
+			return t
+	return maxi(0, xp_tiers.size() - 1)

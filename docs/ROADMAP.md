@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.81.0 — Curva de experiencia por tramos
+
+- **La XP va por tramos** (`ProgressionConfig.xp_tiers`, datos en
+  `resources/progression/progression_config.tres`). Cada tramo tiene su fórmula, y el
+  siguiente arranca un poco por encima de donde acaba el anterior:
+  - 1–11, la región 1: 130 · n^1,2.
+  - 12–29: n^1,6.
+  - 30–79: n^1,8.
+  Los tramos 2 y 3 son provisionales hasta que haya región 2.
+- **La región 1 se reparte mejor**:
+
+  | Momento | Antes | Ahora |
+  |---|---|---|
+  | Fin del prólogo | nivel 4, en un minuto | nivel 3 |
+  | Fin del bosque | 9 | 8 |
+  | Fin del templo | 11 | 10 |
+  | Contenido opcional del final | ningún nivel | el 11 |
+
+  El 12 llega repitiendo campamentos. Antes el nivel 2 caía con la primera misión: ahora
+  pide 130 XP en vez de 60.
+- Los enemigos siguen escalando con el nivel del héroe dentro de la franja de cada zona.
+  Subir algo más despacio también los deja algo más suaves.
+- Sin cambios: puntos de atributo (3 por nivel), de talento (niveles pares) y maestría
+  de armas. Los atributos por tramos siguen en `docs/PENDING.md`.
+- Tests: la curva sube siempre, el cambio de tramo se nota sin dar un salto brusco y el
+  ritmo de la región 1 (prólogo en el 3, templo en el 10, lo opcional da un nivel).
+
 ## v0.80.1 — El mapa cuenta en el Diario
 
 - **Nuevo apartado «Mapa» en el Diario del bosque**, en %. Cuenta la parte pisable que

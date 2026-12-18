@@ -66,14 +66,33 @@ func test_starts_at_level_one() -> void:
 
 
 func test_xp_curve_matches_config() -> void:
-	assert_eq(config.xp_to_next(1), 60)
-	assert_eq(config.xp_to_next(2), 170)
-	assert_eq(config.xp_to_next(10), 1895)
+	assert_eq(config.xp_to_next(1), 130)
+	assert_eq(config.xp_to_next(2), 300)
+	assert_eq(config.xp_to_next(10), 2060)
 	assert_eq(config.xp_to_next(config.max_level), 0)
 
 
+## v0.81.0: curva por tramos. Siempre sube, cada tramo arranca un poco por encima de donde
+## acaba el anterior y crece más deprisa que él.
+func test_xp_curve_by_tiers() -> void:
+	assert_eq(config.tier_of(1), 0)
+	assert_eq(config.tier_of(11), 0)
+	assert_eq(config.tier_of(12), 1)
+	assert_eq(config.tier_of(30), 2)
+	for level in range(1, config.max_level - 1):
+		assert_true(config.xp_to_next(level + 1) > config.xp_to_next(level), "la XP siempre sube (%d → %d)" % [level, level + 1])
+	var jump_12 := float(config.xp_to_next(12)) / config.xp_to_next(11)
+	var jump_30 := float(config.xp_to_next(30)) / config.xp_to_next(29)
+	assert_true(jump_12 > 1.15 and jump_12 < 1.35, "al pasar al tramo 2 se nota, sin saltar (%.2f)" % jump_12)
+	assert_true(jump_30 > 1.15 and jump_30 < 1.35, "al pasar al tramo 3 igual (%.2f)" % jump_30)
+	var total := 0
+	for level in range(1, config.max_level):
+		total += config.xp_to_next(level)
+	assert_true(total > 1500000 and total < 3500000, "hasta el 80: %d" % total)
+
+
 func test_levels_up_exactly_at_threshold() -> void:
-	assert_eq(progression.grant_xp(59), 0)
+	assert_eq(progression.grant_xp(129), 0)
 	assert_eq(progression.profile.level, 1)
 	assert_eq(progression.grant_xp(1), 1)
 	assert_eq(progression.profile.level, 2)
@@ -83,8 +102,8 @@ func test_levels_up_exactly_at_threshold() -> void:
 func test_multiple_levels_from_one_grant() -> void:
 	var events: Array[int] = []
 	progression.leveled_up.connect(func(level: int, _rewards: LevelRewards) -> void: events.append(level))
-	# 60 + 170 + 310 = 540 → nivel 4 y sobran 10.
-	assert_eq(progression.grant_xp(550), 3)
+	# 130 + 300 + 485 = 915 → nivel 4 y sobran 10.
+	assert_eq(progression.grant_xp(925), 3)
 	assert_eq(progression.profile.level, 4)
 	assert_eq(progression.profile.xp, 10)
 	assert_eq(events, [2, 3, 4])
@@ -112,7 +131,7 @@ func test_level_rewards() -> void:
 		talent_points.append(rewards.talent_points)
 		attribute_points.append(rewards.attribute_points)
 		unlocked_all.append_array(rewards.unlocked))
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	assert_eq(talent_points, [1, 0, 1], "puntos de talento sólo en niveles pares")
 	assert_eq(attribute_points, [3, 3, 3])
 	assert_eq(progression.talents.points_available(), 2)
@@ -126,7 +145,7 @@ func test_level_grows_health_and_defense_but_not_attributes() -> void:
 	assert_eq(stats.get_int(Stat.STRENGTH), 5)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 120)
 	_near(stats.get_value(Stat.CRIT_CHANCE), 0.12, "crítico nivel 1")
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	for attribute in Stat.ATTRIBUTES:
 		assert_eq(stats.get_int(attribute), 5, "%s no sube solo" % attribute)
 	assert_eq(stats.get_int(Stat.MAX_HEALTH), 165)
@@ -138,7 +157,7 @@ func test_level_grows_health_and_defense_but_not_attributes() -> void:
 # --- Atributos ------------------------------------------------------------------------------
 
 func test_attribute_points_can_be_concentrated() -> void:
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	assert_eq(progression.allocate_attributes({Stat.STRENGTH: 9}), "")
 	var stats := progression.stats
 	stats.set_weapon_style(WeaponData.Style.SWORD_SHIELD)
@@ -150,7 +169,7 @@ func test_attribute_points_can_be_concentrated() -> void:
 
 
 func test_attribute_allocation_is_atomic() -> void:
-	progression.grant_xp(60)
+	progression.grant_xp(130)
 	assert_false(progression.allocate_attributes({Stat.STRENGTH: 4, Stat.INTELLECT: 3}).is_empty(), "7 > 6 puntos")
 	assert_eq(progression.attributes.points_spent(), 0, "nada se aplica si el reparto no es válido")
 	assert_false(progression.allocate_attributes({Stat.STRENGTH: -1}).is_empty())
@@ -160,7 +179,7 @@ func test_attribute_allocation_is_atomic() -> void:
 
 
 func test_attribute_reset_refunds_points() -> void:
-	progression.grant_xp(60)
+	progression.grant_xp(130)
 	progression.allocate_attributes({Stat.AGILITY: 3})
 	assert_eq(progression.reset_attributes(), 3)
 	assert_eq(progression.attributes.points_available(), 6)
@@ -168,7 +187,7 @@ func test_attribute_reset_refunds_points() -> void:
 
 
 func test_attribute_preview_does_not_apply() -> void:
-	progression.grant_xp(60)
+	progression.grant_xp(130)
 	var preview := progression.stats.preview_with_allocated({Stat.STRENGTH: 3})
 	assert_eq(preview.get_int(Stat.STRENGTH), 8)
 	assert_eq(progression.stats.get_int(Stat.STRENGTH), 5)
@@ -204,7 +223,7 @@ func test_talent_points_only_at_key_levels() -> void:
 
 
 func test_points_can_be_spread_across_branches() -> void:
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	assert_eq(progression.talents.points_available(), 2)
 	assert_eq(progression.invest_talent(&"sw_p1"), "")
 	assert_eq(progression.invest_talent(&"gs_p1"), "")
@@ -280,7 +299,7 @@ func test_max_rank_respected() -> void:
 
 
 func test_reset_is_free_but_only_at_base() -> void:
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	progression.invest_talent(&"sw_g1")
 	progression.invest_talent(&"sw_g1")
 	progression.at_base = false
@@ -494,7 +513,7 @@ func test_damage_is_always_eighty_twenty() -> void:
 
 func test_staff_damage_is_magic_and_crit_follows_weapon() -> void:
 	var stats := progression.stats
-	progression.grant_xp(550)
+	progression.grant_xp(915)
 	assert_eq(progression.allocate_attributes({Stat.INTELLECT: 6}), "")
 	stats.set_weapon_style(WeaponData.Style.STAFF)
 	_near(stats.get_value(Stat.MAGIC_DAMAGE), 1.0 + (0.8 * 11 + 0.2 * 5) * 0.02, "bastón: 80 % INT + 20 % VIT")
@@ -513,7 +532,7 @@ func test_tiers_reduce_returns() -> void:
 func test_vitality_and_strength_give_health() -> void:
 	var stats := progression.stats
 	var before := stats.get_value(Stat.MAX_HEALTH)
-	progression.grant_xp(60)
+	progression.grant_xp(130)
 	var leveled := stats.get_value(Stat.MAX_HEALTH)
 	assert_eq(progression.allocate_attributes({Stat.VITALITY: 2, Stat.STRENGTH: 1}), "")
 	_near(stats.get_value(Stat.MAX_HEALTH) - leveled, 2 * stats.rules.vit_health + stats.rules.str_health, "VIT da vida y FUE un poco (1/4)")
@@ -550,9 +569,15 @@ func test_equipping_a_weapon_changes_the_scaling() -> void:
 ## Experiencia de la región 1 por tramos (XpBudget, v0.54.0): misiones, jefes, enemigos
 ## de la historia y cada campamento una vez y media (con jefes de grupo). El bosque (con
 ## la cueva y, v0.75.0, los encuentros hechos a mano) deja al héroe en el nivel 8–9 y la
-## región entera en el 10–12.
+## región entera en el 10–12. v0.81.0 (curva por tramos): el prólogo en el 3 y el templo en
+## el 10; lo opcional del final da un nivel más.
 func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
 	var stages := XpBudget.stages()
+	assert_eq(XpBudget.level_for(int(stages[0][1])).x, 3, "el prólogo deja en el nivel 3")
+	var through_temple := int(stages[0][1]) + int(stages[1][1]) + int(stages[2][1])
+	var all := through_temple + int(stages[3][1]) + int(stages[4][1])
+	assert_eq(XpBudget.level_for(through_temple).x, 10, "el templo deja en el nivel 10")
+	assert_true(XpBudget.level_for(all).x > XpBudget.level_for(through_temple).x, "lo opcional del final da al menos un nivel")
 	var forest := XpBudget.level_for(int(stages[0][1]) + int(stages[1][1])).x
 	assert_true(forest >= 8 and forest <= 9, "el bosque deja al héroe en el nivel %d" % forest)
 	var total := 0

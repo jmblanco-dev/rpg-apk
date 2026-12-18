@@ -138,7 +138,7 @@ func test_session_creates_saves_and_reloads() -> void:
 	GameSession.use_storage(DIR)
 	assert_false(GameSession.ensure_loaded())
 	assert_eq(GameSession.start_new("  Kael  ", CharacterProfile.Sex.MALE), OK)
-	GameSession.progression.grant_xp(550)
+	GameSession.progression.grant_xp(915)
 	GameSession.progression.invest_talent(&"sw_g1")
 	GameSession.progression.allocate_attributes({Stat.AGILITY: 4, Stat.STRENGTH: 2})
 	GameSession.save_now()
