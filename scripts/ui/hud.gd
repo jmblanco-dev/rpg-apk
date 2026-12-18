@@ -189,6 +189,7 @@ func open_codex(section: CodexScreen.Section = CodexScreen.Section.WEAPONS) -> C
 		return null
 	var codex := CodexScreen.new()
 	add_child(codex)
+	codex.loot_claimed.connect(func(drop: LootRoll.Drop, kept: Array[GearItem]) -> void: show_loot(drop, kept))
 	codex.open(_player.progression, section)
 	return codex
 

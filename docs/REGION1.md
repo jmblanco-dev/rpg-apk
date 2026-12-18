@@ -301,6 +301,7 @@ oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y
 | Cada esquirla | 5 | — |
 | Cada destello escondido del bosque (v0.54.0, tres) | 5 | — |
 | Supera la Prueba de la Penumbra (v0.60.0) | — | Vencedor de la Penumbra |
+| Diario del bosque al 50 / 75 / 100 % (v0.77.0) | — (oro, equipo y mapa de cofres) | Corazón del bosque (al 100 %) |
 
 ## Código
 

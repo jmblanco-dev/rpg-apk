@@ -167,6 +167,25 @@ func _run() -> void:
 		boss.take_hit(roundi(boss.health.max_health * 0.55), hero.global_position, 0.0, false)
 		boss.boss_phase.rain(hero.global_position)
 		await create_timer(0.6, true, false, true).timeout
+	# --elite (v0.77.0): un élite de cada rasgo en fila delante del héroe.
+	if args.has("--elite"):
+		var elite_hero := main.get_node("Player") as Player
+		var elite_spawner := main.get("spawner") as EnemySpawner
+		var kinds := [&"wolf", &"slime", &"wraith", &"wolf", &"slime"]
+		var affixes := EliteAffix.AFFIXES.keys()
+		for k in affixes.size():
+			var elite_scene: PackedScene = elite_spawner.camp_scenes.get(kinds[k])
+			if elite_scene == null:
+				continue
+			var elite_enemy := elite_scene.instantiate() as Enemy
+			elite_enemy.data = EliteAffix.make_data(elite_enemy.data, affixes[k])
+			elite_spawner.add_extra(elite_enemy, elite_hero.global_position + Vector3(-5.0 + k * 2.6, 0, -2.5))
+		await create_timer(1.2, true, false, true).timeout
+		for node in main.get_tree().get_nodes_in_group(&"enemies"):
+			var elite_node := (node as Enemy).elite
+			if elite_node and elite_node.id == EliteAffix.VENOM:
+				elite_node.drop_pool(elite_node.enemy.global_position + Vector3(0, 0, 1.4))
+		await create_timer(0.3, true, false, true).timeout
 	# --rich: oro, gemas y 40 de cada material (forja, botica, cofres).
 	if args.has("--rich"):
 		var wallet := (main.get_node("Player") as Player).progression.wallet

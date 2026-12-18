@@ -11,12 +11,13 @@ extends RefCounted
 const TIPS := {
 	&"blocks": ["Bloques de piedra", "Anda contra un bloque un momento (o rueda contra él) para empujarlo una casilla. Si te equivocas, la palanca deshace el último empujón.", "Esos bloques se empujan: camina contra ellos sin soltar. ¡Piensa antes de empujar!"],
 	&"armor": ["Coraza", "Los acorazados paran casi todo el daño. Rompe su coraza con la savia del cántaro y luego golpea.", "¡Rebota! Esa coraza se ablanda con savia."],
+	&"elite": ["Élites", "Un aura de color marca a un élite: Veloz, Acorazado (su escudo para un golpe), Venenoso (no pises sus charcos), Divisor (se parte en dos) o Vampírico (se cura al pegarte). Dan más experiencia y mejor botín.", ""],
 	&"leader": ["Jefe de grupo", "Los jefes de grupo marcan un anillo naranja antes de su golpe fuerte: sal de él o rueda a tiempo.", "¡Ojo al anillo naranja! Va a golpear el suelo."],
 	&"boss_rain": ["Segunda fase", "A media vida los jefes se enfurecen: los círculos rojos del suelo estallan al llenarse. No te quedes dentro.", "¡Se ha enfadado! Mira el suelo: los círculos rojos van a estallar."],
 }
 const COLOR := Color(0.55, 0.95, 1.0)
 ## Los que salen en mitad de un combate: sólo el cartel.
-const IN_COMBAT := [&"armor", &"leader", &"boss_rain"]
+const IN_COMBAT := [&"armor", &"leader", &"boss_rain", &"elite"]
 
 ## Lo pone el RegionDirector al entrar (y lo quita al salir).
 static var story: StoryProgress

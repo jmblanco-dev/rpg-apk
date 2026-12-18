@@ -58,6 +58,8 @@ enum Rank { NORMAL, ELITE, BOSS }
 ## id (las misiones de bajas lo cuentan igual), pero más grande, con corona de brasas, más
 ## vida y daño, y rango ELITE (barra arriba con su nombre y botín de subjefe).
 @export var leader: bool = false
+## Élite con rasgo (v0.77.0, EliteAffix): vacío = ninguno.
+@export var affix: StringName = &""
 
 const LEADER_HEALTH := 2.6
 const LEADER_DAMAGE := 1.4

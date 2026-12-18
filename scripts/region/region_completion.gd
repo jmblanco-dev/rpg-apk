@@ -12,6 +12,54 @@ const ICONS := {
 }
 
 
+## v0.77.0: metas del Diario. [porcentaje, logro (GemRewards), nombre, premio en texto].
+## Se recogen en el Diario (Códice) en cuanto se llega.
+const MILESTONES := [
+	[50, &"r1_diary_50", "Medio bosque", "600 de oro y una pieza épica"],
+	[75, &"r1_diary_75", "El bosque te conoce", "1 000 de oro y los cofres escondidos, en el mapa"],
+	[100, &"r1_diary_100", "Corazón del bosque", "1 500 de oro, una pieza legendaria y el título «Corazón del bosque»"],
+]
+const MILESTONE_GOLD := {&"r1_diary_50": 600, &"r1_diary_75": 1000, &"r1_diary_100": 1500}
+
+
+## Metas alcanzadas con `percent` y aún sin recoger.
+static func claimable(progression: CharacterProgression, percent_done: int) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	for milestone: Array in MILESTONES:
+		if percent_done >= int(milestone[0]) and not GemRewards.has_claimed(progression, milestone[1]):
+			ids.append(milestone[1])
+	return ids
+
+
+## Recoge una meta: la marca como cobrada y devuelve su botín (aún sin dar: lo da quien
+## llama con `progression.collect_loot`). null si no se puede.
+static func claim(progression: CharacterProgression, story: StoryProgress, id: StringName, rng: RandomNumberGenerator = null) -> LootRoll.Drop:
+	if not MILESTONE_GOLD.has(id) or GemRewards.has_claimed(progression, id):
+		return null
+	GemRewards.claim(progression, id)
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var drop := LootRoll.Drop.new()
+	drop.gold = int(MILESTONE_GOLD[id])
+	var grade := -1
+	match id:
+		&"r1_diary_50":
+			grade = WeaponQuality.Grade.EPIC
+		&"r1_diary_100":
+			grade = WeaponQuality.Grade.LEGENDARY
+		&"r1_diary_75":
+			# Los cofres escondidos del bosque quedan marcados en el mapa.
+			for chest_id: StringName in RegionOne.HIDDEN_CHESTS:
+				story.set_flag("r1_hseen_%s" % chest_id, true)
+	if grade >= 0:
+		var pool := LootRoll.all_gear_ids()
+		var item := GearItem.create(pool[rng.randi_range(0, pool.size() - 1)], grade, "", progression.profile.level)
+		if item:
+			drop.gear.append(item)
+	return drop
+
+
 static func entries(story: StoryProgress, state: RegionState, progression: CharacterProgression) -> Array:
 	var list: Array = []
 	var quests := quest_ids(story.catalog if story.catalog else QuestCatalog.get_default())

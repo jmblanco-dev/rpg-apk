@@ -11,6 +11,8 @@ var _failures: Array[String] = []
 
 
 func _initialize() -> void:
+	# Campamentos siempre iguales: los élites con rasgo se prueban aparte.
+	EliteAffix.chance = 0.0
 	_run.call_deferred()
 
 
@@ -877,6 +879,54 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 	main.hud.dialogue.skip_all()
 	await _frames(2)
 	_check(main.music_here() != Sfx.MUSIC_BOSS, "sin jefe, vuelve la música del sitio")
+	await _check_elites(main, hero)
+
+
+## v0.77.0: élites con rasgo.
+func _check_elites(main: Node, hero: Player) -> void:
+	var spawner := main.spawner as EnemySpawner
+	var made := {}
+	for affix: StringName in EliteAffix.AFFIXES:
+		var scene: PackedScene = spawner.camp_scenes.get(&"slime")
+		var elite_enemy := scene.instantiate() as Enemy
+		elite_enemy.data = EliteAffix.make_data(elite_enemy.data, affix)
+		spawner.add_extra(elite_enemy, hero.global_position + Vector3(4.0 + made.size() * 2.0, 0, 6.0))
+		made[affix] = elite_enemy
+	await _frames(3)
+	var armored := made[EliteAffix.ARMORED] as Enemy
+	_check(armored.elite != null and armored.elite.shield_up and armored.data.rank == EnemyData.Rank.ELITE, "un élite lleva su rasgo y es subjefe")
+	var before := armored.health.current
+	armored.take_hit(10, hero.global_position, 0.0, false)
+	_check(armored.health.current == before and not armored.elite.shield_up, "el escudo del Acorazado se come un golpe entero")
+	armored.take_hit(10, hero.global_position, 0.0, false)
+	_check(armored.health.current < before, "y el siguiente ya entra")
+	hero.health.heal(hero.health.max_health)
+	var venom := made[EliteAffix.VENOM] as Enemy
+	hero.health.set(&"_iframes_until_msec", 0)
+	venom.elite.drop_pool(hero.global_position)
+	var hero_before := hero.health.current
+	for i in 60:
+		if hero.health.current < hero_before:
+			break
+		await process_frame
+	_check(hero.health.current < hero_before, "pisar el charco del Venenoso hace daño")
+	var vampire := made[EliteAffix.VAMPIRIC] as Enemy
+	vampire.take_hit(30, hero.global_position, 0.0, false)
+	var hurt := vampire.health.current
+	hero.health.set(&"_iframes_until_msec", 0)
+	hero.receive_hit(20, vampire.global_position, 0.0)
+	_check(vampire.health.current > hurt, "el Vampírico se cura al pegarte (%d → %d)" % [hurt, vampire.health.current])
+	var splitter := made[EliteAffix.SPLITTER] as Enemy
+	var count_before := get_nodes_in_group("enemies").size()
+	splitter.take_hit(999999, hero.global_position, 0.0, false)
+	await _frames(3)
+	_check(get_nodes_in_group("enemies").size() == count_before + 1, "el Divisor se parte en dos al caer")
+	for enemy in get_nodes_in_group("enemies"):
+		if (enemy as Node3D).global_position.distance_to(hero.global_position) < 20.0:
+			enemy.queue_free()
+	await _frames(3)
+	hero.health.heal(hero.health.max_health)
+	main.hud.dialogue.skip_all()
 
 
 ## v0.62.1: el héroe cruza andando el puente, los dos vados y el tronco (en la v0.61.0
@@ -2066,6 +2116,12 @@ func _run() -> void:
 	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
 	sheet.close()
 	await process_frame
+	var diary := hud.open_codex(CodexScreen.Section.DIARY)
+	await process_frame
+	_check(diary != null and diary.find_child("Milestones", true, false) != null and diary.find_child("Milestones", true, false).get_child_count() == 3, "el Diario enseña sus tres metas (50, 75 y 100 %)")
+	if diary:
+		diary.close()
+		await process_frame
 	var codex := hud.open_codex()
 	await process_frame
 	_check(codex != null and codex.weapons_tab.find_children("Weapon_*", "", true, false).size() == 5, "el Códice muestra las 5 armas")

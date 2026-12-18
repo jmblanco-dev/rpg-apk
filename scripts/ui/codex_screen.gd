@@ -5,6 +5,8 @@ extends Control
 ## y enemigos. Sólo lee datos y llama a CharacterProgression. Pausa el juego.
 
 signal closed
+## v0.77.0: se recogió una meta del Diario (el HUD enseña el botín).
+signal loot_claimed(drop: LootRoll.Drop, kept: Array[GearItem])
 
 enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES, ACHIEVEMENTS, DIARY }
 const SECTION_TITLES := {
@@ -316,7 +318,7 @@ func _achievements() -> Control:
 
 ## Diario del bosque (v0.76.0): cuánto llevas de la región 1 y qué falta (RegionCompletion).
 func _diary() -> Control:
-	var story := StoryProgress.new(_progression.profile)
+	var story := _progression.story if _progression.story else StoryProgress.new(_progression.profile)
 	var list := RegionCompletion.entries(story, RegionState.new(story), _progression)
 	var percent := RegionCompletion.percent(list)
 	var column := VBoxContainer.new()
@@ -339,6 +341,7 @@ func _diary() -> Control:
 		bar.draw_rect(Rect2(rect.position, Vector2(rect.size.x * percent / 100.0, 6)), Color(1, 1, 1, 0.25))
 		UiStyle.text(bar, Vector2(rect.end.x + 10, 31), "%d %%" % percent, 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 80, 6))
 	head.add_child(bar)
+	column.add_child(_diary_milestones(story, percent))
 	var grid := _grid(2)
 	column.add_child(grid)
 	for entry: Array in list:
@@ -351,6 +354,55 @@ func _diary() -> Control:
 		for hint in hints:
 			column.add_child(UiStyle.make_label("·  " + hint, 16, MUTED, 4))
 	return column
+
+
+## v0.77.0: las tres metas (50, 75 y 100 %), cada una con su premio y su botón.
+func _diary_milestones(story: StoryProgress, percent: int) -> Control:
+	var row := HBoxContainer.new()
+	row.name = "Milestones"
+	row.add_theme_constant_override("separation", 12)
+	for milestone: Array in RegionCompletion.MILESTONES:
+		var id: StringName = milestone[1]
+		var reached := percent >= int(milestone[0])
+		var claimed := GemRewards.has_claimed(_progression, id)
+		var tint := UiStyle.GOLD if claimed else (DIARY_COLOR if reached else Color(0.5, 0.5, 0.6))
+		var card := PanelContainer.new()
+		card.name = "Milestone_%d" % milestone[0]
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card_box := UiStyle.box(Color(0.13, 0.15, 0.24), 14, tint.darkened(0.2), 2)
+		card_box.set_content_margin_all(10)
+		card_box.content_margin_left = 14
+		card.add_theme_stylebox_override("panel", card_box)
+		var inner := VBoxContainer.new()
+		inner.add_theme_constant_override("separation", 4)
+		card.add_child(inner)
+		inner.add_child(UiStyle.make_label("%d %% · %s" % [milestone[0], milestone[2]], 18, tint, 5))
+		var reward := UiStyle.make_label(milestone[3], 14, MUTED, 3)
+		reward.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		reward.custom_minimum_size = Vector2(150, 0)
+		inner.add_child(reward)
+		if claimed:
+			inner.add_child(UiStyle.make_label("✓ Recogido", 16, UiStyle.GOLD, 4))
+		elif reached:
+			var button := UiStyle.make_button("Recoger", DIARY_COLOR.darkened(0.25), Vector2(150, 44), 20)
+			button.name = "Claim"
+			button.pressed.connect(_claim_milestone.bind(story, id))
+			inner.add_child(button)
+		else:
+			inner.add_child(UiStyle.make_label("Faltan %d %%" % (int(milestone[0]) - percent), 16, Color(0.6, 0.6, 0.7), 4))
+		row.add_child(card)
+	return row
+
+
+func _claim_milestone(story: StoryProgress, id: StringName) -> void:
+	var drop := RegionCompletion.claim(_progression, story, id)
+	if drop == null:
+		return
+	var kept := _progression.collect_loot(drop)
+	Sfx.play(Sfx.FANFARE_EPIC)
+	GameSession.mark_dirty()
+	loot_claimed.emit(drop, kept)
+	show_section(Section.DIARY)
 
 
 ## Una fila del Diario: medallón con icono, nombre, «tienes / total» y su barra.

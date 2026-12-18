@@ -572,6 +572,22 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.77.0 — Élites y metas del Diario
+
+- **Élites con rasgo** (`EliteAffix`): en los campamentos de mapas con franja de niveles,
+  uno de cada diez enemigos normales sale con un rasgo y un aura de su color. Es subjefe
+  (nombre arriba, botín de subjefe, ×1,7 de vida, ×2,2 de experiencia). Rasgos:
+  **Veloz** (corre y repite el golpe antes), **Acorazado** (escudo que se come un golpe
+  entero y vuelve a los 6 s), **Venenoso** (charcos que hacen daño), **Divisor** (al caer
+  salen dos pequeños) y **Vampírico** (se cura con el 60 % del daño que hace). Consejo de
+  primera vez. Las pruebas ponen `EliteAffix.chance = 0` para que los campamentos no
+  cambien.
+- **Metas del Diario del bosque** (`RegionCompletion.MILESTONES`, logros `r1_diary_*`):
+  al 50 %, 600 de oro y una pieza épica; al 75 %, 1 000 de oro y los cofres escondidos
+  marcados en el mapa; al 100 %, 1 500 de oro, una pieza legendaria y el título «Corazón
+  del bosque». Se recogen en el Diario. Sin gemas: la región ya está en su tope.
+- `capture_place.gd --elite`: los cinco rasgos delante del héroe.
+
 ## v0.76.1 — Misiones y bloques más claros
 
 Lo que quedaba del registro de partida de la v0.71.0:

@@ -806,3 +806,55 @@ func test_mechanic_tips_show_once() -> void:
 	assert_false(MechanicTips.notify(&"armor"), "sin región activa no hace nada")
 	for id: StringName in [&"gel_guard", &"withered_root", &"slime_king", &"ash_stag"]:
 		assert_true(BossPhase.epithet(id) != "", "%s tiene sobrenombre" % id)
+
+
+## v0.77.0: metas del Diario: se recogen una vez, al llegar al porcentaje.
+func test_diary_milestones_claim_once() -> void:
+	var progression := CharacterProgression.create(CharacterProfile.create("Prueba", CharacterProfile.Sex.MALE, "knight"))
+	var story := progression.story
+	assert_true(RegionCompletion.claimable(progression, 40).is_empty(), "al 40 % aún nada")
+	assert_eq(RegionCompletion.claimable(progression, 80).size(), 2, "al 80 %: la del 50 y la del 75")
+	var gold_before := progression.wallet.gold()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var drop := RegionCompletion.claim(progression, story, &"r1_diary_50", rng)
+	assert_true(drop != null and drop.gold == 600 and drop.gear.size() == 1 and drop.gear[0].quality == WeaponQuality.Grade.EPIC, "oro y una pieza épica")
+	progression.collect_loot(drop)
+	assert_eq(progression.wallet.gold(), gold_before + 600)
+	assert_true(RegionCompletion.claim(progression, story, &"r1_diary_50", rng) == null, "una sola vez")
+	RegionCompletion.claim(progression, story, &"r1_diary_75", rng)
+	for chest_id: StringName in RegionOne.HIDDEN_CHESTS:
+		assert_true(story.flag("r1_hseen_%s" % chest_id, false), "el 75 %% marca %s en el mapa" % chest_id)
+	var last := RegionCompletion.claim(progression, story, &"r1_diary_100", rng)
+	assert_true(last.gear[0].quality == WeaponQuality.Grade.LEGENDARY, "el 100 % da una legendaria")
+	assert_true("Corazón del bosque" in GemRewards.earned_titles(progression), "y el título")
+	assert_true(RegionCompletion.claimable(progression, 100).is_empty())
+
+
+## v0.77.0: élites con rasgo.
+func test_elite_affixes() -> void:
+	var base := load("res://resources/enemies/slime.tres") as EnemyData
+	for affix: StringName in EliteAffix.AFFIXES:
+		var data := EliteAffix.make_data(base, affix)
+		assert_eq(data.rank, EnemyData.Rank.ELITE, "%s es subjefe" % affix)
+		assert_true(data.max_health > base.max_health and data.xp_reward > base.xp_reward, "%s: más vida y experiencia" % affix)
+		assert_true(data.display_name.ends_with(EliteAffix.display(affix).to_lower()))
+	assert_eq(base.rank, EnemyData.Rank.NORMAL, "los datos compartidos no se tocan")
+	assert_true(EliteAffix.make_data(base, EliteAffix.SWIFT).move_speed > base.move_speed, "el veloz corre más")
+	var old_zone := EnemyScaling.zone_levels
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	EnemyScaling.zone_levels = Vector2i.ZERO
+	var none := 0
+	for i in 200:
+		if EliteAffix.roll(rng, base) == &"":
+			none += 1
+	assert_eq(none, 200, "sin franja de niveles (prólogo, Plaza) no salen élites")
+	EnemyScaling.zone_levels = Vector2i(5, 12)
+	var some := 0
+	for i in 1000:
+		if EliteAffix.roll(rng, base) != &"":
+			some += 1
+	assert_true(some > 50 and some < 160, "alrededor de uno de cada diez (%d de 1000)" % some)
+	assert_eq(EliteAffix.roll(rng, base.as_leader("Jefe")), &"", "un jefe de grupo no lleva rasgo")
+	EnemyScaling.zone_levels = old_zone

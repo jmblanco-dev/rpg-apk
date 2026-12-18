@@ -102,6 +102,14 @@ func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = 
 	return enemy
 
 
+## Añade un enemigo ya preparado en `at` (los pequeños de un Divisor). Al caer avisa con
+## enemy_killed, como los especiales; no cuenta para su campamento.
+func add_extra(enemy: Enemy, at: Vector3) -> void:
+	add_child(enemy)
+	enemy.global_position = _free_near(at)
+	enemy.died.connect(func(dead: Enemy) -> void: enemy_killed.emit(dead))
+
+
 # --- Campamentos -----------------------------------------------------------------
 
 ## Pone todos los campamentos (los que sigan vivos se quitan antes, sin contar bajas).
@@ -122,6 +130,11 @@ func spawn_camps() -> void:
 			# Jefe de grupo (v0.54.0): el primero del campamento, si el campamento lo nombra.
 			if k == 0 and camp.has("leader") and enemy.data:
 				enemy.data = enemy.data.as_leader(String(camp["leader"]))
+			else:
+				# v0.77.0: a veces, un élite con rasgo (EliteAffix).
+				var affix := EliteAffix.roll(_rng, enemy.data)
+				if affix != &"":
+					enemy.data = EliteAffix.make_data(enemy.data, affix)
 			add_child(enemy)
 			enemy.global_position = at
 			enemy.died.connect(_on_camp_enemy_died.bind(i))

@@ -47,12 +47,18 @@ func _ready() -> void:
 		leader_slam = LeaderSlam.new()
 		leader_slam.setup(self)
 		add_child(leader_slam)
+	if data.affix != &"":
+		elite = EliteAffix.new()
+		elite.setup(self)
+		add_child(elite)
 	_play_spawn()
 
 
 var boss_phase: BossPhase
 ## v0.76.0: el golpe en anillo de los jefes de grupo.
 var leader_slam: LeaderSlam
+## v0.77.0: el rasgo de un élite (Veloz, Acorazado…).
+var elite: EliteAffix
 
 
 func is_alive() -> bool:
@@ -104,6 +110,10 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 ## un destello blanco más largo y un rebote del cuerpo para que se distinga.
 ## `number` (CombatFX.Hit): color del número; -1 = normal o crítico según `critical`.
 func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false, number: int = -1) -> void:
+	if elite and not _dead and not health.invulnerable and elite.blocks_hit():
+		if model.has_method("flash"):
+			model.call("flash", Color(0.6, 0.85, 1.0, 1.0), 0.15)
+		return
 	if armor > 0.0 and _armor_broken <= 0.0 and not _dead:
 		amount = maxi(1, roundi(amount * (1.0 - armor)))
 		if _armor_note <= 0.0:
