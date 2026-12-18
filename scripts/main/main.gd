@@ -237,6 +237,9 @@ func _ready() -> void:
 	# v0.76.0: música por lugar (aldea, templo y cueva) y la de jefe mientras hay uno.
 	hud.boss_bar.visibility_changed.connect(refresh_music, CONNECT_DEFERRED)
 	refresh_music()
+	# v0.78.0: tu marca del mapa en este lugar, si la habías puesto.
+	if story and not practice and not in_prologue:
+		MapPin.restore($Arena, story, MapPin.key_here(self))
 	# La escena ya está montada: fuera la cortina de carga, si la hay (v0.64.0).
 	SceneTransition.reveal(get_tree())
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se

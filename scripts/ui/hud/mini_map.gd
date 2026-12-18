@@ -241,7 +241,19 @@ func _draw_markers(center: Vector2) -> void:
 			if not marker.pin_to_edge:
 				continue
 			p = p.normalized() * (RADIUS - 8.0)
+			# v0.78.0: tu marca, lejos, es una flecha en el borde (brújula).
+			if marker.kind == MinimapMarker.Kind.PIN:
+				_edge_arrow(center, p.normalized(), marker.get_color())
+				continue
 		MinimapMarker.draw_icon(_batch, center + p, 6.0, marker.kind)
+
+
+func _edge_arrow(center: Vector2, direction: Vector2, color: Color) -> void:
+	var tip := center + direction * (RADIUS - 2.0)
+	var base := center + direction * (RADIUS - 16.0)
+	var side := direction.orthogonal() * 8.0
+	_batch.draw_colored_polygon(PackedVector2Array([tip + direction * 3.0, base + side * 1.35 - direction * 2.0, base - side * 1.35 - direction * 2.0]), UiStyle.INK)
+	_batch.draw_colored_polygon(PackedVector2Array([tip, base + side, base - side]), color)
 
 
 func _draw_player(center: Vector2) -> void:

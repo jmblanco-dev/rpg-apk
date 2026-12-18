@@ -59,6 +59,67 @@ func _gui_input(event: InputEvent) -> void:
 		close()
 
 
+const OPENED := Color(0.55, 0.52, 0.5)
+const LOOKOUT := Color(0.55, 0.8, 1.0)
+
+
+func _region() -> RegionDirector:
+	var main := get_tree().current_scene if is_inside_tree() else null
+	var region: Variant = main.get(&"region") if main else null
+	return region if region is RegionDirector else null
+
+
+## Punto del mundo bajo una posición del mapa (relativa a su centro): la inversa de
+## world_to_map (los ejes de la cámara sobre el suelo son ortogonales).
+func map_to_world(at: Vector2) -> Vector3:
+	var axes := MiniMap.camera_axes(_camera)
+	return axes[0] * (at.x / _scale) - axes[1] * (at.y / _scale)
+
+
+func _on_map_input(event: InputEvent) -> void:
+	if not UiStyle.is_press(event):
+		return
+	_map.accept_event()
+	var at: Vector2 = event.position - _map.size * 0.5
+	place_pin(map_to_world(at))
+
+
+## Pone o quita tu marca en `point` (lo usa el toque; público para las pruebas).
+func place_pin(point: Vector3) -> MapPin:
+	var main := get_tree().current_scene
+	var story: StoryProgress = _player.progression.story if _player else null
+	if main == null or story == null or _arena == null:
+		return null
+	var half := _arena.extents()
+	point.x = clampf(point.x, -half.x, half.x)
+	point.z = clampf(point.z, -half.y, half.y)
+	var pin := MapPin.toggle(_arena, story, MapPin.key_here(main), point)
+	Sfx.play(Sfx.UI_TAP)
+	GameSession.mark_dirty()
+	_map.queue_redraw()
+	return pin
+
+
+## Cofres ya abiertos y miradores vistos (v0.78.0): apagados, con una marca de hecho.
+func _draw_done(c: Vector2) -> void:
+	var region := _region()
+	if region == null:
+		return
+	for id: StringName in RegionOne.here(RegionOne.CHESTS, region.place, region.floor_here):
+		if region.state.is_chest_open(id):
+			_draw_check(c + world_to_map(RegionOne.CHESTS[id][2]), OPENED)
+	if _arena is ForestBuilder:
+		for id: StringName in SideQuests.LOOKOUTS:
+			if region.state.is_lookout_found(id):
+				_draw_check(c + world_to_map(SideQuests.LOOKOUTS[id][1]), LOOKOUT)
+
+
+func _draw_check(at: Vector2, color: Color) -> void:
+	_map.draw_circle(at, 7.5, UiStyle.INK)
+	_map.draw_circle(at, 5.5, color)
+	_map.draw_polyline(PackedVector2Array([at + Vector2(-3, 0), at + Vector2(-1, 2.5), at + Vector2(3.5, -2.5)]), Color.WHITE, 1.8, true)
+
+
 ## Posición en el mapa (relativa a su centro) de un punto del mundo.
 func world_to_map(point: Vector3) -> Vector2:
 	var axes := MiniMap.camera_axes(_camera)
@@ -90,7 +151,9 @@ func _build() -> void:
 	_map = Control.new()
 	_map.name = "Map"
 	_map.custom_minimum_size = Vector2(side, side)
-	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# v0.78.0: tocar el mapa pone (o quita) tu marca.
+	_map.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map.gui_input.connect(_on_map_input)
 	_map.draw.connect(_draw_map)
 	row.add_child(_map)
 
@@ -131,10 +194,14 @@ func _build() -> void:
 	if _arena is TempleBuilder:
 		for entry: Array in [["Candado (llave pequeña)", DOOR_COLORS[&"lock"]], ["Sello (enigma)", DOOR_COLORS[&"seal"]], ["Paso de raíz (cántaro)", ROOT_DOOR], ["Puerta del jefe", DOOR_COLORS[&"boss"]]]:
 			column.add_child(_legend_row(entry[0], entry[1]))
+	if _region():
+		column.add_child(_legend_row("Cofre abierto", OPENED))
+		if _arena is ForestBuilder:
+			column.add_child(_legend_row("Mirador visto", LOOKOUT))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
-	var hint := UiStyle.make_label("Toca fuera del mapa para volver.", 14, Color(0.7, 0.72, 0.85), 4)
+	var hint := UiStyle.make_label("Toca el mapa para poner tu marca (otra vez, para quitarla). Toca fuera para volver.", 14, Color(0.7, 0.72, 0.85), 4)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint)
 
@@ -319,6 +386,7 @@ func _draw_map() -> void:
 			var entry: Array = RegionOne.ZONES[id]
 			var at := c + world_to_map(entry[1])
 			UiStyle.text(_map, at + Vector2(-90, -14), entry[0], 15, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
+	_draw_done(c)
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy and enemy.is_alive():

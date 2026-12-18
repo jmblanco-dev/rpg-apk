@@ -54,6 +54,10 @@ func _run() -> void:
 	for k in args.size() - 1:
 		if args[k] == "--flag":
 			story.set_flag(args[k + 1], true)
+	# --floor N: piso del templo en el que se aparece.
+	var floor_at := args.find("--floor")
+	if floor_at >= 0 and floor_at + 1 < args.size():
+		story.set_flag("r1_floor", int(args[floor_at + 1]))
 	if not prologue:
 		story.start_available()
 		for key: String in ["seen"]:
@@ -90,6 +94,18 @@ func _run() -> void:
 			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
 			await physics_frame
 			await process_frame
+	# --pin X,Z (v0.78.0): tu marca ahí, y unos cofres y miradores ya hechos.
+	var pin_at := args.find("--pin")
+	if pin_at >= 0 and pin_at + 1 < args.size():
+		var pin_xz := args[pin_at + 1].split(",")
+		var pin_story := (main.get_node("Player") as Player).progression.story
+		MapPin.toggle(main.get_node("Arena"), pin_story, MapPin.key_here(main), Vector3(float(pin_xz[0]), 0, float(pin_xz[1])))
+		var pin_region := main.get("region") as RegionDirector
+		if pin_region:
+			for chest_id: StringName in RegionOne.here(RegionOne.CHESTS, pin_region.place, pin_region.floor_here).slice(0, 12):
+				pin_region.state.open_chest(chest_id)
+			for lookout_id: StringName in SideQuests.LOOKOUTS.keys().slice(0, 3):
+				pin_region.state.find_lookout(lookout_id)
 	# --map: abre el mapa grande.
 	if args.has("--map"):
 		main.get_node("HUD").open_map()

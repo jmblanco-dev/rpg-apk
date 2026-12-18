@@ -118,13 +118,14 @@ func _box_collider(center: Vector3, size: Vector3) -> CollisionShape3D:
 	return shape
 
 
-func _build_exit(at: Vector3, prompt: String, color: Color, yaw: float = PI * 0.25) -> void:
-	exit_door = PortalArch.new()
+## v0.78.0: `style` de Doorway: &"exit_temple", &"exit_cave" o &"stairs_down".
+func _build_exit(at: Vector3, prompt: String, color: Color, yaw: float = PI * 0.25, style: StringName = &"exit_temple") -> void:
+	exit_door = Doorway.new()
 	exit_door.name = "ExitDoor"
 	exit_door.position = at
 	exit_door.rotation.y = yaw
 	add_child(exit_door)
-	exit_door.setup(prompt, color)
+	exit_door.setup(prompt, color, style)
 	exit_door.light(false)
 	_add_obstacle(at, 1.1)
 

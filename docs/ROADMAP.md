@@ -572,6 +572,27 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.78.0 — Un mapa más útil y puertas con hondura
+
+- **Tu marca** (`MapPin`): tocar el mapa grande pone una chincheta roja (tocarla otra vez
+  la quita). Una por lugar y piso, guardada en la historia (`map_pin_<lugar>`). Sale en
+  los dos mapas; lejos, en el borde del minimapa, es una flecha que apunta hacia ella.
+  Al llegar se quita sola («Has llegado a tu marca»).
+- **Lo ya hecho, en el mapa grande**: los cofres abiertos y los miradores de Sefi vistos,
+  apagados y con una marca de hecho (con su leyenda). Así no se vuelve a sitios acabados.
+- `capture_place.gd --pin X,Z`: una marca ahí y unos cofres y miradores ya hechos.
+- **Puertas y escaleras con hondura** (`Doorway`, hija de `PortalArch` con la misma
+  interfaz): antes todas eran el arco de los portales con un disco de luz en medio.
+  - Puerta del templo (bosque): metida en la fachada, con jambas, derrame, dintel, capas de
+    oscuridad hacia dentro y la gema que se enciende al romper el sello.
+  - Boca de la cueva (bosque): capas cada vez más oscuras y tierra que entra hacia dentro.
+  - Salidas al bosque desde dentro: umbral con la luz del día entrando (abanico en el
+    suelo) entre pilares con dintel (templo) o bajo una peña (cueva).
+  - Escalera del templo: peldaños que suben entre contrafuertes hasta una boca en un macizo
+    contra la esquina, con braseros que se encienden y una reja que se levanta al abrir
+    el piso. La que baja es un hueco con peldaños que se pierden en lo oscuro.
+- Smoke: la emboscada delante del templo se espera a que salte (antes, fotogramas fijos).
+
 ## v0.77.0 — Élites y metas del Diario
 
 - **Élites con rasgo** (`EliteAffix`): en los campamentos de mapas con franja de niveles,

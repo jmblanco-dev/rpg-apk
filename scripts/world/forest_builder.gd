@@ -888,11 +888,12 @@ func _build_temple_door() -> void:
 		_put(PropFactory.prism_column(int(x) % 3), door + Vector3(x, 1.8, -0.2), Vector3(0.36, 3.6, 0.36), _vary(STONE, 0.04))
 	_collider(door + Vector3(0, 0, -1.4), Vector3(9.0, 4, 1.6))
 	_build_temple_facade(door)
-	temple_door = PortalArch.new()
+	# v0.78.0: puerta honda en la fachada (Doorway) en vez del arco de los portales.
+	temple_door = Doorway.new()
 	temple_door.name = "TempleDoor"
 	temple_door.position = door
 	add_child(temple_door)
-	temple_door.setup("Entrar en el templo", Color(0.55, 1.0, 0.65))
+	temple_door.setup("Entrar en el templo", Color(0.55, 1.0, 0.65), &"temple_gate")
 	_add_obstacle(door, 1.2)
 	_temple_seal = Node3D.new()
 	_temple_seal.name = "RootSeal"

@@ -23,6 +23,8 @@ var _color: Color
 var _veil: MeshInstance3D
 var _sparks: CPUParticles3D
 var _style := &"arch"
+## Capa más honda de la boca de la cueva (v0.78.0): se tiñe de verde al encender.
+var _deep: MeshInstance3D
 
 const CAVE_MOUTH := Color(0.05, 0.06, 0.06, 0.94)
 
@@ -45,7 +47,9 @@ func light(animated: bool = true) -> void:
 	var shown := Color(_color.r, _color.g, _color.b, 0.45)
 	if _style == &"cave":
 		# La boca sigue oscura; al fondo, un poco del verde de la cueva.
-		shown = CAVE_MOUTH.lerp(Color(_color.r, _color.g, _color.b, CAVE_MOUTH.a), 0.16)
+		shown = Color(0.13, 0.13, 0.15, 0.96)
+		if _deep:
+			(_deep.material_override as StandardMaterial3D).albedo_color = CAVE_MOUTH.lerp(Color(_color.r, _color.g, _color.b, CAVE_MOUTH.a), 0.22)
 	if not animated:
 		material.albedo_color = shown
 		return
@@ -88,6 +92,27 @@ func _build(prompt: String) -> void:
 		# Boca ancha y apoyada en el suelo, un poco metida en la roca.
 		_veil.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.3, 1, 1.45)), Vector3(0, 0.9, -0.35))
 	add_child(_veil)
+	if _style == &"cave":
+		_veil.material_override.albedo_color = Color(0.13, 0.13, 0.15, 0.96)
+		# v0.78.0: hondura. Capas cada vez más pequeñas, oscuras y altas (el fondo de un túnel
+		# se ve más arriba desde la cámara alta); la última es la que se tiñe al encender.
+		for k in 2:
+			var layer := MeshInstance3D.new()
+			layer.mesh = disc
+			layer.material_override = ToonMaterials.unshaded(Color(0.07, 0.07, 0.08, 0.97) if k == 0 else CAVE_MOUTH, true, false).duplicate()
+			layer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var shrink := 0.78 - 0.24 * k
+			layer.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.3 * shrink, 1, 1.45 * shrink * 0.9)), Vector3(0, 0.9 + 0.14 * (k + 1), -0.3 + 0.04 * (k + 1)))
+			add_child(layer)
+			_deep = layer
+		# Suelo que entra: tierra que se oscurece hacia la boca.
+		for k in 3:
+			var ground := MeshInstance3D.new()
+			ground.mesh = PropFactory.box()
+			ground.material_override = ToonMaterials.unshaded(Color(0.3, 0.27, 0.23).lerp(Color(0.05, 0.05, 0.06), 0.3 + 0.3 * k), false, false)
+			ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			ground.transform = Transform3D(Basis.from_scale(Vector3(2.2 - k * 0.35, 0.02, 0.4)), Vector3(0, 0.03, 0.45 - k * 0.38))
+			add_child(ground)
 	_sparks = CPUParticles3D.new()
 	_sparks.amount = 16
 	_sparks.lifetime = 2.0

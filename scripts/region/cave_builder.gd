@@ -51,7 +51,7 @@ func build() -> void:
 	_build_chasm()
 	_build_climb()
 	_build_deep_wall()
-	_build_exit(RegionOne.CAVE_ENTRY, "Salir al bosque", Color(0.55, 1.0, 0.6))
+	_build_exit(RegionOne.CAVE_ENTRY, "Salir al bosque", Color(0.55, 1.0, 0.6), PI * 0.25, &"exit_cave")
 	_build_campfire(&"cave")
 	_build_sap_spots()
 	_build_decor()

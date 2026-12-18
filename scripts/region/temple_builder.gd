@@ -26,7 +26,7 @@ const SYMBOL_COLORS := {&"sun": Color(1.0, 0.8, 0.3), &"leaf": Color(0.4, 0.78, 
 var temple_floor := 1
 ## Escalera al piso de arriba (pisos 1 y 2).
 var stairs_up: Interactable
-var _stairs_arch: PortalArch
+var _stairs_arch: Doorway
 ## Puertas del piso: id → TempleDoor (TempleLayout.DOORS).
 var doors: Dictionary = {}
 ## Semilleros del piso (v0.56.0): id → Seedbed.
@@ -75,7 +75,7 @@ func build() -> void:
 		_build_campfire(&"temple")
 		_build_torches()
 	else:
-		_build_exit(RegionOne.TEMPLE_ARRIVAL + Vector3(1.8, 0, 1.8), "Bajar al piso %d" % (_floor - 1), Color(0.95, 0.85, 0.55))
+		_build_exit(RegionOne.TEMPLE_ARRIVAL + Vector3(1.8, 0, 1.8), "Bajar al piso %d" % (_floor - 1), Color(0.95, 0.85, 0.55), PI * 0.25, &"stairs_down")
 	if _floor < RegionOne.TEMPLE_FLOORS:
 		_build_stairs()
 	if _floor == 2:
@@ -571,16 +571,18 @@ func bar_room(cell: Vector2i, on: bool) -> void:
 
 
 func _build_stairs() -> void:
-	_stairs_arch = PortalArch.new()
+	# v0.78.0: escalera de verdad, metida en un macizo contra la esquina (Doorway).
+	_stairs_arch = Doorway.new()
 	_stairs_arch.name = "Stairs"
 	_stairs_arch.position = RegionOne.TEMPLE_STAIRS
 	_stairs_arch.rotation.y = PI * 0.25
 	add_child(_stairs_arch)
-	_stairs_arch.setup("Subir al piso %d" % (_floor + 1), Color(0.95, 0.85, 0.55))
+	_stairs_arch.setup("Subir al piso %d" % (_floor + 1), Color(0.95, 0.85, 0.55), &"stairs_up")
 	stairs_up = _stairs_arch.interactable
-	for k in 4:
-		_put(PropFactory.box(), RegionOne.TEMPLE_STAIRS + Vector3(-1.2 - k * 0.4, 0.15 + k * 0.3, -1.2 - k * 0.4), Vector3(2.6, 0.3, 0.8), _vary(STONE_TEMPLE, 0.03), PI * 0.25)
-	_add_obstacle(RegionOne.TEMPLE_STAIRS, 1.0)
+	# Lo macizo no se pisa: pies de la escalera, peldaños y macizo del fondo.
+	var inward := Basis(Vector3.UP, PI * 0.25) * Vector3(0, 0, -1)
+	for spot: Array in [[0.4, 1.5], [2.0, 2.2], [4.0, 3.0], [6.0, 3.2]]:
+		_add_obstacle(RegionOne.TEMPLE_STAIRS + inward * float(spot[0]), float(spot[1]))
 
 
 ## Escalera practicable (piso resuelto y, en el 2, con la llave).

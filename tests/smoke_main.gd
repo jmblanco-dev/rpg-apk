@@ -880,6 +880,29 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 	await _frames(2)
 	_check(main.music_here() != Sfx.MUSIC_BOSS, "sin jefe, vuelve la música del sitio")
 	await _check_elites(main, hero)
+	await _check_map_pin(main, hero)
+
+
+## v0.78.0: tu marca en el mapa: se pone, se guarda, se quita tocándola y al llegar.
+func _check_map_pin(main: Node, hero: Player) -> void:
+	var story := hero.progression.story
+	var key := MapPin.key_here(main)
+	var map: WorldMap = main.hud.open_map()
+	await process_frame
+	var spot := hero.global_position + Vector3(20, 0, 0)
+	var pin := map.place_pin(spot) if map else null
+	_check(pin != null and story.flag(key, null) is Array and MapPin.current(self) == pin, "tocar el mapa pone tu marca y se guarda (%s)" % key)
+	var back := map.map_to_world(map.world_to_map(spot))
+	_check(back.distance_to(spot) < 0.05, "el toque en el mapa cae en su sitio del mundo")
+	_check(map.place_pin(spot + Vector3(1, 0, 0)) == null and story.flag(key, null) == null, "tocarla otra vez la quita")
+	map.place_pin(spot)
+	map.close()
+	await _frames(2)
+	_check(MapPin.current(self) != null and MapPin.current(self).is_visible_in_tree(), "la marca se ve en el minimapa")
+	hero.global_position = spot + Vector3(0.5, 0, 0)
+	await _frames(3)
+	await process_frame
+	_check(MapPin.current(self) == null and story.flag(key, null) == null, "al llegar, la marca se quita sola")
 
 
 ## v0.77.0: élites con rasgo.
@@ -1059,7 +1082,12 @@ func _check_temple() -> void:
 	main.hud.dialogue.skip_all()
 	var before_shadows := get_nodes_in_group("enemies").size()
 	seal_hero.global_position = RegionEncounters.LIST[&"seal_shadows"]["at"]
-	await _frames(20)
+	# El director mira los encuentros cada cierto tiempo: se espera a que salte (hasta 2 s).
+	for i in 120:
+		await process_frame
+		if story.flag(RegionEncounters.flag_key(&"seal_shadows"), false):
+			break
+	await _frames(10)
 	# Los que hay alrededor (no la cuenta total: otros enemigos entran y salen a la vez).
 	var shadows := get_nodes_in_group("enemies").filter(func(e: Node) -> bool: return (e as Node3D).global_position.distance_to(seal_hero.global_position) < 9.0).size()
 	_check(story.flag(RegionEncounters.flag_key(&"seal_shadows"), false) and shadows >= 3, "con el sello en marcha, la penumbra sale delante del templo (%d cerca · %d antes en todo el bosque)" % [shadows, before_shadows])
