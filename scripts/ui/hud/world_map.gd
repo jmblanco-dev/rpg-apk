@@ -127,6 +127,10 @@ func _build() -> void:
 	for kind: int in MinimapMarker.KIND_NAMES:
 		if kind in kinds:
 			column.add_child(_legend_row(MinimapMarker.KIND_NAMES[kind], MinimapMarker.KIND_COLORS[kind], kind))
+	# v0.74.0: en el templo, qué es cada color de puerta.
+	if _arena is TempleBuilder:
+		for entry: Array in [["Candado (llave pequeña)", DOOR_COLORS[&"lock"]], ["Sello (enigma)", DOOR_COLORS[&"seal"]], ["Paso de raíz (cántaro)", ROOT_DOOR], ["Puerta del jefe", DOOR_COLORS[&"boss"]]]:
+			column.add_child(_legend_row(entry[0], entry[1]))
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
@@ -189,15 +193,18 @@ static func temple_items_text(state: Dictionary) -> String:
 
 const ROOM_SEEN := Color(0.42, 0.44, 0.4, 0.95)
 const ROOM_MAPPED := Color(0.26, 0.28, 0.3, 0.85)
+const ROOT_DOOR := Color(0.72, 0.5, 0.3)
 const DOOR_COLORS := {&"open": Color(0.42, 0.44, 0.4), &"lock": Color(1.0, 0.78, 0.3), &"boss": Color(0.95, 0.3, 0.25), &"seal": Color(0.5, 1.0, 0.65)}
 
 
 ## Planta del piso del templo (v0.55.0): las salas pisadas, o todas con el mapa; las puertas
 ## por tipo (las abiertas, del color de la sala) y la sala del jefe con la brújula.
-static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary) -> void:
+## `clip` (v0.74.0, minimapa): polígono al que se recorta todo (vacío = sin recorte).
+static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary, clip := PackedVector2Array(), icon_scale := 1.0) -> void:
 	var seen: Dictionary = state.get("seen", {})
 	var mapped: bool = state.get("map", false)
 	var inset := 1.2
+	var icons: Array = []
 	for cell: Vector2i in TempleLayout.ROOMS.get(floor_, {}):
 		if not seen.has(cell) and not mapped:
 			continue
@@ -206,23 +213,53 @@ static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary
 		var points := PackedVector2Array()
 		for corner: Vector3 in [Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(half, 0, half), Vector3(-half, 0, half)]:
 			points.append(to_map.call(center + corner))
-		canvas.draw_colored_polygon(points, ROOM_SEEN if seen.has(cell) else ROOM_MAPPED)
+		_clipped_polygon(canvas, points, clip, ROOM_SEEN if seen.has(cell) else ROOM_MAPPED)
+		# v0.74.0: la escalera de subida, en cuanto se ve su sala (o con el mapa).
+		if floor_ < RegionOne.TEMPLE_FLOORS and cell == TempleLayout.cell_at(RegionOne.TEMPLE_STAIRS):
+			icons.append([&"stairs", to_map.call(RegionOne.TEMPLE_STAIRS)])
 		if state.get("compass", false) and TempleLayout.boss_in(floor_, cell) != &"":
-			var at: Vector2 = to_map.call(center)
-			canvas.draw_circle(at, 13.0, UiStyle.INK)
-			canvas.draw_circle(at, 10.0, DOOR_COLORS[&"boss"])
+			icons.append([&"boss", to_map.call(center)])
 	for id in TempleLayout.doors_of(floor_):
 		var door: Array = TempleLayout.DOORS[id]
 		if not (seen.has(door[1]) or seen.has(door[2]) or mapped):
 			continue
 		var kind: StringName = door[3]
 		var opened := doors.has(id) and (doors[id] as TempleDoor).is_open
-		var color: Color = DOOR_COLORS[&"open"] if opened else DOOR_COLORS[kind]
+		# Pasos de raíz (pit, ledge, stone, grate): marrón de raíz.
+		var color: Color = DOOR_COLORS[&"open"] if opened else DOOR_COLORS.get(kind, ROOT_DOOR)
 		var point := TempleLayout.door_point(id)
 		var along := Vector3(0, 0, 1.6) if TempleLayout.door_across_x(id) else Vector3(1.6, 0, 0)
 		var across := Vector3(1.4, 0, 0) if TempleLayout.door_across_x(id) else Vector3(0, 0, 1.4)
 		var quad := PackedVector2Array([to_map.call(point - along - across), to_map.call(point + along - across), to_map.call(point + along + across), to_map.call(point - along + across)])
-		canvas.draw_colored_polygon(quad, color)
+		_clipped_polygon(canvas, quad, clip, color)
+	for icon: Array in icons:
+		var at: Vector2 = icon[1]
+		if not clip.is_empty() and not Geometry2D.is_point_in_polygon(at, clip):
+			continue
+		if icon[0] == &"stairs":
+			draw_stairs(canvas, at, 12.0 * icon_scale)
+		else:
+			canvas.draw_circle(at, 13.0 * icon_scale, UiStyle.INK)
+			canvas.draw_circle(at, 10.0 * icon_scale, DOOR_COLORS[&"boss"])
+
+
+static func _clipped_polygon(canvas, points: PackedVector2Array, clip: PackedVector2Array, color: Color) -> void:
+	if clip.is_empty():
+		canvas.draw_colored_polygon(points, color)
+		return
+	for piece: PackedVector2Array in Geometry2D.intersect_polygons(points, clip):
+		if piece.size() >= 3:
+			canvas.draw_colored_polygon(piece, color)
+
+
+## Escalones (tres barras que suben) sobre un círculo oscuro.
+static func draw_stairs(canvas, at: Vector2, s: float) -> void:
+	canvas.draw_circle(at, s + 3.0, UiStyle.INK)
+	canvas.draw_circle(at, s, Color(0.35, 0.33, 0.4))
+	for k in 3:
+		var width := s * (0.5 + k * 0.4)
+		var y := at.y - s * 0.55 + k * s * 0.42
+		canvas.draw_rect(Rect2(at.x - s * 0.6, y, width, s * 0.3), UiStyle.GOLD)
 
 
 static func place_name(arena: ArenaBuilder) -> String:

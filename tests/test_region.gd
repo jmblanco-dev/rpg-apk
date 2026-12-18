@@ -683,3 +683,35 @@ func test_region_one_takes_two_to_three_hours() -> void:
 	var minutes := TimeBudget.total()
 	assert_true(minutes >= 120.0 and minutes <= 180.0, "la región 1 dura unos %d min" % roundi(minutes))
 	assert_eq(TimeBudget.stages().size(), XpBudget.stages().size(), "mismos tramos que la experiencia")
+
+
+## v0.74.0: Lumo da la pista que sirve según lo que llevas, nunca la solución entera.
+func test_temple_hints_follow_what_blocks_you() -> void:
+	var state := _state()
+	# Recién llegado: hay salas abiertas por mirar.
+	state.see_room(1, Vector2i(2, 2))
+	assert_true(TempleHints.next_hint(1, state).contains("no has cruzado"), "primero, explorar lo abierto")
+	# Todo lo alcanzable visto: queda algún cofre.
+	for cell: Vector2i in TempleHints.reachable(1, state):
+		state.see_room(1, cell)
+	var hint := TempleHints.next_hint(1, state)
+	assert_true(hint.contains("reto"), "luego, las salas de reto: %s" % hint)
+	for id: StringName in TempleLayout.CHALLENGES:
+		if int(TempleLayout.CHALLENGES[id][0]) == 1:
+			state.win_challenge(id)
+	hint = TempleHints.next_hint(1, state)
+	assert_true(hint.contains("cofre"), "y los cofres a mano: %s" % hint)
+	# Con una llave, el candado.
+	for id: StringName in RegionOne.here(RegionOne.CHESTS, RegionOne.TEMPLE, 1):
+		if TempleHints.reachable(1, state).has(TempleLayout.cell_at(RegionOne.CHESTS[id][2])):
+			state.open_chest(id)
+	state.add_small_key()
+	hint = TempleHints.next_hint(1, state)
+	assert_true(hint.contains("candado") and hint.contains("una llave"), "con llave, el candado: %s" % hint)
+	# Avanzar cambia la marca de progreso (reinicia el reloj de la pista).
+	var before := TempleHints.progress_mark(1, state)
+	state.add_small_key()
+	assert_true(TempleHints.progress_mark(1, state) != before, "una llave más cuenta como avanzar")
+	# En cualquier estado hay una pista con texto.
+	for f in range(1, RegionOne.TEMPLE_FLOORS + 1):
+		assert_true(TempleHints.next_hint(f, _state()).length() > 10, "piso %d tiene pista" % f)

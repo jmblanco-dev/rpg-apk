@@ -140,6 +140,24 @@ static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.3, -0.9) * s, c + Vector2(-0.3, 0.7) * s]), color.darkened(0.3), w * 0.35)
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0.3, -0.7) * s, c + Vector2(0.3, 0.9) * s]), color.darkened(0.3), w * 0.35)
 			draw(canvas, &"cross_mark", c + Vector2(0.55, -0.15) * s, s * 0.28, Color(0.95, 0.3, 0.3))
+		&"key", &"big_key":
+			# Llave (v0.74.0, templo): anilla a la izquierda, caña y dos dientes hacia abajo.
+			var ring := c + Vector2(-0.5, 0) * s
+			var stroke := maxf(3.0, s * 0.26)
+			_poly(canvas, [Vector2(-0.12, -0.15), Vector2(0.98, -0.15), Vector2(0.98, 0.15), Vector2(-0.12, 0.15)], c, s, color)
+			_poly(canvas, [Vector2(0.52, 0.0), Vector2(0.7, 0.0), Vector2(0.7, 0.5), Vector2(0.52, 0.5)], c, s, color)
+			_poly(canvas, [Vector2(0.8, 0.0), Vector2(0.98, 0.0), Vector2(0.98, 0.4), Vector2(0.8, 0.4)], c, s, color)
+			canvas.draw_circle(ring, s * 0.5, UiStyle.INK)
+			canvas.draw_circle(ring, s * 0.5 - stroke * 0.35, color)
+			canvas.draw_circle(ring, s * 0.2, UiStyle.INK)
+			if icon == &"big_key":
+				canvas.draw_circle(ring, s * 0.14, Color(0.95, 0.3, 0.25))
+		&"compass":
+			canvas.draw_circle(c, s * 0.98, UiStyle.INK)
+			canvas.draw_circle(c, s * 0.82, color)
+			canvas.draw_circle(c, s * 0.62, color.lightened(0.45))
+			_poly(canvas, [Vector2(0, -0.62), Vector2(0.17, 0), Vector2(-0.17, 0)], c, s, Color(0.95, 0.3, 0.25))
+			_poly(canvas, [Vector2(0, 0.62), Vector2(0.17, 0), Vector2(-0.17, 0)], c, s, Color(0.35, 0.38, 0.45))
 		&"cross_mark":
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.8, -0.8) * s, c + Vector2(0.8, 0.8) * s]), color, maxf(2.0, s * 0.35))
 			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0.8, -0.8) * s, c + Vector2(-0.8, 0.8) * s]), color, maxf(2.0, s * 0.35))

@@ -24,6 +24,11 @@ var shown := {}
 var _sleepers: Array[Enemy] = []
 ## A qué distancia de una puerta abierta se empieza a ver la sala del otro lado.
 const PEEK := 2.4
+## v0.74.0, pistas de Lumo si llevas un rato sin avanzar (TempleHints).
+var stuck_time := 0.0
+var _progress := ""
+var _progress_check := 0.0
+const ROOM_COLOR := Color(0.75, 0.85, 1.0)
 
 
 func _init(owner: RegionDirector) -> void:
@@ -60,11 +65,37 @@ func process(delta: float) -> void:
 	if _floor() == 1 and not _pool_hint and not director.state.is_drained() and director.player.global_position.distance_to(RegionOne.SAP_POOL) < 3.6:
 		_pool_hint = true
 		director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Una poza de savia espesa… y algo brilla en el fondo. Por aquí no se vacía; quizá desde el piso de arriba."))
+	_watch_progress(delta)
 	if challenge != &"":
 		_run_challenge(delta)
 	elif _boss_room and not _boss_alive():
 		_boss_room = false
 		_temple().bar_room(room, false)
+
+
+# --- Pistas de Lumo --------------------------------------------------------------------
+
+## Cuenta el tiempo sin avanzar (sólo explorando: no en combate, retos, jefes ni diálogos).
+## Al llegar a TempleHints.STUCK_TIME, Lumo da la pista que toque y el reloj vuelve a cero.
+func _watch_progress(delta: float) -> void:
+	_progress_check -= delta
+	if _progress_check <= 0.0:
+		_progress_check = 1.0
+		var mark := TempleHints.progress_mark(_floor(), director.state)
+		if mark != _progress:
+			_progress = mark
+			stuck_time = 0.0
+	if challenge != &"" or _boss_room or director.hud.dialogue.is_busy() or director.player.is_in_combat():
+		return
+	stuck_time += delta
+	if stuck_time >= TempleHints.STUCK_TIME:
+		stuck_time = 0.0
+		give_hint()
+
+
+func give_hint() -> void:
+	director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, TempleHints.next_hint(_floor(), director.state)))
+	PlaytestLog.note("pista", "templo · piso %d" % _floor())
 
 
 # --- Salas a oscuras -------------------------------------------------------------------
@@ -141,6 +172,10 @@ func _boss_alive() -> bool:
 func _enter_room(cell: Vector2i) -> void:
 	if director.state.see_room(_floor(), cell):
 		refresh_map()
+		# v0.74.0: al pisar una sala por primera vez, su nombre (para orientarse sin flecha).
+		var title := TempleLayout.room_name(_floor(), cell)
+		if title != "":
+			director.hud.show_notice("Templo · piso %d" % _floor(), title, ROOM_COLOR, 2.0)
 	var id := TempleLayout.challenge_in(_floor(), cell)
 	if id != &"" and not director.state.challenge_done(id) and challenge == &"":
 		_start_challenge(id)
@@ -196,6 +231,7 @@ func refresh_map() -> void:
 		if state.is_room_seen(_floor(), cell):
 			seen[cell] = true
 	temple.map_state = {"seen": seen, "map": state.has_temple_map(), "compass": state.has_compass(), "keys": state.small_keys(), "big": state.has_big_key()}
+	director.hud.set_dungeon_pouch(temple.map_state)
 	for id: StringName in director._chests:
 		var chest: RegionChest = director._chests[id]
 		if is_instance_valid(chest):

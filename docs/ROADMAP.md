@@ -572,6 +572,27 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.74.0 — El templo como una mazmorra
+
+Sin flecha dentro, el templo necesitaba las ayudas de una mazmorra clásica.
+
+- **Bolsa del templo** (`DungeonPouch`): bajo el panel del héroe, sólo en el templo.
+  Llaves pequeñas con su número, llave grande, mapa y brújula. Lo que falta sale apagado y
+  lo que se consigue da un salto.
+- **Minimapa del templo**: la planta del piso, igual que el mapa grande (salas vistas, o
+  todas con el mapa; puertas por color), recortada al disco y más alejada. Ya no enseña
+  los obstáculos de salas sin pisar.
+- **Mapa grande**: la escalera de subida dibujada en su sala y una leyenda de puertas
+  (candado, sello, paso de raíz, jefe). Arreglado: los pasos de raíz no tenían color y,
+  con el mapa del templo, cortaban el dibujo del mapa.
+- **Pista de Lumo si te atascas** (`TempleHints`): tras 2,5 minutos explorando sin avanzar
+  (sin sala, cofre, puerta, enigma ni objeto nuevos), Lumo dice lo siguiente que sirve.
+  Por orden: salas abiertas sin mirar, un candado si llevas llave, el enigma de un sello,
+  un semillero que regar, un reto o un cofre pendientes, la puerta del jefe, y al final la
+  escalera. Nunca da la solución entera.
+- **Nombre de cada sala** al pisarla por primera vez («Templo · piso 1 · Vestíbulo»).
+- Iconos nuevos: llave, llave grande y brújula. `capture_place.gd`: `--map` abre el mapa.
+
 ## v0.73.0 — El sello del templo
 
 Lo que salió al probar el capítulo 1 en el móvil.

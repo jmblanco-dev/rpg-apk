@@ -85,6 +85,11 @@ func _run() -> void:
 			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
 			await physics_frame
 			await process_frame
+	# --map: abre el mapa grande.
+	if args.has("--map"):
+		main.get_node("HUD").open_map()
+		for i in 10:
+			await process_frame
 	# --offer: recoge un arma épica de su tipo y sale la oferta de «Equipar».
 	if args.has("--offer"):
 		var hero := main.get_node("Player") as Player

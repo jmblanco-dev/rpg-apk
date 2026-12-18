@@ -31,6 +31,8 @@ var fps_counter: FpsCounter
 var notice: HudNotice
 ## v0.73.0: «Equipar» al recoger una pieza mejor que la puesta.
 var quick_equip: QuickEquip
+## v0.74.0: llaves, mapa y brújula del templo (sólo allí; set_dungeon_pouch la enseña).
+var dungeon_pouch: DungeonPouch
 @onready var quest_tracker: QuestTracker = $Frame/QuestTracker
 @onready var vitals: VitalsPanel = $Frame/Vitals
 @onready var joystick: TouchJoystick = $Frame/Joystick
@@ -75,6 +77,10 @@ func _ready() -> void:
 	if _player:
 		quick_equip.progression = _player.progression
 	frame.add_child(quick_equip)
+	dungeon_pouch = DungeonPouch.new()
+	dungeon_pouch.name = "DungeonPouch"
+	dungeon_pouch.visible = false
+	frame.add_child(dungeon_pouch)
 	frame.resized.connect(_layout)
 	_layout()
 
@@ -466,6 +472,9 @@ func _layout() -> void:
 	hero_panel.position = Vector2.ZERO
 	vitals.position = hero_panel.position
 	loot_feed.position = Vector2(0, HeroPanel.PANEL_SIZE.y + 18.0)
+	if dungeon_pouch and dungeon_pouch.visible:
+		dungeon_pouch.position = Vector2(6, HeroPanel.PANEL_SIZE.y + 8.0)
+		loot_feed.position.y += DungeonPouch.SIZE.y + 6.0
 	# «Equipar» bajo los avisos de botín (a la izquierda: a la derecha tapaba las habilidades).
 	if quick_equip:
 		quick_equip.position = Vector2(0, loot_feed.position.y + LootFeed.MAX_ROWS * (LootFeed.ROW_SIZE.y + LootFeed.ROW_GAP) + 4.0)
@@ -662,3 +671,11 @@ func _build_game_over() -> void:
 	tween.set_parallel(true)
 	tween.tween_property(dim, "color:a", 0.65, 0.5)
 	tween.tween_property(box, "modulate:a", 1.0, 0.5)
+
+
+## Bolsa del templo: la enseña con lo que lleva el héroe (TempleBuilder.map_state).
+func set_dungeon_pouch(state: Dictionary) -> void:
+	var was := dungeon_pouch.visible
+	dungeon_pouch.set_state(state)
+	if not was:
+		_layout()

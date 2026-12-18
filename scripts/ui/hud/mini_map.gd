@@ -37,6 +37,9 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder) -> void:
 	_player = player
 	_camera = camera
 	_arena = arena
+	# v0.74.0: en el templo, más alejado (unas tres salas de ancho), como el mapa de una mazmorra.
+	if arena is TempleBuilder:
+		view_radius = 30.0
 	queue_redraw()
 
 
@@ -133,6 +136,9 @@ func _draw_arena(center: Vector2) -> void:
 	var h := _arena.extents()
 	if _arena is ForestBuilder:
 		_draw_layout(center)
+	if _arena is TempleBuilder:
+		_draw_temple(center)
+		return
 	var corners := PackedVector2Array()
 	for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y), Vector3(-h.x, 0, -h.y)]:
 		corners.append(center + world_to_map(corner))
@@ -155,6 +161,27 @@ func _draw_arena(center: Vector2) -> void:
 			_batch.draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
 	var scale := RADIUS / view_radius
 	for obstacle: Dictionary in _arena.obstacles:
+		var p := world_to_map(obstacle["position"])
+		var r := maxf(2.0, float(obstacle["radius"]) * scale)
+		if _clip(p, r):
+			_batch.draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
+
+
+## Templo (v0.74.0): la misma planta que el mapa grande (salas vistas, puertas por tipo,
+## escalera y jefe con la brújula), recortada al disco. Los obstáculos, sólo de las salas
+## vistas: el minimapa no delata lo que aún no has pisado.
+func _draw_temple(center: Vector2) -> void:
+	var temple := _arena as TempleBuilder
+	var disc := PackedVector2Array()
+	for i in 32:
+		var angle := TAU * i / 32.0
+		disc.append(center + Vector2(cos(angle), sin(angle)) * (RADIUS - 3.0))
+	WorldMap.draw_temple(_batch, func(point: Vector3) -> Vector2: return center + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors, disc, 0.6)
+	var seen: Dictionary = temple.map_state.get("seen", {})
+	var scale := RADIUS / view_radius
+	for obstacle: Dictionary in _arena.obstacles:
+		if not seen.has(TempleLayout.cell_at(obstacle["position"])):
+			continue
 		var p := world_to_map(obstacle["position"])
 		var r := maxf(2.0, float(obstacle["radius"]) * scale)
 		if _clip(p, r):

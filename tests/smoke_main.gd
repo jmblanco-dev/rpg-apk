@@ -193,6 +193,18 @@ func _unique(clips: Array[StringName]) -> Array:
 func _try_blink(player: Player, data: WeaponData) -> void:
 	await _frames(100)
 	player.energy = player.get_max_energy()
+	# v0.74.0: la Plaza tiene faroles en el cruce; el parpadeo se para en ellos (bien), así
+	# que se salta desde un sitio con el tramo libre.
+	var arena := player.get_parent().get("arena") as ArenaBuilder
+	if arena:
+		for start: Vector3 in [player.global_position, Vector3(-8, 0, 4), Vector3(-6, 0, 8), Vector3(4, 0, 8)]:
+			var clear := true
+			for k in 9:
+				clear = clear and arena.is_free(start + Vector3(k * 0.75, 0, 0), 0.7)
+			if clear:
+				player.global_position = start
+				break
+		await _frames(2)
 	var stamina := player.stamina
 	var energy := player.energy
 	var from := player.global_position
@@ -968,6 +980,14 @@ func _check_temple() -> void:
 		return
 	var quest := story.catalog.find(&"r1_temple")
 	_check(story.step_of(quest) == 1, "entrar en el templo cuenta para la misión")
+	# v0.74.0: templo tipo Zelda: bolsa de llaves en pantalla, minimapa del templo y pista de
+	# Lumo si te atascas.
+	_check(temple.hud.dungeon_pouch.visible and not temple.hud.dungeon_pouch.has_item(&"map"), "en el templo sale la bolsa (llaves, mapa y brújula), aún vacía")
+	var hint_rooms := (temple.region as RegionDirector).temple_rooms
+	hint_rooms.stuck_time = TempleHints.STUCK_TIME - 0.05
+	await _frames(10)
+	_check(temple.hud.dialogue.is_busy() and temple.hud.dialogue.current_text().length() > 10, "tras un rato sin avanzar, Lumo da una pista")
+	temple.hud.dialogue.skip_all()
 	# Piso 1: antorchas.
 	var builder := temple.arena as TempleBuilder
 	var player := temple.get_node("Player") as Player
