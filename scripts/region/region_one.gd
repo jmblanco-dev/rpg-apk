@@ -107,6 +107,25 @@ const FALL_HOLLOW := Vector3(40.0, 0.0, -85.0)
 const SLUICE_SOURCE := Vector3(54.0, 0.0, -85.0)
 const SLUICE_WHEEL := Vector3(34.0, 0.0, -76.0)
 
+## v0.73.0, «El sello de raíces» (r1_seal): las tres llamas de los guardianes que hay que
+## encender antes de que el templo se abra. id → [lugar, piso, posición, dónde].
+const GUARDIAN_FLAMES := {
+	&"flame_falls": [FOREST, 0, Vector3(40.4, 0.0, -87.6), "Gruta de la cascada"],
+	&"flame_ridge": [FOREST, 0, Vector3(93.0, 0.0, -37.0), "Cresta de ceniza"],
+	&"flame_cave": [CAVE, 0, Vector3(-14.5, 0.0, 4.5), "Galería de la cueva"],
+}
+## Lo que dice cada llama al encenderse: un guardián lumenari que dejó su voz en ella.
+## Juntas cuentan por qué cerraron el templo (y anticipan la revelación: docs/STORY.md §5).
+const FLAME_ECHOES := {
+	&"flame_falls": ["Soy Ondra, del agua. Cerramos el templo con agua, ceniza y raíz, y guardamos dentro la luz del bosque.", "Que nadie suba a su corazón con prisa: lo que se guarda con prisa se pierde igual de deprisa."],
+	&"flame_ridge": ["Soy Cendal, de la ceniza. La ceniza recuerda lo que el fuego olvida.", "No encerramos a un monstruo, viajero. Encerramos la mitad del día."],
+	&"flame_cave": ["Soy Raíz Vieja, de la tierra. Si me oyes, la savia ha vuelto a correr: gracias.", "Quisimos un mundo sin noche… y la noche aprendió a esperar. Perdónanos."],
+}
+
+## Gruta tras la cascada (v0.73.0): techo de roca que la tapa desde fuera; dentro, el cofre
+## épico del puzzle del canal y una de las llamas.
+const FALL_GROTTO := Rect2(35.6, -89.6, 8.8, 5.0)
+
 ## Recinto de rocas con espinas en la entrada (zona de habilidad: se cruza rodando).
 const THORN_POCKET := Vector3(47.0, 0.0, 10.0)
 

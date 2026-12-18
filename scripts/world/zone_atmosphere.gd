@@ -85,6 +85,10 @@ static func apply(environment: Environment, sun: DirectionalLight3D, zone: Strin
 	if sun:
 		sun.light_color = look["sun"]
 		sun.light_energy = look["sun_energy"]
+		sun.set_meta(&"rest_energy", look["sun_energy"])
+	# Valores de reposo para el pulso de RestoreWave (vuelve a estos, no a lo que lea).
+	environment.set_meta(&"rest_saturation", look["saturation"])
+	environment.set_meta(&"rest_brightness", look["brightness"])
 	environment.ambient_light_color = look["ambient"]
 	environment.ambient_light_energy = look["ambient_energy"]
 	environment.adjustment_enabled = true

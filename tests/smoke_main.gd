@@ -926,7 +926,41 @@ func _check_temple() -> void:
 	main.hud.dialogue.skip_all()
 	await _frames(2)
 	main.hud.dialogue.skip_all()
-	_check(story.is_done(&"r1_clues") and story.is_active(&"r1_temple") and (main.arena as ForestBuilder).temple_door.lit, "las higueras y las pistas de Rama abren el templo")
+	# v0.73.0: las pistas ya no abren el templo; falta el sello de raíces (mapa de Sefi y
+	# tres llamas de los guardianes).
+	var seal_forest := main.arena as ForestBuilder
+	_check(story.is_done(&"r1_clues") and not story.is_active(&"r1_temple") and not seal_forest.temple_door.lit, "las pistas solas no abren el templo")
+	story.profile.story["active"].erase("r1_sefi")
+	story.profile.story["done"]["r1_sefi"] = true
+	story.start_available()
+	main.hud.dialogue.skip_all()
+	var seal_region := main.region as RegionDirector
+	seal_region.refresh()
+	await _frames(2)
+	_check(story.is_active(&"r1_seal"), "con el mapa de Sefi empieza «El sello de raíces»")
+	var seal_hero := main.get_node("Player") as Player
+	for flame_id: StringName in [&"flame_falls", &"flame_ridge"]:
+		var flame := seal_forest.get_node_or_null("GuardianFlame_%s" % flame_id) as GuardianFlame
+		_check(flame != null and flame.interactable.enabled, "la llama %s está en el bosque y se puede encender" % flame_id)
+		if flame:
+			seal_hero.global_position = flame.interactable.global_position + Vector3(0.5, 0, 0.5)
+			flame.interactable.interact(seal_hero)
+		await _frames(2)
+		main.hud.dialogue.skip_all()
+	_check(seal_region.state.flames_lit() == 2, "dos llamas encendidas en el bosque")
+	seal_region.state.light_flame(&"flame_cave")
+	story.notify(QuestObjective.Type.REACH, &"guardian_flame")
+	main.hud.dialogue.skip_all()
+	seal_region.refresh()
+	await _frames(2)
+	_check(seal_forest.seal_interactable.enabled, "con las tres llamas, el sello de la puerta se puede abrir")
+	seal_hero.global_position = seal_forest.seal_interactable.global_position + Vector3(0.5, 0, 0.5)
+	seal_forest.seal_interactable.interact(seal_hero)
+	await _frames(4)
+	main.hud.dialogue.skip_all()
+	await _frames(2)
+	main.hud.dialogue.skip_all()
+	_check(story.is_done(&"r1_seal") and story.is_active(&"r1_temple") and seal_forest.temple_door.lit, "el sello de raíces abre el templo")
 	var door := (main.arena as ForestBuilder).temple_door
 	(main.get_node("Player") as Player).global_position = door.global_position + Vector3(1.0, 0, 1.0)
 	var temple := await _travel_temple(main, func() -> void: door.interactable.interact(main.get_node("Player")))
@@ -1034,14 +1068,19 @@ func _check_temple() -> void:
 	jug = temple.region.sap_jug as SapJug
 	var boulder := builder.doors[&"t3_c_l"] as TempleDoor
 	_check(not boulder.is_open and not temple.region.state.is_temple_door_open(&"t3_c_l"), "piso 3: una roca tapa el camino")
+	# v0.73.0: los de salas aún sin ver duermen fuera del grupo «enemies»: se buscan todos.
 	var armored: Enemy = null
-	for node in temple.get_tree().get_nodes_in_group(&"enemies"):
-		if (node as Enemy).data.id == &"armored_beetle":
+	for node in temple.find_children("*", "CharacterBody3D", true, false):
+		if node is Enemy and (node as Enemy).data.id == &"armored_beetle":
 			armored = node
 	_check(armored != null and armored.armor_active(), "los escarabajos del piso 3 llevan coraza")
+	_check(armored != null and armored.dormant and not armored.visible, "y duermen mientras su sala no se ve")
 	if armored:
 		player.global_position = armored.global_position + Vector3(2.0, 0, 0)
 		player.facing = Vector3(-1, 0, 0)
+		# Al entrar en su sala se ve y despierta (v0.73.0).
+		await _frames(3)
+		_check(not armored.dormant and armored.visible, "al entrar en su sala, el escarabajo despierta")
 		jug._cooldown = 0.0
 		jug.use()
 		await _frames(3)

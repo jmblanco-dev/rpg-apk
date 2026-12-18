@@ -27,7 +27,7 @@ func _run() -> void:
 		at = Vector3(float(parts[0]), 0.0, float(parts[1]))
 	var label := place
 	for arg in args.slice(1):
-		if not arg.contains(",") and not arg.begins_with("--"):
+		if not arg.contains(",") and not arg.begins_with("--") and not arg.begins_with("r1_"):
 			label = arg
 	var world := args.has("--world")
 	GameSession.use_storage(SAVE_DIR)
@@ -45,6 +45,10 @@ func _run() -> void:
 			story.profile.story["done"][quest_id] = true
 		for milestone: StringName in StoryFeatures.MILESTONES:
 			story.reach(milestone)
+	# --flag NOMBRE (repetible): pone esa bandera de la historia (r1_puzzle_sluice…).
+	for k in args.size() - 1:
+		if args[k] == "--flag":
+			story.set_flag(args[k + 1], true)
 	if not prologue:
 		story.start_available()
 		for key: String in ["seen"]:
@@ -63,6 +67,12 @@ func _run() -> void:
 		var player := main.get_node("Player") as Player
 		player.global_position = at
 		(main.get_node("Camera") as IsoCamera).snap_to_target()
+	# --far: la cámara más alta (ver un edificio entero).
+	if args.has("--far"):
+		var iso := main.get_node("Camera") as IsoCamera
+		iso.view_height *= 1.8
+		iso.size = iso.view_height
+		iso.snap_to_target()
 	for i in 40:
 		await process_frame
 		if skip and main.has_node("HUD"):
@@ -74,6 +84,16 @@ func _run() -> void:
 		for i in 70:
 			player.global_position = start + Vector3(i * 0.06, 0, sin(i * 0.08) * 0.8)
 			await physics_frame
+			await process_frame
+	# --offer: recoge un arma épica de su tipo y sale la oferta de «Equipar».
+	if args.has("--offer"):
+		var hero := main.get_node("Player") as Player
+		var current := hero.progression.inventory.get_weapon()
+		var item := GearItem.create(current.id, WeaponQuality.Grade.EPIC)
+		hero.progression.inventory.add(item)
+		var kept: Array[GearItem] = [item]
+		main.get_node("HUD").quick_equip.offer(kept)
+		for i in 30:
 			await process_frame
 	# --level N: sube al héroe hasta ese nivel antes de abrir menús (talentos, atributos).
 	var level_at := args.find("--level")

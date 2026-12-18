@@ -48,6 +48,11 @@ var figs: Array[FigTree] = []
 var cave_door: PortalArch
 var temple_door: PortalArch
 var _temple_seal: Node3D
+## v0.73.0: el sello de raíces se abre a mano al final de «El sello de raíces».
+var seal_interactable: Interactable
+## Techo de roca de la gruta tras la cascada: se aclara con el héroe dentro.
+var _grotto_roof: Array[GeometryInstance3D] = []
+var _grotto_fade := 0.0
 var _temple_seal_shapes: Array[CollisionShape3D] = []
 ## Puzzle de la cascada: una palanca por compuerta.
 var levers: Array[Interactable] = []
@@ -276,7 +281,7 @@ func restore_fig(index: int, animated: bool = true) -> void:
 	if not animated:
 		_set_spot_radius(index, RegionOne.FIG_REACH)
 		return
-	create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, RegionOne.FIG_REACH, FIG_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_wave(index, RegionOne.FIG_REACH, FIG_TIME)
 	_bloom_moment(center, RegionOne.FIG_REACH, FIG_TIME, 1.0)
 
 
@@ -296,9 +301,7 @@ func restore_forest(animated: bool = true) -> void:
 	if not animated:
 		_clear_penumbra()
 		return
-	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tween.tween_method(func(radius: float) -> void: _set_spot_radius(3, radius), 0.0, 130.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_callback(_clear_penumbra)
+	_wave(3, 130.0, 5.0).tween_callback(_clear_penumbra)
 	CombatFX.burst(RegionOne.RAMA + Vector3(0, 2.5, 0), Color(0.7, 1.6, 0.8), 30, 5.0, 0.14, 1.0, 0.0, 180.0)
 	CombatFX.shockwave(RegionOne.RAMA, Color(0.6, 1.0, 0.6, 0.9), 6.0, 0.6)
 	_bloom_moment(RegionOne.RAMA, 70.0, 5.0, 1.8)
@@ -464,6 +467,10 @@ func _process(delta: float) -> void:
 			spray.emitting = spray_on
 	if streamer and streamer.target and streamer.target.is_inside_tree():
 		_wade(streamer.target, delta)
+	if not _grotto_roof.is_empty():
+		var hero := get_tree().get_first_node_in_group(&"player") as Node3D
+		if hero:
+			_fade_grotto(hero.global_position, delta)
 	if streamer and streamer.target and streamer.target.is_inside_tree():
 		_follow(streamer.target.global_position)
 
@@ -604,12 +611,30 @@ func _add_cliff_rock(at: Vector3, size: float) -> void:
 	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
 
 
+## Como _add_cliff_rock, pero un nodo suelto (para poder esconderlo).
+func _loose_cliff_rock(at: Vector3, size: float) -> MeshInstance3D:
+	var rock := MeshInstance3D.new()
+	rock.mesh = PropFactory.blob_lite(_rng.randi() % 4, 0.24)
+	rock.material_override = ToonMaterials.toon(_vary(CLIFF, 0.05), 0.25, true)
+	rock.position = at + Vector3(0, size * 0.9, 0)
+	rock.scale = Vector3(size, size * 2.0, size * 0.9)
+	rock.rotation.y = _rng.randf() * TAU
+	add_child(rock)
+	return rock
+
+
 func _build_waterfall() -> void:
 	var fall := RegionOne.WATERFALL
 	# Acantilado de la cascada, más alto, con el salto de agua en medio.
 	for side: float in [-1.0, 1.0]:
 		for k in 3:
-			_add_cliff_rock(fall + Vector3(side * (3.0 + k * 1.6), 0, -1.6 - k * 0.3), 3.2 - k * 0.3)
+			var rock_at := fall + Vector3(side * (3.0 + k * 1.6), 0, -1.6 - k * 0.3)
+			if side > 0.0 and k == 0:
+				# v0.73.0: la roca del lado de la cámara tapa la gruta: se quita con el
+				# héroe dentro, como el techo (mismas tiradas del azar que las demás).
+				_grotto_roof.append(_loose_cliff_rock(rock_at, 3.2))
+			else:
+				_add_cliff_rock(rock_at, 3.2 - k * 0.3)
 	_curtain = MeshInstance3D.new()
 	_curtain.name = "Waterfall"
 	var sheet := BoxMesh.new()
@@ -651,6 +676,7 @@ func _build_waterfall() -> void:
 		_add_cliff_rock(hollow + Vector3(side * 4.6, 0, 0.2), 1.6)
 		_collider(hollow + Vector3(side * 4.6, 0, 0.6), Vector3(1.6, 3, 2.6))
 	_curtain_shapes.append(_collider(hollow + Vector3(0, 0, 1.4), Vector3(8.0, 3, 0.6)))
+	_build_grotto()
 	# Canal de piedra: fuente (al pie del acantilado, al este) → 3 compuertas → rueda.
 	var source := RegionOne.SLUICE_SOURCE
 	var wheel_at := RegionOne.SLUICE_WHEEL
@@ -863,6 +889,100 @@ func _build_temple_door() -> void:
 		root.rotation.z = 0.5 if i % 2 == 0 else -0.5
 		_temple_seal.add_child(root)
 	_temple_seal_shapes.append(_collider(door + Vector3(0, 0, 1.0), Vector3(5.0, 3, 1.0)))
+	seal_interactable = Interactable.new()
+	seal_interactable.name = "Seal"
+	seal_interactable.prompt = "Abrir el sello de raíces"
+	seal_interactable.radius = 3.2
+	seal_interactable.glint = true
+	seal_interactable.glint_radius = 1.6
+	seal_interactable.enabled = false
+	seal_interactable.position = Vector3(0, 0, 1.4)
+	_temple_seal.add_child(seal_interactable)
+	_build_temple_body(door)
+
+
+## El cuerpo del templo (v0.73.0): antes la fachada era un muro con nada detrás y se podía
+## rodear. Ahora detrás hay una nave escalonada con tejado, dos torres con sus llamas y
+## contrafuertes, todo con colisión hasta el borde del mapa; y obeliscos a lo largo del
+## camino de entrada para anunciarlo de lejos.
+func _build_temple_body(door: Vector3) -> void:
+	var trim := STONE.lightened(0.06)
+	var hall := door + Vector3(0, 0, -7.2)
+	# Nave: tres cuerpos que se estrechan hacia arriba.
+	for k in 3:
+		var width := 12.0 - k * 2.6
+		var depth := 10.0 - k * 2.0
+		var height := 2.4
+		_put(PropFactory.box(), hall + Vector3(0, k * height + height * 0.5, 0), Vector3(width, height, depth), _vary(STONE_DARK if k % 2 == 0 else STONE, 0.03))
+		_put(PropFactory.box(), hall + Vector3(0, (k + 1) * height + 0.1, 0), Vector3(width + 0.4, 0.2, depth + 0.4), _vary(trim, 0.02), 0.0, false)
+	# Remate: un tejado a dos aguas y la hoja de cristal en lo alto.
+	_put(PropFactory.cone(4), hall + Vector3(0, 8.4, 0), Vector3(5.2, 2.2, 4.2), _vary(STONE, 0.03), PI * 0.25)
+	_put(PropFactory.crystal(), hall + Vector3(0, 10.2, 0), Vector3(0.5, 1.1, 0.3), Color(0.5, 1.0, 0.62), 0.0, false)
+	_collider(hall, Vector3(12.0, 6, 10.0))
+	# Torres a los lados, con su cuenco de llama verde.
+	for side: float in [-1.0, 1.0]:
+		var tower := door + Vector3(side * 8.2, 0, -3.4)
+		_put(PropFactory.prism_column(1), tower + Vector3(0, 3.4, 0), Vector3(1.5, 6.8, 1.5), _vary(STONE, 0.03))
+		_put(PropFactory.box(), tower + Vector3(0, 6.95, 0), Vector3(2.2, 0.3, 2.2), _vary(trim, 0.02))
+		_put(PropFactory.cone(8), tower + Vector3(0, 7.45, 0), Vector3(1.1, 0.7, 1.1), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(PI, 0, 0))
+		_put(PropFactory.crystal(), tower + Vector3(0, 7.9, 0), Vector3(0.45, 0.9, 0.45), Color(0.5, 1.0, 0.62), side, false)
+		_collider(tower, Vector3(2.0, 7, 2.0))
+		# Muralla de la torre a la nave (cierra el paso por detrás de la fachada).
+		_put(PropFactory.box(), door + Vector3(side * 7.4, 1.6, -7.2), Vector3(2.2, 3.2, 9.0), _vary(STONE_DARK, 0.03))
+		_collider(door + Vector3(side * 7.4, 0, -7.2), Vector3(2.2, 4, 9.0))
+		# Obeliscos a los lados de la entrada (fuera de los dos caminos que llegan).
+		for k in 2:
+			var post := door + Vector3(side * (5.6 - k * 1.0), 0, 2.9 + k * 2.6)
+			var tall := 3.2 - k * 0.6
+			_put(PropFactory.box(), post + Vector3(0, 0.15, 0), Vector3(1.0, 0.3, 1.0), _vary(STONE_DARK, 0.03))
+			_put(PropFactory.prism_column(k % 3), post + Vector3(0, 0.3 + tall * 0.5, 0), Vector3(0.42, tall, 0.42), _vary(STONE, 0.04))
+			_put(PropFactory.crystal(), post + Vector3(0, 0.45 + tall, 0), Vector3(0.18, 0.34, 0.18), Color(0.5, 1.0, 0.62), k, false)
+			_add_obstacle(post, 0.5)
+	# Losas de la calzada hasta los obeliscos.
+	for k in 3:
+		_put(PropFactory.flagstone(), door + Vector3(_rng.randf_range(-0.4, 0.4), 0.04, 4.2 + k * 2.0), Vector3(1.3, 0.08, 1.0), _vary(STONE, 0.04), _rng.randf() * 0.4, false)
+
+
+## Gruta tras la cascada (v0.73.0): antes, con el agua apartada, el hueco era un trozo de
+## suelo abierto y desde la cámara se veía el terreno de detrás y el cofre. Ahora es una
+## cueva: fondo y suelo oscuros, paredes de roca y un techo que la tapa desde fuera y se
+## aclara sólo cuando el héroe está dentro.
+func _build_grotto() -> void:
+	var area := RegionOne.FALL_GROTTO
+	var center := Vector3(area.get_center().x, 0, area.get_center().y)
+	# Suelo húmedo y oscuro, y el fondo de roca.
+	_put(PropFactory.box(), center + Vector3(0, 0.02, 0), Vector3(area.size.x, 0.04, area.size.y), Color(0.2, 0.2, 0.24), 0.0, false)
+	for i in 7:
+		var x := area.position.x + 0.6 + i * (area.size.x - 1.2) / 6.0
+		_add_cliff_rock(Vector3(x, 0, area.position.y - 0.4), 3.2)
+	# Techo: losas de roca gruesas (no van en lote: se aclaran solas).
+	var roof := ToonMaterials.toon(STONE_DARK.darkened(0.12), 0.25, true)
+	for i in 4:
+		for j in 2:
+			var part := MeshInstance3D.new()
+			part.mesh = PropFactory.blob(i % 4, 0.22)
+			part.material_override = roof
+			part.position = Vector3(area.position.x + 1.1 + i * (area.size.x - 2.2) / 3.0, 3.3 + j * 0.35, area.position.y + 1.2 + j * 2.4)
+			part.scale = Vector3(3.2, 1.3, 3.0)
+			part.rotation.y = i * 1.3 + j
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			add_child(part)
+			_grotto_roof.append(part)
+	# Musgo que cuelga del borde del techo, delante de la cortina.
+	for i in 6:
+		_put(PropFactory.trunk(), Vector3(area.position.x + 0.8 + i * 1.4, 2.6, area.end.y - 0.2), Vector3(0.06, 1.2, 0.06), _vary(MOSS.darkened(0.2), 0.05), 0.0, false)
+
+
+## El techo de la gruta se quita con el héroe dentro (y vuelve al salir).
+func _fade_grotto(hero: Vector3, _delta: float) -> void:
+	if _grotto_roof.is_empty():
+		return
+	var inside := RegionOne.FALL_GROTTO.grow(0.6).has_point(Vector2(hero.x, hero.z))
+	if inside == (_grotto_fade > 0.5):
+		return
+	_grotto_fade = 1.0 if inside else 0.0
+	for part in _grotto_roof:
+		part.visible = not inside
 
 
 ## Más templo en la fachada (v0.61.0): el hueco oscuro de la puerta, basas y capiteles,

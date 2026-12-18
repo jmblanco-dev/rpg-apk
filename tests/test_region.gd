@@ -369,6 +369,40 @@ func test_temple_floors_never_lock_the_player_out() -> void:
 	assert_false(TempleLayout.solve(3, without, TempleLayout.cell_at(RegionOne.HEART_ROOM), puzzles).is_empty(), "el Ciervo pide la llave grande")
 
 
+## v0.73.0: ningún candado es un atajo. Con todo lo demás abierto (sellos, raíces, los
+## otros candados y la puerta del jefe), sin ese candado queda al menos una sala sin pisar.
+func test_temple_locks_always_open_new_rooms() -> void:
+	var puzzles := {&"torches": TempleLayout.cell_at(RegionOne.TORCHES[0]), &"blocks": TempleLayout.cell_at(RegionOne.BLOCK_ORIGIN), &"beam": [TempleLayout.cell_at(RegionOne.BEAM_ORIGIN), TempleLayout.cell_at(RegionOne.SKYLIGHT_CRANK)]}
+	for f in range(1, RegionOne.TEMPLE_FLOORS + 1):
+		var doors := TempleLayout.doors_of(f)
+		for lock in doors:
+			if TempleLayout.DOORS[lock][3] != &"lock":
+				continue
+			var others: Array = []
+			for id in doors:
+				if id != lock and TempleLayout.DOORS[id][3] in [&"lock", &"boss"]:
+					others.append(id)
+			var reach := TempleLayout._reach(f, others, puzzles)
+			var data: Array = TempleLayout.DOORS[lock]
+			assert_false(reach.has(data[1]) and reach.has(data[2]), "piso %d: el candado %s abre salas nuevas" % [f, lock])
+
+
+## v0.73.0: las llamas de los guardianes están en sitios por los que se anda.
+func test_guardian_flames_stand_on_open_ground() -> void:
+	assert_eq(RegionOne.GUARDIAN_FLAMES.size(), 3)
+	for id: StringName in RegionOne.GUARDIAN_FLAMES:
+		var entry: Array = RegionOne.GUARDIAN_FLAMES[id]
+		assert_true(RegionOne.FLAME_ECHOES.has(id), "%s tiene su eco" % id)
+		if entry[0] == RegionOne.FOREST:
+			var at: Vector3 = entry[2]
+			# La de la cascada está en la gruta: con el agua apartada (el puzzle del canal).
+			assert_false(ForestLayout.blocked(Vector2(at.x + 1.2, at.z + 1.2), 0.3), "%s: se llega hasta ella" % id)
+	var falls: Vector3 = RegionOne.GUARDIAN_FLAMES[&"flame_falls"][2]
+	assert_true(RegionOne.FALL_GROTTO.has_point(Vector2(falls.x, falls.z)), "la llama de la cascada está dentro de la gruta")
+	var chest: Vector3 = RegionOne.CHESTS[&"e_fall"][2]
+	assert_true(RegionOne.FALL_GROTTO.has_point(Vector2(chest.x, chest.z)), "y el cofre del canal también")
+
+
 func test_temple_rooms_have_doors_and_things_sit_inside_rooms() -> void:
 	for floor_ in RegionOne.TEMPLE_FLOORS:
 		var f := floor_ + 1

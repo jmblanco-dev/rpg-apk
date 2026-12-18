@@ -68,6 +68,8 @@ func build() -> void:
 	wall_color = STONE_TEMPLE
 	_begin(70 + _floor)
 	_build_halls()
+	_build_wall_tops()
+	_build_veils()
 	if _floor == 1:
 		_build_exit(RegionOne.TEMPLE_ARRIVAL + Vector3(1.8, 0, 1.8), "Salir al bosque", Color(0.55, 1.0, 0.6))
 		_build_campfire(&"temple")
@@ -154,6 +156,158 @@ func _build_halls() -> void:
 			_add_obstacle(at, 0.45)
 			if _rng.randf() < 0.6:
 				_put(PropFactory.trunk(), at + Vector3(0.35, 2.0, 0.35), Vector3(0.05, 3.2, 0.05), _vary(MOSS_TEMPLE, 0.05), 0.0, false, Vector3(0.1, 0, -0.1))
+
+
+# --- Muros altos y salas a oscuras (v0.73.0) ------------------------------------------------
+# Antes los muros entre salas eran bajos (1,1 m) y desde la cámara alta se veía todo el piso:
+# salas sin pisar, sus enemigos y sus cofres. Ahora los muros son altos y, como en una
+# mazmorra clásica, las salas en las que no estás quedan a oscuras (TempleRooms decide cuáles).
+# Los muros del lado de la cámara de tu sala se quedan bajos para no tapar al héroe.
+
+## Alto de los muros entre salas y de la oscuridad que cubre las demás salas.
+const WALL_HEIGHT := 3.4
+const VEIL_HEIGHT := 3.8
+const VEIL_COLOR := Color(0.02, 0.022, 0.03)
+const VEIL_FADE := 0.35
+
+## Tramo alto de cada muro: [nodo, sala de la que es el muro cercano a la cámara].
+var _wall_tops: Array = []
+## Oscuridad de cada sala {celda: MeshInstance3D}.
+var _veils: Dictionary = {}
+var _veil_tweens: Dictionary = {}
+
+
+func _build_wall_tops() -> void:
+	var edge := half_size
+	var room := TempleLayout.ROOM
+	for k in TempleLayout.GRID - 1:
+		var line := -edge + room * (k + 1)
+		for r in TempleLayout.GRID:
+			var from := -edge + room * r
+			var door := TempleLayout.door_between(_floor, Vector2i(k, r), Vector2i(k + 1, r))
+			_wall_top(Vector3(line, 0, from), Vector3(line, 0, from + room), Vector3(line, 0, from + room * 0.5) if door != &"" else Vector3.INF, Vector2i(k, r))
+			door = TempleLayout.door_between(_floor, Vector2i(r, k), Vector2i(r, k + 1))
+			_wall_top(Vector3(from, 0, line), Vector3(from + room, 0, line), Vector3(from + room * 0.5, 0, line) if door != &"" else Vector3.INF, Vector2i(r, k))
+
+
+## Parte alta de un muro (encima del muro bajo), con dintel sobre su puerta si la tiene.
+func _wall_top(from: Vector3, to: Vector3, gap: Vector3, near_of: Vector2i) -> void:
+	var length := from.distance_to(to)
+	var direction := (to - from).normalized()
+	var yaw := atan2(direction.x, direction.z) + PI * 0.5
+	var pieces := int(ceil(length / 1.0))
+	var xforms: Array[Transform3D] = []
+	var colors: Array[Color] = []
+	var rise := WALL_HEIGHT - 1.1
+	for i in pieces:
+		var at := from + direction * (i + 0.5) * (length / pieces)
+		if gap != Vector3.INF and Vector2(at.x - gap.x, at.z - gap.z).length() < DOOR_GAP * 0.5:
+			continue
+		xforms.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)) * Basis.from_scale(Vector3(1.05, rise, 0.7)), at + Vector3(0, 1.1 + rise * 0.5, 0)))
+		colors.append(_vary(STONE_TEMPLE.darkened(0.04 if i % 2 == 0 else 0.0), 0.03))
+	# Remate: una cornisa algo más clara a lo largo de todo el tramo.
+	var mid := (from + to) * 0.5
+	xforms.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)) * Basis.from_scale(Vector3(length, 0.22, 0.9)), mid + Vector3(0, WALL_HEIGHT + 0.11, 0)))
+	colors.append(STONE_TEMPLE.lightened(0.08))
+	if gap != Vector3.INF:
+		xforms.append(Transform3D(Basis.from_euler(Vector3(0, yaw, 0)) * Basis.from_scale(Vector3(DOOR_GAP + 0.3, 0.7, 0.8)), gap + Vector3(0, WALL_HEIGHT - 0.35, 0)))
+		colors.append(STONE_TEMPLE.darkened(0.08))
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
+	multimesh.mesh = PropFactory.box()
+	multimesh.instance_count = xforms.size()
+	for i in xforms.size():
+		multimesh.set_instance_transform(i, xforms[i])
+		multimesh.set_instance_color(i, colors[i])
+	var node := MultiMeshInstance3D.new()
+	node.name = "WallTop"
+	node.multimesh = multimesh
+	node.material_override = ToonMaterials.vertex_colored(0.25, true)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_wall_tops.append([node, near_of])
+
+
+func _build_veils() -> void:
+	for c in TempleLayout.GRID:
+		for r in TempleLayout.GRID:
+			var veil := MeshInstance3D.new()
+			veil.name = "Veil_%d_%d" % [c, r]
+			var material := StandardMaterial3D.new()
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			material.albedo_color = VEIL_COLOR
+			veil.material_override = material
+			veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(veil)
+			_veils[Vector2i(c, r)] = veil
+
+
+## Da forma a la oscuridad para la sala `current`. `lean`: cuánto se desplaza en XZ, por
+## metro de alto, un punto hacia la cámara. Las salas del lado de la cámara se cubren con un
+## prisma inclinado como los rayos de vista (tapa justo su suelo, nada de la sala actual);
+## las del fondo con una caja recta, que el muro alto ya tapa por delante.
+func shape_veils(current: Vector2i, lean: Vector2) -> void:
+	for cell: Vector2i in _veils:
+		(_veils[cell] as MeshInstance3D).mesh = _veil_mesh(cell, current, lean)
+	for entry: Array in _wall_tops:
+		(entry[0] as Node3D).visible = entry[1] != current
+
+
+func is_veiled(cell: Vector2i) -> bool:
+	var veil: MeshInstance3D = _veils.get(cell)
+	return veil != null and veil.visible
+
+
+## Cubre o descubre una sala (con un fundido corto si `animated`).
+func set_veil(cell: Vector2i, shown: bool, animated: bool = true) -> void:
+	var veil: MeshInstance3D = _veils.get(cell)
+	if veil == null:
+		return
+	var material := veil.material_override as StandardMaterial3D
+	var target := 1.0 if shown else 0.0
+	if _veil_tweens.has(cell):
+		var running: Tween = _veil_tweens[cell]
+		if running.is_valid() and is_equal_approx(float(running.get_meta(&"to", -1.0)), target):
+			return
+		running.kill()
+		_veil_tweens.erase(cell)
+	elif veil.visible == shown and is_equal_approx(material.albedo_color.a, target):
+		return
+	if not animated or not is_inside_tree():
+		material.albedo_color.a = target
+		veil.visible = shown
+		return
+	veil.visible = true
+	var tween := create_tween()
+	tween.set_meta(&"to", target)
+	tween.tween_property(material, "albedo_color:a", target, VEIL_FADE)
+	if not shown:
+		tween.tween_callback(func() -> void: veil.visible = false)
+	_veil_tweens[cell] = tween
+
+
+func _veil_mesh(cell: Vector2i, current: Vector2i, lean: Vector2) -> ArrayMesh:
+	var center := TempleLayout.center(cell)
+	var half := TempleLayout.ROOM * 0.5
+	var lo := Vector3(center.x - half, 0.02, center.z - half)
+	var hi := Vector3(center.x + half, 0.02, center.z + half)
+	var shift := Vector3(lean.x * VEIL_HEIGHT if cell.x >= current.x else 0.0, VEIL_HEIGHT, lean.y * VEIL_HEIGHT if cell.y >= current.y else 0.0)
+	var bottom := [Vector3(lo.x, lo.y, lo.z), Vector3(hi.x, lo.y, lo.z), Vector3(hi.x, lo.y, hi.z), Vector3(lo.x, lo.y, hi.z)]
+	var top: Array = []
+	for corner: Vector3 in bottom:
+		top.append(corner + shift)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quads := [[top[0], top[1], top[2], top[3]]]
+	for i in 4:
+		quads.append([bottom[i], bottom[(i + 1) % 4], top[(i + 1) % 4], top[i]])
+	for quad: Array in quads:
+		for index: int in [0, 1, 2, 0, 2, 3]:
+			tool.add_vertex(quad[index])
+	return tool.commit()
 
 
 func _build_doors() -> void:

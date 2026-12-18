@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_dl"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_qo"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_qd"]
+
+[sub_resource type="Resource" id="Line_intro1"]
+script = ExtResource("1_dl")
+speaker = &"rama"
+text = "Antes de que subas al templo, escucha: sus puertas no se abren a quien llega con prisa."
+
+[sub_resource type="Resource" id="Line_intro2"]
+script = ExtResource("1_dl")
+speaker = &"rama"
+text = "Los tres guardianes que lo cerraron dejaron cada uno una llama dormida: tras el agua de la cascada, en lo alto de la Cresta de ceniza y en la galería de la cueva."
+
+[sub_resource type="Resource" id="Line_intro3"]
+script = ExtResource("1_dl")
+speaker = &"lumo"
+text = "¡Las tres con mi farol! Si están dormidas como las higueras, mi luz las despierta."
+
+[sub_resource type="Resource" id="Obj_flames"]
+script = ExtResource("2_qo")
+type = 2
+target = &"guardian_flame"
+count = 3
+text = "Enciende las tres llamas de los guardianes"
+
+[sub_resource type="Resource" id="Line_seal1"]
+script = ExtResource("1_dl")
+speaker = &"lumo"
+text = "¡Las tres arden! Algo se mueve al norte… las raíces del templo están temblando."
+
+[sub_resource type="Resource" id="Obj_seal"]
+script = ExtResource("2_qo")
+type = 2
+target = &"temple_seal"
+text = "Abre el sello de raíces del templo"
+intro = Array[ExtResource("1_dl")]([SubResource("Line_seal1")])
+
+[sub_resource type="Resource" id="Line_outro1"]
+script = ExtResource("1_dl")
+speaker = &"lumo"
+text = "Se apartan… Mira la puerta: es la hoja de los guardianes, la misma de la cascada y de la cueva."
+
+[sub_resource type="Resource" id="Line_outro2"]
+script = ExtResource("1_dl")
+speaker = &"lumo"
+text = "Dentro no habrá flecha que valga. Habrá que mirar, pensar y encontrar su mapa."
+
+[resource]
+script = ExtResource("3_qd")
+id = &"r1_seal"
+chapter = 1
+kind = 0
+title = "El sello de raíces"
+summary = "El templo está cerrado por raíces. Los tres guardianes que lo sellaron dejaron una llama dormida cada uno: con las tres encendidas, el sello cede."
+giver = &"rama"
+objectives = Array[ExtResource("2_qo")]([SubResource("Obj_flames"), SubResource("Obj_seal")])
+prerequisites = Array[StringName]([&"r1_clues", &"r1_sefi"])
+intro = Array[ExtResource("1_dl")]([SubResource("Line_intro1"), SubResource("Line_intro2"), SubResource("Line_intro3")])
+outro = Array[ExtResource("1_dl")]([SubResource("Line_outro1"), SubResource("Line_outro2")])
+reward_xp = 50
+reward_gold = 90

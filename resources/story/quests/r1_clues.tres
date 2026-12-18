@@ -18,7 +18,7 @@ text = "Las siento a las tres… Mis raíces ya no tienen frío."
 [sub_resource type="Resource" id="Resource_n84p1"]
 script = ExtResource("1_fhxij")
 speaker = &"rama"
-text = "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en el tercer piso."
+text = "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."
 
 [sub_resource type="Resource" id="Resource_kbop0"]
 script = ExtResource("1_fhxij")

@@ -18,7 +18,8 @@ const CAVE_SWEEPS := 0.5
 const TEMPLE_SWEEPS := 0.5
 
 const NAMES := {&"slime": "dim_slime", &"spore": "dim_spore", &"wolf": "ash_wolf", &"beetle": "armored_beetle", &"shroom": "hop_shroom", &"wraith": "root_wraith"}
-const TEMPLE_QUESTS := [&"r1_temple", &"r1_heart"]
+## v0.73.0: el sello de raíces abre el templo: cuenta con él.
+const TEMPLE_QUESTS := [&"r1_seal", &"r1_temple", &"r1_heart"]
 ## v0.60.0: las secundarias nuevas (SideQuests) van en su propio tramo, el último.
 const LATE_QUESTS := [&"r1_canal", &"r1_lookouts", &"r1_dusk"]
 

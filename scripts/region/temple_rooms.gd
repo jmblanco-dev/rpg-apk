@@ -17,6 +17,13 @@ var alive: Array[Enemy] = []
 var _wave_wait := 0.0
 var _boss_room := false
 var _pool_hint := false
+## v0.73.0, salas a oscuras: la sala en la que está el héroe, las que se ven (esa y la de
+## al lado al cruzar una puerta abierta) y los enemigos dormidos de las demás.
+var sight := Vector2i(-1, -1)
+var shown := {}
+var _sleepers: Array[Enemy] = []
+## A qué distancia de una puerta abierta se empieza a ver la sala del otro lado.
+const PEEK := 2.4
 
 
 func _init(owner: RegionDirector) -> void:
@@ -40,10 +47,12 @@ func setup() -> void:
 				door.open(false)
 			door.interactable.interacted.connect(func(_who: Player) -> void: _try_door(id))
 	refresh_map()
+	_update_sight(false)
 
 
 ## Cada fotograma (RegionDirector._process en el templo).
 func process(delta: float) -> void:
+	_update_sight(true)
 	var cell := TempleBuilder.room_of(director.player.global_position)
 	if cell != room and inside(cell, director.player.global_position):
 		room = cell
@@ -56,6 +65,64 @@ func process(delta: float) -> void:
 	elif _boss_room and not _boss_alive():
 		_boss_room = false
 		_temple().bar_room(room, false)
+
+
+# --- Salas a oscuras -------------------------------------------------------------------
+
+func _update_sight(animated: bool) -> void:
+	var temple := _temple()
+	if sight == Vector2i(-1, -1):
+		animated = false
+	var at := director.player.global_position
+	var cell := TempleBuilder.room_of(at)
+	var now := {cell: true}
+	for id in TempleLayout.doors_of_room(_floor(), cell):
+		var door: TempleDoor = temple.doors.get(id)
+		if door == null or not door.is_open or door.barred:
+			continue
+		var point := TempleLayout.door_point(id)
+		if Vector2(at.x - point.x, at.z - point.z).length() < PEEK:
+			var data: Array = TempleLayout.DOORS[id]
+			now[data[2] if data[1] == cell else data[1]] = true
+	if cell != sight:
+		sight = cell
+		temple.shape_veils(cell, _lean())
+	if now != shown or not animated:
+		shown = now
+		for c in TempleLayout.GRID:
+			for r in TempleLayout.GRID:
+				var room_cell := Vector2i(c, r)
+				temple.set_veil(room_cell, not shown.has(room_cell), animated)
+	_sleep_unseen()
+
+
+## Desplazamiento en XZ hacia la cámara por metro de alto (los rayos de vista).
+func _lean() -> Vector2:
+	var camera := director.get_viewport().get_camera_3d()
+	if camera == null:
+		return Vector2(0.65, 0.65)
+	var view := -camera.global_transform.basis.z
+	if view.y > -0.05:
+		return Vector2.ZERO
+	return Vector2(-view.x, -view.z) / -view.y
+
+
+## Los enemigos de las salas que no se ven se duermen; al verse la sala, despiertan.
+func _sleep_unseen() -> void:
+	for node in director.get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy and enemy.is_alive() and not shown.has(TempleBuilder.room_of(enemy.global_position)):
+			enemy.set_dormant(true)
+			_sleepers.append(enemy)
+	var still: Array[Enemy] = []
+	for enemy in _sleepers:
+		if not is_instance_valid(enemy) or not enemy.is_alive():
+			continue
+		if shown.has(TempleBuilder.room_of(enemy.global_position)):
+			enemy.set_dormant(false)
+		else:
+			still.append(enemy)
+	_sleepers = still
 
 
 ## ¿Bien dentro de la sala? (lejos de sus puertas: los barrotes no atrapan al héroe en el

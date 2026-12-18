@@ -114,6 +114,7 @@ func build() -> void:
 	_build_apothecary()
 	_build_training()
 	_build_portal_altar()
+	_build_landmarks()
 	_build_border_decor()
 	_build_scatter()
 	_batch.commit(self)
@@ -614,6 +615,171 @@ func _build_portal_altar() -> void:
 		_add_obstacle(at, 0.4, 2.0)
 
 
+# --- Lugares importantes de la Plaza (v0.73.0) ---------------------------------------------
+# La Plaza se veía como un cruce de caminos: el altar de portales, la forja de Bram y la
+# botica quedaban en el borde sin nada que los anunciara. Ahora el centro es una rosa de
+# los vientos con faroles, cada sitio tiene su cartel flotante y algo que lo hace notar de
+# lejos: el altar sobre un estrado con estandartes y faroles en su camino, la forja con
+# tejadillo, humo y su enseña del martillo, y la botica con toldo a rayas y un caldero.
+
+const SIGN_PORTAL := Color(0.55, 0.92, 1.0)
+const SIGN_FORGE := Color(1.0, 0.66, 0.32)
+const SIGN_POTION := Color(1.0, 0.45, 0.55)
+const SIGN_HEART := Color(1.0, 0.85, 0.5)
+
+
+func _build_landmarks() -> void:
+	_build_compass()
+	_build_altar_dais()
+	_build_forge_extras()
+	_build_apothecary_extras()
+	_sign(ALTAR_POSITION + Vector3(0, 4.3, 0), "Altar de portales", SIGN_PORTAL)
+	_sign(FORGE_POSITION + Vector3(0.4, 3.6, -0.6), "Forja de Bram", SIGN_FORGE)
+	_sign(APOTHECARY_POSITION + Vector3(0, 3.3, 0), "Botica", SIGN_POTION)
+	_sign(SHRINE_POSITION + Vector3(0, 3.6, 0), "Corazón de Brilloria", SIGN_HEART)
+	_build_lantern_glow()
+
+
+## Cartel flotante (nombre del sitio), siempre de cara a la cámara.
+func _sign(at: Vector3, text: String, color: Color) -> void:
+	var label := Label3D.new()
+	label.name = "Sign_%s" % text.replace(" ", "_")
+	label.text = text
+	label.font = UiStyle.font()
+	label.font_size = 48
+	label.outline_size = 16
+	label.modulate = color.lightened(0.15)
+	label.outline_modulate = UiStyle.INK
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.pixel_size = 0.014
+	label.position = at
+	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(label)
+
+
+## Centro: rosa de los vientos de piedra con puntas doradas hacia los tres sitios y cuatro
+## faroles entre los caminos.
+func _build_compass() -> void:
+	var gold := Color(1.0, 0.8, 0.38)
+	_put(PropFactory.prism_column(2), Vector3(0, 0.12, 0), Vector3(1.7, 0.08, 1.7), STONE.lightened(0.05), 0.0, false)
+	# Ocho tachones dorados en anillo y una losa dorada en medio.
+	for i in 8:
+		var angle := TAU * i / 8.0
+		_put(PropFactory.flagstone(), Vector3(cos(angle) * 1.15, 0.17, sin(angle) * 1.15), Vector3(0.16, 0.04, 0.16), gold, angle, false)
+	_put(PropFactory.prism_column(0), Vector3(0, 0.18, 0), Vector3(0.55, 0.04, 0.55), gold, 0.0, false)
+	# Faroles entre los caminos (que salen a 17°, 76°, −106° y −135°).
+	for angle_deg: float in [46.0, 150.0, -45.0]:
+		var angle := deg_to_rad(angle_deg)
+		var post := Vector3(cos(angle), 0, sin(angle)) * 3.6
+		_lantern(post, 2.0)
+
+
+## Farol de pie: poste de hierro, caperuza y una luz cálida que brilla sola (las luces
+## van todas en una sola malla: _build_lantern_glow).
+var _lantern_heads: Array[Vector3] = []
+
+
+func _lantern(at: Vector3, height: float) -> void:
+	_put(PropFactory.box(), at + Vector3(0, 0.08, 0), Vector3(0.36, 0.16, 0.36), STONE_DARK)
+	_put(PropFactory.box(), at + Vector3(0, height * 0.5, 0), Vector3(0.1, height, 0.1), IRON)
+	_put(PropFactory.box(), at + Vector3(0, height + 0.5, 0), Vector3(0.2, 0.08, 0.2), IRON.lightened(0.1))
+	_lantern_heads.append(at + Vector3(0, height + 0.24, 0))
+	_add_obstacle(at, 0.25, height)
+
+
+func _build_lantern_glow() -> void:
+	if _lantern_heads.is_empty():
+		return
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = PropFactory.box()
+	multimesh.instance_count = _lantern_heads.size()
+	for i in _lantern_heads.size():
+		multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(0.3, 0.44, 0.3)), _lantern_heads[i]))
+	var glow := MultiMeshInstance3D.new()
+	glow.name = "LanternGlow"
+	glow.multimesh = multimesh
+	glow.material_override = ToonMaterials.unshaded(Color(1.0, 0.88, 0.55))
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(glow)
+
+
+## Estrado del altar de portales: dos gradas redondas, cuatro estandartes con el color de
+## las regiones y faroles a los lados del camino que llega desde el centro.
+func _build_altar_dais() -> void:
+	var base := ALTAR_POSITION
+	_put(PropFactory.prism_column(2), base + Vector3(0, 0.04, 0), Vector3(4.6, 0.08, 4.6), STONE_DARK, 0.0, false)
+	_put(PropFactory.prism_column(2), base + Vector3(0, 0.1, 0), Vector3(3.6, 0.08, 3.6), STONE.darkened(0.05), 0.0, false)
+	var facing := Basis(Vector3.UP, PI * 0.25)
+	var colors := [Color(0.45, 0.85, 0.4), Color(1.0, 0.78, 0.35), Color(0.55, 0.75, 1.0), Color(0.85, 0.5, 1.0)]
+	for i in 4:
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var row := float(i / 2)
+		var pole := base + facing * Vector3(side * (4.1 + row * 0.6), 0, -0.9 - row * 1.2)
+		_put(PropFactory.box(), pole + Vector3(0, 1.5, 0), Vector3(0.12, 3.0, 0.12), WOOD.darkened(0.25))
+		_put(PropFactory.box(), pole + Vector3(0, 3.02, 0), Vector3(0.9, 0.08, 0.08), WOOD.darkened(0.25), PI * 0.25)
+		_put(PropFactory.box(), pole + Vector3(0, 2.25, 0), Vector3(0.78, 1.4, 0.05), colors[i], PI * 0.25)
+		_put(PropFactory.crystal(), pole + Vector3(0, 2.1, 0.06), Vector3(0.14, 0.24, 0.04), Color(1.0, 0.95, 0.8), PI * 0.25, false)
+		_add_obstacle(pole, 0.2, 3.0)
+	# Camino de faroles desde el centro.
+	var to_altar := Vector3(base.x, 0, base.z).normalized()
+	var across := to_altar.cross(Vector3.UP)
+	for t: float in [0.42, 0.68]:
+		for side: float in [-1.0, 1.0]:
+			_lantern(base * t + across * 1.7 * side, 1.5)
+
+
+func _build_forge_extras() -> void:
+	var base := FORGE_POSITION
+	# Tejadillo sobre el yunque y Bram: cuatro postes y un techo inclinado.
+	var roof_center := base + Vector3(1.2, 0, 0.0)
+	for corner: Vector3 in [Vector3(-1.2, 0, -1.0), Vector3(1.2, 0, -1.0), Vector3(-1.2, 0, 1.0), Vector3(1.2, 0, 1.0)]:
+		_put(PropFactory.box(), roof_center + corner + Vector3(0, 1.25, 0), Vector3(0.14, 2.5, 0.14), WOOD.darkened(0.2))
+	_put(PropFactory.box(), roof_center + Vector3(0, 2.6, 0), Vector3(2.9, 0.12, 2.5), Color(0.55, 0.32, 0.26), 0.0, true, Vector3(-0.22, 0, 0))
+	# La enseña: un martillo de hierro colgado del tejadillo.
+	var sign_at := roof_center + Vector3(0, 2.05, 1.3)
+	_put(PropFactory.box(), sign_at, Vector3(0.9, 0.5, 0.06), WOOD.lightened(0.05), 0.0, false)
+	_put(PropFactory.box(), sign_at + Vector3(0, 0, 0.05), Vector3(0.1, 0.36, 0.04), WOOD.darkened(0.3), 0.0, false)
+	_put(PropFactory.box(), sign_at + Vector3(0, 0.12, 0.06), Vector3(0.34, 0.14, 0.05), IRON.lightened(0.2), 0.0, false)
+	# Un tonel con espadas a un lado.
+	var barrel := base + Vector3(-1.9, 0, 0.6)
+	_put(PropFactory.trunk(), barrel + Vector3(0, 0.4, 0), Vector3(0.5, 0.8, 0.5), WOOD.darkened(0.1))
+	for i in 3:
+		_put(PropFactory.box(), barrel + Vector3(-0.15 + i * 0.15, 1.0, 0), Vector3(0.05, 0.8, 0.05), IRON.lightened(0.3), 0.0, false, Vector3(0, 0, -0.15 + i * 0.15))
+	_add_obstacle(barrel, 0.35, 1.0)
+	# Humo de la chimenea.
+	var smoke := _make_particles(8, 3.0, Color(0.55, 0.55, 0.58, 0.5), 0.22)
+	smoke.position = base + Vector3(-0.3, 3.0, -1.05)
+	smoke.gravity = Vector3(0.2, 0.7, 0)
+	smoke.scale_amount_max = 2.0
+	add_child(smoke)
+
+
+func _build_apothecary_extras() -> void:
+	var base := APOTHECARY_POSITION
+	var yaw := -0.2
+	var turn := Basis(Vector3.UP, yaw)
+	var at := func(local: Vector3) -> Vector3: return base + turn * local
+	# Toldo a rayas rojas y crema sobre el mostrador.
+	for side: float in [-1.15, 1.15]:
+		_put(PropFactory.box(), at.call(Vector3(side, 1.2, 0.75)), Vector3(0.1, 2.4, 0.1), WOOD.darkened(0.2), yaw)
+	for i in 6:
+		var stripe := Color(0.92, 0.32, 0.38) if i % 2 == 0 else Color(0.98, 0.92, 0.8)
+		_put(PropFactory.box(), at.call(Vector3(-1.0 + i * 0.4, 2.42, 0.15)), Vector3(0.4, 0.06, 1.5), stripe, yaw, false, Vector3(0.28, 0, 0))
+	# Caldero de cobre sobre tres patas, con un hervor verde.
+	var pot: Vector3 = at.call(Vector3(-1.9, 0, 0.5))
+	for k in 3:
+		var angle := TAU * k / 3.0
+		_put(PropFactory.box(), pot + Vector3(cos(angle) * 0.32, 0.3, sin(angle) * 0.32), Vector3(0.06, 0.6, 0.06), IRON, 0.0, false, Vector3(0, 0, 0.2))
+	_put(PropFactory.blob_lite(1, 0.04), pot + Vector3(0, 0.55, 0), Vector3(0.62, 0.42, 0.62), COPPER.darkened(0.15))
+	_put(PropFactory.prism_column(2), pot + Vector3(0, 0.74, 0), Vector3(0.46, 0.04, 0.46), Color(0.45, 1.0, 0.5), 0.0, false)
+	var bubbles := _make_particles(6, 1.2, Color(0.6, 1.4, 0.6), 0.07)
+	bubbles.position = pot + Vector3(0, 0.8, 0)
+	bubbles.gravity = Vector3(0, 0.9, 0)
+	add_child(bubbles)
+	_add_obstacle(pot, 0.45, 1.0)
+
+
 ## Campo de entrenamiento: suelo de tierra batida, balas de paja y un armero. Sólo
 ## muñecos para probar combos y daño (los pone main.gd); aquí no salen enemigos.
 func _build_training() -> void:
@@ -752,7 +918,9 @@ func _build_edge_wall() -> void:
 
 func _build_scatter() -> void:
 	var limit := half_size - 0.6
-	for i in int(1300 * decor_density):
+	# v0.73.0: algo menos de hierba suelta para dejar sitio (triángulos) a los faroles,
+	# estandartes y toldos de la Plaza.
+	for i in int(1120 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if _rng.randf() > PropFactory.meadow(point.x, point.z):
 			continue

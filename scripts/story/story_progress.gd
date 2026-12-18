@@ -31,7 +31,7 @@ const SANCTUARY := "sanctuary"
 ## Misiones del capítulo 1 anterior (Bosque Esmeralda), rehecho en el prompt 4.
 const OLD_FOREST_QUESTS: Array[String] = ["forest_bonfires", "forest_pip", "forest_sefi", "forest_dance", "forest_sanctuary", "forest_bloom"]
 ## Misiones de la historia del capítulo 1 nuevo (sin la de Sefi, que es exploración).
-const REGION_ONE_STORY: Array[String] = ["forest_call", "r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption", "r1_clues", "r1_temple", "r1_heart"]
+const REGION_ONE_STORY: Array[String] = ["forest_call", "r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption", "r1_clues", "r1_seal", "r1_temple", "r1_heart"]
 
 var profile: CharacterProfile
 var catalog: QuestCatalog

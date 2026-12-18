@@ -22,6 +22,9 @@ const DOOR_WIDTH := 2.8
 ##   &"pit": sima ante el hueco (crece un puente de raíz).  &"ledge": muro derrumbado
 ##   (crece una raíz para trepar).  &"stone": roca en el hueco (la raíz la empuja).
 ##   &"grate": reja (la raíz la levanta).
+##   v0.73.0: cada candado abre una parte que no se alcanza por otro lado (antes la sala
+##   de la brújula y el paso de raíces daban a la sala de al lado y su candado sólo
+##   acortaba camino): la brújula y el tesoro son ramas propias tras su candado.
 const DOORS := {
 	# Piso 1 · antorchas.
 	&"t1_v_g": [1, Vector2i(2, 2), Vector2i(1, 2), &"open", &""],
@@ -31,7 +34,6 @@ const DOORS := {
 	&"t1_w_t": [1, Vector2i(2, 1), Vector2i(1, 1), &"grate", &"sd_gallery"],
 	&"t1_w_m": [1, Vector2i(2, 1), Vector2i(2, 0), &"open", &""],
 	&"t1_m_b": [1, Vector2i(2, 0), Vector2i(1, 0), &"lock", &""],
-	&"t1_b_t": [1, Vector2i(1, 0), Vector2i(1, 1), &"open", &""],
 	&"t1_t_s": [1, Vector2i(1, 1), Vector2i(0, 1), &"seal", &"torches"],
 	&"t1_s_u": [1, Vector2i(0, 1), Vector2i(0, 0), &"open", &""],
 	# Piso 2 · bloques y Rey Limo.
@@ -39,7 +41,6 @@ const DOORS := {
 	&"t2_v_p": [2, Vector2i(2, 2), Vector2i(2, 1), &"open", &""],
 	&"t2_p_t": [2, Vector2i(2, 1), Vector2i(2, 0), &"lock", &""],
 	&"t2_t_r": [2, Vector2i(2, 0), Vector2i(1, 0), &"open", &""],
-	&"t2_r_a": [2, Vector2i(1, 0), Vector2i(1, 1), &"open", &""],
 	&"t2_b_a": [2, Vector2i(1, 2), Vector2i(1, 1), &"seal", &"blocks"],
 	&"t2_b_e": [2, Vector2i(1, 2), Vector2i(0, 2), &"ledge", &"sd_echoes"],
 	&"t2_a_k": [2, Vector2i(1, 1), Vector2i(0, 1), &"lock", &"king"],

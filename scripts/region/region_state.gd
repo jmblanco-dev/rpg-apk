@@ -190,6 +190,26 @@ func take_seed(id: StringName) -> bool:
 
 # --- Higueras y corrupción ---------------------------------------------------------------
 
+func is_flame_lit(id: StringName) -> bool:
+	return _is("r1_flame_%s" % id)
+
+
+## Enciende una llama de los guardianes. true si no lo estaba.
+func light_flame(id: StringName) -> bool:
+	if is_flame_lit(id):
+		return false
+	_set_true("r1_flame_%s" % id)
+	return true
+
+
+func flames_lit() -> int:
+	var count := 0
+	for id: StringName in RegionOne.GUARDIAN_FLAMES:
+		if is_flame_lit(id):
+			count += 1
+	return count
+
+
 func is_fig_restored(index: int) -> bool:
 	return _is("r1_fig_%d" % index)
 

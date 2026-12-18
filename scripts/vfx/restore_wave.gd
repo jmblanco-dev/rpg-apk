@@ -98,13 +98,20 @@ static func _pulse(scene: Node, time: float, strength: float) -> void:
 	var fall := time * 0.9 + 1.0
 	if holder and holder.environment:
 		var environment := holder.environment
-		var saturation := environment.adjustment_saturation
-		var brightness := environment.adjustment_brightness
+		# v0.73.0: los valores de reposo se guardan la primera vez. Antes, una segunda onda
+		# en mitad de otra leía los ya subidos y la imagen se quedaba más clara y amarilla.
+		if not environment.has_meta(&"rest_saturation"):
+			environment.set_meta(&"rest_saturation", environment.adjustment_saturation)
+			environment.set_meta(&"rest_brightness", environment.adjustment_brightness)
+		var saturation: float = environment.get_meta(&"rest_saturation")
+		var brightness: float = environment.get_meta(&"rest_brightness")
 		tween.tween_property(environment, "adjustment_saturation", saturation + 0.28 * strength, rise).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(environment, "adjustment_brightness", brightness + 0.06 * strength, rise).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(environment, "adjustment_saturation", saturation, fall).set_delay(rise).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(environment, "adjustment_brightness", brightness, fall).set_delay(rise).set_trans(Tween.TRANS_SINE)
 	if sun:
-		var energy := sun.light_energy
+		if not sun.has_meta(&"rest_energy"):
+			sun.set_meta(&"rest_energy", sun.light_energy)
+		var energy: float = sun.get_meta(&"rest_energy")
 		tween.tween_property(sun, "light_energy", energy + 0.22 * strength, rise).set_trans(Tween.TRANS_SINE)
 		tween.tween_property(sun, "light_energy", energy, fall).set_delay(rise).set_trans(Tween.TRANS_SINE)

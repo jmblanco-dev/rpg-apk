@@ -45,6 +45,31 @@ func is_alive() -> bool:
 	return not _dead
 
 
+## Dormido (v0.73.0): en una sala del templo en la que el héroe no está. No se ve, no
+## piensa, no se le puede apuntar ni golpear (deja el grupo &"enemies" y su capa).
+var dormant := false
+var _awake_layer := 0
+
+
+func set_dormant(on: bool) -> void:
+	if on == dormant or _dead:
+		return
+	if on and not is_in_group(&"enemies"):
+		# Bajo tierra (topo, raíz): su IA ya lo ha sacado del grupo; se deja como está.
+		return
+	dormant = on
+	visible = not on
+	health.invulnerable = on
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		_awake_layer = collision_layer
+		collision_layer = 0
+		remove_from_group(&"enemies")
+	else:
+		collision_layer = _awake_layer
+		add_to_group(&"enemies")
+
+
 func get_radius() -> float:
 	return data.body_radius
 

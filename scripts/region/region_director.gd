@@ -171,6 +171,7 @@ func _setup_forest() -> void:
 	forest.temple_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_temple_floor(1)
 		_go(RegionOne.TEMPLE, ""))
+	forest.seal_interactable.interacted.connect(_on_temple_seal)
 	for i in forest.figs.size():
 		if state.is_fig_restored(i):
 			forest.restore_fig(i, false)
@@ -597,6 +598,7 @@ func refresh() -> void:
 		if side_quests:
 			side_quests.refresh()
 	_place_seeds()
+	_refresh_flames()
 	_refresh_chests(true)
 	if temple_rooms:
 		temple_rooms.refresh_map()
@@ -648,7 +650,7 @@ func on_quest_completed(quest: QuestData) -> void:
 			_wake_fig(1)
 		&"r1_corruption":
 			_wake_fig(2)
-		&"r1_clues":
+		&"r1_seal":
 			if place == RegionOne.FOREST:
 				(arena as ForestBuilder).open_temple(true)
 		&"r1_heart":
@@ -726,9 +728,10 @@ func _rama_vigor() -> float:
 	return 1.0 if story.is_done(&"r1_heart") else state.figs_restored() / 4.0
 
 
-## La historia secundaria abre el templo (restricción del prompt).
+## El templo se abre con «El sello de raíces» (v0.73.0; antes bastaba con las higueras):
+## pide también el mapa de Sefi y encender las tres llamas, repartidas por la región.
 func _temple_open() -> bool:
-	return story.is_done(&"r1_clues")
+	return story.is_done(&"r1_seal")
 
 
 func _on_rama_talk(_who: Player) -> void:
@@ -743,6 +746,10 @@ func _on_rama_talk(_who: Player) -> void:
 		line = "¿Lo has traído? Acércate, que lo sienta entre las raíces."
 	elif _temple_open():
 		line = "Fuego, piedra y luz: así se abren las puertas del templo. Lee lo que dejaron en sus muros."
+	elif story.is_active(&"r1_seal"):
+		line = "Llevas %d de las tres llamas. Tras el agua, en lo alto de la ceniza y bajo la tierra: ahí duermen." % state.flames_lit()
+	elif story.is_done(&"r1_clues") and not story.is_done(&"r1_sefi"):
+		line = "Antes del templo, busca a Sefi. Sin su mapa no darías con las llamas de los guardianes."
 	elif state.figs_restored() > 0:
 		line = "Ya noto la savia en %d de las higueras. Sigue, que el templo escucha." % state.figs_restored()
 	hud.play_dialogue([DialogueLine.make(StorySpeakers.RAMA, line)] as Array[DialogueLine])
@@ -790,6 +797,55 @@ func _shard_hint() -> String:
 
 
 # --- Semillas, alimañas y corrupción ------------------------------------------------
+
+# --- Llamas de los guardianes (v0.73.0) ----------------------------------------------
+
+var _flames: Dictionary = {}
+
+
+func _refresh_flames() -> void:
+	var seeking := _objective_is(QuestObjective.Type.REACH, &"guardian_flame")
+	for id: StringName in RegionOne.here(RegionOne.GUARDIAN_FLAMES, place, floor_here):
+		var flame: GuardianFlame = _flames.get(id)
+		if flame == null:
+			flame = GuardianFlame.new()
+			flame.name = "GuardianFlame_%s" % id
+			flame.setup(id)
+			arena.add_child(flame)
+			flame.global_position = RegionOne.GUARDIAN_FLAMES[id][2]
+			flame.interactable.interacted.connect(_on_flame.bind(id))
+			_flames[id] = flame
+			if state.is_flame_lit(id):
+				flame.light(false)
+		flame.interactable.enabled = seeking and not flame.lit
+		_mark(flame, -1 if flame.lit else _objective_kind(QuestObjective.Type.REACH, &"guardian_flame"), flame.lit)
+	if place == RegionOne.FOREST:
+		var forest := arena as ForestBuilder
+		forest.seal_interactable.enabled = _objective_is(QuestObjective.Type.REACH, &"temple_seal")
+
+
+func _on_flame(_who: Player, id: StringName) -> void:
+	var flame: GuardianFlame = _flames.get(id)
+	if flame == null or not state.light_flame(id):
+		return
+	flame.light(true)
+	Sfx.play(Sfx.MASTERY_UP)
+	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	hud.show_notice("Llama de los guardianes", "%s · %d / 3" % [RegionOne.GUARDIAN_FLAMES[id][3], state.flames_lit()], Color(0.6, 1.0, 0.65), 3.0)
+	var lines: Array[DialogueLine] = [DialogueLine.make(StorySpeakers.LUMO, "¡Hay algo escrito en la piedra… y la llama lo está leyendo en voz alta!")]
+	for text: String in RegionOne.FLAME_ECHOES.get(id, []):
+		lines.append(DialogueLine.make(StorySpeakers.LUMENARI, text))
+	if state.flames_lit() == RegionOne.GUARDIAN_FLAMES.size():
+		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿La mitad del día…? Rama los llamaba Lumenari: los que guardaban los cristales. Creo que no nos lo contaron todo."))
+	hud.play_dialogue(lines)
+	story.notify(QuestObjective.Type.REACH, &"guardian_flame")
+	GameSession.save_now()
+
+
+func _on_temple_seal(_who: Player) -> void:
+	if story.notify(QuestObjective.Type.REACH, &"temple_seal"):
+		GameSession.save_now()
+
 
 func _place_seeds() -> void:
 	var collecting := _objective_is(QuestObjective.Type.COLLECT, &"seed")
@@ -1195,6 +1251,10 @@ func _on_crystal(_who: Player) -> void:
 func objective_point() -> Vector3:
 	if player == null:
 		return Vector3.INF
+	# v0.73.0: dentro del templo no hay flecha; es una mazmorra de enigmas y se recorre con
+	# su mapa y su brújula (los cofres del templo los dan).
+	if place == RegionOne.TEMPLE:
+		return Vector3.INF
 	var point := Vector3.INF
 	var objective := story.current_objective(story.tracked())
 	if objective != null:
@@ -1248,6 +1308,14 @@ func _target_spots(objective: QuestObjective) -> Array:
 			return spots
 		&"temple":
 			return [[RegionOne.TEMPLE, 1, RegionOne.TEMPLE_ARRIVAL]]
+		&"guardian_flame":
+			var spots: Array = []
+			for id: StringName in RegionOne.GUARDIAN_FLAMES:
+				if not state.is_flame_lit(id):
+					spots.append(RegionOne.GUARDIAN_FLAMES[id].slice(0, 3))
+			return spots
+		&"temple_seal":
+			return [[RegionOne.FOREST, 0, RegionOne.TEMPLE_DOOR + Vector3(0, 0, 2.6)]]
 		&"puzzle_torches":
 			return [[RegionOne.TEMPLE, 1, RegionOne.MURAL]]
 		&"puzzle_blocks":

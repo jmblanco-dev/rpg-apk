@@ -10,6 +10,8 @@ const SEFI := &"sefi"
 const PIP := &"pip"
 const NOCTRA := &"noctra"
 const TAMSA := &"tamsa"
+## v0.73.0: lo que dejaron escrito los Lumenari (las llamas de los guardianes).
+const LUMENARI := &"lumenari"
 
 ## id → [nombre, color]
 const INFO := {
@@ -20,6 +22,7 @@ const INFO := {
 	PIP: ["Pip", Color(0.95, 0.7, 1.0)],
 	NOCTRA: ["Noctra", Color(0.55, 0.45, 0.9)],
 	TAMSA: ["Tamsa", Color(0.35, 0.85, 0.82)],
+	LUMENARI: ["Eco lumenari", Color(0.7, 1.0, 0.82)],
 }
 
 

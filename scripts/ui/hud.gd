@@ -29,6 +29,8 @@ const TOP_GAP := 16.0
 var fps_counter: FpsCounter
 ## Avisos que entran por el lado (v0.70.0): misiones nuevas, fogatas.
 var notice: HudNotice
+## v0.73.0: «Equipar» al recoger una pieza mejor que la puesta.
+var quick_equip: QuickEquip
 @onready var quest_tracker: QuestTracker = $Frame/QuestTracker
 @onready var vitals: VitalsPanel = $Frame/Vitals
 @onready var joystick: TouchJoystick = $Frame/Joystick
@@ -68,12 +70,19 @@ func _ready() -> void:
 	notice = HudNotice.new()
 	notice.name = "Notice"
 	frame.add_child(notice)
+	quick_equip = QuickEquip.new()
+	quick_equip.name = "QuickEquip"
+	if _player:
+		quick_equip.progression = _player.progression
+	frame.add_child(quick_equip)
 	frame.resized.connect(_layout)
 	_layout()
 
 
 func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	_player = player
+	if quick_equip:
+		quick_equip.progression = player.progression
 	_camera = camera
 	_arena = arena
 	if fps_counter == null:
@@ -370,6 +379,8 @@ func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], announce_rare: bool =
 		notify_loot(item.display_name(), 1, &"sword" if item.is_weapon() else &"shield", item.color())
 		if item.quality >= WeaponQuality.Grade.RARE and announce_rare:
 			show_toast("¡%s · %s!" % [item.display_name(), item.quality_name()], item.color())
+	if quick_equip and not kept.is_empty():
+		quick_equip.offer(kept)
 
 
 ## Lo que da un jefe además de su botín: su arma avanzada la primera vez; luego, esencia.
@@ -455,6 +466,9 @@ func _layout() -> void:
 	hero_panel.position = Vector2.ZERO
 	vitals.position = hero_panel.position
 	loot_feed.position = Vector2(0, HeroPanel.PANEL_SIZE.y + 18.0)
+	# «Equipar» bajo los avisos de botín (a la izquierda: a la derecha tapaba las habilidades).
+	if quick_equip:
+		quick_equip.position = Vector2(0, loot_feed.position.y + LootFeed.MAX_ROWS * (LootFeed.ROW_SIZE.y + LootFeed.ROW_GAP) + 4.0)
 	# Columna derecha: minimapa en la esquina, menú a su izquierda, objetivo debajo.
 	var right_top := 0.0
 	if minimap.visible:

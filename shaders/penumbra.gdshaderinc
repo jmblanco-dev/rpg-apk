@@ -4,6 +4,10 @@ uniform float penumbra = 0.0;
 // Focos donde ha vuelto el color: xyz = centro, w = radio (0 o menos: foco sin usar).
 // Hasta 4 a la vez (el claro usa uno; el bosque, uno por hoguera y el final).
 uniform vec4 restore_spots[4];
+// Fuerza de la franja dorada de cada foco (v0.73.0): 1 mientras la onda avanza y 0 cuando
+// se para. Antes la franja se quedaba fija en el borde del color de cada higuera y se veía
+// como manchas y líneas amarillas (blancas con el brillo) en partes del bosque.
+uniform vec4 restore_fronts = vec4(0.0);
 
 // Devuelve el color apagado según la distancia a los focos; añade el frente dorado a `glow`.
 // `dim` (0..1) dice cuánto se ha apagado ese punto (lo usa el suelo para el contraste).
@@ -21,7 +25,7 @@ vec3 apply_penumbra_dim(vec3 color, vec3 world, inout vec3 glow, out float dim) 
 		float dist = distance(world.xz, restore_spots[i].xz);
 		each[i] = 1.0 - smoothstep(radius - 2.5, radius, dist);
 		// Frente de la onda: una franja dorada que avanza.
-		fronts[i] = smoothstep(radius - 1.4, radius - 0.2, dist) * (1.0 - smoothstep(radius - 0.2, radius + 0.5, dist));
+		fronts[i] = smoothstep(radius - 1.4, radius - 0.2, dist) * (1.0 - smoothstep(radius - 0.2, radius + 0.5, dist)) * restore_fronts[i];
 		restored = max(restored, each[i]);
 	}
 	// v0.64.0: el frente de un foco sólo brilla donde ningún otro foco ha devuelto ya el

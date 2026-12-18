@@ -33,8 +33,10 @@ const PATH_OUTER := 1.5
 
 ## Caminos: polilíneas en XZ.
 const PATHS: Array = [
-	# Principal: portal → aldea → puente → Bosque marchito.
-	[Vector2(93, 77), Vector2(85, 74.5), Vector2(72, 60), Vector2(64.5, 49.3), Vector2(60, 50), Vector2(55.5, 50.7), Vector2(44, 44), Vector2(28, 37.5)],
+	# Principal: portal → aldea → orilla este hacia el norte → puente → Bosque marchito.
+	# v0.73.0: el puente estaba a 34 m del atajo del tronco y el atajo no ahorraba nada;
+	# ahora está río arriba (al norte del recodo) y el tronco sí acorta hacia la Hondonada.
+	[Vector2(93, 77), Vector2(85, 74.5), Vector2(80, 60), Vector2(78, 46), Vector2(77.5, 32), Vector2(73, 21.5), Vector2(64, 18.4), Vector2(57.6, 18), Vector2(51.5, 18.6), Vector2(44, 23), Vector2(36, 30), Vector2(28, 37.5)],
 	# Bosque marchito → Hondonada húmeda (segunda higuera).
 	[Vector2(28, 37.5), Vector2(12, 48), Vector2(-2, 57), Vector2(-6, 62), Vector2(-20, 70)],
 	# Bosque marchito → Claro de la higuera.
@@ -77,7 +79,7 @@ const RIVER: Array = [
 	Vector2(62, -104), Vector2(60, -80), Vector2(61, -60), Vector2(64, -40), Vector2(60, -22),
 	Vector2(61, -10), Vector2(58, 10), Vector2(57, 30), Vector2(60, 50), Vector2(63, 72), Vector2(66, 104),
 ]
-const BRIDGES: Array = [Vector2(60, 50)]
+const BRIDGES: Array = [Vector2(57.6, 18)]
 const FORDS: Array = [Vector2(61, -10), Vector2(61, -60)]
 
 ## Acantilados interiores (los del borde norte y oeste los pone el decorado): la Cresta de
@@ -196,6 +198,9 @@ static func glades() -> Array[Vector2]:
 		for fig in RegionOne.FIGS:
 			list.append(_flat(fig))
 		list.append(_flat(RegionOne.ROOT_LAIR))
+		for id: StringName in RegionOne.GUARDIAN_FLAMES:
+			if RegionOne.GUARDIAN_FLAMES[id][0] == RegionOne.FOREST:
+				list.append(_flat(RegionOne.GUARDIAN_FLAMES[id][2]))
 		_glades = list
 	return _glades
 

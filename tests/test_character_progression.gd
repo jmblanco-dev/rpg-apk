@@ -539,3 +539,14 @@ func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
 		total += int(stage[1])
 	var level := XpBudget.level_for(total).x
 	assert_true(level >= 10 and level <= 12, "la región 1 deja al héroe en el nivel %d" % level)
+
+
+## v0.73.0: «Equipar» al recoger sólo se ofrece si mejora lo puesto (armas, del mismo tipo).
+func test_quick_equip_offers_only_upgrades() -> void:
+	var low := GearItem.create(&"knight_sword", WeaponQuality.Grade.COMMON)
+	var high := GearItem.create(&"knight_sword", WeaponQuality.Grade.EPIC)
+	var other := GearItem.create(&"greatsword", WeaponQuality.Grade.LEGENDARY)
+	assert_true(QuickEquip.is_upgrade(high, low), "más calidad, mismo tipo")
+	assert_false(QuickEquip.is_upgrade(low, high), "peor, no")
+	assert_false(QuickEquip.is_upgrade(other, low), "otro tipo de arma es otra decisión")
+	assert_true(QuickEquip.is_upgrade(low, null), "ranura vacía, sí")

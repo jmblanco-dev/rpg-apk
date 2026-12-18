@@ -48,6 +48,8 @@ var _tinted: Array[ShaderMaterial] = []
 var _tint_cache: Dictionary = {}
 ## Focos de color del sombreador (xyz centro, w radio; 0 = sin usar).
 var _spots := PackedVector4Array([Vector4.ZERO, Vector4.ZERO, Vector4.ZERO, Vector4.ZERO])
+## Franja dorada de cada foco: sólo mientras su onda avanza (penumbra.gdshaderinc).
+var _fronts := Vector4.ZERO
 ## Lo que sólo existe con el claro restaurado (flores) y su lote.
 var _blooms: Node3D
 var _bloom_batch := MeshBatcher.new()
@@ -168,6 +170,7 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 		return
 	RestoreWave.play(origin, RESTORE_REACH, RESTORE_TIME, 1.2)
 	var tween := create_tween().set_parallel(true)
+	_set_front(0, 1.0)
 	tween.tween_method(_set_restore_radius, 0.0, RESTORE_REACH, RESTORE_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.tween_property(_blooms, "scale", Vector3.ONE, 1.4).set_delay(1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var pool_material := _pool.material_override as StandardMaterial3D
@@ -187,7 +190,25 @@ func _set_spot_radius(index: int, radius: float) -> void:
 		material.set_shader_parameter(&"restore_spots", _spots)
 
 
+## Enciende o apaga la franja dorada de un foco.
+func _set_front(index: int, value: float) -> void:
+	_fronts[index] = value
+	for material in _tinted:
+		material.set_shader_parameter(&"restore_fronts", _fronts)
+
+
+## Onda de color animada de un foco: la franja se enciende, el radio crece hasta `reach`
+## y al llegar la franja se apaga en medio segundo. Devuelve el tween (para encadenar).
+func _wave(index: int, reach: float, time: float) -> Tween:
+	_set_front(index, 1.0)
+	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tween.tween_method(func(radius: float) -> void: _set_spot_radius(index, radius), 0.0, reach, time).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_method(func(value: float) -> void: _set_front(index, value), 1.0, 0.0, 0.5)
+	return tween
+
+
 func _finish_restore() -> void:
+	_set_front(0, 0.0)
 	# Sin Penumbra el sombreador se salta todo el cálculo.
 	for material in _tinted:
 		material.set_shader_parameter(&"penumbra", 0.0)
@@ -220,6 +241,7 @@ func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 func _dim(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"penumbra", 1.0)
 	material.set_shader_parameter(&"restore_spots", _spots)
+	material.set_shader_parameter(&"restore_fronts", _fronts)
 	_tinted.append(material)
 
 

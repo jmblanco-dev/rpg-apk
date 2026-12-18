@@ -420,7 +420,10 @@ func is_in_combat() -> bool:
 		return true
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy and enemy.is_alive() and TargetFinder.flat_distance(global_position, enemy.global_position) <= COMBAT_RADIUS:
+		# v0.73.0: sólo cuenta el que de verdad te atacaría (dentro de su radio de aviso).
+		# Antes cualquier campamento a 14 m, aunque ni te hubiera visto, impedía cambiarse
+		# el arma recién sacada de un cofre.
+		if enemy and enemy.is_alive() and TargetFinder.flat_distance(global_position, enemy.global_position) <= minf(COMBAT_RADIUS, enemy.data.aggro_range + 1.0):
 			return true
 	return false
 

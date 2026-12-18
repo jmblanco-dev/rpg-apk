@@ -218,7 +218,13 @@ func test_chapter_one_chain() -> void:
 			assert_true(quest.prerequisites.has(previous), "%s llega tras %s" % [quest_id, previous])
 		previous = quest_id
 	var temple := catalog.find(&"r1_temple")
-	assert_true(temple.prerequisites.has(&"r1_clues"), "la historia secundaria abre el templo")
+	# v0.73.0: entre las pistas y el templo, «El sello de raíces» (pide el mapa de Sefi y
+	# las tres llamas de los guardianes).
+	var seal := catalog.find(&"r1_seal")
+	assert_true(seal != null and seal.prerequisites.has(&"r1_clues") and seal.prerequisites.has(&"r1_sefi"), "el sello pide las pistas y el mapa de Sefi")
+	assert_true(temple.prerequisites.has(&"r1_seal"), "el sello abre el templo")
+	assert_eq(seal.objectives.map(func(o: QuestObjective) -> StringName: return o.target), [&"guardian_flame", &"temple_seal"])
+	assert_eq(seal.objectives[0].count, RegionOne.GUARDIAN_FLAMES.size(), "una por llama")
 	var targets := temple.objectives.map(func(o: QuestObjective) -> StringName: return o.target)
 	assert_eq(targets, [&"temple", &"puzzle_torches", &"puzzle_blocks", &"slime_king", &"puzzle_beam", &"ash_stag", &"crystal"])
 	assert_true(catalog.find(&"r1_heart").milestones.has(&"chapter1_done"), "el final abre los portales")
@@ -247,7 +253,16 @@ func test_chapter_one_chain() -> void:
 	story.notify(QuestObjective.Type.REACH, &"fig_2")
 	assert_true(story.is_active(&"r1_clues"))
 	story.notify(QuestObjective.Type.TALK, &"rama")
-	assert_true(story.is_active(&"r1_temple"), "las pistas de Rama abren el templo")
+	assert_false(story.is_active(&"r1_temple"), "las pistas solas no abren el templo")
+	assert_false(story.is_active(&"r1_seal"), "sin el mapa de Sefi el sello no empieza")
+	story.profile.story["done"]["r1_sefi"] = true
+	story.start_available()
+	assert_true(story.is_active(&"r1_seal"), "con el mapa, Rama habla del sello")
+	for i in RegionOne.GUARDIAN_FLAMES.size():
+		assert_false(story.notify(QuestObjective.Type.REACH, &"temple_seal"), "el sello espera a las llamas")
+		story.notify(QuestObjective.Type.REACH, &"guardian_flame")
+	story.notify(QuestObjective.Type.REACH, &"temple_seal")
+	assert_true(story.is_active(&"r1_temple"), "con el sello abierto, el templo")
 	for target: StringName in [&"temple", &"puzzle_torches", &"puzzle_blocks"]:
 		story.notify(QuestObjective.Type.REACH, target)
 	story.notify(QuestObjective.Type.DEFEAT_BOSS, &"slime_king")

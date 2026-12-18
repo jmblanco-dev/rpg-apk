@@ -172,9 +172,14 @@ Secundarias encadenadas, la historia de las higueras (abre el templo):
 2. `r1_seeds` — *Semillas perdidas*: tres semillas (bosque, cascada, cueva) → 1.ª higuera.
 3. `r1_vermin` — *Alimañas en las raíces*: seis alimañas del nido → 2.ª higuera.
 4. `r1_corruption` — *Savia corrupta*: quemar tres focos de Penumbra (cada uno suelta dos espectros) → **la Raíz Apagada**, subjefe del bosque (v0.51.0), brota en su guarida junto a la higuera (`RegionOne.ROOT_LAIR`) → 3.ª higuera.
-5. `r1_clues` — *Pistas del fragmento*: Rama explica el templo; se abre la puerta.
+5. `r1_clues` — *Pistas del fragmento*: Rama explica el templo, pero sus raíces aún lo guardan.
+6. `r1_seal` — *El sello de raíces* (v0.73.0, pide también `r1_sefi`): encender las tres
+   llamas de los guardianes (`RegionOne.GUARDIAN_FLAMES`: gruta de la cascada, tras el puzzle
+   del canal; cresta de ceniza; galería de la cueva). Cada una cuenta un eco lumenari
+   (`FLAME_ECHOES`). Después se abre el sello de la puerta y empieza `r1_temple`.
 
 Aparte, `r1_sefi` (*El mapa de Sefi*): encender fogatas. Sefi da pistas de las esquirlas que faltan.
+Sin su mapa no se abre el sello: dentro del templo no hay flecha.
 
 Secundarias de la v0.54.0 (`ForestExtras`):
 

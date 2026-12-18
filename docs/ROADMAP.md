@@ -572,6 +572,49 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.73.0 — El sello del templo
+
+Lo que salió al probar el capítulo 1 en el móvil.
+
+- **Manchas amarillas y blancas**
+  - La franja dorada del frente de restauración ya sólo se ve mientras avanza la ola
+    (`restore_fronts` en `penumbra.gdshaderinc`). Antes se quedaba pintada en el suelo.
+  - Las olas que se solapaban sumaban brillo y saturación sin volver nunca al reposo.
+    Ahora cada pulso vuelve al aspecto de la zona.
+- **Tronco y puente**: el puente del río sube al norte (z ≈ 18). El tronco que hay que
+  tumbar al sur vuelve a ser un atajo con sentido.
+- **Templo como mazmorra**
+  - Muros altos con cornisa y dintel sobre cada puerta, y un velo negro sobre las salas
+    en las que no estás. Al acercarte a una puerta abierta se asoma la sala de al lado.
+  - Los enemigos de una sala sin ver duermen: no se ven, no atacan, no se les puede
+    apuntar y no reciben daño. Se acabó lanzar una definitiva a otra sala y quedarse
+    encerrado.
+  - Fuera dos candados que sólo acortaban camino (piso 1 B↔T, piso 2 R↔A). Cada candado
+    abre ahora salas nuevas (test).
+  - Dentro del templo no hay flecha de objetivo: se resuelve con el mapa.
+- **Entrada del templo**: un edificio de verdad, con nave de tres alturas, torres con
+  braseros, muros laterales, obeliscos y losas. Ya no se puede pasar por detrás.
+- **Nueva misión «El sello de raíces»** (entre las pistas y el templo)
+  - Pide el mapa de Sefi y encender las tres llamas de los guardianes: la gruta de la
+    cascada, la cresta de ceniza y la galería de la cueva.
+  - Cada llama cuenta lo que dejó escrito un guardián lumenari (adelanta la revelación).
+    Con las tres, se abre el sello de raíces de la puerta.
+- **Gruta de la cascada**: detrás del agua hay una gruta con techo de roca, con la llama
+  y el cofre épico dentro. Desde fuera no se ve nada; el techo se aparta al entrar.
+- **Equipar al recoger**: si un cofre o un botín trae una pieza mejor que la tuya, sale
+  «▲ Mejor que lo tuyo · Equipar» bajo los avisos de botín. Fuera de combate se pone sin
+  abrir la ficha. «En combate» ya sólo cuenta a los enemigos que de verdad te ven.
+- **Plaza del Corazón**
+  - En el centro, un sol de piedra con tachones dorados, y faroles entre los caminos.
+  - El altar de portales, sobre un estrado de dos gradas, con cuatro estandartes y un
+    camino de faroles.
+  - La forja de Bram, con tejadillo, su enseña del martillo, un tonel de espadas y humo.
+  - La botica, con toldo a rayas y un caldero que borbotea.
+  - Carteles con el nombre de cada sitio. Sigue por debajo de 100 000 triángulos y 150
+    llamadas de dibujo.
+- Herramienta `capture_place.gd`: `--far` (vista más amplia), `--flag NOMBRE` (pone una
+  marca de historia) y `--offer` (la oferta de equipar).
+
 ## v0.72.0 — Forja, misiones y cofres por dentro
 
 El interior de las pantallas que en la v0.71.0 sólo estrenaron marco.
