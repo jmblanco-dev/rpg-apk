@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://qkto70yikwfr"
-path="res://.godot/imported/royal_aegis_shield.glb-302bc43541fc53e7841d7a153f96ab88.scn"
+uid="uid://bt481s3wiliue"
+path="res://.godot/imported/sap_staff.glb-a8c8f7dadc32a3a6cebfa777bbb0247e.scn"
 
 [deps]
 
-source_file="res://assets/weapons/royal_aegis_shield.glb"
-dest_files=["res://.godot/imported/royal_aegis_shield.glb-302bc43541fc53e7841d7a153f96ab88.scn"]
+source_file="res://assets/weapons/sap_staff.glb"
+dest_files=["res://.godot/imported/sap_staff.glb-a8c8f7dadc32a3a6cebfa777bbb0247e.scn"]
 
 [params]
 

@@ -40,7 +40,7 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   Tras crear o cambiar un arma, vuelve a sacarlos y `--import` (pasos en `docs/ASSETS.md`).
 - **Armas con forma propia** (hojas curvas, púas, guardas con forma): en Blender **por script**,
   `tools/blender/<id>.py` → `assets/weapons/<id>.glb`, asignado en `WeaponData.model`. Toma
-  `tools/blender/royal_fangs.py` de plantilla. Objetos con nombre de papel (`Blade`, `Core`,
+  `tools/blender/bark_fangs.py` de plantilla. Objetos con nombre de papel (`Blade`, `Core`,
   `Gem`, `Guard`, `Pommel`, `Grip`: `HeroModel.MODEL_ROLES`), caras planas, unos 300
   triángulos por pieza de mano. Los pasos, en `docs/ASSETS.md` («Armas hechas en Blender»).
   Criterio: si sólo cambian colores o proporciones, código; si necesita una forma que las

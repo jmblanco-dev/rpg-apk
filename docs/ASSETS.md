@@ -17,7 +17,7 @@ Para lo que las primitivas no dan (hojas curvas, púas, guardas con forma). Blen
 ventana y el modelo sale de un script Python versionado, no de un `.blend`:
 
 ```
-/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/royal_fangs.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/bark_fangs.py
 godot --headless --path . --import
 ```
 
@@ -271,6 +271,10 @@ La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
   templo, un motivo propio de cuatro notas) y `grotto_drip_1..3` (gotas hondas de la gruta
   y el templo), en `assets/audio/ambience/`. Los genera `tools/audio/gen_dungeon_sfx.py`
   (`python3 tools/audio/gen_dungeon_sfx.py`), con las piezas de `gen_ambience.py`.
+- **El Draco** (v0.82.0): `dragon_roar` (rugido grave con chirrido de garganta),
+  `wing_flap` (aleteo de lona) y `dragon_breath` (soplo de esporas), en
+  `assets/audio/ambience/`. Los genera `tools/audio/gen_dragon_sfx.py`
+  (`python3 tools/audio/gen_dragon_sfx.py`).
 - **Música por lugar** (v0.76.0): `music_village`, `music_temple` y `music_boss` (WAV en
   `assets/audio/music/`, importados con compresión QOA y bucle). Composiciones propias que
   genera `tools/audio/gen_music.py` (`python3 tools/audio/gen_music.py`): cuerda punteada

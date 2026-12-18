@@ -1,0 +1,110 @@
+[gd_resource type="Resource" script_class="QuestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/story/dialogue_line.gd" id="1_4bicx"]
+[ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_3spki"]
+[ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_y5rto"]
+
+[sub_resource type="Resource" id="Resource_unga2"]
+script = ExtResource("1_4bicx")
+text = "¿Lo notas? Bajo los pies… un latido lento, enorme. No es el Corazón: es otra cosa."
+
+[sub_resource type="Resource" id="Resource_d5fmg"]
+script = ExtResource("1_4bicx")
+text = "Viene del norte, de debajo del templo. La Abuela Rama sabrá qué duerme ahí."
+
+[sub_resource type="Resource" id="Resource_f8pj0"]
+script = ExtResource("2_3spki")
+type = 3
+target = &"rama"
+text = "Pregunta a la Abuela Rama por el latido"
+
+[sub_resource type="Resource" id="Resource_hhrmo"]
+script = ExtResource("1_4bicx")
+speaker = &"rama"
+text = "Así que lo has sentido… Escucha, pequeño farol. Los Lumenari no sólo guardaron cristales."
+
+[sub_resource type="Resource" id="Resource_4l6qn"]
+script = ExtResource("1_4bicx")
+speaker = &"rama"
+text = "Bajo cada uno criaron un Draco Guardián. Mientras el Draco soñaba, su sueño era el cerrojo que tenía dormida a la Noche."
+
+[sub_resource type="Resource" id="Resource_1b0qp"]
+script = ExtResource("1_4bicx")
+speaker = &"rama"
+text = "Cuando la Penumbra se escapó, los Dracos la soñaron. El nuestro es Sylvaryn, el Draco de Musgo."
+
+[sub_resource type="Resource" id="Resource_e76rb"]
+script = ExtResource("1_4bicx")
+speaker = &"rama"
+text = "Sefi conoce cada raíz del norte. Pregúntale por la Hondonada del Draco."
+
+[sub_resource type="Resource" id="Resource_l6dud"]
+script = ExtResource("2_3spki")
+type = 3
+target = &"sefi"
+text = "Pide a Sefi que busque la entrada"
+intro = Array[ExtResource("1_4bicx")]([SubResource("Resource_hhrmo"), SubResource("Resource_4l6qn"), SubResource("Resource_1b0qp"), SubResource("Resource_e76rb")])
+
+[sub_resource type="Resource" id="Resource_xpui7"]
+script = ExtResource("1_4bicx")
+speaker = &"sefi"
+text = "¿La Hondonada del Draco? Creía que era un cuento… Pero desde que el bosque florece, las raíces del norte se han abierto."
+
+[sub_resource type="Resource" id="Resource_8srbl"]
+script = ExtResource("1_4bicx")
+speaker = &"sefi"
+text = "Te la marco en el mapa: sube por la senda del escarpe, pasa el canal y sigue hasta la pared de raíces."
+
+[sub_resource type="Resource" id="Resource_48u3p"]
+script = ExtResource("2_3spki")
+type = 2
+target = &"dragon_lair"
+text = "Entra en la Hondonada del Draco (al norte, pasado el canal)"
+intro = Array[ExtResource("1_4bicx")]([SubResource("Resource_xpui7"), SubResource("Resource_8srbl")])
+
+[sub_resource type="Resource" id="Resource_5hcaf"]
+script = ExtResource("1_4bicx")
+text = "Ahí, enroscado entre las raíces… Sylvaryn. Respira gris: la Marea lo tiene."
+
+[sub_resource type="Resource" id="Resource_krgup"]
+script = ExtResource("1_4bicx")
+text = "No hay que matarlo: hay que calmarlo. Ojo con la cola y con su aliento de esporas. Y si echa a volar, ¡mira el suelo!"
+
+[sub_resource type="Resource" id="Resource_2u8la"]
+script = ExtResource("2_3spki")
+type = 5
+target = &"sylvaryn"
+text = "Calma a Sylvaryn, el Draco de Musgo"
+intro = Array[ExtResource("1_4bicx")]([SubResource("Resource_5hcaf"), SubResource("Resource_krgup")])
+
+[sub_resource type="Resource" id="Resource_5t5v1"]
+script = ExtResource("1_4bicx")
+text = "Se ha calmado… y ha soltado escamas limpias, verdes como hojas nuevas."
+
+[sub_resource type="Resource" id="Resource_5x347"]
+script = ExtResource("1_4bicx")
+speaker = &"noctra"
+text = "No le duele a él. Me duele a mí, a través de él."
+
+[sub_resource type="Resource" id="Resource_vvy2k"]
+script = ExtResource("1_4bicx")
+text = "¿Esa voz…? Ya no está. Bram sabrá qué hacer con las escamas: con ellas puede mejorar tu arma del Bosque."
+
+[sub_resource type="Resource" id="Resource_4lx2r"]
+script = ExtResource("1_4bicx")
+text = "Sylvaryn volverá a soñar gris cada semana, cuando suba la Marea. Y aquí estaremos."
+
+[resource]
+script = ExtResource("3_y5rto")
+id = &"r1_dragon"
+chapter = 1
+kind = 1
+title = "El latido bajo el templo"
+summary = "Desde que el bosque florece, Lumo siente un latido lento bajo la tierra, al norte."
+objectives = Array[ExtResource("2_3spki")]([SubResource("Resource_f8pj0"), SubResource("Resource_l6dud"), SubResource("Resource_48u3p"), SubResource("Resource_2u8la")])
+prerequisites = Array[StringName]([&"r1_heart"])
+auto_start = false
+intro = Array[ExtResource("1_4bicx")]([SubResource("Resource_unga2"), SubResource("Resource_d5fmg")])
+outro = Array[ExtResource("1_4bicx")]([SubResource("Resource_5t5v1"), SubResource("Resource_5x347"), SubResource("Resource_vvy2k"), SubResource("Resource_4lx2r")])
+reward_xp = 400
+reward_gold = 200

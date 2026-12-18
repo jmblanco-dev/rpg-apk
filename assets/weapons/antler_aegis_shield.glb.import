@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://rkypoppekun2"
-path="res://.godot/imported/royal_fangs.glb-dd4aa24c5c44e376b456adf048a13a97.scn"
+uid="uid://cgjeqto7iiu1p"
+path="res://.godot/imported/antler_aegis_shield.glb-1dd9eabec2088efb715520e463c78ae7.scn"
 
 [deps]
 
-source_file="res://assets/weapons/royal_fangs.glb"
-dest_files=["res://.godot/imported/royal_fangs.glb-dd4aa24c5c44e376b456adf048a13a97.scn"]
+source_file="res://assets/weapons/antler_aegis_shield.glb"
+dest_files=["res://.godot/imported/antler_aegis_shield.glb-1dd9eabec2088efb715520e463c78ae7.scn"]
 
 [params]
 

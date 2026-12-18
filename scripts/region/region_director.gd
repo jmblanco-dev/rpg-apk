@@ -68,6 +68,8 @@ var sap_jug: SapJug
 var depths: CaveDepths
 ## Secundarias de la v0.60.0 en el exterior (canal, miradores y Prueba de la Penumbra).
 var side_quests: SideQuests
+## v0.82.0: el Draco semanal (la boca de la Hondonada, la misión y el combate).
+var dragon_lair: DragonLair
 
 
 func _exit_tree() -> void:
@@ -91,14 +93,18 @@ func setup(main_node: Node) -> void:
 	temple_floor = state.temple_floor() if place == RegionOne.TEMPLE else 0
 	floor_here = state.floor_in(place)
 	extras = ForestExtras.new(self)
+	dragon_lair = DragonLair.new(self)
 	_restore_puzzles()
 	match place:
 		RegionOne.FOREST:
 			_setup_forest()
+			dragon_lair.setup_forest()
 		RegionOne.CAVE:
 			_setup_cave()
 		RegionOne.TEMPLE:
 			_setup_temple()
+		RegionOne.LAIR:
+			dragon_lair.setup_lair()
 	sap_jug = SapJug.new(self)
 	sap_jug.setup()
 	if place == RegionOne.TEMPLE:
@@ -129,6 +135,8 @@ func arrival_point() -> Vector3:
 			return RegionOne.CAVE_DOOR + Vector3(2.6, 0, 0.8)
 		"door:temple":
 			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 3.4)
+		"door:lair":
+			return RegionOne.LAIR_DOOR + Vector3(0.6, 0, 3.2)
 		"stairs":
 			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
 		"sima":
@@ -313,6 +321,8 @@ func _process(delta: float) -> void:
 	sap_jug.process(delta)
 	if depths:
 		depths.process(delta)
+	if place == RegionOne.LAIR:
+		dragon_lair.process_lair(delta)
 	if place == RegionOne.TEMPLE:
 		temple_rooms.process(delta)
 		_check_boss_rooms()
@@ -329,6 +339,7 @@ func _process(delta: float) -> void:
 				story.notify(QuestObjective.Type.REACH, &"fig_glade")
 			extras.poll(at)
 			side_quests.poll(at)
+			dragon_lair.poll_forest(at)
 			var in_village := RegionOne.in_village(at)
 			if in_village != _at_base:
 				_at_base = in_village
@@ -637,6 +648,13 @@ func refresh() -> void:
 			forest.open_temple(true)
 		_mark(forest.temple_door, _objective_kind(QuestObjective.Type.REACH, &"temple"), true, MinimapMarker.Kind.POINT_OF_INTEREST)
 		_mark(forest.cave_door, MinimapMarker.Kind.POINT_OF_INTEREST, true)
+		# v0.82.0: la Hondonada del Draco, con su estado semanal bajo el icono.
+		dragon_lair.refresh_door()
+		var lair_open := DragonLair.is_open(story)
+		_mark(forest.lair_door, _objective_kind(QuestObjective.Type.REACH, &"dragon_lair") if lair_open else -1, lair_open, MinimapMarker.Kind.DRAGON)
+		var lair_marker := _marker_of(forest.lair_door)
+		if lair_marker and lair_marker.caption_source.is_null():
+			lair_marker.caption_source = func() -> String: return WeeklyBoss.status_text(player.progression, story, WorldRegions.FOREST) if lair_marker.kind == MinimapMarker.Kind.DRAGON else ""
 		if _objective_is(QuestObjective.Type.KILL, &"vermin") and not _vermin_placed:
 			_place_vermin()
 		extras.refresh()
@@ -658,6 +676,7 @@ func _on_quest_started(quest: QuestData) -> void:
 	extras.on_quest_started(quest)
 	if side_quests:
 		side_quests.on_quest_started(quest)
+	dragon_lair.on_quest_started(quest)
 	_catch_up()
 
 
@@ -1003,6 +1022,7 @@ func on_enemy_killed(enemy: Enemy) -> void:
 				story.set_flag("r1_stag_down", true)
 				(arena as TempleBuilder).crystal.enabled = not story.is_done(&"r1_temple")
 				_refresh_chests(true)
+	dragon_lair.on_enemy_killed(enemy)
 	GameSession.save_now()
 
 
@@ -1308,7 +1328,7 @@ const VILLAGE_MUSIC_RADIUS := 17.0
 
 func music_here() -> StringName:
 	match place:
-		RegionOne.TEMPLE, RegionOne.CAVE:
+		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR:
 			return Sfx.MUSIC_TEMPLE
 		RegionOne.FOREST:
 			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:
@@ -1501,6 +1521,8 @@ func _target_spots(objective: QuestObjective) -> Array:
 			return [[RegionOne.TEMPLE, 3, RegionOne.HEART_ROOM]]
 		&"crystal":
 			return [[RegionOne.TEMPLE, 3, RegionOne.ALTAR]]
+		&"dragon_lair", &"sylvaryn":
+			return [[RegionOne.LAIR, 0, RegionOne.LAIR_NEST]]
 	return []
 
 
@@ -1543,11 +1565,18 @@ func _route(spot: Array) -> Vector3:
 			elif where == RegionOne.TEMPLE and floor_ > temple_floor:
 				goal = RegionOne.TEMPLE_STAIRS
 			return TempleLayout.next_step(temple_floor, player.global_position, goal)
+		RegionOne.LAIR:
+			return at if where == RegionOne.LAIR else (arena as InteriorBuilder).exit_door.global_position
 	return Vector3.INF
 
 
 func _door_of(where: String) -> Vector3:
-	return RegionOne.CAVE_DOOR if where == RegionOne.CAVE else RegionOne.TEMPLE_DOOR
+	match where:
+		RegionOne.CAVE:
+			return RegionOne.CAVE_DOOR
+		RegionOne.LAIR:
+			return RegionOne.LAIR_DOOR
+	return RegionOne.TEMPLE_DOOR
 
 
 func _nearest(points: Array) -> Vector3:
@@ -1584,6 +1613,13 @@ func _objective_kind(type: QuestObjective.Type, target: StringName) -> int:
 			return MinimapMarker.Kind.OBJECTIVE if quest.kind == QuestData.Kind.MAIN else MinimapMarker.Kind.SIDE_OBJECTIVE
 		found = MinimapMarker.Kind.SIDE_OBJECTIVE
 	return found
+
+
+func _marker_of(node: Node) -> MinimapMarker:
+	for child in node.get_children():
+		if child is MinimapMarker:
+			return child
+	return null
 
 
 ## Pone el marcador de un nodo según `kind` (-1: el de reposo o se oculta).

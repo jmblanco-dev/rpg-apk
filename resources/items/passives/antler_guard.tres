@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_3b2pm")
-id = &"royal_guard"
-display_name = "Coraza real"
-item_id = &"royal_aegis"
+id = &"antler_guard"
+display_name = "Coraza de asta"
+item_id = &"antler_aegis"
 trigger = 3
 stat = &"defense"
 values = PackedFloat32Array(15, 22, 30)

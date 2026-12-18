@@ -572,6 +572,44 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.82.0 — El Draco de Musgo: jefe semanal del Bosque
+
+- **El arma avanzada la da el jefe del templo.** La primera victoria contra el Ciervo de
+  Ceniza da la avanzada Épica de tu clase. Las cuatro cambian de nombre y de colores para
+  ser del Bosque: Égida de Asta, Hoja de Ceniza Viva, Colmillos de Corteza y Báculo de
+  Savia, con sus pasivas (Coraza de asta, Furia de ceniza, Frenesí de corteza, Marea de
+  savia). El Rey Limo ya no cuenta como jefe de región.
+- **La esencia es la Escama de Sylvaryn.** Costes sin cambios: ascender 12 + 600 y
+  24 + 1500; fabricar otra del Bosque, 20 + 800. Los fragmentos comodín siguen sirviendo.
+  La forja y el Códice dicen de qué jefe y de qué draco sale cada cosa (`BossRewards`,
+  `WeeklyBoss`).
+- **Jefe semanal** (`WeeklyBoss`): vencido el Ciervo, se despierta el Draco guardián del
+  Bosque. Se puede luchar siempre, pero el premio sale una vez por semana: se reinicia el
+  lunes a las 00:00, hora local. El premio son 6 escamas, 900 de oro y una pieza Épica (25 %
+  Legendaria) de vida o regeneración. Las demás peleas son de práctica y no dan botín. La
+  primera victoria da el título «Domador de musgo».
+- **Historia.** Cada cristal guarda a un Draco guardián cuyo sueño mantiene cerrada la Noche,
+  y cada semana la Marea gris lo posee. Nueva misión **«El latido bajo el templo»**: Lumo,
+  la leyenda de Rama, Sefi marca la Hondonada, un mural lumenari y la pelea. Tras cada
+  victoria habla Noctra: «No le duele a él. Me duele a mí, a través de él». Los otros cinco
+  dracos (Solkhar, Glacivern, Pyrrhavel, Aerothyn, Umbravel) quedan para sus regiones.
+- **La Hondonada del Draco** (`LairBuilder`, `DragonLair`): un claro redondo entre raíces
+  gigantes, al norte del bosque. La boca se abre cuando Sefi la marca. Dentro solo está el
+  Draco, que despierta al acercarte al nido. Al calmarlo, el musgo se enciende.
+- **Sylvaryn, el Draco de Musgo** (`SylvarynModel`, `SylvarynAI`, `SylvarynAnimator`; unos
+  3 300 triángulos, nivel 13–14). Tres fases, todo avisado en el suelo:
+  - Mordisco, coletazo en círculo y aliento de esporas en cono, que deja nubes venenosas.
+  - Al 60 % alza el vuelo: es invulnerable y suelta semillas que estallan. Luego cae sobre
+    una marca y se queda aturdido.
+  - Al 25 % lo cubre la Penumbra: invoca dos apagados, su aliento barre de lado a lado y una
+    coraza en el pecho reduce el daño a la mitad. Al romperla queda aturdido.
+  Tiene sonidos propios: rugido, aleteo y aliento.
+- **Interfaz.** En el mapa, la boca lleva el icono del draco con «Disponible» o «Vuelve en
+  3 d 4 h». El Códice tiene su ficha en «Avanzadas», con la cuenta atrás, las escamas y las
+  victorias, y otra en «Enemigos». Lumo avisa en el bosque el día que vuelve el premio.
+- Tests: la semana empieza el lunes, el cambio de año, un premio por semana, y en la prueba
+  de humo la visita completa a la Hondonada.
+
 ## v0.81.0 — Curva de experiencia por tramos
 
 - **La XP va por tramos** (`ProgressionConfig.xp_tiers`, datos en

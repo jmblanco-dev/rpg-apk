@@ -5,7 +5,7 @@
 [ext_resource type="Resource" path="res://resources/economy/materials/slime_gel.tres" id="3_lkwam"]
 [ext_resource type="Resource" path="res://resources/economy/materials/spore_dust.tres" id="4_3ogu7"]
 [ext_resource type="Resource" path="res://resources/economy/materials/wild_fragment.tres" id="5_xht4k"]
-[ext_resource type="Resource" path="res://resources/economy/materials/royal_essence.tres" id="6_5luub"]
+[ext_resource type="Resource" path="res://resources/economy/materials/sylvaryn_scale.tres" id="6_5luub"]
 [ext_resource type="Script" path="res://scripts/economy/material_catalog.gd" id="7_545y8"]
 
 [resource]

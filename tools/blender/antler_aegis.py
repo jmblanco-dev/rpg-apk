@@ -1,14 +1,14 @@
-"""Égida real (royal_aegis): espada y escudo del Rey Limo, modelados por código.
+"""Égida real (antler_aegis): espada y escudo del Rey Limo, modelados por código.
 
 Uso (desde la raíz del proyecto):
     /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
-        --python tools/blender/royal_aegis.py
+        --python tools/blender/antler_aegis.py
 
 Escribe dos modelos (diseño propio):
-  assets/weapons/royal_aegis.glb — espada: hoja ancha en forma de hoja de laurel (más ancha
+  assets/weapons/antler_aegis.glb — espada: hoja ancha en forma de hoja de laurel (más ancha
       a dos tercios), con sección de rombo y un canal de gel (Core) que asoma por las dos
       caras; guarda en forma de corona con tres puntas hacia arriba y una gema; pomo en gota.
-  assets/weapons/royal_aegis_shield.glb — escudo: rodela abombada (Blade: brilla con la
+  assets/weapons/antler_aegis_shield.glb — escudo: rodela abombada (Blade: brilla con la
       calidad) con un borde de gel (Guard), una corona dorada en relieve (Gold) y un
       umbo de gel en el centro (Gem). La cara mira hacia −X (en Godot también −X), como el
       escudo procedural; el grosor va en X.
@@ -69,7 +69,7 @@ def build_sword() -> None:
     kit.finish(grip, kit.LEATHER)
     pommel = kit.primitive("Pommel", bpy.ops.mesh.primitive_uv_sphere_add, (0.0, 0.0, 0.14), segments=6, ring_count=4, radius=0.048, scale=(1.0, 1.0, 1.35))
     kit.finish(pommel, (0.45, 0.95, 0.45, 1.0))
-    kit.export("royal_aegis.glb")
+    kit.export("antler_aegis.glb")
 
 
 SHIELD_RADIUS = 0.34
@@ -126,7 +126,7 @@ def build_shield() -> None:
     kit.finish(kit.mesh_object("Gold", crown), kit.GOLD)
     boss = kit.primitive("Gem", bpy.ops.mesh.primitive_uv_sphere_add, (-0.085, 0.0, -0.1), segments=8, ring_count=4, radius=0.06, scale=(0.7, 1.0, 1.0))
     kit.finish(boss, (1.0, 0.95, 0.6, 1.0))
-    kit.export("royal_aegis_shield.glb")
+    kit.export("antler_aegis_shield.glb")
 
 
 kit.reset()

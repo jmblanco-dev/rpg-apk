@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ic60k58k17o8"
-path="res://.godot/imported/royal_aegis.png-b60b64e9e363cd464edb05add4f2b6f5.ctex"
+uid="uid://bne7flawnm2f3"
+path="res://.godot/imported/bark_fangs.png-e079239c429baf092aa5f7ada03d7c1d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/weapons/royal_aegis.png"
-dest_files=["res://.godot/imported/royal_aegis.png-b60b64e9e363cd464edb05add4f2b6f5.ctex"]
+source_file="res://assets/icons/weapons/bark_fangs.png"
+dest_files=["res://.godot/imported/bark_fangs.png-e079239c429baf092aa5f7ada03d7c1d.ctex"]
 
 [params]
 

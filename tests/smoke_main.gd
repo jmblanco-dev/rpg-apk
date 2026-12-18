@@ -1329,6 +1329,11 @@ func _check_temple() -> void:
 	await _frames(10)
 	temple.hud.dialogue.skip_all()
 	_check(builder.crystal.enabled and temple.region._chests.has(&"l_stag"), "vencido el Ciervo: el cristal y el cofre legendario")
+	var stag_weapon := false
+	for item in player.progression.inventory.bag:
+		stag_weapon = stag_weapon or (GearForge.is_advanced(item) and item.weapon.region == WorldRegions.FOREST)
+	_check(stag_weapon and BossRewards.wins(player.progression, &"ash_stag") == 1, "el Ciervo da el arma avanzada del Bosque")
+	_check(WeeklyBoss.is_unlocked(player.progression, WorldRegions.FOREST), "vencido el Ciervo se abre el Draco semanal")
 	player.global_position = RegionOne.ALTAR + Vector3(1.8, 0, 1.8)
 	var temple_id := temple.get_instance_id()
 	builder.crystal.interact(player)
@@ -1438,6 +1443,13 @@ func _check_temple() -> void:
 	forest_main.hud.dialogue.skip_all()
 	_check(not side.running and region_state.challenge_done(SideQuests.DUSK_CHALLENGE) and not side.built.dusk_door.barred, "superadas las oleadas, se abren los barrotes")
 	_check(GemRewards.has_claimed(hero.progression, &"r1_dusk_trial") and forest_main.region._chests.has(&"e_dusk") and story.is_done(&"r1_dusk"), "la Prueba da su título y su cofre épico, y acaba la misión")
+	# v0.82.0: la Hondonada del Draco y el jefe semanal.
+	var lair_back := await _check_lair(forest_main, story)
+	if lair_back == null:
+		return
+	forest_main = lair_back
+	forest = forest_main.arena as ForestBuilder
+	hero = forest_main.get_node("Player") as Player
 	# La sima de la cámara honda baja a las Raíces hondas.
 	var cave_main := await _travel_region(forest_main, func() -> void: forest.cave_door.interactable.interacted.emit(hero), CaveBuilder)
 	if cave_main == null:
@@ -1480,6 +1492,63 @@ func _check_temple() -> void:
 	depths_main.travel(StoryProgress.PLAZA)
 	await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != bloom_id, 400)
 	await _frames(5)
+
+
+## v0.82.0: la boca de la Hondonada se abre con «El latido bajo el templo»; dentro, al
+## acercarse al nido despierta Sylvaryn. Calmarlo da el premio de la semana una sola vez.
+## Devuelve la escena del bosque al volver (o null).
+func _check_lair(forest_main: Node, story: StoryProgress) -> Node:
+	var forest := forest_main.arena as ForestBuilder
+	var hero := forest_main.get_node("Player") as Player
+	# (La prueba de la Plaza la dio por hecha: se reabre, como las de Sefi y Rama.)
+	story.profile.story["done"].erase("r1_dragon")
+	if not story.is_active(&"r1_dragon"):
+		hero.global_position = RegionOne.RAMA + Vector3(0.6, 0, 1.8)
+		await _frames(10)
+		forest_main.hud.dialogue.skip_all()
+	_check(story.is_active(&"r1_dragon"), "con el bosque en flor, Lumo propone «El latido bajo el templo»")
+	if not story.is_active(&"r1_dragon"):
+		story.start(&"r1_dragon")
+	await _frames(5)
+	forest_main.hud.dialogue.skip_all()
+	for who: StringName in [&"rama", &"sefi"]:
+		story.notify(QuestObjective.Type.TALK, who)
+		await _frames(3)
+		forest_main.hud.dialogue.skip_all()
+	await _frames(60)
+	_check(forest.lair_is_open(), "Sefi marca la Hondonada: las raíces se apartan")
+	var marker: MinimapMarker = null
+	for child in forest.lair_door.get_children():
+		if child is MinimapMarker:
+			marker = child
+	_check(marker != null and marker.visible, "la boca de la Hondonada sale en el mapa")
+	hero.global_position = RegionOne.LAIR_DOOR + Vector3(0.6, 0, 2.6)
+	var lair_main := await _travel_region(forest_main, func() -> void: forest.lair_door.interactable.interacted.emit(hero), LairBuilder)
+	if lair_main == null:
+		return null
+	var diver := lair_main.get_node("Player") as Player
+	_check(lair_main.boss == null and lair_main.get_tree().get_nodes_in_group(&"enemies").is_empty(), "en la Hondonada no hay nadie hasta acercarse al nido")
+	diver.global_position = RegionOne.LAIR_NEST + Vector3(3.0, 0, 4.0)
+	await _frames(20)
+	lair_main.hud.dialogue.skip_all()
+	var dragon: Enemy = lair_main.boss
+	_check(dragon != null and dragon.data.id == &"sylvaryn" and dragon.brain is SylvarynAI, "al acercarse al nido despierta Sylvaryn")
+	if dragon == null:
+		return null
+	var scales_before := diver.progression.wallet.material(&"sylvaryn_scale")
+	dragon.take_hit(999999, dragon.global_position + Vector3(1, 0, 0), 0.0, false)
+	await _frames(150)
+	lair_main.hud.dialogue.skip_all()
+	_check(WeeklyBoss.wins(story, WorldRegions.FOREST) == 1 and diver.progression.wallet.material(&"sylvaryn_scale") == scales_before + WeeklyBoss.ESSENCE_PER_WEEK, "calmar a Sylvaryn da sus escamas (%d)" % diver.progression.wallet.material(&"sylvaryn_scale"))
+	_check(not WeeklyBoss.reward_ready(diver.progression, story, WorldRegions.FOREST) and story.is_done(&"r1_dragon"), "el premio no vuelve hasta el lunes y la misión acaba")
+	_check(GemRewards.has_claimed(diver.progression, &"boss_sylvaryn"), "primera vez: el título «Domador de musgo»")
+	_check((lair_main.arena as LairBuilder).calm, "calmado, el musgo de la Hondonada se enciende")
+	var lair := lair_main.arena as LairBuilder
+	diver.global_position = RegionOne.LAIR_ENTRY + Vector3(-1.0, 0, -1.0)
+	var back := await _travel_region(lair_main, func() -> void: lair.exit_door.interactable.interacted.emit(diver), ForestBuilder)
+	if back:
+		_check(back.get_node("Player").global_position.distance_to(RegionOne.LAIR_DOOR) < 6.0, "al salir se vuelve a la boca de la Hondonada")
+	return back
 
 
 ## Fase D: el altar de portales de la Plaza, el mapa del mundo y la llegada a las Dunas.
@@ -1585,11 +1654,8 @@ func _check_boss(main: Node, player: Player) -> void:
 	boss.health.take_damage(boss.health.current, player.global_position)
 	await _frames(5)
 	_check(main.boss == null and main.kills_to_boss == main.KILLS_PER_BOSS, "al vencerlo vuelve la cuenta")
-	_check(BossRewards.wins(player.progression, &"slime_king") == wins + 1, "se registra la victoria")
-	var advanced := false
-	for item in player.progression.inventory.bag:
-		advanced = advanced or GearForge.is_advanced(item)
-	_check(advanced, "la primera victoria da un arma avanzada")
+	# v0.82.0: el Rey Limo del campo de entrenamiento ya no da el arma (la da el Ciervo).
+	_check(BossRewards.wins(player.progression, &"slime_king") == wins, "el Rey Limo no cuenta como jefe de región")
 	await _frames(40)
 
 

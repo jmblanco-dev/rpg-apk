@@ -116,14 +116,14 @@ func test_legendary_never_gives_advanced_weapons() -> void:
 func test_fragments_cover_missing_essence() -> void:
 	var hero := _hero()
 	hero.story.reach(&"chapter2_done")
-	var reward := BossRewards.claim(hero, &"slime_king")
+	var reward := BossRewards.claim(hero, &"ash_stag")
 	hero.wallet.add_gold(1000)
-	hero.wallet.add_material(&"royal_essence", 10)
+	hero.wallet.add_material(&"sylvaryn_scale", 10)
 	hero.wallet.add_material(ChestOpening.FRAGMENT, 1)
 	assert_false(GearForge.ascend(hero, reward.weapon).is_empty(), "10 + 1 no llega a 12")
 	hero.wallet.add_material(ChestOpening.FRAGMENT, 1)
 	assert_eq(GearForge.ascend(hero, reward.weapon), "")
-	assert_eq(hero.wallet.material(&"royal_essence"), 0)
+	assert_eq(hero.wallet.material(&"sylvaryn_scale"), 0)
 	assert_eq(hero.wallet.material(ChestOpening.FRAGMENT), 0)
 
 

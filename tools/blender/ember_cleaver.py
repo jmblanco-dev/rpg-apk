@@ -1,10 +1,10 @@
-"""Cuchilla del Rey (royal_cleaver): el mandoble que cortó la corona del Rey Limo.
+"""Cuchilla del Rey (ember_cleaver): el mandoble que cortó la corona del Rey Limo.
 
 Uso (desde la raíz del proyecto):
     /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
-        --python tools/blender/royal_cleaver.py
+        --python tools/blender/ember_cleaver.py
 
-Escribe assets/weapons/royal_cleaver.glb. Diseño propio:
+Escribe assets/weapons/ember_cleaver.glb. Diseño propio:
   - Hoja de cuchilla: más ancha hacia el final y con la punta cortada en bisel (el filo,
     hacia +X, es más largo que el lomo). Sección asimétrica: el lomo es grueso y el filo fino.
   - Clavados en el lomo, tres trozos de la corona del Rey (Gold) que asoman hacia fuera.
@@ -75,7 +75,7 @@ def build() -> None:
     kit.finish(grip, kit.LEATHER)
     pommel = kit.primitive("Pommel", bpy.ops.mesh.primitive_cone_add, (0.0, 0.0, 0.28), vertices=6, radius1=0.06, radius2=0.02, depth=0.09)
     kit.finish(pommel, (1.0, 0.8, 0.3, 1.0))
-    kit.export("royal_cleaver.glb")
+    kit.export("ember_cleaver.glb")
 
 
 build()

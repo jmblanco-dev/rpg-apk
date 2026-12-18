@@ -7,7 +7,7 @@ const MATERIALS := [
 	["slime_gel", "Gel de limo", "Pegajoso y elástico. Sirve para afinar piezas ligeras.", Color(0.45, 0.9, 0.45), &"drop"],
 	["spore_dust", "Polvo de esporas", "Brilla en la oscuridad. Sirve para afinar piezas mágicas.", Color(0.8, 0.55, 1.0), &"orb"],
 	["wild_fragment", "Fragmento comodín", "Bram lo funde en lugar de la esencia de cualquier jefe. Sale en cofres, en poca cantidad.", Color(0.85, 0.95, 1.0), &"gem"],
-	["royal_essence", "Esencia real", "Gelatina dorada del Rey Limo. Bram la usa para ascender y fabricar armas avanzadas de la arena.", Color(1.0, 0.82, 0.3), &"gem"],
+	["sylvaryn_scale", "Escama de Sylvaryn", "Escama de musgo que suelta Sylvaryn, el Draco Guardián del Bosque, al calmarse. Bram la usa para ascender y fabricar las armas del Bosque.", Color(0.5, 0.92, 0.45), &"gem"],
 ]
 
 ## enemigo → [oro mín, oro máx, materiales, probabilidad de equipo]
@@ -38,7 +38,7 @@ func _initialize() -> void:
 		material.color = entry[3]
 		material.icon = entry[4]
 		# Esencias de jefe y fragmentos: ascenso. Lo demás: mejora.
-		if entry[0] in ["wild_fragment", "royal_essence"]:
+		if entry[0] in ["wild_fragment", "sylvaryn_scale"]:
 			material.group = MaterialData.Group.ASCENSION
 		var path := "res://resources/economy/materials/%s.tres" % entry[0]
 		ResourceSaver.save(material, path)

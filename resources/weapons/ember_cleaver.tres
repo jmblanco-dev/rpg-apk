@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="1_qchms"]
 [ext_resource type="Script" path="res://scripts/combat/passives/momentum_passive.gd" id="2_edg7r"]
-[ext_resource type="PackedScene" path="res://assets/weapons/royal_cleaver.glb" id="2_ujnh5"]
+[ext_resource type="PackedScene" path="res://assets/weapons/ember_cleaver.glb" id="2_ujnh5"]
 [ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_ujnh5"]
 [ext_resource type="Script" path="res://scripts/combat/skills/seismic_slam_skill.gd" id="4_pp42x"]
 [ext_resource type="Script" path="res://scripts/combat/skills/steel_storm_skill.gd" id="5_brwol"]
@@ -44,10 +44,10 @@ knockback = 2.5
 
 [resource]
 script = ExtResource("3_ujnh5")
-variant_id = &"royal_cleaver"
+variant_id = &"ember_cleaver"
 family_id = &"greatsword"
-display_name = "Cuchilla del Rey"
-description = "Un mandoble que cortó la corona del Rey Limo. Todavía tiembla."
+display_name = "Hoja de Ceniza Viva"
+description = "Un mandoble templado en las brasas del Ciervo de Ceniza. Donde corta, la ceniza vuelve a ser verde."
 style = 1
 base_damage = 35
 damage_per_level = 5
@@ -61,10 +61,10 @@ passive = SubResource("Passive")
 skill = SubResource("Skill")
 ultimate = SubResource("Ultimate")
 advanced = true
-region = &"arena"
-essence_id = &"royal_essence"
-blade_color = Color(0.65, 1, 0.5, 1)
-accent_color = Color(1, 0.8, 0.3, 1)
-slash_color = Color(0.7, 1, 0.5, 1)
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+blade_color = Color(0.8, 0.76, 0.74, 1)
+accent_color = Color(1, 0.5, 0.2, 1)
+slash_color = Color(1, 0.64, 0.32, 1)
 model = ExtResource("2_ujnh5")
 hit_weight = 1.7

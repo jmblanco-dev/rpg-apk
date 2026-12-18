@@ -72,5 +72,5 @@ func test_six_pieces_stack_once_and_unequip_removes() -> void:
 func test_weapon_does_not_count() -> void:
 	var hero := _hero()
 	var counts_before := hero.inventory.set_counts()
-	_wear(hero, &"royal_aegis", G.EPIC)
+	_wear(hero, &"antler_aegis", G.EPIC)
 	assert_eq(hero.inventory.set_counts(), counts_before)

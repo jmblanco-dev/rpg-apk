@@ -6,11 +6,11 @@
 [ext_resource type="Resource" path="res://resources/weapons/greatsword.tres" id="3_greatsword"]
 [ext_resource type="Resource" path="res://resources/weapons/twin_daggers.tres" id="4_daggers"]
 [ext_resource type="Resource" path="res://resources/weapons/arcane_staff.tres" id="5_staff"]
-[ext_resource type="Resource" path="res://resources/weapons/royal_aegis.tres" id="7_4hveb"]
+[ext_resource type="Resource" path="res://resources/weapons/antler_aegis.tres" id="7_4hveb"]
 [ext_resource type="Resource" path="res://resources/weapons/hunter_bow.tres" id="7_xcvlb"]
-[ext_resource type="Resource" path="res://resources/weapons/royal_cleaver.tres" id="8_xcvlb"]
-[ext_resource type="Resource" path="res://resources/weapons/royal_fangs.tres" id="9_klgv7"]
-[ext_resource type="Resource" path="res://resources/weapons/royal_scepter.tres" id="10_jwuj1"]
+[ext_resource type="Resource" path="res://resources/weapons/ember_cleaver.tres" id="8_xcvlb"]
+[ext_resource type="Resource" path="res://resources/weapons/bark_fangs.tres" id="9_klgv7"]
+[ext_resource type="Resource" path="res://resources/weapons/sap_staff.tres" id="10_jwuj1"]
 
 [resource]
 script = ExtResource("1_catalog")

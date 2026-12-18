@@ -1,10 +1,10 @@
-"""Cetro gelatinoso (royal_scepter): el cetro del Rey Limo, modelado por código.
+"""Cetro gelatinoso (sap_staff): el cetro del Rey Limo, modelado por código.
 
 Uso (desde la raíz del proyecto):
     /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
-        --python tools/blender/royal_scepter.py
+        --python tools/blender/sap_staff.py
 
-Escribe assets/weapons/royal_scepter.glb. Diseño propio:
+Escribe assets/weapons/sap_staff.glb. Diseño propio:
   - Asta de gel (Haft, color de acento del arma) con anillos dorados.
   - Cabezal: una corona dorada de cinco puntas curvas (Gold) que abraza una esfera de gel
     (Blade: en los bastones brilla con el color del tajo) con un núcleo (Core).
@@ -65,7 +65,7 @@ def build() -> None:
     # Gota de gel que resbala por el asta, bajo el collar.
     drop = kit.primitive("Gem", bpy.ops.mesh.primitive_uv_sphere_add, (0.05, 0.0, SHAFT_TOP - 0.12), segments=6, ring_count=4, radius=0.035, scale=(0.8, 0.8, 1.6))
     kit.finish(drop, (0.5, 1.0, 0.55, 1.0))
-    kit.export("royal_scepter.glb")
+    kit.export("sap_staff.glb")
 
 
 build()

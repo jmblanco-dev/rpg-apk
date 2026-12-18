@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://yeojdre3w0j7"
-path="res://.godot/imported/royal_scepter.png-0809b59cc3038a48e212f50182124a87.ctex"
+uid="uid://dytq46paq2njj"
+path="res://.godot/imported/ember_cleaver.png-0d9b59bc843f61a8385f3d3a470af977.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/weapons/royal_scepter.png"
-dest_files=["res://.godot/imported/royal_scepter.png-0809b59cc3038a48e212f50182124a87.ctex"]
+source_file="res://assets/icons/weapons/ember_cleaver.png"
+dest_files=["res://.godot/imported/ember_cleaver.png-0d9b59bc843f61a8385f3d3a470af977.ctex"]
 
 [params]
 

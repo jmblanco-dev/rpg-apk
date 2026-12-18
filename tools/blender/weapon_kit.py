@@ -1,6 +1,6 @@
 """Piezas comunes de las armas hechas en Blender (v0.64.1).
 
-Lo importan los scripts de cada arma (royal_aegis.py, royal_cleaver.py, royal_scepter.py):
+Lo importan los scripts de cada arma (antler_aegis.py, ember_cleaver.py, sap_staff.py):
 
     sys.path.insert(0, os.path.dirname(__file__))
     import weapon_kit as kit

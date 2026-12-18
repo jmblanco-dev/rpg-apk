@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_aij8l")
-id = &"royal_fury"
-display_name = "Furia real"
-item_id = &"royal_cleaver"
+id = &"ember_fury"
+display_name = "Furia de ceniza"
+item_id = &"ember_cleaver"
 trigger = 2
 stat = &"physical_damage"
 values = PackedFloat32Array(0.12, 0.18, 0.25)

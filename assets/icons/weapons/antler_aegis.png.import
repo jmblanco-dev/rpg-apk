@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cjnc6kvfgdmop"
-path="res://.godot/imported/royal_fangs.png-ac2add71cd67536679c38b06babaf158.ctex"
+uid="uid://d2cgayg8ptkr3"
+path="res://.godot/imported/antler_aegis.png-9bf66b346f8b12226cbcc6a4e3165d23.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/weapons/royal_fangs.png"
-dest_files=["res://.godot/imported/royal_fangs.png-ac2add71cd67536679c38b06babaf158.ctex"]
+source_file="res://assets/icons/weapons/antler_aegis.png"
+dest_files=["res://.godot/imported/antler_aegis.png-9bf66b346f8b12226cbcc6a4e3165d23.ctex"]
 
 [params]
 

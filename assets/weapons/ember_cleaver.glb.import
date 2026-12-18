@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://donut5aciu23"
-path="res://.godot/imported/royal_aegis.glb-82710202135d712c50a04d7cb9cce2e2.scn"
+uid="uid://bff4u0p3yqygl"
+path="res://.godot/imported/ember_cleaver.glb-454abb739c9cc49179bb2635a983a1db.scn"
 
 [deps]
 
-source_file="res://assets/weapons/royal_aegis.glb"
-dest_files=["res://.godot/imported/royal_aegis.glb-82710202135d712c50a04d7cb9cce2e2.scn"]
+source_file="res://assets/weapons/ember_cleaver.glb"
+dest_files=["res://.godot/imported/ember_cleaver.glb-454abb739c9cc49179bb2635a983a1db.scn"]
 
 [params]
 

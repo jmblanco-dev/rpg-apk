@@ -72,6 +72,8 @@ const PATHS: Array = [
 	[Vector2(-96, -40), Vector2(-78, -36), Vector2(-52, -36), Vector2(-40, -28)],
 	# v0.60.0: senda del Claro al círculo de la Penumbra.
 	[Vector2(-53.5, 46.5), Vector2(-64, 58), Vector2(-74, 68), Vector2(-78.4, 71.2)],
+	# v0.82.0: senda del escarpe a la Hondonada del Draco (cruza el canal del molino).
+	[Vector2(10, -60), Vector2(4, -72), Vector2(-1, -82), Vector2(-4, -89)],
 ]
 
 ## Río: baja del acantilado del norte y sale por el sur, entre el bosque y la aldea.
@@ -198,6 +200,8 @@ static func glades() -> Array[Vector2]:
 		for fig in RegionOne.FIGS:
 			list.append(_flat(fig))
 		list.append(_flat(RegionOne.ROOT_LAIR))
+		# v0.82.0: el claro ante la Hondonada del Draco.
+		list.append(_flat(RegionOne.LAIR_DOOR + Vector3(0, 0, 3.0)))
 		for id: StringName in RegionOne.GUARDIAN_FLAMES:
 			if RegionOne.GUARDIAN_FLAMES[id][0] == RegionOne.FOREST:
 				list.append(_flat(RegionOne.GUARDIAN_FLAMES[id][2]))
@@ -518,7 +522,7 @@ static func reserved_points() -> Array[Vector3]:
 	list.append(RegionOne.ROOT_LAIR)
 	list.append_array(RegionOne.SLUICE_GATES)
 	list.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR,
-		RegionOne.TEMPLE_DOOR, RegionOne.THORN_POCKET, RegionOne.PLAZA_PORTAL, RegionOne.SLUICE_SOURCE, RegionOne.SLUICE_WHEEL])
+		RegionOne.TEMPLE_DOOR, RegionOne.LAIR_DOOR, RegionOne.THORN_POCKET, RegionOne.PLAZA_PORTAL, RegionOne.SLUICE_SOURCE, RegionOne.SLUICE_WHEEL])
 	list.append_array(RegionOne.VILLAGE_HUTS)
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
 		list.append(camp["at"])

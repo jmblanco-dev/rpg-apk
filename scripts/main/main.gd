@@ -14,6 +14,12 @@ const BOSS_SCENES := {
 	&"gel_guard": preload("res://scenes/enemies/gel_guard.tscn"),
 	&"withered_root": preload("res://scenes/enemies/withered_root.tscn"),
 	&"ash_stag": preload("res://scenes/enemies/ash_stag.tscn"),
+	# v0.82.0: el Draco semanal del Bosque (WeeklyBoss).
+	&"sylvaryn": preload("res://scenes/enemies/sylvaryn.tscn"),
+}
+## Marcas de fase en la barra de jefe (por defecto, la mitad).
+const BOSS_PHASE_MARKS := {
+	&"sylvaryn": [0.6, 0.25],
 }
 ## Prólogo: el claro del portal con enemigos apagados (docs/STORY.md §6.1).
 const CLEARING_SCRIPT := preload("res://scripts/world/clearing_builder.gd")
@@ -28,6 +34,7 @@ const REGION_SCRIPTS := {
 	RegionOne.FOREST: preload("res://scripts/world/forest_builder.gd"),
 	RegionOne.CAVE: preload("res://scripts/region/cave_builder.gd"),
 	RegionOne.TEMPLE: preload("res://scripts/region/temple_builder.gd"),
+	RegionOne.LAIR: preload("res://scripts/region/lair_builder.gd"),
 }
 const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
@@ -162,6 +169,9 @@ func _ready() -> void:
 	spawner.setup(player, arena)
 	spawner.camps = arena.camp_layout()
 	spawner.enemy_killed.connect(_on_enemy_killed)
+	# La Hondonada del Draco (v0.82.0) es sólo la sala del jefe: nada más aparece.
+	if location == RegionOne.LAIR:
+		spawner.paused = true
 	if location == StoryProgress.PLAZA:
 		# La Plaza está siempre en calma: sólo muñecos, y golpearlos no da nada.
 		spawner.paused = true
@@ -232,6 +242,8 @@ func _ready() -> void:
 		warm.append(BOSS_SCENES[&"withered_root"])
 	if arena is TempleBuilder:
 		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
+	if arena is LairBuilder:
+		warm.append(BOSS_SCENES[&"sylvaryn"])
 	if region or arena is DunesBuilder:
 		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
@@ -327,7 +339,7 @@ func spawn_boss(boss_id: StringName = BOSS_SCENE_ID) -> Enemy:
 	Sfx.play(Sfx.BOSS_DIE)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_toast("¡Cuidado: %s!" % boss.data.display_name, Color(1.0, 0.82, 0.3), 2.6)
-	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array([0.5]))
+	hud.boss_bar.show_boss(boss, boss.data.display_name, PackedFloat32Array(BOSS_PHASE_MARKS.get(boss_id, [0.5])))
 	_refresh_objective()
 	return boss
 
@@ -348,7 +360,7 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	kills_to_boss = KILLS_PER_BOSS
 	# Tras el Guardián el claro queda en calma; en la región siguen los campamentos.
 	var prologue_done := in_prologue and enemy.data.id == &"gel_guard"
-	spawner.paused = (not in_prologue and region == null) or prologue_done
+	spawner.paused = (not in_prologue and region == null) or prologue_done or location == RegionOne.LAIR
 	if prologue_done:
 		spawner.clear_camps()
 	_refresh_objective()
@@ -359,7 +371,9 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	var gems := GemRewards.claim(player.progression, achievement)
 	if gems > 0:
 		hud.show_achievement(GemRewards.display_name(achievement), gems)
-	_drop_treasure(enemy.global_position)
+	# El Draco semanal no deja cofre: su premio es el de la semana (WeeklyBoss, RegionDirector).
+	if not WeeklyBoss.is_dragon(enemy.data.id):
+		_drop_treasure(enemy.global_position)
 	GameSession.save_now()
 
 
@@ -677,11 +691,15 @@ static func travel_title(from: String, place: String) -> String:
 				return "Saliendo de la cueva"
 			if from == RegionOne.TEMPLE:
 				return "Saliendo del templo"
+			if from == RegionOne.LAIR:
+				return "Saliendo de la Hondonada"
 			return "Entrando en el Bosque Esmeralda"
 		RegionOne.CAVE:
 			return "Recorriendo la cueva" if from == RegionOne.CAVE else "Entrando en la cueva"
 		RegionOne.TEMPLE:
 			return "Recorriendo el templo" if from == RegionOne.TEMPLE else "Entrando en el templo"
+		RegionOne.LAIR:
+			return "Bajando a la Hondonada del Draco"
 		WorldRegions.DUNES_LOCATION:
 			return "Cruzando a las Dunas Doradas"
 	return "Viajando"
@@ -769,6 +787,9 @@ func _fade_and_reload(title: String) -> void:
 
 ## Botín al momento (sin recoger del suelo): oro, materiales y, a veces, una pieza.
 func _give_loot(enemy: Enemy) -> void:
+	# Los dracos guardianes (v0.82.0) sólo dan su recompensa semanal (DragonLair).
+	if WeeklyBoss.is_dragon(enemy.data.id):
+		return
 	var progression := player.progression
 	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng, WorldRegions.world_level(story))
 	var kept := progression.collect_loot(drop)
@@ -789,6 +810,7 @@ func _zone_label() -> String:
 		RegionOne.FOREST: return "Bosque"
 		RegionOne.CAVE: return "Cueva · Raíces hondas" if int($Arena.get("cave_floor")) == 1 else "Cueva"
 		RegionOne.TEMPLE: return "Templo · piso %d" % int($Arena.get("temple_floor"))
+		RegionOne.LAIR: return "Hondonada del Draco"
 		WorldRegions.DUNES_LOCATION: return "Dunas"
 	return location
 

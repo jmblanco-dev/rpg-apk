@@ -528,10 +528,14 @@ func _build_ascend() -> void:
 	var passive := GearPassiveCatalog.get_default().for_item(item.id)
 	if passive:
 		_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
-	_add_note("Arma avanzada: no se fusiona. Bram la asciende con la esencia de su jefe (se gana venciéndolo de nuevo). Conserva nivel y afinación.")
+	_add_note("Arma avanzada: no se fusiona. Bram la asciende con %s, que suelta cada semana el Draco de su región. Conserva nivel y afinación." % WeeklyBoss.essence_plural(item.weapon.region))
 	_cost.show_cost(GearForge.ascend_cost(item, _progression.wallet), _progression.wallet)
 	_cost.visible = true
 	_action.disabled = false
+
+
+## Región cuyas armas avanzadas se fabrican aquí (de momento sólo el Bosque).
+const CRAFT_REGION := WorldRegions.FOREST
 
 
 ## Fabricar otra arma avanzada de una región cuyo jefe ya se ha vencido.
@@ -539,11 +543,11 @@ func _build_craft() -> void:
 	_action.text = "Fabricar"
 	_name.text = "Armas avanzadas"
 	_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
-	_kind.text = "Arena · Rey Limo"
+	_kind.text = "Bosque · %s" % BossRewards.boss_name_for(CRAFT_REGION)
 	_tile.item = null
 	_tile.slot = GearSlot.Slot.WEAPON
-	var unlocked := BossRewards.region_unlocked(_progression, &"arena")
-	var weapons := BossRewards.region_weapons(&"arena")
+	var unlocked := BossRewards.region_unlocked(_progression, CRAFT_REGION)
+	var weapons := BossRewards.region_weapons(CRAFT_REGION)
 	if craft_id == &"" and not weapons.is_empty():
 		craft_id = weapons[0].variant_id
 	var grid := GridContainer.new()
@@ -566,7 +570,7 @@ func _build_craft() -> void:
 		if passive:
 			_add_line("[color=#%s]✦ %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(WeaponQuality.Grade.EPIC)], 15)
 	if not unlocked:
-		_add_note("Derrota al Rey Limo (aparece tras limpiar la arena) para que Bram pueda fabricarlas. La primera victoria ya te da la de tu clase.")
+		_add_note("Derrota al %s en el templo para que Bram pueda fabricarlas. La primera victoria ya te da la de tu clase." % BossRewards.boss_name_for(CRAFT_REGION))
 		_cost.visible = false
 		_action.disabled = true
 		return

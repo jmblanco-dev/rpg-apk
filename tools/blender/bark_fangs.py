@@ -1,10 +1,10 @@
-"""Colmillos de gel (royal_fangs): una daga del Rey Limo, modelada por código.
+"""Colmillos de gel (bark_fangs): una daga del Rey Limo, modelada por código.
 
 Uso (desde la raíz del proyecto):
     /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
-        --python tools/blender/royal_fangs.py
+        --python tools/blender/bark_fangs.py
 
-Escribe assets/weapons/royal_fangs.glb. Diseño propio:
+Escribe assets/weapons/bark_fangs.glb. Diseño propio:
   - Hoja curva en forma de colmillo, con sección de rombo (arista central) y una púa
     en el filo interior, como una gota de limo que se escurre.
   - Núcleo de gel que asoma por las dos caras (brilla con el color del tajo).
@@ -25,7 +25,7 @@ import os
 import bmesh
 import bpy
 
-OUT = os.path.join(os.getcwd(), "assets", "weapons", "royal_fangs.glb")
+OUT = os.path.join(os.getcwd(), "assets", "weapons", "bark_fangs.glb")
 
 # Medidas en metros (antes de WEAPON_SCALE de HeroModel). La daga procedural mide
 # unos 0,62 m de pomo a punta; ésta, algo más, para que el colmillo se lea.

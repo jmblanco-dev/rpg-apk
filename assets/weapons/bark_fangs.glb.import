@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bmq7urxrytj20"
-path="res://.godot/imported/royal_scepter.glb-e155292f361743a14d7f6fa7c051d0be.scn"
+uid="uid://bxwf1l5mse7sf"
+path="res://.godot/imported/bark_fangs.glb-3033d143af1a528f2a5aa7feffcb620c.scn"
 
 [deps]
 
-source_file="res://assets/weapons/royal_scepter.glb"
-dest_files=["res://.godot/imported/royal_scepter.glb-e155292f361743a14d7f6fa7c051d0be.scn"]
+source_file="res://assets/weapons/bark_fangs.glb"
+dest_files=["res://.godot/imported/bark_fangs.glb-3033d143af1a528f2a5aa7feffcb620c.scn"]
 
 [params]
 

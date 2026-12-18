@@ -51,6 +51,11 @@ var campfires: Dictionary = {}
 var figs: Array[FigTree] = []
 var cave_door: PortalArch
 var temple_door: PortalArch
+## v0.82.0: la boca de la Hondonada del Draco (RegionOne.LAIR_DOOR). La cierran raíces
+## vivas hasta «El latido bajo el templo» (open_lair).
+var lair_door: PortalArch
+var _lair_roots: Node3D
+var _lair_root_shape: CollisionShape3D
 var _temple_seal: Node3D
 ## v0.73.0: el sello de raíces se abre a mano al final de «El sello de raíces».
 var seal_interactable: Interactable
@@ -123,6 +128,7 @@ func build() -> void:
 	_build_waterfall()
 	_build_cave_door()
 	_build_temple_door()
+	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
 	_build_stump_ring()
@@ -921,6 +927,75 @@ func _build_cave_mouth() -> void:
 		_put(PropFactory.blob_lite(int(spot.x * 3.0) & 3, 0.24), at.call(spot) + Vector3(0, 0.12, 0), Vector3(0.45, 0.3, 0.4), _vary(STONE_DARK, 0.05), spot.z, false)
 	# Tierra oscura y pisada a la entrada.
 	_put(PropFactory.blob_lite(1, 0.05), at.call(Vector3(0, 0.02, 0.6)), Vector3(2.6, 0.02, 1.8), Color(0.32, 0.29, 0.25), 0.0, false)
+
+
+## La Hondonada del Draco (v0.82.0): una boca oscura bajo dos raíces gigantes que se
+## cruzan en arco, en un montículo de peñas con musgo; escamas de musgo sueltas y setas de
+## luz a la entrada. Cerrada, una celosía de raíces vivas (con colisión). Mira hacia +Z.
+func _build_lair_door() -> void:
+	var door := RegionOne.LAIR_DOOR
+	var root_wood := Color(0.46, 0.36, 0.28)
+	for spot: Array in [[Vector3(-2.7, 0, -0.6), 2.4, 0.6], [Vector3(2.7, 0, -0.6), 2.5, 2.1], [Vector3(-1.5, 0, -2.4), 3.1, 1.3],
+			[Vector3(1.6, 0, -2.5), 3.2, 3.6], [Vector3(0.0, 0, -3.6), 3.6, 5.2], [Vector3(-3.9, 0, -2.2), 2.7, 0.9], [Vector3(4.0, 0, -2.2), 2.6, 3.1]]:
+		var size: float = spot[1]
+		_put(PropFactory.crag(int(spot[2] * 10.0) % 2), door + spot[0] + Vector3(0, -0.15, 0), Vector3(size, size * 1.1, size), _vary(Color.WHITE, 0.04), spot[2])
+	for side: float in [-1.0, 1.0]:
+		_add_obstacle(door + Vector3(side * 2.7, 0, -0.6), 1.5)
+		# Raíz gigante: sube de un lado y se curva sobre la boca hasta el otro.
+		for k in 5:
+			var t := k / 4.0
+			var at := Vector3(side * lerpf(2.2, -0.4, t), 0.4 + sin(t * PI * 0.9) * 3.0, -0.2 + side * 0.15)
+			_put(PropFactory.trunk(), door + at, Vector3(0.42 - t * 0.12, 1.5, 0.42 - t * 0.12), _vary(root_wood, 0.04), 0.0, true, Vector3(0, 0, side * lerpf(0.2, 1.4, t)))
+	# Musgo encima y escamas verdes sueltas: aquí duerme algo grande.
+	for k in 5:
+		_put(PropFactory.blob_lite(k % 4, 0.3), door + Vector3(-1.6 + k * 0.8, 3.2 + (k % 2) * 0.25, -0.7), Vector3(0.8, 0.26, 0.7), _vary(MOSS, 0.05), k * 1.3, false)
+	for spot: Vector3 in [Vector3(-1.6, 0, 1.4), Vector3(1.1, 0, 1.9), Vector3(2.4, 0, 0.9)]:
+		_put(PropFactory.cone(4), door + spot + Vector3(0, 0.05, 0), Vector3(0.28, 0.06, 0.36), Color(0.48, 0.86, 0.46), spot.x * 2.0, false, Vector3(PI * 0.5, 0, 0))
+	for spot: Array in [[Vector3(-2.1, 0, 0.7), 0.6], [Vector3(-2.5, 0, 1.3), 0.4], [Vector3(2.1, 0, 0.8), 0.52]]:
+		var size: float = spot[1]
+		_put(PropFactory.giant_mushroom(Color(0.5, 0.95, 0.55)), door + spot[0], Vector3.ONE * size, Color.WHITE, size * 7.0, false)
+	_put(PropFactory.blob_lite(1, 0.05), door + Vector3(0, 0.02, 0.7), Vector3(2.6, 0.02, 1.8), Color(0.3, 0.3, 0.24), 0.0, false)
+	lair_door = PortalArch.new()
+	lair_door.name = "LairDoor"
+	lair_door.position = door
+	add_child(lair_door)
+	lair_door.setup("Entrar en la Hondonada del Draco", Color(0.5, 1.0, 0.55), &"cave")
+	lair_door.light(false)
+	_add_obstacle(door, 1.2)
+	# Cerrada: una celosía de raíces vivas.
+	_lair_roots = Node3D.new()
+	_lair_roots.name = "LairRoots"
+	_lair_roots.position = door + Vector3(0, 0, 0.6)
+	add_child(_lair_roots)
+	var bark := ToonMaterials.toon(root_wood, 0.3, true)
+	for i in 5:
+		var root := MeshInstance3D.new()
+		root.mesh = PropFactory.trunk()
+		root.material_override = bark
+		root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.scale = Vector3(0.2, 2.6, 0.2)
+		root.position = Vector3(-1.4 + i * 0.7, 1.1, 0)
+		root.rotation.z = 0.45 if i % 2 == 0 else -0.45
+		_lair_roots.add_child(root)
+	_lair_root_shape = _collider(door + Vector3(0, 0, 0.6), Vector3(3.6, 3, 0.8))
+
+
+## Abre la Hondonada del Draco: las raíces se retiran.
+func lair_is_open() -> bool:
+	return _lair_roots == null or _lair_root_shape.disabled
+
+
+func open_lair(animated: bool = true) -> void:
+	if lair_is_open():
+		return
+	_lair_root_shape.disabled = true
+	if not animated:
+		_lair_roots.visible = false
+		return
+	CombatFX.burst(RegionOne.LAIR_DOOR + Vector3(0, 1.4, 0.6), Color(0.7, 1.5, 0.6), 22, 3.5, 0.12, 0.8, 0.0, 180.0)
+	var tween := create_tween()
+	tween.tween_property(_lair_roots, "scale", Vector3(1.3, 0.02, 1.3), 0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void: _lair_roots.visible = false)
 
 
 ## El templo: fachada de piedra con columnas y escalinata. Hasta despertar las tres

@@ -25,6 +25,7 @@ const ENEMIES := [
 	"res://resources/enemies/root_wraith.tres",
 	"res://resources/enemies/slime_king.tres",
 	"res://resources/enemies/ash_stag.tres",
+	"res://resources/enemies/sylvaryn.tres",
 ]
 const ACCENT := Color(0.55, 0.85, 1.0)
 const MUTED := Color(0.78, 0.78, 0.9)
@@ -205,31 +206,56 @@ func _entry(title: String, subtitle: String, lines: PackedStringArray, color: Co
 	return card
 
 
+func _story() -> StoryProgress:
+	return _progression.story if _progression.story else StoryProgress.new(_progression.profile)
+
+
 func _hex(color: Color) -> String:
 	return color.to_html(false)
 
 
 # --- Secciones -------------------------------------------------------------------------
 
+## Ficha del draco guardián de una región (v0.82.0): estado de la semana, escamas
+## reunidas y victorias.
+func _dragon_card(region: StringName) -> Control:
+	var info := WeeklyBoss.dragon(region)
+	var story := _story()
+	var unlocked := WeeklyBoss.is_unlocked(_progression, region)
+	var ready := WeeklyBoss.reward_ready(_progression, story, region)
+	var essence: StringName = info["essence"]
+	var scales := _progression.wallet.material(essence)
+	var wins := WeeklyBoss.wins(story, region)
+	var status_color := Color(0.55, 1.0, 0.6) if ready else (ACCENT if unlocked else MUTED)
+	var lines: PackedStringArray = [
+		"Duerme bajo el templo, en la Hondonada del Draco. Una vez por semana (cada lunes) su premio vuelve: %s, oro y una pieza Épica o mejor de vida. Las demás veces es sólo práctica." % WeeklyBoss.essence_count(region, WeeklyBoss.ESSENCE_PER_WEEK),
+		"[color=#%s]%s[/color]" % [_hex(status_color), WeeklyBoss.status_text(_progression, story, region) if unlocked else "Despierta cuando venzas al %s." % BossRewards.boss_name_for(region)],
+		"Tienes %s · Calmado %d %s." % [WeeklyBoss.essence_count(region, scales), wins, "vez" if wins == 1 else "veces"],
+	]
+	var card := _entry("%s, %s" % [info["name"], info["title"]], "Draco guardián · jefe semanal", lines, Color(0.55, 1.0, 0.5), null, not unlocked)
+	return card
+
+
 func _advanced() -> Control:
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	column.add_child(_dragon_card(WorldRegions.FOREST))
 	var grid := _grid(2)
+	column.add_child(grid)
 	for weapon in WeaponCatalog.get_default().weapons:
 		if not weapon.advanced:
 			continue
-		var boss_name := ""
-		for boss_id: StringName in BossRewards.BOSSES:
-			if BossRewards.BOSSES[boss_id]["region"] == weapon.region:
-				boss_name = BossRewards.BOSSES[boss_id]["name"]
+		var boss_name := BossRewards.boss_name_for(weapon.region)
 		var unlocked := BossRewards.region_unlocked(_progression, weapon.region)
 		var owned := _progression.inventory.find_in_bag(weapon.variant_id) != null or _progression.profile.equipped_weapon == String(weapon.variant_id)
 		var lines: PackedStringArray = [
 			weapon.description,
-			"Sale la primera vez que vences al %s (Épica). Después, Bram la sube y fabrica con su esencia." % boss_name,
+			"Sale la primera vez que vences al %s (Épica). Bram la asciende y fabrica otras con %s, del Draco semanal de la región." % [boss_name, WeeklyBoss.essence_plural(weapon.region)],
 			"[color=#%s]%s[/color]" % [_hex(Color(0.55, 1.0, 0.6) if owned else (ACCENT if unlocked else MUTED)), "La tienes" if owned else ("Bram ya puede fabricarla" if unlocked else "Aún no has vencido a su jefe")],
 		]
 		var item := GearItem.create(weapon.variant_id, WeaponQuality.Grade.EPIC)
 		grid.add_child(_entry(weapon.display_name, "%s avanzada · Daño %d" % [WeaponsTab.style_name(weapon.style), item.weapon_damage()], lines, WeaponsTab.STYLE_COLORS.get(weapon.style, UiStyle.GOLD), item, not unlocked and not owned))
-	return grid
+	return column
 
 
 func _sets() -> Control:
@@ -432,14 +458,19 @@ func _enemies() -> Control:
 		if enemy == null:
 			continue
 		var lines: PackedStringArray = ["Vida %d · Golpe %d · %s" % [enemy.max_health, enemy.attack_damage, "A distancia" if enemy.preferred_distance > 0.0 else "Cuerpo a cuerpo"]]
-		if enemy.loot:
+		if WeeklyBoss.is_dragon(enemy.id):
+			var region := WeeklyBoss.region_of(enemy.id)
+			lines.append("Draco guardián. Tres fases: muerde, barre con la cola y escupe esporas; al 60 %% alza el vuelo y siembra semillas que estallan; al 25 %% lo cubre la Penumbra (rómpele la coraza del pecho).")
+			var dragon_wins := WeeklyBoss.wins(_story(), region)
+			lines.append("[color=#%s]%s · calmado %d %s.[/color]" % [_hex(UiStyle.GOLD), WeeklyBoss.status_text(_progression, _story(), region), dragon_wins, "vez" if dragon_wins == 1 else "veces"])
+		elif enemy.loot:
 			var drops: PackedStringArray = ["%d-%d de oro" % [enemy.loot.gold_min, enemy.loot.gold_max]]
 			for entry: Dictionary in enemy.loot.materials:
 				drops.append("%s (%d %%)" % [MaterialCatalog.get_default().display_name(entry["id"]), roundi(float(entry["chance"]) * 100.0)])
 			lines.append("Botín: " + ", ".join(drops) + ", a veces una pieza.")
 		if BossRewards.is_boss(enemy.id):
 			var wins := BossRewards.wins(_progression, enemy.id)
-			lines.append("Aparece tras limpiar la arena. Primera victoria: arma avanzada y un logro. Luego, esencia.")
+			lines.append("Jefe del templo. Primera victoria: el arma avanzada del Bosque y un logro.")
 			lines.append("[color=#%s]Vencido %d %s.[/color]" % [_hex(UiStyle.GOLD), wins, "vez" if wins == 1 else "veces"])
 		var color := Color(1.0, 0.55, 0.35) if enemy.rank == EnemyData.Rank.BOSS else Color(0.55, 0.85, 0.5)
 		grid.add_child(_entry(enemy.display_name, RANK_NAMES.get(int(enemy.rank), ""), lines, color))

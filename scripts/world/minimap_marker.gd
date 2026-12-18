@@ -6,7 +6,7 @@ extends Node3D
 ## Por tipo (región 1, prompt 4): objetivo de la misión seguida (principal) y de una
 ## secundaria, fogata de viaje, cofre y esquirla. Se añaden al final: las escenas
 ## guardadas con un valor numérico siguen igual.
-enum Kind { OBJECTIVE, POINT_OF_INTEREST, NPC, IMPORTANT_ENEMY, SIDE_OBJECTIVE, WAYPOINT, CHEST, SHARD, PIN }
+enum Kind { OBJECTIVE, POINT_OF_INTEREST, NPC, IMPORTANT_ENEMY, SIDE_OBJECTIVE, WAYPOINT, CHEST, SHARD, PIN, DRAGON }
 
 const GROUP := &"minimap_markers"
 
@@ -20,6 +20,7 @@ const KIND_COLORS := {
 	Kind.CHEST: Color(0.9, 0.7, 0.42),
 	Kind.SHARD: Color(1.0, 0.55, 0.85),
 	Kind.PIN: Color(1.0, 0.42, 0.42),
+	Kind.DRAGON: Color(0.55, 1.0, 0.5),
 }
 ## Nombre en la leyenda del mapa grande.
 const KIND_NAMES := {
@@ -32,6 +33,7 @@ const KIND_NAMES := {
 	Kind.SHARD: "Esquirla",
 	Kind.IMPORTANT_ENEMY: "Jefe",
 	Kind.PIN: "Tu marca",
+	Kind.DRAGON: "Draco guardián",
 }
 
 @export var kind: Kind = Kind.POINT_OF_INTEREST
@@ -39,6 +41,14 @@ const KIND_NAMES := {
 @export var pin_to_edge: bool = true
 ## Cofres (v0.79.0): su calidad (0 común … 3 legendario); −1, el rombo de siempre.
 var tier: int = -1
+## Texto bajo la marca en el mapa grande (v0.82.0: «Disponible» o la cuenta atrás del draco).
+var caption: String = ""
+## Si es válido, da el texto al dibujar (una cuenta atrás siempre al día).
+var caption_source := Callable()
+
+
+func get_caption() -> String:
+	return String(caption_source.call()) if caption_source.is_valid() else caption
 
 
 func _enter_tree() -> void:
@@ -58,8 +68,39 @@ static func draw_icon(canvas, center: Vector2, half: float, marker_kind: int) ->
 		HudArt.star(canvas, center, half * 1.25, color)
 	elif marker_kind == Kind.PIN:
 		draw_pin(canvas, center, half, color)
+	elif marker_kind == Kind.DRAGON:
+		draw_dragon(canvas, center, half, color)
 	else:
 		HudArt.diamond(canvas, center, half, color)
+
+
+## Draco guardián (v0.82.0): cabeza con cuernos entre dos alas, vista de frente.
+static func draw_dragon(canvas, center: Vector2, half: float, color: Color) -> void:
+	var s := half * 1.25
+	var wings: Array[PackedVector2Array] = []
+	for side: float in [-1.0, 1.0]:
+		wings.append(PackedVector2Array([
+			center + Vector2(side * 0.25, -0.1) * s, center + Vector2(side * 1.15, -0.75) * s,
+			center + Vector2(side * 0.95, 0.05) * s, center + Vector2(side * 0.7, 0.45) * s,
+			center + Vector2(side * 0.3, 0.3) * s]))
+	var head := PackedVector2Array([
+		center + Vector2(-0.38, -0.35) * s, center + Vector2(-0.55, -0.95) * s, center + Vector2(-0.15, -0.5) * s,
+		center + Vector2(0.15, -0.5) * s, center + Vector2(0.55, -0.95) * s, center + Vector2(0.38, -0.35) * s,
+		center + Vector2(0.3, 0.45) * s, center + Vector2(0.0, 0.85) * s, center + Vector2(-0.3, 0.45) * s])
+	for shape: PackedVector2Array in wings + [head]:
+		var grown := PackedVector2Array()
+		var mid := Vector2.ZERO
+		for v in shape:
+			mid += v
+		mid /= shape.size()
+		for v in shape:
+			grown.append(v + (v - mid).normalized() * 2.0)
+		canvas.draw_colored_polygon(grown, UiStyle.INK)
+	for wing in wings:
+		canvas.draw_colored_polygon(wing, color.darkened(0.25))
+	canvas.draw_colored_polygon(head, color)
+	for side: float in [-1.0, 1.0]:
+		canvas.draw_circle(center + Vector2(side * 0.15, -0.1) * s, maxf(1.2, s * 0.09), Color(1.0, 0.85, 0.3))
 
 
 ## Dibuja la marca de un nodo: los cofres con su calidad, el resto por tipo.

@@ -160,19 +160,23 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
     elección**.
   - Los cofres pueden dar un **fragmento comodín** en poca cantidad, para acelerar; nunca son la
     única vía.
-- **Implementado (v0.18.0), en la arena de pruebas:**
-  - **Rey Limo** (`slime_king`): aparece tras 15 bajas, ocupa la barra de jefe y vuelve a
-    aparecer otras 15 bajas después. Además de su botín (oro ×10, materiales, pieza Rara o mejor):
-    primera victoria → arma avanzada Épica del estilo afín a la clase (si no tiene, del arma que
-    lleva), aunque la mochila esté llena; cada victoria siguiente → 3 **Esencia real**
-    (`BossRewards`, victorias guardadas en `profile.boss_kills`, formato 6).
-  - Armas avanzadas de la arena (`WeaponData.advanced`, `region`, `essence_id`): Égida real,
-    Cuchilla del Rey, Colmillos de gel y Cetro gelatinoso. Daño base ×1,35 frente a su tipo y su
-    propia pasiva fuerte (Coraza real, Furia real, Frenesí, Marea de éter). No salen como botín
-    ni se fusionan. En el Códice (maestría) cuentan como su tipo.
+- **Implementado (v0.18.0; jefe y draco desde v0.82.0):**
+  - Las armas avanzadas son de una región (`WeaponData.advanced`, `region`, `essence_id`). Las
+    del Bosque: Égida de Asta, Hoja de Ceniza Viva, Colmillos de Corteza y Báculo de Savia.
+    Daño base ×1,35 frente a su tipo y su propia pasiva fuerte (Coraza de asta, Furia de
+    ceniza, Frenesí de corteza, Marea de savia). No salen como botín ni se fusionan. En el
+    Códice (maestría) cuentan como su tipo.
+  - **Primera victoria contra el jefe del templo** (Ciervo de Ceniza): la avanzada Épica del
+    estilo afín a la clase (si no tiene, la del arma que lleva), aunque la mochila esté llena
+    (`BossRewards`, victorias en `profile.boss_kills`).
+  - **La esencia sale del Draco semanal de la región** (`WeeklyBoss`): 6 **Escamas de
+    Sylvaryn** por semana, con 900 de oro y una pieza Épica (25 % Legendaria) de vida o
+    regeneración. Se reinicia el lunes a las 00:00, hora local; las demás victorias son
+    práctica sin botín. Se abre al vencer al jefe del templo.
   - Forja: **Ascender** Épica→Legendaria 12 esencias + 600 oro; Legendaria→Mítica 24 + 1500
     (el núcleo de la versión difícil llegará con las mazmorras). **Fabricar** otra de la región:
-    20 esencias + 800 oro, Épica, sólo tras vencer a su jefe.
+    20 esencias + 800 oro, Épica, sólo tras vencer a su jefe. Los fragmentos comodín sirven
+    de esencia.
   - Generado con `tools/items/make_advanced.gd` (después `make_loot.gd` y `make_passives.gd`).
 - La habilidad evoluciona: Épica (base), Legendaria (mejora + efecto complementario), Mítica
   (potencial máximo + modificación exclusiva). Con probabilidades, duraciones, enfriamientos y

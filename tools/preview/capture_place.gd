@@ -50,6 +50,11 @@ func _run() -> void:
 			story.profile.story["done"][quest_id] = true
 		for milestone: StringName in StoryFeatures.MILESTONES:
 			story.reach(milestone)
+	# --dragon (v0.82.0): el Ciervo vencido y «El latido bajo el templo» hecha (la
+	# Hondonada abierta y el Draco semanal disponible).
+	if args.has("--dragon"):
+		GameSession.progression.profile.boss_kills["ash_stag"] = 1
+		story.profile.story["done"]["r1_dragon"] = true
 	# --flag NOMBRE (repetible): pone esa bandera de la historia (r1_puzzle_sluice…).
 	for k in args.size() - 1:
 		if args[k] == "--flag":
@@ -138,7 +143,7 @@ func _run() -> void:
 	var bag_at := args.find("--bag")
 	if bag_at >= 0:
 		var player := main.get_node("Player") as Player
-		var ids := [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff", &"hunter_bow", &"royal_fangs"]
+		var ids := [&"knight_sword", &"greatsword", &"twin_daggers", &"arcane_staff", &"hunter_bow", &"bark_fangs"]
 		for grade in WeaponQuality.Grade.size():
 			player.progression.inventory.add(GearItem.create(ids[grade % ids.size()], grade))
 		var tab_name := args[bag_at + 1].to_upper() if bag_at + 1 < args.size() and not args[bag_at + 1].begins_with("-") else "EQUIPMENT"

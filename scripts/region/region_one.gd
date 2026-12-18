@@ -9,15 +9,16 @@ extends RefCounted
 ##   interiores con carga propia: la cueva y el templo (un piso por carga).
 ## - La cámara mira desde +X+Z: avanzar hacia -X-Z es «subir» por la pantalla. Lo alto
 ##   (cascada, templo, acantilados) va en los lados lejanos.
-## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): jefe semanal por zona (repetible una vez por
-## semana, jefe difícil con mejoras específicas de esa zona como recompensa; docs/PENDING.md).
+## v0.82.0: el jefe semanal de la región (WeeklyBoss) vive en la Hondonada del Draco (LAIR).
 
 ## Lugares (StoryProgress.location()). El exterior reutiliza el id «forest».
 const FOREST := "forest"
 const CAVE := "cave"
 const TEMPLE := "temple"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE]
-const INTERIORS: Array[String] = [CAVE, TEMPLE]
+## v0.82.0: la Hondonada del Draco, guarida de Sylvaryn (el Draco semanal, WeeklyBoss).
+const LAIR := "lair"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR]
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -53,6 +54,19 @@ const VILLAGE_HUTS: Array[Vector3] = [Vector3(95.0, 0, 69.0), Vector3(84.5, 0, 7
 ## Puerta de la cueva y del templo en el exterior.
 const CAVE_DOOR := Vector3(-113.0, 0.0, -18.0)
 const TEMPLE_DOOR := Vector3(-78.0, 0.0, -90.0)
+## v0.82.0: la boca de la Hondonada del Draco, al norte del escarpe (pasado el canal). Mira
+## hacia +Z. Se abre con «El latido bajo el templo» (r1_dragon).
+const LAIR_DOOR := Vector3(-4.0, 0.0, -91.5)
+
+## La Hondonada por dentro: un círculo de raíces gigantes (LairBuilder). Centro en el
+## origen; la entrada al sureste (cerca de la cámara), el mural al noroeste.
+const LAIR_HALF := 20.0
+const LAIR_RADIUS := 15.0
+const LAIR_ENTRY := Vector3(10.2, 0.0, 10.2)
+const LAIR_MURAL := Vector3(-9.0, 0.0, -9.0)
+## Dónde duerme Sylvaryn (aparece al cruzar LAIR_WAKE desde la entrada).
+const LAIR_NEST := Vector3(-2.0, 0.0, -2.0)
+const LAIR_WAKE := 9.5
 
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
@@ -373,6 +387,8 @@ const LEVELS := {
 	"temple": Vector2i(7, 12),
 	# v0.59.0: las Raíces hondas son de después del templo.
 	"cave_1": Vector2i(9, 12),
+	# v0.82.0: el Draco semanal, por encima del tope del bosque (luego lo sube el nivel de mundo).
+	"lair": Vector2i(13, 14),
 }
 
 

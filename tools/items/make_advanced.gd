@@ -1,24 +1,26 @@
 extends SceneTree
-## Genera el jefe de la arena (Rey Limo), su escena y las armas avanzadas de la
-## región (una por estilo). Después hay que regenerar el botín y las pasivas:
+## Genera las armas avanzadas del Bosque (una por estilo; las da el Ciervo de Ceniza y se
+## mejoran con escamas de Sylvaryn, v0.82.0) y, con --boss, el Rey Limo y su escena. Después hay que regenerar el botín y las pasivas:
 ##   Godot --headless --path . -s res://tools/items/make_advanced.gd
 ##   Godot --headless --path . -s res://tools/items/make_loot.gd
 ##   Godot --headless --path . -s res://tools/items/make_passives.gd
 
-const REGION := &"arena"
-const ESSENCE := &"royal_essence"
+const REGION := &"forest"
+const ESSENCE := &"sylvaryn_scale"
 
 ## [id, nombre, descripción, base, color de hoja, color de acento, color del tajo]
 const WEAPONS := {
-	"knight_sword": ["royal_aegis", "Égida real", "Espada y escudo bañados en la gelatina dorada del Rey Limo. Lo que golpea, rebota.", Color(1.0, 0.92, 0.55), Color(0.45, 0.95, 0.45), Color(1.0, 0.9, 0.5)],
-	"greatsword": ["royal_cleaver", "Cuchilla del Rey", "Un mandoble que cortó la corona del Rey Limo. Todavía tiembla.", Color(0.65, 1.0, 0.5), Color(1.0, 0.8, 0.3), Color(0.7, 1.0, 0.5)],
-	"twin_daggers": ["royal_fangs", "Colmillos de gel", "Dos hojas translúcidas, rápidas como un salto de limo.", Color(0.55, 1.0, 0.75), Color(1.0, 0.85, 0.35), Color(0.6, 1.0, 0.8)],
-	"arcane_staff": ["royal_scepter", "Cetro gelatinoso", "El cetro del Rey Limo. Su núcleo dorado guarda Éter.", Color(1.0, 0.85, 0.45), Color(0.5, 1.0, 0.55), Color(1.0, 0.9, 0.5)],
+	"knight_sword": ["antler_aegis", "Égida de Asta", "Espada y escudo hechos con la cornamenta que el Ciervo de Ceniza dejó al caer. Aún guarda brasas: lo que golpea, rebota.", Color(0.95, 0.88, 0.72), Color(1.0, 0.55, 0.25), Color(1.0, 0.72, 0.42)],
+	"greatsword": ["ember_cleaver", "Hoja de Ceniza Viva", "Un mandoble templado en las brasas del Ciervo de Ceniza. Donde corta, la ceniza vuelve a ser verde.", Color(0.8, 0.76, 0.74), Color(1.0, 0.5, 0.2), Color(1.0, 0.64, 0.32)],
+	"twin_daggers": ["bark_fangs", "Colmillos de Corteza", "Dos hojas de corteza viva del templo, rápidas como el salto de un ciervo.", Color(0.58, 0.95, 0.6), Color(1.0, 0.75, 0.35), Color(0.62, 1.0, 0.62)],
+	"arcane_staff": ["sap_staff", "Báculo de Savia", "Una rama del corazón del templo con una gota de savia que guarda Éter.", Color(1.0, 0.72, 0.3), Color(0.45, 0.9, 0.4), Color(1.0, 0.82, 0.42)],
 }
 
 
 func _initialize() -> void:
-	_make_boss()
+	# v0.82.0: el Rey Limo ya está ajustado a mano (subjefe del templo): sólo con --boss.
+	if OS.get_cmdline_user_args().has("--boss"):
+		_make_boss()
 	_make_weapons()
 	quit()
 

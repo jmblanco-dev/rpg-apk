@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_smh6x")
-id = &"royal_tide"
-display_name = "Marea de éter"
-item_id = &"royal_scepter"
+id = &"sap_tide"
+display_name = "Marea de savia"
+item_id = &"sap_staff"
 trigger = 5
 stat = &"magic_damage"
 values = PackedFloat32Array(0.15, 0.22, 0.3)

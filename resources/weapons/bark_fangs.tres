@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="3_ohhg5"]
 [ext_resource type="Script" path="res://scripts/combat/skills/shadow_dance_skill.gd" id="4_eb0p3"]
 [ext_resource type="Script" path="res://scripts/combat/skills/execution_skill.gd" id="5_hd5va"]
-[ext_resource type="PackedScene" uid="uid://rkypoppekun2" path="res://assets/weapons/royal_fangs.glb" id="6_fangs"]
+[ext_resource type="PackedScene" path="res://assets/weapons/bark_fangs.glb" id="6_fangs"]
 
 [sub_resource type="Resource" id="Finisher"]
 script = ExtResource("1_ciwnu")
@@ -42,10 +42,10 @@ damage_multiplier = 1.1
 
 [resource]
 script = ExtResource("3_ohhg5")
-variant_id = &"royal_fangs"
+variant_id = &"bark_fangs"
 family_id = &"dagger"
-display_name = "Colmillos de gel"
-description = "Dos hojas translúcidas, rápidas como un salto de limo."
+display_name = "Colmillos de Corteza"
+description = "Dos hojas de corteza viva del templo, rápidas como el salto de un ciervo."
 style = 2
 scaling_text = "Agilidad"
 base_damage = 8
@@ -59,10 +59,10 @@ passive = SubResource("Passive")
 skill = SubResource("Skill")
 ultimate = SubResource("Ultimate")
 advanced = true
-region = &"arena"
-essence_id = &"royal_essence"
-blade_color = Color(0.55, 1, 0.75, 1)
-accent_color = Color(1, 0.85, 0.35, 1)
-slash_color = Color(0.6, 1, 0.8, 1)
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+blade_color = Color(0.58, 0.95, 0.6, 1)
+accent_color = Color(1, 0.75, 0.35, 1)
+slash_color = Color(0.62, 1, 0.62, 1)
 model = ExtResource("6_fangs")
 hit_weight = 0.55

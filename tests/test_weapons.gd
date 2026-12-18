@@ -58,7 +58,7 @@ func test_combo_finisher_every_third_hit() -> void:
 	assert_true(staff.is_finisher_step(2), "el bastón remata al tercer golpe")
 	assert_eq(staff.finisher.projectiles, 3, "Triple descarga: tres disparos")
 	assert_true(staff.finisher.spread_degrees > 10.0, "abiertos en abanico")
-	assert_eq(catalog.find(&"royal_scepter").finisher.projectiles, 3, "también el cetro")
+	assert_eq(catalog.find(&"sap_staff").finisher.projectiles, 3, "también el cetro")
 	var bow := catalog.find(&"hunter_bow")
 	assert_true(bow.is_finisher_step(2), "el arco remata al tercer golpe")
 	assert_true(bow.finisher.projectile != null and bow.finisher.projectile.pierce, "Flecha cargada: atraviesa")

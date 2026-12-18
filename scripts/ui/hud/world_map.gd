@@ -336,6 +336,8 @@ static func place_name(arena: ArenaBuilder) -> String:
 		return "Región 1 · Cueva de raíces"
 	if arena is TempleBuilder:
 		return "Región 1 · Templo del Bosque, piso %d" % (arena as TempleBuilder).temple_floor
+	if arena is LairBuilder:
+		return "Región 1 · Hondonada del Draco"
 	if arena is ClearingBuilder:
 		return "Claro del portal"
 	return "Plaza del Corazón"
@@ -439,6 +441,11 @@ func _draw_map() -> void:
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
 		if marker and marker.is_visible_in_tree() and not marker_fogged(_arena, marker):
-			MinimapMarker.draw_marker(_map, c + world_to_map(marker.global_position), 9.0, marker)
+			var at := c + world_to_map(marker.global_position)
+			var half := 13.0 if marker.kind == MinimapMarker.Kind.DRAGON else 9.0
+			MinimapMarker.draw_marker(_map, at, half, marker)
+			var caption := marker.get_caption()
+			if caption != "":
+				UiStyle.text(_map, at + Vector2(-90, half + 4.0), caption, 15, MinimapMarker.KIND_COLORS.get(marker.kind, Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

@@ -60,6 +60,14 @@ const ZONES := {
 		"fog": Color(0.3, 0.33, 0.32), "fog_amount": 0.5,
 		"clouds": 0.0, "shade": Vector3(-0.01, -0.005, 0.02), "light": Vector3(0.02, 0.012, -0.01),
 	},
+	## Región 1 · Hondonada del Draco (v0.82.0): penumbra verdosa bajo las raíces.
+	RegionOne.LAIR: {
+		"sun": Color(0.85, 0.9, 0.78), "sun_energy": 0.55,
+		"ambient": Color(0.55, 0.63, 0.55), "ambient_energy": 0.66,
+		"contrast": 1.06, "saturation": 0.98, "brightness": 0.98,
+		"fog": Color(0.2, 0.25, 0.2), "fog_amount": 0.4,
+		"clouds": 0.0, "shade": Vector3(-0.02, 0.01, 0.02), "light": Vector3(-0.01, 0.02, 0.0),
+	},
 	## Región 2 · Dunas Doradas (fase D): sol bajo y frío, arena apagada y polvo gris.
 	WorldRegions.DUNES_LOCATION: {
 		"sun": Color(1.0, 0.92, 0.8), "sun_energy": 0.7,

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo65ne4jro0r2"
-path="res://.godot/imported/royal_cleaver.png-6b5a546ce4f412ba1b71bc081a461f68.ctex"
+uid="uid://egq7g45ss6uy"
+path="res://.godot/imported/sap_staff.png-78883aa0f9b830843f986f53f0924061.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/icons/weapons/royal_cleaver.png"
-dest_files=["res://.godot/imported/royal_cleaver.png-6b5a546ce4f412ba1b71bc081a461f68.ctex"]
+source_file="res://assets/icons/weapons/sap_staff.png"
+dest_files=["res://.godot/imported/sap_staff.png-78883aa0f9b830843f986f53f0924061.ctex"]
 
 [params]
 

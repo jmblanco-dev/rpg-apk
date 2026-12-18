@@ -4,9 +4,9 @@
 
 [resource]
 script = ExtResource("1_ugdrv")
-id = &"royal_frenzy"
-display_name = "Frenesí"
-item_id = &"royal_fangs"
+id = &"bark_frenzy"
+display_name = "Frenesí de corteza"
+item_id = &"bark_fangs"
 trigger = 1
 stat = &"attack_speed"
 values = PackedFloat32Array(0.2, 0.28, 0.36)

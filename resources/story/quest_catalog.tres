@@ -22,8 +22,9 @@
 [ext_resource type="Resource" path="res://resources/story/quests/r1_dusk.tres" id="20_n57a0"]
 [ext_resource type="Resource" path="res://resources/story/quests/r2_arrival.tres" id="21_3ukan"]
 [ext_resource type="Resource" path="res://resources/story/quests/r1_seal.tres" id="23_seal"]
+[ext_resource type="Resource" path="res://resources/story/quests/r1_dragon.tres" id="24_dragon"]
 [ext_resource type="Script" path="res://scripts/story/quest_catalog.gd" id="22_mu06s"]
 
 [resource]
 script = ExtResource("22_mu06s")
-quests = Array[ExtResource("1_oiwg4")]([ExtResource("2_osou7"), ExtResource("3_vmeed"), ExtResource("4_hfv7b"), ExtResource("5_cv33x"), ExtResource("6_7rs57"), ExtResource("7_erjlr"), ExtResource("8_ovdvl"), ExtResource("9_pfso2"), ExtResource("10_soobv"), ExtResource("11_y6476"), ExtResource("23_seal"), ExtResource("12_lxhld"), ExtResource("13_yarg8"), ExtResource("14_qb0wx"), ExtResource("15_54gsq"), ExtResource("16_h83re"), ExtResource("17_apytv"), ExtResource("18_gcu50"), ExtResource("19_digq8"), ExtResource("20_n57a0"), ExtResource("21_3ukan")])
+quests = Array[ExtResource("1_oiwg4")]([ExtResource("2_osou7"), ExtResource("3_vmeed"), ExtResource("4_hfv7b"), ExtResource("5_cv33x"), ExtResource("6_7rs57"), ExtResource("7_erjlr"), ExtResource("8_ovdvl"), ExtResource("9_pfso2"), ExtResource("10_soobv"), ExtResource("11_y6476"), ExtResource("23_seal"), ExtResource("12_lxhld"), ExtResource("13_yarg8"), ExtResource("14_qb0wx"), ExtResource("15_54gsq"), ExtResource("16_h83re"), ExtResource("17_apytv"), ExtResource("18_gcu50"), ExtResource("19_digq8"), ExtResource("20_n57a0"), ExtResource("21_3ukan"), ExtResource("24_dragon")])

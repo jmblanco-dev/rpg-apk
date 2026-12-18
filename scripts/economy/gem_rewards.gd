@@ -20,6 +20,9 @@ extends RefCounted
 const ACHIEVEMENTS := {
 	&"boss_slime_king": ["Derrota al Rey Limo", 20],
 	&"boss_ash_stag": ["Derrota al Ciervo de Ceniza", 30],
+	# v0.82.0: el Draco semanal del Bosque. Sólo su título (la región ya está en su tope de
+	# gemas); su premio son las escamas de cada semana (WeeklyBoss).
+	&"boss_sylvaryn": ["Calma a Sylvaryn, el Draco de Musgo", 0],
 	&"r1_figs": ["Restaura las tres higueras sagradas", 30],
 	&"r1_all_shards": ["Reúne las 12 esquirlas del bosque", 40],
 	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
@@ -45,6 +48,7 @@ const TITLES := {
 	&"r1_explorer": "Caminante del bosque",
 	&"r1_dusk_trial": "Vencedor de la Penumbra",
 	&"r1_diary_100": "Corazón del bosque",
+	&"boss_sylvaryn": "Domador de musgo",
 }
 ## Secretos: id → [nombre, gemas].
 const SECRETS := {

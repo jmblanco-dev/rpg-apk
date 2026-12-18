@@ -433,6 +433,45 @@ func _initialize() -> void:
 	dusk.reward_gold = 220
 	quests.append(dusk)
 
+	# v0.82.0: el Draco semanal (WeeklyBoss). Lumo siente un latido bajo el norte; Rama
+	# cuenta la leyenda de los Dracos Guardianes y Sefi marca la Hondonada del Draco.
+	var N := StorySpeakers.NOCTRA
+	var dragon := _quest(&"r1_dragon", "El latido bajo el templo", "Desde que el bosque florece, Lumo siente un latido lento bajo la tierra, al norte.", [
+		_step(O.TALK, R, 1, "Pregunta a la Abuela Rama por el latido"),
+		_step(O.TALK, S, 1, "Pide a Sefi que busque la entrada", [
+			[R, "Así que lo has sentido… Escucha, pequeño farol. Los Lumenari no sólo guardaron cristales."],
+			[R, "Bajo cada uno criaron un Draco Guardián. Mientras el Draco soñaba, su sueño era el cerrojo que tenía dormida a la Noche."],
+			[R, "Cuando la Penumbra se escapó, los Dracos la soñaron. El nuestro es Sylvaryn, el Draco de Musgo."],
+			[R, "Sefi conoce cada raíz del norte. Pregúntale por la Hondonada del Draco."],
+		]),
+		_step(O.REACH, &"dragon_lair", 1, "Entra en la Hondonada del Draco (al norte, pasado el canal)", [
+			[S, "¿La Hondonada del Draco? Creía que era un cuento… Pero desde que el bosque florece, las raíces del norte se han abierto."],
+			[S, "Te la marco en el mapa: sube por la senda del escarpe, pasa el canal y sigue hasta la pared de raíces."],
+		]),
+		_step(O.DEFEAT_BOSS, &"sylvaryn", 1, "Calma a Sylvaryn, el Draco de Musgo", [
+			[L, "Ahí, enroscado entre las raíces… Sylvaryn. Respira gris: la Marea lo tiene."],
+			[L, "No hay que matarlo: hay que calmarlo. Ojo con la cola y con su aliento de esporas. Y si echa a volar, ¡mira el suelo!"],
+		]),
+	])
+	dragon.chapter = 1
+	dragon.kind = QuestData.Kind.REGION
+	dragon.giver = L
+	dragon.auto_start = false
+	dragon.prerequisites = [&"r1_heart"] as Array[StringName]
+	dragon.intro = _lines([
+		[L, "¿Lo notas? Bajo los pies… un latido lento, enorme. No es el Corazón: es otra cosa."],
+		[L, "Viene del norte, de debajo del templo. La Abuela Rama sabrá qué duerme ahí."],
+	])
+	dragon.outro = _lines([
+		[L, "Se ha calmado… y ha soltado escamas limpias, verdes como hojas nuevas."],
+		[N, "No le duele a él. Me duele a mí, a través de él."],
+		[L, "¿Esa voz…? Ya no está. Bram sabrá qué hacer con las escamas: con ellas puede mejorar tu arma del Bosque."],
+		[L, "Sylvaryn volverá a soñar gris cada semana, cuando suba la Marea. Y aquí estaremos."],
+	])
+	dragon.reward_xp = 400
+	dragon.reward_gold = 200
+	quests.append(dragon)
+
 	# --- Capítulo 2 (fase D): la llegada a las Dunas Doradas -----------------------------
 	# Con el Cristal de Vida se abren Dunas y Picos (docs/STORY.md §6.2). De momento sólo
 	# está construida la llegada a las Dunas: la caravana de Tamsa atrapada por la tormenta.

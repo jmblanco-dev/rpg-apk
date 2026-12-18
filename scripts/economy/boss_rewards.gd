@@ -1,15 +1,15 @@
 class_name BossRewards
 extends RefCounted
-## Recompensas fijas de los jefes (docs/EQUIPMENT.md §6). Aparte de su botín normal:
-## - Primera victoria: el arma avanzada de su región, Épica, del estilo afín a la
-##   clase (o del arma que se lleva). Se registra y no se repite.
-## - Cada victoria siguiente: una cantidad fija de su esencia.
+## Recompensas fijas de los jefes de región (docs/EQUIPMENT.md §6). Aparte de su botín:
+## - Primera victoria: el arma avanzada de su región, Épica, del estilo afín a la clase (o
+##   del arma que se lleva). Se registra y no se repite.
+## v0.82.0: el jefe principal del templo (Ciervo de Ceniza) da el arma del Bosque; las
+## escamas para mejorarla salen del Draco semanal de la región (WeeklyBoss), no de repetir
+## al jefe (que no vuelve).
 
-const ESSENCE_PER_WIN := 3
-
-## Jefe → región y esencia.
+## Jefe → región y nombre (el material de mejora de cada región está en WeeklyBoss).
 const BOSSES := {
-	&"slime_king": {"region": &"arena", "essence": &"royal_essence", "name": "Rey Limo"},
+	&"ash_stag": {"region": WorldRegions.FOREST, "name": "Ciervo de Ceniza"},
 }
 
 
@@ -65,7 +65,8 @@ static func first_weapon(progression: CharacterProgression, region: StringName) 
 	return options[0] if not options.is_empty() else null
 
 
-## Registra la victoria y entrega lo que toque. null si no es un jefe conocido.
+## Registra la victoria y entrega lo que toque (el arma, sólo la primera vez). null si no
+## es un jefe de región.
 static func claim(progression: CharacterProgression, boss_id: StringName) -> Reward:
 	if not is_boss(boss_id):
 		return null
@@ -73,7 +74,6 @@ static func claim(progression: CharacterProgression, boss_id: StringName) -> Rew
 	var count := wins(progression, boss_id) + 1
 	progression.profile.boss_kills[String(boss_id)] = count
 	var reward := Reward.new()
-	reward.essence_id = info["essence"]
 	if count == 1:
 		var data := first_weapon(progression, info["region"])
 		if data:
@@ -81,7 +81,12 @@ static func claim(progression: CharacterProgression, boss_id: StringName) -> Rew
 			reward.weapon = GearItem.create(data.variant_id, WeaponQuality.Grade.EPIC)
 			# Única: entra aunque la mochila esté llena.
 			progression.inventory.add(reward.weapon)
-			return reward
-	reward.essence = ESSENCE_PER_WIN
-	progression.wallet.add_material(reward.essence_id, reward.essence)
 	return reward
+
+
+## Nombre del jefe que da las armas de una región ("" si no hay).
+static func boss_name_for(region: StringName) -> String:
+	for boss_id: StringName in BOSSES:
+		if BOSSES[boss_id]["region"] == region:
+			return BOSSES[boss_id]["name"]
+	return ""

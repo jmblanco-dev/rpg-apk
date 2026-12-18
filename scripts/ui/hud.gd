@@ -392,7 +392,8 @@ func show_loot(drop: LootRoll.Drop, kept: Array[GearItem], announce_rare: bool =
 		quick_equip.offer(kept)
 
 
-## Lo que da un jefe además de su botín: su arma avanzada la primera vez; luego, esencia.
+## Lo que da un jefe además de su botín: su arma avanzada la primera vez; el Draco semanal,
+## escamas (WeeklyBoss).
 func show_boss_reward(reward: BossRewards.Reward) -> void:
 	if reward.weapon:
 		notify_loot(reward.weapon.display_name(), 1, &"sword", reward.weapon.color())

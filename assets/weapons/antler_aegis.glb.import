@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ccbi05weyklxg"
-path="res://.godot/imported/royal_cleaver.glb-bc0fbbfdecd7b76f391203fe5740a7c4.scn"
+uid="uid://dfhvaii5cq066"
+path="res://.godot/imported/antler_aegis.glb-ab28bb3b0554d03d66f26e79df34b7d3.scn"
 
 [deps]
 
-source_file="res://assets/weapons/royal_cleaver.glb"
-dest_files=["res://.godot/imported/royal_cleaver.glb-bc0fbbfdecd7b76f391203fe5740a7c4.scn"]
+source_file="res://assets/weapons/antler_aegis.glb"
+dest_files=["res://.godot/imported/antler_aegis.glb-ab28bb3b0554d03d66f26e79df34b7d3.scn"]
 
 [params]
 
