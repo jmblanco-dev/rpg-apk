@@ -26,8 +26,11 @@ Desde terminal (macOS):
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tests/run_tests.gd
-/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tests/smoke_main.gd
+/Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 60 --path . -s res://tests/smoke_main.gd
 ```
+
+El smoke con `--fixed-fps 60` avanza el juego fotograma a fotograma sin esperar al reloj:
+unos 30 s en vez de 4,5 min, con el mismo resultado (sin la opción también pasa).
 
 - `run_tests.gd`: armas (fusión, mejora, pasivas, habilidades, tipos de daño), actualizaciones, progresión del
   héroe (nombre, XP, atributos, talentos) y guardado.

@@ -411,11 +411,36 @@ static func river_direction(at: Vector2) -> Vector2:
 	return direction
 
 
+## v0.79.0: el borde del bosque ya no es un rectángulo de esquinas vivas: las esquinas
+## se redondean con este radio (las peñas, el bosque de fuera, el talud y la colisión
+## siguen la curva).
+const CORNER_RADIUS := 18.0
+
+
+## Distancia con signo al borde jugable (negativa dentro). En los lados es la misma que la
+## del rectángulo de antes; sólo cambian las esquinas.
+static func edge_distance(point: Vector2) -> float:
+	var half := RegionOne.HALF_EXTENTS
+	var q := Vector2(absf(point.x), absf(point.y)) - (half - Vector2.ONE * CORNER_RADIUS)
+	return Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - CORNER_RADIUS
+
+
+static func inside(point: Vector2, margin: float = 0.0) -> bool:
+	return edge_distance(point) < -margin
+
+
+## Centro del arco de la esquina en la que cae un punto (Vector2.INF si no está en una).
+static func corner_center(point: Vector2) -> Vector2:
+	var inner := RegionOne.HALF_EXTENTS - Vector2.ONE * CORNER_RADIUS
+	if absf(point.x) <= inner.x or absf(point.y) <= inner.y:
+		return Vector2.INF
+	return Vector2(signf(point.x) * inner.x, signf(point.y) * inner.y)
+
+
 ## ¿No se puede estar aquí (con `clearance` de holgura)? Fuera del mapa, en el río (salvo
 ## en los cruces), en un acantilado o en una raíz. No cuenta árboles ni piezas sueltas.
 static func blocked(point: Vector2, clearance: float = 0.0) -> bool:
-	var half := RegionOne.HALF_EXTENTS
-	if absf(point.x) > half.x - clearance or absf(point.y) > half.y - clearance:
+	if edge_distance(point) > -clearance:
 		return true
 	if river_distance(point) < RIVER_WIDTH * 0.5 + clearance and not at_crossing(point):
 		return true

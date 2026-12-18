@@ -130,41 +130,31 @@ func _clip(point: Vector2, margin: float) -> bool:
 	return point.length() <= RADIUS - margin
 
 
+## v0.79.0: el terreno (MapTerrain) en el disco: lo pisable claro con su borde oscuro,
+## agua, paredes, simas y lo de fuera más oscuro. Sin el rectángulo dorado de antes: el
+## límite es el propio borde del terreno, como en los mapas de otros juegos de aventura.
 func _draw_arena(center: Vector2) -> void:
 	if _arena == null:
 		return
-	var h := _arena.extents()
-	if _arena is ForestBuilder:
-		_draw_layout(center)
 	if _arena is TempleBuilder:
 		_draw_temple(center)
 		return
-	var corners := PackedVector2Array()
-	for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y), Vector3(-h.x, 0, -h.y)]:
-		corners.append(center + world_to_map(corner))
-	# Sólo el tramo dentro del disco: se recorta muestreando cada lado.
-	for i in 4:
-		var a := corners[i]
-		var b := corners[i + 1]
-		var steps := 24
-		var segment := PackedVector2Array()
-		for s in steps + 1:
-			var p := a.lerp(b, float(s) / steps)
-			if (p - center).length() <= RADIUS - 3.0:
-				segment.append(p)
-			elif segment.size() > 1:
-				_batch.draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
-				segment = PackedVector2Array()
-			else:
-				segment = PackedVector2Array()
-		if segment.size() > 1:
-			_batch.draw_polyline(segment, Color(0.95, 0.82, 0.55, 0.8), 3.0, true)
-	var scale := RADIUS / view_radius
-	for obstacle: Dictionary in _arena.obstacles:
-		var p := world_to_map(obstacle["position"])
-		var r := maxf(2.0, float(obstacle["radius"]) * scale)
-		if _clip(p, r):
-			_batch.draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
+	var terrain := MapTerrain.of(_arena)
+	if terrain == null:
+		return
+	var axes := _axes()
+	var k := view_radius / RADIUS
+	var disc := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var segments := 40
+	for i in segments:
+		var angle := TAU * i / segments
+		var v := Vector2(cos(angle), sin(angle)) * (RADIUS - 1.0)
+		disc.append(center + v)
+		# Inversa de world_to_map: del punto del disco al del mundo.
+		var world := _player.global_position + axes[0] * (v.x * k) - axes[1] * (v.y * k)
+		uvs.append(terrain.uv(world))
+	_batch.draw_colored_polygon(disc, Color.WHITE, uvs, terrain.texture)
 
 
 ## Templo (v0.74.0): la misma planta que el mapa grande (salas vistas, puertas por tipo,
@@ -186,38 +176,6 @@ func _draw_temple(center: Vector2) -> void:
 		var r := maxf(2.0, float(obstacle["radius"]) * scale)
 		if _clip(p, r):
 			_batch.draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
-
-
-## Bosque de la región 1 (mapa grande): caminos, río y barreras cercanas (ForestLayout).
-func _draw_layout(center: Vector2) -> void:
-	var scale := RADIUS / view_radius
-	var here := Vector2(_player.global_position.x, _player.global_position.z)
-	var view := Rect2(here - Vector2.ONE * view_radius * 1.5, Vector2.ONE * view_radius * 3.0)
-	for segment: Array in ForestLayout.segments_near(view, ForestLayout.PATHS, 0.0):
-		_clipped_line(center, segment, Color(0.86, 0.76, 0.56, 0.55), maxf(3.0, 2.4 * scale))
-	for segment: Array in ForestLayout.segments_near(view, [ForestLayout.RIVER], 0.0):
-		_clipped_line(center, segment, Color(0.4, 0.62, 0.95, 0.9), maxf(4.0, ForestLayout.RIVER_WIDTH * scale))
-	for segment: Array in ForestLayout.segments_near(view, ForestLayout.CLIFFS + ForestLayout.ROOTS, 0.0):
-		_clipped_line(center, segment, Color(0.62, 0.6, 0.68, 0.9), maxf(3.0, ForestLayout.CLIFF_THICKNESS * scale))
-
-
-## Un tramo del mundo dentro del disco (muestreado: se corta en el borde).
-func _clipped_line(center: Vector2, segment: Array, color: Color, width: float) -> void:
-	var a := world_to_map(Vector3(segment[0].x, 0, segment[0].y))
-	var b := world_to_map(Vector3(segment[1].x, 0, segment[1].y))
-	var steps := clampi(int(a.distance_to(b) / 6.0), 1, 40)
-	var line := PackedVector2Array()
-	for s in steps + 1:
-		var p := a.lerp(b, float(s) / steps)
-		if p.length() <= RADIUS - width * 0.5 - 1.0:
-			line.append(center + p)
-		elif line.size() > 1:
-			_batch.draw_polyline(line, color, width, true)
-			line = PackedVector2Array()
-		else:
-			line = PackedVector2Array()
-	if line.size() > 1:
-		_batch.draw_polyline(line, color, width, true)
 
 
 func _draw_enemies(center: Vector2) -> void:
@@ -245,7 +203,7 @@ func _draw_markers(center: Vector2) -> void:
 			if marker.kind == MinimapMarker.Kind.PIN:
 				_edge_arrow(center, p.normalized(), marker.get_color())
 				continue
-		MinimapMarker.draw_icon(_batch, center + p, 6.0, marker.kind)
+		MinimapMarker.draw_marker(_batch, center + p, 6.0, marker)
 
 
 func _edge_arrow(center: Vector2, direction: Vector2, color: Color) -> void:

@@ -37,6 +37,8 @@ const KIND_NAMES := {
 @export var kind: Kind = Kind.POINT_OF_INTEREST
 ## Fuera del alcance del mapa se dibuja pegado al borde (para no perder un objetivo).
 @export var pin_to_edge: bool = true
+## Cofres (v0.79.0): su calidad (0 común … 3 legendario); −1, el rombo de siempre.
+var tier: int = -1
 
 
 func _enter_tree() -> void:
@@ -58,6 +60,63 @@ static func draw_icon(canvas, center: Vector2, half: float, marker_kind: int) ->
 		draw_pin(canvas, center, half, color)
 	else:
 		HudArt.diamond(canvas, center, half, color)
+
+
+## Dibuja la marca de un nodo: los cofres con su calidad, el resto por tipo.
+static func draw_marker(canvas, center: Vector2, half: float, marker: MinimapMarker) -> void:
+	if marker.kind == Kind.CHEST and marker.tier >= 0:
+		draw_chest_icon(canvas, center, half, marker.tier)
+	else:
+		draw_icon(canvas, center, half, marker.kind)
+
+
+## Cofre pequeño (v0.79.0) con el color de su calidad (ChestModel): tapa curva desde el
+## raro, gema desde el raro y corona en el legendario. `spent`: abierto y vacío (gris,
+## con la tapa levantada).
+static func draw_chest_icon(canvas, center: Vector2, half: float, tier: int, spent: bool = false) -> void:
+	tier = clampi(tier, 0, 3)
+	var body_color: Color = ChestModel.WOODS[tier]
+	var metal: Color = ChestModel.METALS[tier]
+	if spent:
+		body_color = Color(0.5, 0.47, 0.45)
+		metal = Color(0.62, 0.6, 0.6)
+	var w := half * (1.6 + 0.12 * tier)
+	var h := half * 0.95
+	var body := Rect2(center.x - w * 0.5, center.y - h * 0.2, w, h)
+	canvas.draw_rect(body.grow(1.8), UiStyle.INK)
+	canvas.draw_rect(body, body_color)
+	canvas.draw_rect(Rect2(body.position.x + w * 0.42, body.position.y, w * 0.16, h), metal)
+	var lid_h := h * (0.55 if tier > 0 else 0.45)
+	var lid_y := body.position.y - lid_h - (h * 0.45 if spent else 0.0)
+	var lid := Rect2(body.position.x, lid_y, w, lid_h)
+	if tier > 0:
+		var arc := PackedVector2Array()
+		for i in 7:
+			var angle := PI + PI * float(i) / 6.0
+			arc.append(Vector2(center.x + cos(angle) * w * 0.5, lid.end.y + sin(angle) * lid_h))
+		var outline := PackedVector2Array()
+		for i in 7:
+			var angle := PI + PI * float(i) / 6.0
+			outline.append(Vector2(center.x + cos(angle) * (w * 0.5 + 1.8), lid.end.y + 1.0 + sin(angle) * (lid_h + 1.8)))
+		canvas.draw_colored_polygon(outline, UiStyle.INK)
+		canvas.draw_colored_polygon(arc, body_color.lightened(0.1))
+	else:
+		canvas.draw_rect(lid.grow(1.8), UiStyle.INK)
+		canvas.draw_rect(lid, body_color.lightened(0.1))
+	canvas.draw_rect(Rect2(lid.position.x, lid.end.y - 1.5, w, 2.0), metal)
+	if spent:
+		canvas.draw_rect(Rect2(body.position.x + 1.5, body.position.y - 1.0, w - 3.0, 2.0), UiStyle.INK)
+		return
+	if tier > 0:
+		var gem: Color = ChestModel.GEMS[tier]
+		var at := Vector2(center.x, body.position.y + h * 0.2)
+		var r := half * (0.28 + 0.06 * tier)
+		canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -r), at + Vector2(r * 0.8, 0), at + Vector2(0, r), at + Vector2(-r * 0.8, 0)]), gem)
+	if tier == 3:
+		for k in 3:
+			var x := center.x + (-0.3 + k * 0.3) * w
+			var top := lid.position.y - half * (0.5 if k == 1 else 0.3)
+			canvas.draw_colored_polygon(PackedVector2Array([Vector2(x - half * 0.2, lid.position.y + 1.0), Vector2(x, top), Vector2(x + half * 0.2, lid.position.y + 1.0)]), metal)
 
 
 ## Chincheta (v0.78.0, MapPin): gota con la punta en el sitio marcado.

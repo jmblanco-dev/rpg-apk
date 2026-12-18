@@ -8,6 +8,7 @@ id = &"magic"
 display_name = "Cofre mágico"
 description = "Piezas Raras y Épicas; a veces, un fragmento comodín."
 color = Color(0.75, 0.5, 1, 1)
+tier = 2
 cost_gems = 30
 gear_chance = 0.85
 quality_weights = PackedFloat32Array(0, 0, 75, 25, 0, 0)

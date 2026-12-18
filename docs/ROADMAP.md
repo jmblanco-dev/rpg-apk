@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.79.0 — Cofres por calidad, una Plaza con aire y mapas de verdad
+
+- **Un cofre por calidad** (`ChestModel`): común (madera y hierro, tapa plana), raro (tapa
+  abovedada, esquineras, remaches y gema azul), épico (madera violeta, oro, asas, banda y
+  destellos) y legendario (marfil y oro, aletas, garras, corona, dos gemas y un halo que
+  gira). De menos a más vistoso. El mismo diseño en el mundo, en el minimapa y el mapa
+  grande (icono por calidad) y en la Tienda (`ChestData.tier`: aventurero, mágico, legendario).
+- **El cofre abierto se queda**: con la tapa levantada y el interior apagado, sin brillo ni
+  marca, también al volver a cargar el lugar. Así se ve lo que ya cogiste.
+- **Plaza**: la forja de Bram y la botica se apartan del altar de portales (que queda solo,
+  más importante) y entre sí. Bram sale del tejadillo: se le ve junto al yunque. La forja
+  tiene suelo de losas, armero, piedra de afilar y el tejadillo sólo sobre el horno.
+- **Malva, la boticaria** (`ForestNpcModel.Who.MALVA`): una caracola con la concha cargada
+  de frascos y un mortero. Atiende la botica (pociones y sus mejoras): «Hablar con Malva».
+- **Mapas como los de otros juegos de aventura** (`MapTerrain`): una imagen del terreno por
+  lugar (suelo, caminos, agua, roca, simas, galería alta) con un trazo oscuro en el borde de
+  lo pisable y sombra hacia fuera. Minimapa: un disco con esa imagen, sin el cuadrado
+  dorado. Mapa grande: la imagen girada con la cámara y recortada al panel. Se calcula una
+  vez al cargar (unos 60 ms el bosque).
+- **La cueva ya no es un cuadrado**: recinto de esquinas redondeadas y borde ondulado,
+  cerrado por rocas con colisión (altas lejos, bajas cerca). El borde no se ondula junto a
+  cofres, esquirlas, fogatas, campamentos ni pasos del cántaro.
+- **El bosque, con esquinas redondeadas** (`ForestLayout.edge_distance`, radio 18 m): las
+  peñas, el bosque de fuera, el talud, la colisión y el mapa siguen la curva.
+- Tests: revisado su tiempo y su utilidad (unitarios ~7 s, smoke ~4,5 min); nuevas
+  comprobaciones de Malva, de la Plaza separada y del cofre que se queda abierto.
+
 ## v0.78.0 — Un mapa más útil y puertas con hondura
 
 - **Tu marca** (`MapPin`): tocar el mapa grande pone una chincheta roja (tocarla otra vez

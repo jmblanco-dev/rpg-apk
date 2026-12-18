@@ -8,6 +8,7 @@ id = &"legendary"
 display_name = "Cofre legendario"
 description = "Siempre una pieza Épica o mejor."
 color = Color(1, 0.75, 0.3, 1)
+tier = 3
 cost_gems = 80
 gear_chance = 1.0
 quality_weights = PackedFloat32Array(0, 0, 0, 85, 15, 0)

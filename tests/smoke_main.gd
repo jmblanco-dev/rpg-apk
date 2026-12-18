@@ -27,6 +27,14 @@ func _frames(count: int) -> void:
 		await physics_frame
 
 
+## La invulnerabilidad tras un golpe va por el reloj real (HealthComponent): con
+## --fixed-fps el reloj casi no avanza entre fotogramas y un golpe anterior la dejaría
+## puesta. Donde lo que se prueba es otra cosa (el panel, la espora, el anillo), se quita.
+func _clear_iframes(who: Node) -> void:
+	if who and is_instance_valid(who) and who.get("health"):
+		(who.get("health") as Object).set("_iframes_until_msec", 0)
+
+
 ## Espera (hasta `limit` frames) a que la escena actual sea del tipo pedido.
 func _wait_scene(check: Callable, limit: int = 120) -> Node:
 	for i in limit:
@@ -152,6 +160,9 @@ func _try_combo(player: Player, data: WeaponData) -> void:
 	player.combat.attack_landed.connect(on_landed)
 	player.combat.combo_index = 0
 	var start := player.combat.attack_count
+	# Un golpe enemigo en medio cortaría la serie con su reacción (Hit_A): aquí se prueba
+	# la serie, no los golpes recibidos.
+	player.health.invulnerable = true
 	player.set_attack_pressed(true)
 	for i in 600:
 		if player.combat.attack_count >= start + data.combo_length:
@@ -166,6 +177,7 @@ func _try_combo(player: Player, data: WeaponData) -> void:
 			clips.append(action)
 		await physics_frame
 	player.set_attack_pressed(false)
+	player.health.invulnerable = false
 	player.combat.attack_started.disconnect(on_attack)
 	player.combat.attack_landed.disconnect(on_landed)
 	_check(player.combat.attack_count >= start + data.combo_length and finishers[0] >= 1, "%s: la serie de %d golpes acaba en remate (%s)" % [data.display_name, data.combo_length, data.finisher.display_name])
@@ -428,6 +440,7 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 		if player.health.can_be_damaged():
 			break
 		await process_frame
+	_clear_iframes(player)
 	before = player.health.current
 	player.health.take_damage(10, player.global_position)
 	await _frames(3)
@@ -554,6 +567,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	var held := skill is JudgmentLeapSkill and enemy != null and is_instance_valid(enemy)
 	if held:
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
+	_clear_iframes(enemy)
 	player.request_skill(slot)
 	await _frames(2)
 	player.skills.skill_failed.disconnect(on_fail)
@@ -773,6 +787,8 @@ func _check_forest() -> void:
 		await create_timer(0.9).timeout
 		_check(region.state.is_chest_open(&"e_fall") and int(Sfx.played.get(Sfx.FANFARE_EPIC, 0)) + int(Sfx.bank == null) > 0, "al abrirse suena su fanfarria y da su botín")
 		hud.dialogue.skip_all()
+		# v0.79.0: el cofre se queda abierto en su sitio (antes se encogía y desaparecía).
+		_check(is_instance_valid(epic_chest) and epic_chest.is_inside_tree() and epic_chest.spent and region._chests.has(&"e_fall"), "el cofre abierto se queda en el mapa, abierto")
 	# Esquirla: se revela al acercarse y da gemas.
 	var gems := player.progression.wallet.gems()
 	player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(3.0, 0, 3.0)
@@ -863,6 +879,7 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 	_check(wolf.leader_slam != null and boss.leader_slam == null, "los jefes de grupo tienen su golpe en anillo")
 	hero.health.heal(hero.health.max_health)
 	health_before = hero.health.current
+	_clear_iframes(hero)
 	wolf.leader_slam.start()
 	for i in 300:
 		if not wolf.leader_slam.is_winding_up():
@@ -1663,7 +1680,9 @@ func _check_potions(main: Node, player: Player) -> void:
 	var hud := main.get_node("HUD") as Hud
 	var belt := player.progression.potions
 	_check(hud.health_potion_button != null and hud.health_potion_button.is_visible_in_tree() and hud.mana_potion_button.is_visible_in_tree(), "botones de poción de vida y de maná en el HUD")
-	_check(arena.apothecary != null and arena.apothecary.global_position.distance_to(arena.forge.global_position) < 6.0, "la botica está junto a la forja de Bram")
+	# v0.79.0: la botica la atiende Malva y está apartada de la forja y del altar de portales.
+	_check(arena.apothecary != null and arena.apothecary_model != null and arena.apothecary_model.global_position.distance_to(arena.apothecary.global_position) < 1.5, "Malva atiende la botica")
+	_check(arena.apothecary.global_position.distance_to(arena.forge.global_position) > 5.0 and arena.forge.global_position.distance_to(arena.ALTAR_POSITION) > 9.0, "la forja y la botica, apartadas entre sí y del altar")
 	# Beber: cura el 35 % y deja una espera.
 	player.health.current = 10
 	var before := belt.count(PotionBelt.HEALTH)
@@ -1837,6 +1856,7 @@ func _check_ranged(main: Node, player: Player) -> void:
 	player.global_position = Vector3(0, player.global_position.y, -2.0)
 	caster.global_position = Vector3(0, caster.global_position.y, 4.0)
 	await _frames(2)
+	_clear_iframes(player)
 	EnemyProjectile.fire(caster, caster.global_position, Vector3(0, 0, -1))
 	MagicProjectile.launch(player.combat, staff.projectile, player.global_position + Vector3(0, 0, 0.6), Vector3(0, 0, 1), 1.0, 0.0, CharacterStats.DamageKind.MAGIC)
 	await _frames(90)
@@ -1874,9 +1894,9 @@ func _run() -> void:
 	if loading == null:
 		_abort("se abre la pantalla de carga")
 		return
-	for i in 600:
-		if loading.is_ready_to_start():
-			break
+	# La carga va en un hilo: se espera por reloj (con --fixed-fps los fotogramas vuelan).
+	var load_deadline := Time.get_ticks_msec() + 30000
+	while not loading.is_ready_to_start() and Time.get_ticks_msec() < load_deadline:
 		await process_frame
 	_check(loading.is_ready_to_start() and loading.start_button != null, "al terminar la carga aparece «Comenzar»")
 	await _frames(30)

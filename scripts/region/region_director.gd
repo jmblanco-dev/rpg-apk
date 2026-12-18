@@ -1026,17 +1026,23 @@ func _on_shard(pickup: RegionPickup) -> void:
 
 
 ## Pone los cofres que ya tocan y aún no se han abierto (los de condición, al cumplirse).
+## v0.79.0: los ya abiertos también, vacíos y con la tapa atrás (se ve que ya se cogió).
 func _refresh_chests(animated: bool) -> void:
 	for id: StringName in RegionOne.here(RegionOne.CHESTS, place, floor_here):
-		if _chests.has(id) or not state.chest_available(id):
+		if _chests.has(id):
+			continue
+		var was_open := state.is_chest_open(id)
+		if not was_open and not state.chest_available(id):
 			continue
 		var chest := RegionChest.new()
-		chest.setup(id)
+		chest.setup(id, was_open)
 		arena.add_child(chest)
 		chest.global_position = RegionOne.CHESTS[id][2]
 		chest.rotation.y = PI * 0.25
 		chest.opened.connect(_on_chest)
 		_chests[id] = chest
+		if was_open:
+			continue
 		# Cofres escondidos que ya se vieron desde un mirador de Sefi (v0.60.0).
 		if story.flag("r1_hseen_%s" % id, false):
 			chest.set_marked(true)

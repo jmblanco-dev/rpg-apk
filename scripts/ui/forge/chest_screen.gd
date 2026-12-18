@@ -180,7 +180,7 @@ func _chest_card(chest: ChestData) -> Control:
 		var center := Vector2(art.size.x * 0.5, 66)
 		for i in 4:
 			art.draw_circle(center + Vector2(0, -6), 64.0 - i * 12.0, Color(chest.color, 0.06 + i * 0.03))
-		ChestReveal.draw_chest(art, center, 118.0, chest.color))
+		ChestReveal.draw_chest(art, center, 118.0, chest.color, 0.0, chest.tier))
 	column.add_child(art)
 	var title := UiStyle.make_label(chest.display_name, 21, chest.color.lightened(0.25), 7)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

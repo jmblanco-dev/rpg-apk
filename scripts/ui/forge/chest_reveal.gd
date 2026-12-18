@@ -21,39 +21,88 @@ var _detail: Label
 var _hint: Label
 
 
-static func draw_chest(canvas: CanvasItem, center: Vector2, width: float, color: Color, lid_open: float = 0.0) -> void:
+## Cofre plano para la tienda y su apertura (v0.79.0): los mismos rasgos que ChestModel
+## según `tier` (0 común … 3 legendario): tapa plana o curva, esquineras, ribetes de oro,
+## asas, corona y alas, y la gema. `color`: el halo y el interior.
+static func draw_chest(canvas: CanvasItem, center: Vector2, width: float, color: Color, lid_open: float = 0.0, tier: int = 1) -> void:
+	tier = clampi(tier, 0, 3)
 	var height := width * 0.62
 	var body := Rect2(center.x - width * 0.5, center.y - height * 0.15, width, height * 0.65)
-	var wood := color.darkened(0.5).lerp(Color(0.46, 0.29, 0.18), 0.65)
-	var metal := color.lightened(0.15)
+	var wood: Color = ChestModel.WOODS[tier]
+	var metal: Color = ChestModel.METALS[tier]
+	var gem: Color = ChestModel.GEMS[tier]
+	var line := maxf(2.0, width / 30.0)
 	canvas.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), 10), Rect2(body.position + Vector2(0, 6), body.size))
-	canvas.draw_style_box(UiStyle.box(wood, 10, UiStyle.INK, 4), body)
-	# Tapa: se inclina hacia atrás al abrirse (se acorta y sube).
-	var lid_h := height * 0.42 * (1.0 - lid_open * 0.75)
+	if tier == 3:
+		# Alas doradas detrás del cuerpo.
+		for side: float in [-1.0, 1.0]:
+			var root := Vector2(center.x + side * width * 0.48, body.position.y + body.size.y * 0.35)
+			var wing := PackedVector2Array([root, root + Vector2(side * width * 0.2, -height * 0.32), root + Vector2(side * width * 0.24, -height * 0.05), root + Vector2(side * width * 0.16, height * 0.12), root + Vector2(0, height * 0.18)])
+			canvas.draw_colored_polygon(wing, metal)
+			canvas.draw_polyline(wing + PackedVector2Array([root]), UiStyle.INK, line * 0.8, true)
+	canvas.draw_style_box(UiStyle.box(wood, 8, UiStyle.INK, int(line)), body)
+	# Tablas.
+	for k in 2:
+		var y := body.position.y + body.size.y * (0.38 + 0.3 * k)
+		canvas.draw_line(Vector2(body.position.x + line, y), Vector2(body.end.x - line, y), wood.darkened(0.25), line * 0.6)
+	# Tapa: plana (común) o curva; se inclina hacia atrás al abrirse (se acorta y sube).
+	var lid_h := height * (0.36 if tier == 0 else 0.46) * (1.0 - lid_open * 0.75)
 	var lid := Rect2(body.position.x - 4, body.position.y - lid_h + 4 - lid_open * height * 0.18, width + 8, lid_h)
 	if lid_open > 0.05:
-		# Interior iluminado.
 		canvas.draw_style_box(UiStyle.box(color.lightened(0.5), 6), Rect2(body.position.x + 8, body.position.y + 2, width - 16, height * 0.12))
 	var top := StyleBoxFlat.new()
 	top.bg_color = wood.lightened(0.08)
-	top.corner_radius_top_left = int(width * 0.18)
-	top.corner_radius_top_right = int(width * 0.18)
+	var round_ := int(width * (0.08 if tier == 0 else 0.3))
+	top.corner_radius_top_left = round_
+	top.corner_radius_top_right = round_
 	top.corner_radius_bottom_left = 4
 	top.corner_radius_bottom_right = 4
 	top.border_color = UiStyle.INK
-	top.set_border_width_all(4)
+	top.set_border_width_all(int(line))
 	top.anti_aliasing = true
 	canvas.draw_style_box(top, lid)
-	# Herrajes: dos bandas y la cerradura.
-	for k in [0.2, 0.8]:
+	# Flejes (dos; el épico y el legendario, además, uno central más ancho).
+	var bands: Array = [0.2, 0.8] if tier < 2 else [0.2, 0.5, 0.8]
+	for k: float in bands:
 		var x: float = body.position.x + width * k
-		canvas.draw_rect(Rect2(x - width * 0.04, body.position.y, width * 0.08, body.size.y), metal)
-		canvas.draw_rect(Rect2(x - width * 0.04, lid.position.y + 4, width * 0.08, lid.size.y - 4), metal)
+		var half_w := width * (0.05 if k == 0.5 else 0.04)
+		canvas.draw_rect(Rect2(x - half_w, body.position.y, half_w * 2.0, body.size.y), metal)
+		canvas.draw_rect(Rect2(x - half_w, lid.position.y + line, half_w * 2.0, lid.size.y - line), metal)
 	canvas.draw_rect(Rect2(body.position.x, body.position.y - 3, width, 6), metal.darkened(0.2))
+	if tier >= 1:
+		# Esquineras abajo y remaches.
+		for side: float in [0.0, 1.0]:
+			var corner := Vector2(body.position.x + side * (width - width * 0.14), body.end.y - height * 0.2)
+			canvas.draw_style_box(UiStyle.box(metal.darkened(0.1), 3, UiStyle.INK, 2), Rect2(corner, Vector2(width * 0.14, height * 0.2)))
+		for k: float in [0.2, 0.8]:
+			for r in 3:
+				canvas.draw_circle(Vector2(body.position.x + width * k, body.position.y + body.size.y * (0.25 + 0.25 * r)), width * 0.012, metal.lightened(0.3))
+	if tier >= 2:
+		# Ribete de oro abajo y asas.
+		canvas.draw_rect(Rect2(body.position.x, body.end.y - height * 0.07, width, height * 0.05), metal)
+		for side: float in [-1.0, 1.0]:
+			var handle := Vector2(center.x + side * (width * 0.5 + 4), body.position.y + body.size.y * 0.45)
+			canvas.draw_arc(handle, width * 0.05, PI * 0.5 - side * PI * 0.5 - PI * 0.5, PI * 0.5 - side * PI * 0.5 + PI * 0.5, 8, metal.darkened(0.15), line, true)
+	if tier == 3 and lid_open < 0.5:
+		# Corona de puntas sobre la tapa.
+		for k in 5:
+			var x := center.x + (-0.36 + k * 0.18) * width
+			var tall := height * (0.2 if k == 2 else (0.14 if k % 2 == 1 else 0.1))
+			var base_y := lid.position.y + line
+			var spike := PackedVector2Array([Vector2(x - width * 0.035, base_y), Vector2(x, base_y - tall), Vector2(x + width * 0.035, base_y)])
+			canvas.draw_colored_polygon(spike, metal)
+			canvas.draw_polyline(spike, UiStyle.INK, line * 0.6, true)
 	if lid_open < 0.05:
 		var lock := Vector2(center.x, body.position.y + 6)
-		canvas.draw_style_box(UiStyle.box(UiStyle.GOLD, 5, UiStyle.INK, 3), Rect2(lock - Vector2(width * 0.08, width * 0.07), Vector2(width * 0.16, width * 0.16)))
-		canvas.draw_circle(lock + Vector2(0, width * 0.01), width * 0.025, UiStyle.INK)
+		if tier == 0:
+			canvas.draw_style_box(UiStyle.box(Color(0.78, 0.66, 0.4), 4, UiStyle.INK, 3), Rect2(lock - Vector2(width * 0.07, width * 0.06), Vector2(width * 0.14, width * 0.14)))
+			canvas.draw_circle(lock + Vector2(0, width * 0.01), width * 0.022, UiStyle.INK)
+		else:
+			var r := width * (0.05 + 0.015 * tier)
+			var diamond := PackedVector2Array([lock + Vector2(0, -r * 1.3), lock + Vector2(r, 0), lock + Vector2(0, r * 1.3), lock + Vector2(-r, 0)])
+			canvas.draw_colored_polygon(diamond, gem)
+			canvas.draw_colored_polygon(PackedVector2Array([lock + Vector2(0, -r * 1.3), lock + Vector2(r * 0.45, -r * 0.2), lock + Vector2(-r * 0.2, -r * 0.1)]), gem.lightened(0.5))
+			canvas.draw_polyline(diamond + PackedVector2Array([diamond[0]]), UiStyle.INK, line * 0.7, true)
 
 
 func _init() -> void:
@@ -143,7 +192,7 @@ func _draw() -> void:
 		shake = sin(_t * 55.0) * 6.0 * k * _power()
 	var lid := clampf((_t - SHAKE) / OPEN, 0.0, 1.0)
 	var chest_at := center + Vector2(shake, 120.0 + 40.0 * k_reveal)
-	draw_chest(self, chest_at, 220.0, color, ease(lid, 0.4))
+	draw_chest(self, chest_at, 220.0, color, ease(lid, 0.4), result.chest.tier)
 	# Sin pieza: una moneda grande en el centro de la luz.
 	if _revealed and result.item == null:
 		UiIcons.medallion(self, &"coin", light_at, 44.0 * ease(k_reveal, 0.4), UiStyle.GOLD)

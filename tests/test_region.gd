@@ -858,3 +858,43 @@ func test_elite_affixes() -> void:
 	assert_true(some > 50 and some < 160, "alrededor de uno de cada diez (%d de 1000)" % some)
 	assert_eq(EliteAffix.roll(rng, base.as_leader("Jefe")), &"", "un jefe de grupo no lleva rasgo")
 	EnemyScaling.zone_levels = old_zone
+
+
+## v0.79.0: la cueva tiene planta irregular; nada de lo que hay que alcanzar puede quedar
+## dentro de la roca del borde (cofres, esquirlas, fogata, campamentos, pasos, entradas).
+func test_cave_outline_keeps_everything_reachable() -> void:
+	for floor_ in [0, 1]:
+		var cave := CaveBuilder.new()
+		cave.half_size = RegionOne.CAVE_HALF
+		cave.shaped = true
+		cave.set("_floor", floor_)
+		cave._collect_outline_keep()
+		var points: Array[Vector3] = [RegionOne.CAVE_ENTRY, RegionOne.CAVE_DEPTHS_UP, RegionOne.CAVE_CLIMB_LOW, RegionOne.CAVE_CLIMB_HIGH]
+		for table: Dictionary in [RegionOne.CHESTS, RegionOne.SHARDS]:
+			for id: StringName in RegionOne.here(table, RegionOne.CAVE, floor_):
+				points.append(table[id][2])
+		for camp: Dictionary in RegionOne.camps_for(RegionOne.CAVE, floor_):
+			points.append(camp["at"])
+		for id: StringName in SapSpots.here(RegionOne.CAVE, floor_):
+			for key: String in ["bed", "gate", "inside"]:
+				if SapSpots.SPOTS[id].has(key):
+					points.append(SapSpots.SPOTS[id][key])
+		for id: StringName in RegionOne.WAYPOINTS:
+			if RegionOne.waypoint_location(id) == RegionOne.CAVE and RegionOne.waypoint_floor(id) == floor_:
+				points.append(RegionOne.waypoint_position(id))
+		for point in points:
+			assert_true(cave.inside_outline(Vector2(point.x, point.z), 1.0), "piso %d: %s queda dentro de la cueva" % [floor_, point])
+		# Y las esquinas ya no son el cuadrado: la punta queda fuera.
+		assert_false(cave.inside_outline(Vector2(RegionOne.CAVE_HALF - 1.0, RegionOne.CAVE_HALF - 1.0)), "piso %d: la esquina es roca" % floor_)
+		cave.free()
+
+
+## v0.79.0: el bosque redondea sus esquinas; lo que hay que alcanzar sigue dentro.
+func test_forest_corners_are_round_and_keep_content() -> void:
+	var half := RegionOne.HALF_EXTENTS
+	assert_true(ForestLayout.blocked(half - Vector2(2.0, 2.0)), "la punta de la esquina está cerrada")
+	assert_false(ForestLayout.blocked(Vector2(0.0, half.y - 2.0)), "el borde recto sigue donde estaba")
+	for table: Dictionary in [RegionOne.CHESTS, RegionOne.SHARDS]:
+		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
+			var at: Vector3 = table[id][2]
+			assert_true(ForestLayout.inside(Vector2(at.x, at.z), 2.0), "%s dentro del bosque" % id)

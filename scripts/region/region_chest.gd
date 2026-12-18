@@ -10,6 +10,8 @@ extends Node3D
 ## Algunos cofres dan una pieza única fija con su calidad (RegionOne.UNIQUE_ITEMS): las
 ## doce esquirlas dan su anillo en Épica dentro de un cofre épico.
 ## Cada cofre se abre una vez por personaje (RegionState).
+## v0.79.0: cada tipo tiene su diseño (ChestModel) y, una vez abierto, el cofre se queda
+## en su sitio con la tapa abierta y vacío (`spent`): así se ve que ya se cogió.
 
 signal opened(chest: RegionChest, drop: LootRoll.Drop)
 
@@ -23,16 +25,26 @@ const TRIM := Color(1.0, 0.78, 0.3)
 var id: StringName
 var tier: RegionOne.Chest = RegionOne.Chest.COMMON
 var interactable: Interactable
+## Ya abierto (en otra visita o hace un momento): no se puede volver a abrir.
+var spent := false
+var model: ChestModel
 var _lid: Node3D
 
 
-func setup(chest_id: StringName) -> void:
+func setup(chest_id: StringName, already_open: bool = false) -> void:
 	id = chest_id
+	spent = already_open
 	tier = RegionOne.CHESTS[chest_id][3] if RegionOne.CHESTS.has(chest_id) else RegionOne.Chest.COMMON
 
 
 func _ready() -> void:
 	_build()
+	if spent:
+		# Abierto antes: tapa atrás, vacío, sin brillo y sin marca de cofre en el mapa (el
+		# mapa grande lo pinta como «cofre abierto»).
+		model.set_spent()
+		set_process(false)
+		return
 	interactable = Interactable.new()
 	interactable.name = "Interact"
 	interactable.prompt = "Abrir: %s" % RegionOne.CHEST_NAMES[tier].to_lower()
@@ -44,6 +56,7 @@ func _ready() -> void:
 	interactable.interacted.connect(_on_interacted)
 	_marker = MinimapMarker.new()
 	_marker.kind = MinimapMarker.Kind.CHEST
+	_marker.tier = tier
 	_marker.pin_to_edge = false
 	add_child(_marker)
 	# Cofres escondidos (v0.54.0): no salen en el mapa hasta pasar cerca.
@@ -60,7 +73,7 @@ func set_marked(on: bool) -> void:
 
 
 func _process(_delta: float) -> void:
-	if _marker == null or _marker.visible:
+	if spent or _marker == null or _marker.visible:
 		return
 	var player := get_tree().get_first_node_in_group(&"player") as Node3D
 	if player and Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() <= RegionOne.SHARD_REVEAL:
@@ -149,11 +162,15 @@ func _on_interacted(player: Player) -> void:
 		_reveal(best)
 	opened.emit(self, drop)
 	is_opening = false
-	var tween := create_tween()
-	tween.tween_property(_lid, "rotation:x", -1.9, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_interval(0.9 + 0.3 * tier)
-	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tween.tween_callback(queue_free)
+	spent = true
+	model.open(true)
+	# Se queda abierto; al rato se apaga (vacío) y deja de salir como cofre en el mapa.
+	if _marker:
+		_marker.queue_free()
+		_marker = null
+	get_tree().create_timer(1.2 + 0.3 * tier).timeout.connect(func() -> void:
+		if is_instance_valid(model):
+			model.set_spent())
 
 
 ## El nombre de la pieza sube del cofre y se queda un momento para poder leerlo.
@@ -193,37 +210,7 @@ static func best_item(drop: LootRoll.Drop) -> GearItem:
 
 
 func _build() -> void:
-	var size := 1.0 + 0.12 * tier
-	var wood := RegionOne.CHEST_COLORS[tier] if tier != RegionOne.Chest.COMMON else Color(0.62, 0.38, 0.2)
-	var body := _box(Vector3(1.0, 0.55, 0.7) * size, wood.darkened(0.15))
-	body.position = Vector3(0, 0.3 * size, 0)
-	add_child(body)
-	var band := _box(Vector3(1.04, 0.1, 0.74) * size, TRIM)
-	band.position = Vector3(0, 0.5 * size, 0)
-	add_child(band)
-	_lid = Node3D.new()
-	_lid.position = Vector3(0, 0.58, -0.35) * size
-	add_child(_lid)
-	var lid := _box(Vector3(1.0, 0.25, 0.7) * size, wood.lightened(0.05))
-	lid.position = Vector3(0, 0.12, 0.35) * size
-	_lid.add_child(lid)
-	var clasp := _box(Vector3(0.18, 0.2, 0.06) * size, TRIM)
-	clasp.position = Vector3(0, 0.02, 0.72) * size
-	_lid.add_child(clasp)
-	add_child(ToonMaterials.make_blob_shadow(0.7 * size))
-	if tier >= RegionOne.Chest.EPIC:
-		var light := OmniLight3D.new()
-		light.light_color = RegionOne.CHEST_COLORS[tier]
-		light.light_energy = 0.9
-		light.omni_range = 3.0
-		light.position = Vector3(0, 1.0, 0.4)
-		add_child(light)
-
-
-func _box(size: Vector3, color: Color) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	mesh.material_override = ToonMaterials.toon(color, 0.25, true)
-	return mesh
+	model = ChestModel.new(tier)
+	model.name = "Model"
+	add_child(model)
+	_lid = model.lid

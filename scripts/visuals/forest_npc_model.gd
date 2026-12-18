@@ -8,10 +8,12 @@ extends Node3D
 ##  - **Brezo** (v0.75.0): una eriza herbolaria con púas, delantal y una cesta de hierbas.
 ##  - **Tilo** (v0.75.0): un sapito turquesa claro (contra la hierba), con un palo de espada.
 ##  - **Abuelo Cano** (v0.75.0): una tortuga anciana con caparazón, barba y bastón.
+##  - **Malva** (v0.79.0): la boticaria de la Plaza, una caracola menta con la concha
+##    ámbar cargada de frascos, delantal y un mortero en la mano.
 ## Se balancean un poco (respiran) y miran hacia +Z. Una «!» dorada flota encima
 ## cuando tienen algo que contarte (`set_mark`).
 
-enum Who { PIP, SEFI, BREZO, TILO, CANO }
+enum Who { PIP, SEFI, BREZO, TILO, CANO, MALVA }
 
 const EYE := Color(0.1, 0.08, 0.1)
 const PIP_BODY := Color(0.86, 0.7, 0.95)
@@ -54,6 +56,8 @@ func _ready() -> void:
 			_build_tilo()
 		Who.CANO:
 			_build_cano()
+		Who.MALVA:
+			_build_malva()
 	_parts.build(_body)
 	_mark = Label3D.new()
 	_mark.name = "QuestMark"
@@ -85,6 +89,8 @@ func mark_height() -> float:
 			return 1.55
 		Who.BREZO, Who.CANO:
 			return 1.75
+		Who.MALVA:
+			return 1.7
 	return 1.95
 
 
@@ -255,6 +261,45 @@ func _build_cano() -> void:
 	_part(PropFactory.prism_column(2), Vector3(0, 1.26, 0.16), Vector3(0.36, 0.03, 0.36), straw, Vector3(0.12, 0, 0))
 	_part(PropFactory.prism_column(1), Vector3(0, 1.34, 0.15), Vector3(0.17, 0.12, 0.17), straw.darkened(0.06), Vector3(0.12, 0, 0))
 	_part(PropFactory.prism_column(0), Vector3(0, 1.3, 0.155), Vector3(0.18, 0.035, 0.18), Color(0.85, 0.36, 0.34), Vector3(0.12, 0, 0))
+
+
+func _build_malva() -> void:
+	var skin := Color(0.62, 0.88, 0.76)
+	var shell := Color(0.95, 0.6, 0.3)
+	var apron := Color(0.98, 0.9, 0.8)
+	var trim := Color(0.85, 0.42, 0.62)
+	add_child(ToonMaterials.make_blob_shadow(0.55))
+	# Pie largo de caracol y el cuerpo que se levanta delante.
+	_part(PropFactory.blob_mid(0, 0.03), Vector3(0, 0.13, 0.05), Vector3(0.26, 0.14, 0.52), skin.darkened(0.08))
+	_part(PropFactory.blob_mid(1, 0.03), Vector3(0, 0.52, 0.2), Vector3(0.22, 0.36, 0.2), skin)
+	_part(PropFactory.blob_mid(0, 0.02), Vector3(0, 0.96, 0.24), Vector3(0.23, 0.21, 0.21), skin)
+	for side: float in [-1.0, 1.0]:
+		# Ojos en lo alto de sus antenas.
+		_part(PropFactory.box(), Vector3(side * 0.08, 1.2, 0.24), Vector3(0.035, 0.3, 0.035), skin, Vector3(0, 0, -side * 0.2))
+		_part(PropFactory.blob_lite(0, 0.0), Vector3(side * 0.11, 1.36, 0.25), Vector3(0.07, 0.07, 0.07), Color.WHITE)
+		_part(PropFactory.blob_lite(0, 0.0), Vector3(side * 0.11, 1.36, 0.31), Vector3(0.035, 0.04, 0.02), EYE)
+		_part(PropFactory.blob_lite(2, 0.02), Vector3(side * 0.13, 0.93, 0.43), Vector3(0.04, 0.025, 0.01), Color(1.0, 0.6, 0.66))
+	_part(PropFactory.box(), Vector3(0, 0.9, 0.45), Vector3(0.1, 0.02, 0.02), EYE.lightened(0.3))
+	# Concha ámbar con su espiral (anillos más oscuros a cada lado).
+	_part(PropFactory.blob_mid(1, 0.02), Vector3(0, 0.6, -0.22), Vector3(0.25, 0.42, 0.42), shell)
+	for side: float in [-1.0, 1.0]:
+		for k in 3:
+			var r := 0.34 - k * 0.1
+			_part(PropFactory.prism_column(2), Vector3(side * (0.24 + k * 0.012), 0.62 + k * 0.02, -0.22 - k * 0.02), Vector3(r, 0.025, r), shell.darkened(0.18 + k * 0.08), Vector3(0, 0, PI * 0.5))
+	# Frascos atados a la concha: rojo (vida) y azul (maná), con correa.
+	_part(PropFactory.box(), Vector3(0, 1.0, -0.22), Vector3(0.5, 0.04, 0.06), Color(0.55, 0.36, 0.24))
+	for spot: Array in [[Vector3(-0.13, 1.1, -0.22), Color(1.0, 0.32, 0.4)], [Vector3(0.13, 1.1, -0.22), Color(0.36, 0.58, 1.0)], [Vector3(0.0, 1.13, -0.3), Color(0.5, 0.95, 0.55)]]:
+		_part(PropFactory.crystal(), spot[0], Vector3(0.07, 0.13, 0.07), spot[1])
+	# Delantal con ribete y un bolsillo con una cuchara de madera.
+	_part(PropFactory.box(), Vector3(0, 0.5, 0.37), Vector3(0.32, 0.4, 0.04), apron, Vector3(0.12, 0, 0))
+	_part(PropFactory.box(), Vector3(0, 0.71, 0.36), Vector3(0.36, 0.05, 0.05), trim)
+	_part(PropFactory.box(), Vector3(0.08, 0.42, 0.4), Vector3(0.12, 0.1, 0.03), trim.lightened(0.2), Vector3(0.12, 0, 0))
+	_part(PropFactory.box(), Vector3(0.1, 0.5, 0.41), Vector3(0.025, 0.2, 0.02), Color(0.72, 0.52, 0.3), Vector3(0.12, 0, 0.2))
+	# Mortero de piedra en la mano (+X) con su mano de mortero.
+	var mortar := Vector3(0.3, 0.62, 0.32)
+	_part(PropFactory.trunk(), mortar, Vector3(0.12, 0.1, 0.12), Color(0.72, 0.72, 0.76))
+	_part(PropFactory.prism_column(2), mortar + Vector3(0, 0.05, 0), Vector3(0.1, 0.01, 0.1), Color(0.55, 0.85, 0.45))
+	_part(PropFactory.box(), mortar + Vector3(0.02, 0.12, 0), Vector3(0.035, 0.2, 0.035), Color(0.82, 0.8, 0.84), Vector3(0, 0, -0.4))
 
 
 ## Las piezas de más de 0,35 m llevan contorno.

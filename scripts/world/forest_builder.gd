@@ -115,6 +115,7 @@ func build() -> void:
 	add_child(_body)
 	_build_ground()
 	_build_bounds()
+	_build_corner_bounds()
 	_build_exit()
 	_build_village()
 	_build_campfires()
@@ -487,6 +488,52 @@ func _collect_reserved() -> void:
 
 func _path_amount(x: float, z: float) -> float:
 	return ForestLayout.path_amount(x, z, _noise.get_noise_2d(x * 4.0, z * 4.0) * 0.35)
+
+
+## Esquinas redondeadas (v0.79.0): una hilera de cilindros por el arco cierra el paso a
+## la punta del rectángulo (las cajas de `_build_bounds` siguen cerrando los lados).
+func _build_corner_bounds() -> void:
+	var inner := RegionOne.HALF_EXTENTS - Vector2.ONE * ForestLayout.CORNER_RADIUS
+	var radius := ForestLayout.CORNER_RADIUS + 1.0
+	var steps := ceili(radius * PI * 0.5 / 1.4)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			for k in steps + 1:
+				var angle := PI * 0.5 * k / steps
+				var at := Vector2(sx * (inner.x + cos(angle) * radius), sz * (inner.y + sin(angle) * radius))
+				var shape := CollisionShape3D.new()
+				var cylinder := CylinderShape3D.new()
+				cylinder.radius = 1.1
+				cylinder.height = 4.0
+				shape.shape = cylinder
+				shape.position = Vector3(at.x, 2.0, at.y)
+				_body.add_child(shape)
+
+
+## Mapa (v0.79.0): caminos y claros, el río (sus cruces se pisan), acantilados y raíces
+## como roca, y lo de fuera del borde como bosque cerrado.
+func paint_map(terrain: MapTerrain) -> void:
+	# Por estampas (líneas y círculos), no píxel a píxel: el bosque es grande y esto se
+	# hace al cargar en el móvil.
+	terrain.paint(func(p: Vector2) -> int:
+		return MapTerrain.Cell.GROUND if ForestLayout.edge_distance(p) < 0.0 else MapTerrain.Cell.OUT)
+	var land := [MapTerrain.Cell.GROUND]
+	terrain.stamp_line(ForestLayout.river_curve(), ForestLayout.RIVER_WIDTH, MapTerrain.Cell.WATER, land)
+	var walk := [MapTerrain.Cell.GROUND, MapTerrain.Cell.WATER]
+	for glade: Vector2 in ForestLayout.glades():
+		terrain.stamp_circle(glade, ForestLayout.GLADE_RADIUS, MapTerrain.Cell.PATH, land)
+	for path: Array in ForestLayout.PATHS:
+		terrain.stamp_line(path, (ForestLayout.PATH_INNER + ForestLayout.PATH_OUTER), MapTerrain.Cell.PATH, walk)
+	# Cruces del río (puentes, vados, troncos, raíces): una franja pisable de orilla a orilla.
+	for entry: Array in ForestLayout.crossings():
+		var across: Vector2 = (entry[2] as Vector2).orthogonal() * ForestLayout.CROSSING_REACH
+		terrain.stamp_line([entry[0] - across, entry[0] + across], float(entry[1]) * 2.0, MapTerrain.Cell.PATH, walk)
+	var rock := [MapTerrain.Cell.GROUND, MapTerrain.Cell.PATH]
+	for line: Array in ForestLayout.CLIFFS:
+		terrain.stamp_line(line, ForestLayout.CLIFF_THICKNESS, MapTerrain.Cell.WALL, rock)
+	for root: Array in ForestLayout.ROOTS:
+		terrain.stamp_line(root, ForestLayout.ROOT_THICKNESS, MapTerrain.Cell.WALL, rock)
+	terrain.stamp_obstacles(obstacles, 1.2)
 
 
 ## Sin suelo de una pieza: cada trozo trae el suyo. Aquí sólo el plano de colisión.

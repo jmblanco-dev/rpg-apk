@@ -235,6 +235,9 @@ static func crags(seed_: int) -> Array:
 			piece.seed = hash([seed_, 11, side, k])
 			var along := -length + k * CLIFF_STEP
 			var point := tangent * along + normal * (edge + piece.randf_range(0.5, 1.6))
+			point = _round_corner(point, along, (half.x if side == 0 else half.y))
+			if point == Vector2.INF:
+				continue
 			if ForestLayout.river_distance(point) < ForestLayout.RIVER_WIDTH * 0.5 + 1.5:
 				continue
 			if side == 1 and absf(point.y - RegionOne.CAVE_DOOR.z) < 3.0:
@@ -242,6 +245,18 @@ static func crags(seed_: int) -> Array:
 			list.append(_crag(point, piece.randf_range(2.2, 3.4), piece, false))
 	_crags[seed_] = list
 	return list
+
+
+## Una pieza de una hilera del borde (recta) en la esquina redondeada: se lleva al arco
+## (por su ángulo); la que queda más allá del lado se descarta (Vector2.INF).
+static func _round_corner(point: Vector2, along: float, side_half: float) -> Vector2:
+	if absf(along) > side_half:
+		return Vector2.INF
+	var center := ForestLayout.corner_center(point)
+	if center == Vector2.INF:
+		return point
+	var offset := ForestLayout.edge_distance(point)
+	return center + (point - center).normalized() * (ForestLayout.CORNER_RADIUS + maxf(offset, 0.5))
 
 
 static func _crag(at: Vector2, size: float, rng: RandomNumberGenerator, shadow_disc: bool) -> Dictionary:
@@ -291,6 +306,9 @@ func _border(ctx: Dictionary) -> void:
 			piece.seed = hash([world_seed, 11, side, k])
 			var along := -length + k * EDGE_STEP
 			var point := tangent * along + normal * (edge + piece.randf_range(0.5, 1.6))
+			point = _round_corner(point, along, (half.x if side % 2 == 0 else half.y))
+			if point == Vector2.INF:
+				continue
 			if not rect.has_point(point) or ForestLayout.river_distance(point) < ForestLayout.RIVER_WIDTH * 0.5 + 1.5:
 				continue
 			_rock(ctx, point, piece.randf_range(0.75, 1.1), piece)
@@ -312,7 +330,7 @@ func _trees(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 		if grown >= target:
 			break
 		var point := rect.position + Vector2(rng.randf_range(0.4, CHUNK - 0.4), rng.randf_range(0.4, CHUNK - 0.4))
-		var outside := maxf(absf(point.x) - half.x, absf(point.y) - half.y)
+		var outside := ForestLayout.edge_distance(point)
 		if outside > OUTER:
 			continue
 		var kind: Array = ForestLayout.style_at(point)
@@ -436,7 +454,7 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 			grass_color = DRY_GRASS
 	for i in tufts:
 		var point := rect.position + Vector2(rng.randf(), rng.randf()) * CHUNK
-		if maxf(absf(point.x) - half.x, absf(point.y) - half.y) > 1.0:
+		if ForestLayout.edge_distance(point) > 1.0:
 			continue
 		if rng.randf() > PropFactory.meadow(point.x, point.y):
 			continue
@@ -664,8 +682,7 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 
 ## Altura del suelo: llano dentro del mapa; fuera, un talud y lomas (como ArenaBuilder).
 static func ground_height(x: float, z: float, noise: FastNoiseLite) -> float:
-	var half := RegionOne.HALF_EXTENTS
-	var outside := maxf(absf(x) - half.x, absf(z) - half.y) - ArenaBuilder.EDGE_RISE_START
+	var outside := ForestLayout.edge_distance(Vector2(x, z)) - ArenaBuilder.EDGE_RISE_START
 	if outside <= 0.0:
 		return 0.0
 	var bank := smoothstep(0.0, ArenaBuilder.EDGE_RISE_WIDTH, outside) * ArenaBuilder.EDGE_RISE

@@ -17,6 +17,15 @@ var campfires: Dictionary = {}
 var thorn_zones: Array[Dictionary] = []
 var _place := RegionOne.CAVE
 var _floor := 0
+## v0.79.0: planta irregular (la cueva): en vez del cuadrado, un recinto de esquinas
+## redondeadas con el borde ondulado, cerrado por rocas con colisión. Se activa antes de
+## `_begin` (`shaped = true`) y se cierra con `_shape_outline()` antes de `_batch.commit`.
+var shaped := false
+const OUTLINE_CORNER := 8.0
+const OUTLINE_WOBBLE := 2.8
+## Lo que la pared no puede tapar: el borde no se ondula cerca (puertas, cofres, fogatas…).
+var _outline_keep: PackedVector2Array = PackedVector2Array()
+var _outline_noise: FastNoiseLite
 
 
 func player_start() -> Vector3:
@@ -51,7 +60,8 @@ func _begin(seed_: int) -> void:
 	add_child(_body)
 	_build_ground()
 	_build_bounds()
-	_build_outer_walls()
+	if not shaped:
+		_build_outer_walls()
 
 
 func _ground_material() -> ShaderMaterial:
@@ -60,6 +70,119 @@ func _ground_material() -> ShaderMaterial:
 	for i in names.size():
 		material.set_shader_parameter(names[i], floor_colors[i])
 	return material
+
+
+# --- Planta irregular (v0.79.0) --------------------------------------------------------------
+
+## Distancia al borde del recinto (negativa dentro). Cuadrado = siempre la del cuadrado.
+func outline_distance(point: Vector2) -> float:
+	var h := half_size - 0.4
+	if not shaped:
+		return maxf(absf(point.x), absf(point.y)) - h
+	var corner := Vector2(h - OUTLINE_CORNER, h - OUTLINE_CORNER)
+	var q := Vector2(absf(point.x), absf(point.y)) - corner
+	var rounded := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - OUTLINE_CORNER
+	return rounded + _wobble(point)
+
+
+## Cuánto entra la roca en este punto del borde: ruido suave, nada cerca de lo importante.
+func _wobble(point: Vector2) -> float:
+	if _outline_noise == null:
+		_outline_noise = FastNoiseLite.new()
+		_outline_noise.seed = 4000 + _floor * 17 + (0 if _place == RegionOne.CAVE else 50)
+		_outline_noise.frequency = 0.08
+	var amount := (_outline_noise.get_noise_2d(point.x, point.y) * 0.5 + 0.5) * OUTLINE_WOBBLE
+	var near := INF
+	for keep in _outline_keep:
+		near = minf(near, keep.distance_squared_to(point))
+	return amount * clampf((sqrt(near) - 3.0) / 4.0, 0.0, 1.0)
+
+
+## Con planta irregular, fuera del borde no hay sitio (enemigos, botín, saltos).
+func is_free(point: Vector3, clearance: float) -> bool:
+	if shaped and not inside_outline(Vector2(point.x, point.z), clearance):
+		return false
+	return super.is_free(point, clearance)
+
+
+## Mapa (v0.79.0): suelo dentro del borde, la roca de la pared en una franja y lo de
+## fuera oscuro; luego las piezas grandes (crestas, columnas) como roca.
+func paint_map(terrain: MapTerrain) -> void:
+	terrain.use_palette(MapTerrain.CAVE)
+	terrain.paint(func(p: Vector2) -> int:
+		var d := outline_distance(p)
+		if d < 0.0:
+			return MapTerrain.Cell.GROUND
+		return MapTerrain.Cell.WALL if d < 3.0 else MapTerrain.Cell.OUT)
+	terrain.stamp_obstacles(obstacles)
+
+
+## ¿Se puede pisar (dentro del recinto)?
+func inside_outline(point: Vector2, margin: float = 0.0) -> bool:
+	return outline_distance(point) < -margin
+
+
+## Lo que el borde respeta: cofres, esquirlas, fogatas, campamentos, pasos del cántaro,
+## la entrada y todo lo que se puede tocar (Interactable) de este piso.
+func _collect_outline_keep() -> void:
+	var keep := PackedVector2Array()
+	for table: Dictionary in [RegionOne.CHESTS, RegionOne.SHARDS]:
+		for id: StringName in RegionOne.here(table, _place, _floor):
+			var at: Vector3 = table[id][2]
+			keep.append(Vector2(at.x, at.z))
+	for camp: Dictionary in RegionOne.camps_for(_place, _floor):
+		var at: Vector3 = camp["at"]
+		keep.append(Vector2(at.x, at.z))
+	for id: StringName in SapSpots.here(_place, _floor):
+		for key: String in ["bed", "gate", "inside"]:
+			if SapSpots.SPOTS[id].has(key):
+				var at: Vector3 = SapSpots.SPOTS[id][key]
+				keep.append(Vector2(at.x, at.z))
+	# Entradas y subidas de la cueva (aunque su nodo aún no exista).
+	if _place == RegionOne.CAVE:
+		for at: Vector3 in ([RegionOne.CAVE_ENTRY, RegionOne.CAVE_CLIMB_LOW, RegionOne.CAVE_CLIMB_HIGH] if _floor == 0 else [RegionOne.CAVE_DEPTHS_UP]):
+			keep.append(Vector2(at.x, at.z))
+	for node in find_children("*", "Interactable", true, false):
+		var at := (node as Node3D).global_position if is_inside_tree() else (node as Node3D).position
+		keep.append(Vector2(at.x, at.z))
+	_outline_keep = keep
+
+
+## Cierra el recinto por su borde: rocas con colisión en la franja de fuera, altas en los
+## lados lejanos (−X/−Z) y bajas en los cercanos (no tapan al héroe), y roca maciza más
+## allá hasta el cuadrado (sin colisión: no se llega).
+func _shape_outline() -> void:
+	_collect_outline_keep()
+	var reach := half_size + 1.4
+	var step := 1.3
+	var count := int(reach * 2.0 / step) + 1
+	for i in count:
+		for j in count:
+			var at := Vector2(-reach + i * step, -reach + j * step)
+			at += Vector2(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.3, 0.3))
+			var d := outline_distance(at)
+			if d < 0.2 or d > 4.5:
+				continue
+			var far := (at.x + at.y) < 0.0
+			var spot := Vector3(at.x, 0, at.y)
+			if d < 1.8:
+				# La franja que cierra el paso: colisión.
+				var shape := CollisionShape3D.new()
+				var cylinder := CylinderShape3D.new()
+				cylinder.radius = 0.95
+				cylinder.height = 3.0
+				shape.shape = cylinder
+				shape.position = spot + Vector3(0, 1.5, 0)
+				_body.add_child(shape)
+				obstacles.append({"position": spot, "radius": 0.9})
+				if far:
+					_put(PropFactory.blob_lite(_rng.randi() % 2, 0.24), spot + Vector3(0, 1.1, 0), Vector3(1.25, _rng.randf_range(2.2, 3.2), 1.15), _vary(wall_color, 0.05), _rng.randf() * TAU)
+				else:
+					_put(PropFactory.blob_lite(_rng.randi() % 2, 0.24), spot + Vector3(0, 0.3, 0), Vector3(1.15, 0.75, 1.05), _vary(wall_color.darkened(0.08), 0.05), _rng.randf() * TAU)
+			elif (i + j) % 2 == 0:
+				# Roca maciza de relleno (más alta lejos, baja cerca).
+				var height := _rng.randf_range(2.6, 3.8) if far else _rng.randf_range(0.6, 1.0)
+				_put(PropFactory.blob_lite(_rng.randi() % 2, 0.24), spot + Vector3(0, height * 0.4, 0), Vector3(1.6, height, 1.5), _vary(wall_color.darkened(0.12), 0.05), _rng.randf() * TAU, false)
 
 
 ## Paredes del recinto: roca alta en los lados lejanos y baja en los cercanos.

@@ -47,6 +47,7 @@ func build() -> void:
 		return
 	floor_colors = [Color(0.3, 0.27, 0.25), Color(0.36, 0.32, 0.29), Color(0.26, 0.23, 0.22), Color(0.16, 0.15, 0.16), Color(0.44, 0.4, 0.35), Color(0.5, 0.45, 0.4), Color(0.34, 0.3, 0.27)]
 	wall_color = Color(0.38, 0.34, 0.36)
+	shaped = true
 	_begin(53)
 	_build_chasm()
 	_build_climb()
@@ -55,6 +56,7 @@ func build() -> void:
 	_build_campfire(&"cave")
 	_build_sap_spots()
 	_build_decor()
+	_shape_outline()
 	_batch.commit(self)
 	_add_light(Vector3(10, 3.5, 10), Color(1.0, 0.78, 0.5), 0.8, 12.0)
 	_add_light(Vector3(-14, 3.0, 0), GLOW, 0.9, 12.0)
@@ -96,6 +98,18 @@ func _build_sap_spots() -> void:
 ## ¿Está el punto en la galería alta? (para el mapa y para decidir por dónde se trepa).
 static func is_upper(point: Vector3) -> bool:
 	return RegionOne.CAVE_UPPER.has_point(Vector2(point.x, point.z))
+
+
+func paint_map(terrain: MapTerrain) -> void:
+	super.paint_map(terrain)
+	if cave_floor == 0:
+		var upper := RegionOne.CAVE_UPPER
+		terrain.paint(func(p: Vector2) -> int:
+			if not inside_outline(p):
+				return -1
+			if CHASM.has_point(p):
+				return MapTerrain.Cell.VOID
+			return MapTerrain.Cell.HIGH if upper.has_point(p) and terrain.cell_at(p) == MapTerrain.Cell.GROUND else -1)
 
 
 func _build_chasm() -> void:
@@ -289,6 +303,7 @@ const DEEP_ROOT := Color(0.42, 0.32, 0.28)
 func _build_depths() -> void:
 	floor_colors = [Color(0.31, 0.3, 0.26), Color(0.38, 0.37, 0.31), Color(0.27, 0.26, 0.23), Color(0.17, 0.16, 0.16), Color(0.46, 0.43, 0.36), Color(0.52, 0.49, 0.41), Color(0.36, 0.33, 0.28)]
 	wall_color = Color(0.4, 0.37, 0.38)
+	shaped = true
 	_begin(71)
 	# Crestas de roca entre las salas (bajas: no tapan al héroe desde la cámara).
 	var pit: Vector3 = SapSpots.SPOTS[&"sd_deep_pit"]["gate"]
@@ -299,6 +314,7 @@ func _build_depths() -> void:
 	_build_depths_climb()
 	_build_root_heart()
 	_build_depths_decor()
+	_shape_outline()
 	_batch.commit(self)
 	# Cuatro luces (móvil): la llegada, las dos mitades de la sala de las raíces y el corazón.
 	_add_light(Vector3(11, 3.5, 11), Color(1.0, 0.82, 0.58), 1.2, 15.0)

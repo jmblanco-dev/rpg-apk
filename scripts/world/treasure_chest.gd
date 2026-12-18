@@ -8,7 +8,6 @@ signal opened(reward: LootRoll.Drop)
 
 const GOLD := Vector2i(40, 80)
 const FRAGMENT_CHANCE := 0.3
-const WOOD := Color(0.62, 0.38, 0.2)
 const TRIM := Color(1.0, 0.78, 0.3)
 
 var interactable: Interactable
@@ -59,34 +58,15 @@ func _on_interacted(player: Player) -> void:
 	tween.tween_callback(queue_free)
 
 
+## v0.79.0: el diseño del cofre raro (ChestModel), con su luz.
 func _build() -> void:
-	var body := _box(Vector3(1.0, 0.55, 0.7), WOOD)
-	body.position = Vector3(0, 0.3, 0)
-	add_child(body)
-	var band := _box(Vector3(1.04, 0.1, 0.74), TRIM)
-	band.position = Vector3(0, 0.5, 0)
-	add_child(band)
-	_lid = Node3D.new()
-	_lid.position = Vector3(0, 0.58, -0.35)
-	add_child(_lid)
-	var lid := _box(Vector3(1.0, 0.25, 0.7), WOOD.lightened(0.1))
-	lid.position = Vector3(0, 0.12, 0.35)
-	_lid.add_child(lid)
-	var clasp := _box(Vector3(0.18, 0.2, 0.06), TRIM)
-	clasp.position = Vector3(0, 0.02, 0.72)
-	_lid.add_child(clasp)
+	var model := ChestModel.new(ChestModel.RARE)
+	model.name = "Model"
+	add_child(model)
+	_lid = model.lid
 	var light := OmniLight3D.new()
 	light.light_color = TRIM
 	light.light_energy = 0.8
 	light.omni_range = 2.5
 	light.position = Vector3(0, 1.0, 0.4)
 	add_child(light)
-
-
-func _box(size: Vector3, color: Color) -> MeshInstance3D:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	mesh.material_override = ToonMaterials.toon(color, 0.25, true)
-	return mesh

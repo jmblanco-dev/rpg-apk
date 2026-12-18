@@ -7,6 +7,8 @@ extends Resource
 @export var display_name: String = ""
 @export_multiline var description: String = ""
 @export var color: Color = Color(0.6, 0.8, 1.0)
+## Diseño del cofre (ChestModel: 0 común … 3 legendario), en el mundo y en la tienda.
+@export_range(0, 3) var tier: int = 1
 @export var cost_gems: int = 10
 ## Probabilidad de que salga una pieza de equipo (si no, un lote de materiales).
 @export var gear_chance: float = 0.7

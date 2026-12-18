@@ -107,17 +107,20 @@ func _draw_done(c: Vector2) -> void:
 		return
 	for id: StringName in RegionOne.here(RegionOne.CHESTS, region.place, region.floor_here):
 		if region.state.is_chest_open(id):
-			_draw_check(c + world_to_map(RegionOne.CHESTS[id][2]), OPENED)
+			# v0.79.0: el cofre abierto (gris, con la tapa levantada) y la marca de hecho.
+			var at := c + world_to_map(RegionOne.CHESTS[id][2])
+			MinimapMarker.draw_chest_icon(_map, at, 8.0, RegionOne.CHESTS[id][3], true)
+			_draw_check(at + Vector2(8, 6), OPENED, 0.7)
 	if _arena is ForestBuilder:
 		for id: StringName in SideQuests.LOOKOUTS:
 			if region.state.is_lookout_found(id):
 				_draw_check(c + world_to_map(SideQuests.LOOKOUTS[id][1]), LOOKOUT)
 
 
-func _draw_check(at: Vector2, color: Color) -> void:
-	_map.draw_circle(at, 7.5, UiStyle.INK)
-	_map.draw_circle(at, 5.5, color)
-	_map.draw_polyline(PackedVector2Array([at + Vector2(-3, 0), at + Vector2(-1, 2.5), at + Vector2(3.5, -2.5)]), Color.WHITE, 1.8, true)
+func _draw_check(at: Vector2, color: Color, k: float = 1.0) -> void:
+	_map.draw_circle(at, 7.5 * k, UiStyle.INK)
+	_map.draw_circle(at, 5.5 * k, color)
+	_map.draw_polyline(PackedVector2Array([at + Vector2(-3, 0) * k, at + Vector2(-1, 2.5) * k, at + Vector2(3.5, -2.5) * k]), Color.WHITE, 1.8 * k, true)
 
 
 ## Posición en el mapa (relativa a su centro) de un punto del mundo.
@@ -195,7 +198,7 @@ func _build() -> void:
 		for entry: Array in [["Candado (llave pequeña)", DOOR_COLORS[&"lock"]], ["Sello (enigma)", DOOR_COLORS[&"seal"]], ["Paso de raíz (cántaro)", ROOT_DOOR], ["Puerta del jefe", DOOR_COLORS[&"boss"]]]:
 			column.add_child(_legend_row(entry[0], entry[1]))
 	if _region():
-		column.add_child(_legend_row("Cofre abierto", OPENED))
+		column.add_child(_legend_row("Cofre abierto", OPENED, -1, -2))
 		if _arena is ForestBuilder:
 			column.add_child(_legend_row("Mirador visto", LOOKOUT))
 	var spacer := Control.new()
@@ -342,12 +345,19 @@ static func place_name(arena: ArenaBuilder) -> String:
 
 
 ## `kind` = tipo de marcador (su icono); −1, un punto de color (tú, enemigos).
-func _legend_row(text: String, color: Color, kind: int = -1) -> Control:
+## `chest`: un cofre de esa calidad como muestra (−2 = abierto) en vez del punto.
+func _legend_row(text: String, color: Color, kind: int = -1, chest: int = -1) -> Control:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	var swatch := Control.new()
 	swatch.custom_minimum_size = Vector2(22, 22)
 	swatch.draw.connect(func() -> void:
+		if chest != -1:
+			MinimapMarker.draw_chest_icon(swatch, Vector2(11, 11), 9.0, maxi(chest, 0), chest == -2)
+			return
+		if kind == MinimapMarker.Kind.CHEST:
+			MinimapMarker.draw_chest_icon(swatch, Vector2(11, 11), 9.0, 1)
+			return
 		if kind >= 0:
 			MinimapMarker.draw_icon(swatch, Vector2(11, 11), 8.0, kind)
 			return
@@ -358,28 +368,47 @@ func _legend_row(text: String, color: Color, kind: int = -1) -> Control:
 	return row
 
 
+## v0.79.0: el terreno (MapTerrain) girado como la cámara y recortado al panel: lo que
+## se pisa, sus bordes, agua, roca y simas; sin el rectángulo dorado ni los círculos.
+func _draw_terrain(c: Vector2) -> void:
+	var terrain := MapTerrain.of(_arena)
+	if terrain == null:
+		return
+	var h := _arena.extents() + Vector2.ONE * 4.0
+	var quad := PackedVector2Array()
+	for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
+		quad.append(c + world_to_map(corner))
+	var inset := 5.0
+	var panel := PackedVector2Array([Vector2(inset, inset), Vector2(_map.size.x - inset, inset), _map.size - Vector2(inset, inset), Vector2(inset, _map.size.y - inset)])
+	for piece: PackedVector2Array in Geometry2D.intersect_polygons(quad, panel):
+		var uvs := PackedVector2Array()
+		for v in piece:
+			uvs.append(terrain.uv(map_to_world(v - c)))
+		_map.draw_colored_polygon(piece, Color.WHITE, uvs, terrain.texture)
+
+
 func _draw_map() -> void:
 	var c := _map.size * 0.5
-	_map.draw_style_box(UiStyle.box(Color(0.12, 0.2, 0.14, 0.95), 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
-	if _arena:
+	var back := Color(0.12, 0.2, 0.14, 0.95)
+	if _arena and not _arena is TempleBuilder and MapTerrain.of(_arena):
+		back = MapTerrain.of(_arena).out_color()
+	_map.draw_style_box(UiStyle.box(back, 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
+	if _arena is TempleBuilder:
 		var h := _arena.extents()
 		var corners := PackedVector2Array()
 		for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
 			corners.append(c + world_to_map(corner))
 		# El templo se ve sala a sala (draw_temple): el fondo, a oscuras.
-		_map.draw_colored_polygon(corners, Color(0.1, 0.1, 0.12, 0.8) if _arena is TempleBuilder else Color(0.3, 0.5, 0.28, 0.6))
-		corners.append(corners[0])
-		_map.draw_polyline(corners, Color(0.95, 0.82, 0.55, 0.9), 4.0, true)
-		if _arena is ForestBuilder:
-			draw_forest_layout(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), _scale, Color(0.86, 0.76, 0.56, 0.7))
-		if _arena is TempleBuilder:
-			var temple := _arena as TempleBuilder
-			draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors)
+		_map.draw_colored_polygon(corners, Color(0.1, 0.1, 0.12, 0.8))
+		var temple := _arena as TempleBuilder
+		draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors)
 		for obstacle: Dictionary in _arena.obstacles:
-			if _arena is TempleBuilder and not _temple_room_shown(obstacle["position"]):
+			if not _temple_room_shown(obstacle["position"]):
 				continue
 			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
 			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
+	elif _arena:
+		_draw_terrain(c)
 	if _arena is ForestBuilder:
 		# Nombres de las subzonas sobre el mapa.
 		for id: StringName in RegionOne.ZONES:
@@ -399,6 +428,6 @@ func _draw_map() -> void:
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
 		if marker and marker.is_visible_in_tree():
-			MinimapMarker.draw_icon(_map, c + world_to_map(marker.global_position), 9.0, marker.kind)
+			MinimapMarker.draw_marker(_map, c + world_to_map(marker.global_position), 9.0, marker)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

@@ -50,8 +50,9 @@ const PATHS: Array = [
 ## pilares no cabían junto a la valla.
 const ALTAR_POSITION := Vector3(-3.0, 0.0, -11.2)
 const PLAZA_RADIUS := 4.8
-## Forja de Bram (lado lejano: el horno es alto).
-const FORGE_POSITION := Vector3(2.0, 0.0, -8.0)
+## Forja de Bram (lado lejano: el horno es alto). v0.79.0: apartada del altar de portales
+## (estaban pegados y el altar perdía importancia), a la derecha del camino del este.
+const FORGE_POSITION := Vector3(8.4, 0.0, -6.4)
 const IRON := Color(0.36, 0.36, 0.42)
 const EMBER := Color(1.0, 0.5, 0.18)
 ## Corazón de Brilloria: reparte la luz a los cristales de las regiones.
@@ -174,6 +175,18 @@ func secret_spots() -> Dictionary:
 ## (`half_size`); el bosque de la región 1 es un rectángulo (lo sobrescribe).
 func extents() -> Vector2:
 	return Vector2(half_size, half_size)
+
+
+## Pinta el terreno del minimapa y del mapa grande (v0.79.0, MapTerrain): dentro del
+## recinto hierba o camino (lo mismo que el suelo), fuera lo de fuera y los obstáculos
+## grandes como roca. Los lugares con forma propia lo sobrescriben.
+func paint_map(terrain: MapTerrain) -> void:
+	var half := extents()
+	terrain.paint(func(p: Vector2) -> int:
+		if absf(p.x) > half.x or absf(p.y) > half.y:
+			return MapTerrain.Cell.OUT
+		return MapTerrain.Cell.PATH if _path_amount(p.x, p.y) > 0.5 else MapTerrain.Cell.GROUND)
+	terrain.stamp_obstacles(obstacles)
 
 
 ## Sitio fijo donde aparece un jefe; Vector3.INF = donde caiga, lejos del jugador.
@@ -423,7 +436,7 @@ func _near_any(point: Vector3, targets: Array[Vector3], distance: float) -> bool
 
 func _build_ruins() -> void:
 	_add_pillar(Vector3(-6.0, 0, 3.0), 1.5, true)
-	_add_pillar(Vector3(7.0, 0, -5.0), 2.4, false)
+	_add_pillar(Vector3(5.6, 0, 11.6), 2.4, false)
 	_add_pillar(Vector3(-4.0, 0, 9.0), 0.9, true)
 	_add_rock_cluster(Vector3(8.5, 0, 8.0), 1.4)
 	_add_rock_cluster(Vector3(-11.0, 0, 4.0), 1.2)
@@ -494,8 +507,10 @@ func _build_shrine() -> void:
 
 func _build_forge() -> void:
 	var base := FORGE_POSITION
+	# Suelo de losas del taller.
+	_put(PropFactory.flagstone(), base + Vector3(0.2, 0.04, -0.2), Vector3(2.6, 0.08, 2.2), _vary(STONE_DARK, 0.03), 0.3, false)
 	# Horno: cuerpo de piedra, boca encendida mirando a la cámara y chimenea.
-	var furnace := base + Vector3(-0.6, 0, -0.9)
+	var furnace := base + Vector3(-0.9, 0, -1.0)
 	_put(PropFactory.box(), furnace + Vector3(0, 0.12, 0), Vector3(1.9, 0.24, 1.5), STONE_DARK)
 	_put(PropFactory.box(), furnace + Vector3(0, 0.85, 0), Vector3(1.5, 1.3, 1.15), Color(0.62, 0.42, 0.36))
 	_put(PropFactory.box(), furnace + Vector3(0, 1.56, 0), Vector3(1.65, 0.14, 1.3), STONE_DARK)
@@ -510,9 +525,9 @@ func _build_forge() -> void:
 	add_child(mouth)
 	var light := OmniLight3D.new()
 	light.light_color = EMBER
-	light.light_energy = 0.7
-	light.omni_range = 2.2
-	light.position = furnace + Vector3(0, 0.5, 1.2)
+	light.light_energy = 0.9
+	light.omni_range = 3.2
+	light.position = furnace + Vector3(0.6, 0.8, 1.5)
 	add_child(light)
 	var sparks := _make_particles(14, 1.4, Color(1.6, 0.8, 0.3), 0.05)
 	sparks.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -520,20 +535,21 @@ func _build_forge() -> void:
 	sparks.position = furnace + Vector3(0.3, 2.7, -0.15)
 	sparks.gravity = Vector3(0, 0.8, 0)
 	add_child(sparks)
-	# Yunque sobre un tocón.
-	var anvil := base + Vector3(0.9, 0, 0.4)
+	# Yunque sobre un tocón, delante del horno.
+	var anvil := base + Vector3(0.4, 0, 0.5)
 	_put(PropFactory.trunk(), anvil + Vector3(0, 0.25, 0), Vector3(0.45, 0.5, 0.45), WOOD)
 	_put(PropFactory.box(), anvil + Vector3(0, 0.62, 0), Vector3(0.32, 0.25, 0.26), IRON)
 	_put(PropFactory.box(), anvil + Vector3(0, 0.82, 0), Vector3(0.85, 0.16, 0.34), IRON.lightened(0.15), 0.25)
 	_put(PropFactory.cone(), anvil + Vector3(0.52, 0.82, 0.13), Vector3(0.12, 0.3, 0.12), IRON.lightened(0.15), 0.25, true, Vector3(0, 0, -PI * 0.5))
 	_add_obstacle(furnace, 1.0)
 	_add_obstacle(anvil, 0.45, 1.0)
-	# Bram, de pie tras el yunque y de cara a la plaza: él es quien mejora el equipo.
+	# Bram (v0.79.0): fuera del tejadillo, a la derecha del yunque y de cara a la cámara
+	# y a la plaza. Antes estaba detrás del yunque, bajo el techo, y desde arriba no se veía.
 	bram_model = BramModel.new()
 	bram_model.name = "Bram"
-	bram_model.position = base + Vector3(1.55, 0, -0.45)
-	bram_model.rotation.y = PI * 0.25
-	bram_model.scale = Vector3.ONE * 1.15
+	bram_model.position = base + Vector3(1.75, 0, 1.35)
+	bram_model.rotation.y = -0.35
+	bram_model.scale = Vector3.ONE * 1.3
 	add_child(bram_model)
 	_add_obstacle(bram_model.position, 0.55, 1.8)
 	forge = Interactable.new()
@@ -541,7 +557,7 @@ func _build_forge() -> void:
 	forge.prompt = "Hablar con Bram"
 	forge.kind = Interactable.Kind.FORGE
 	forge.radius = 2.6
-	forge.position = anvil
+	forge.position = anvil + Vector3(0.6, 0, 0.5)
 	add_child(forge)
 	var marker := MinimapMarker.new()
 	marker.kind = MinimapMarker.Kind.NPC
@@ -549,16 +565,20 @@ func _build_forge() -> void:
 	forge.add_child(marker)
 
 
-## Botica (v0.62.0): un mostrador de madera a la derecha de la forja, con una estantería
-## de frascos rojos (vida) y azules (maná), un alambique de cobre y un letrero. La atiende
-## Bram (no hay personaje nuevo): por eso está pegada a su yunque.
-const APOTHECARY_POSITION := Vector3(5.6, 0.0, -7.6)
+## Botica (v0.62.0): un mostrador de madera con una estantería de frascos rojos (vida) y
+## azules (maná), un alambique de cobre y un letrero. v0.79.0: la atiende Malva, la
+## boticaria (vende pociones y sus mejoras), y está apartada de la forja, junto al camino
+## del este, mirando a la plaza.
+const APOTHECARY_POSITION := Vector3(10.6, 0.0, 0.4)
+const APOTHECARY_YAW := 0.1
+## La boticaria delante de su mostrador.
+var apothecary_model: ForestNpcModel
 const COPPER := Color(0.86, 0.5, 0.3)
 
 
 func _build_apothecary() -> void:
 	var base := APOTHECARY_POSITION
-	var yaw := -0.2
+	var yaw := APOTHECARY_YAW
 	var turn := Basis(Vector3.UP, yaw)
 	var at := func(local: Vector3) -> Vector3: return base + turn * local
 	# Mostrador: tablero, frente y zócalo.
@@ -586,12 +606,19 @@ func _build_apothecary() -> void:
 	_add_obstacle(at.call(Vector3(-0.55, 0, 0.0)), 0.75, 1.1)
 	_add_obstacle(at.call(Vector3(0.55, 0, 0.0)), 0.75, 1.1)
 	_add_obstacle(at.call(Vector3(1.35, 0, 0.4)), 0.2, 2.4)
+	apothecary_model = ForestNpcModel.new(ForestNpcModel.Who.MALVA)
+	apothecary_model.name = "Malva"
+	apothecary_model.position = at.call(Vector3(0.35, 0, 1.15))
+	apothecary_model.rotation.y = yaw - 0.3
+	apothecary_model.scale = Vector3.ONE * 1.25
+	add_child(apothecary_model)
+	_add_obstacle(apothecary_model.position, 0.5, 1.6)
 	apothecary = Interactable.new()
 	apothecary.name = "Apothecary"
-	apothecary.prompt = "Botica"
+	apothecary.prompt = "Hablar con Malva (botica)"
 	apothecary.kind = Interactable.Kind.FORGE
-	apothecary.radius = 2.4
-	apothecary.position = at.call(Vector3(0, 0, 1.0))
+	apothecary.radius = 2.6
+	apothecary.position = at.call(Vector3(0.35, 0, 1.9))
 	add_child(apothecary)
 	var marker := MinimapMarker.new()
 	marker.kind = MinimapMarker.Kind.NPC
@@ -634,8 +661,8 @@ func _build_landmarks() -> void:
 	_build_forge_extras()
 	_build_apothecary_extras()
 	_sign(ALTAR_POSITION + Vector3(0, 4.3, 0), "Altar de portales", SIGN_PORTAL)
-	_sign(FORGE_POSITION + Vector3(0.4, 3.6, -0.6), "Forja de Bram", SIGN_FORGE)
-	_sign(APOTHECARY_POSITION + Vector3(0, 3.3, 0), "Botica", SIGN_POTION)
+	_sign(FORGE_POSITION + Vector3(0.0, 3.7, -0.6), "Forja de Bram", SIGN_FORGE)
+	_sign(APOTHECARY_POSITION + Vector3(0, 3.3, 0), "Botica de Malva", SIGN_POTION)
 	_sign(SHRINE_POSITION + Vector3(0, 3.6, 0), "Corazón de Brilloria", SIGN_HEART)
 	_build_lantern_glow()
 
@@ -731,25 +758,39 @@ func _build_altar_dais() -> void:
 
 func _build_forge_extras() -> void:
 	var base := FORGE_POSITION
-	# Tejadillo sobre el yunque y Bram: cuatro postes y un techo inclinado.
-	var roof_center := base + Vector3(1.2, 0, 0.0)
-	for corner: Vector3 in [Vector3(-1.2, 0, -1.0), Vector3(1.2, 0, -1.0), Vector3(-1.2, 0, 1.0), Vector3(1.2, 0, 1.0)]:
-		_put(PropFactory.box(), roof_center + corner + Vector3(0, 1.25, 0), Vector3(0.14, 2.5, 0.14), WOOD.darkened(0.2))
-	_put(PropFactory.box(), roof_center + Vector3(0, 2.6, 0), Vector3(2.9, 0.12, 2.5), Color(0.55, 0.32, 0.26), 0.0, true, Vector3(-0.22, 0, 0))
+	# Tejadillo sobre el horno y el yunque (Bram queda fuera, a la vista).
+	var roof_center := base + Vector3(-0.25, 0, -0.35)
+	for corner: Vector3 in [Vector3(-1.4, 0, -1.1), Vector3(1.4, 0, -1.1), Vector3(-1.4, 0, 1.1), Vector3(1.4, 0, 1.1)]:
+		_put(PropFactory.box(), roof_center + corner + Vector3(0, 1.3, 0), Vector3(0.14, 2.6, 0.14), WOOD.darkened(0.2))
+	_put(PropFactory.box(), roof_center + Vector3(0, 2.7, 0), Vector3(3.2, 0.12, 2.6), Color(0.55, 0.32, 0.26), 0.0, true, Vector3(-0.22, 0, 0))
 	# La enseña: un martillo de hierro colgado del tejadillo.
-	var sign_at := roof_center + Vector3(0, 2.05, 1.3)
+	var sign_at := roof_center + Vector3(0.9, 2.15, 1.35)
 	_put(PropFactory.box(), sign_at, Vector3(0.9, 0.5, 0.06), WOOD.lightened(0.05), 0.0, false)
 	_put(PropFactory.box(), sign_at + Vector3(0, 0, 0.05), Vector3(0.1, 0.36, 0.04), WOOD.darkened(0.3), 0.0, false)
 	_put(PropFactory.box(), sign_at + Vector3(0, 0.12, 0.06), Vector3(0.34, 0.14, 0.05), IRON.lightened(0.2), 0.0, false)
 	# Un tonel con espadas a un lado.
-	var barrel := base + Vector3(-1.9, 0, 0.6)
+	var barrel := base + Vector3(-2.3, 0, 0.7)
 	_put(PropFactory.trunk(), barrel + Vector3(0, 0.4, 0), Vector3(0.5, 0.8, 0.5), WOOD.darkened(0.1))
 	for i in 3:
 		_put(PropFactory.box(), barrel + Vector3(-0.15 + i * 0.15, 1.0, 0), Vector3(0.05, 0.8, 0.05), IRON.lightened(0.3), 0.0, false, Vector3(0, 0, -0.15 + i * 0.15))
 	_add_obstacle(barrel, 0.35, 1.0)
+	# Armero con un escudo y dos hachas, y una piedra de afilar.
+	var rack := base + Vector3(1.9, 0, -1.2)
+	for side: float in [-0.55, 0.55]:
+		_put(PropFactory.box(), rack + Vector3(side, 0.7, 0), Vector3(0.12, 1.4, 0.12), WOOD.darkened(0.15))
+	_put(PropFactory.box(), rack + Vector3(0, 1.3, 0), Vector3(1.3, 0.1, 0.12), WOOD.darkened(0.15))
+	_put(PropFactory.prism_column(2), rack + Vector3(-0.25, 0.85, 0.1), Vector3(0.36, 0.06, 0.36), Color(0.5, 0.62, 0.85), 0.0, true, Vector3(PI * 0.5, 0, 0))
+	_put(PropFactory.prism_column(0), rack + Vector3(-0.25, 0.85, 0.14), Vector3(0.12, 0.03, 0.12), Color(1.0, 0.78, 0.3), 0.0, false, Vector3(PI * 0.5, 0, 0))
+	_put(PropFactory.box(), rack + Vector3(0.3, 0.85, 0.06), Vector3(0.06, 0.8, 0.06), WOOD, 0.0, false, Vector3(0, 0, 0.15))
+	_put(PropFactory.box(), rack + Vector3(0.38, 1.12, 0.06), Vector3(0.24, 0.18, 0.04), IRON.lightened(0.3), 0.0, false, Vector3(0, 0, 0.15))
+	_add_obstacle(rack, 0.6, 1.4)
+	var grind := base + Vector3(-0.6, 0, 1.6)
+	_put(PropFactory.box(), grind + Vector3(0, 0.3, 0), Vector3(0.7, 0.6, 0.3), WOOD.darkened(0.1))
+	_put(PropFactory.prism_column(2), grind + Vector3(0, 0.75, 0), Vector3(0.5, 0.14, 0.5), STONE.darkened(0.1), 0.0, true, Vector3(0, 0, PI * 0.5))
+	_add_obstacle(grind, 0.4, 1.0)
 	# Humo de la chimenea.
 	var smoke := _make_particles(8, 3.0, Color(0.55, 0.55, 0.58, 0.5), 0.22)
-	smoke.position = base + Vector3(-0.3, 3.0, -1.05)
+	smoke.position = base + Vector3(-0.6, 3.0, -1.15)
 	smoke.gravity = Vector3(0.2, 0.7, 0)
 	smoke.scale_amount_max = 2.0
 	add_child(smoke)
@@ -757,7 +798,7 @@ func _build_forge_extras() -> void:
 
 func _build_apothecary_extras() -> void:
 	var base := APOTHECARY_POSITION
-	var yaw := -0.2
+	var yaw := APOTHECARY_YAW
 	var turn := Basis(Vector3.UP, yaw)
 	var at := func(local: Vector3) -> Vector3: return base + turn * local
 	# Toldo a rayas rojas y crema sobre el mostrador.
