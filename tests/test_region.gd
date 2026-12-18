@@ -758,3 +758,45 @@ func test_encounters_fire_once_where_they_belong() -> void:
 	var fig: Vector3 = RegionEncounters.LIST[&"fig_guard"]["at"]
 	assert_true(RegionEncounters.due(&"fig_guard", fig, story, state))
 	assert_eq(fig, RegionOne.FIGS[RegionEncounters.LIST[&"fig_guard"]["fig"]])
+
+
+## v0.76.0: el Diario del bosque cuenta lo hecho y el resumen del capítulo lo enseña.
+func test_completion_and_chapter_summary() -> void:
+	var state := _state()
+	var story := state.story
+	var list := RegionCompletion.entries(story, state, null)
+	assert_eq(list.size(), 10, "diez apartados")
+	for entry: Array in list:
+		assert_true(int(entry[3]) > 0, "%s tiene algo que encontrar" % entry[0])
+		assert_true(int(entry[2]) <= int(entry[3]))
+	var before := RegionCompletion.percent(list)
+	state.restore_fig(0)
+	state.restore_fig(1)
+	state.restore_fig(2)
+	var after := RegionCompletion.percent(RegionCompletion.entries(story, state, null))
+	assert_true(after >= before + 9, "las tres higueras suben un apartado entero (%d → %d)" % [before, after])
+	assert_true(RegionCompletion.missing_hints(list).size() > 0, "dice qué falta")
+	ChapterFinale.count(story, ChapterFinale.KILLS)
+	ChapterFinale.count(story, ChapterFinale.KILLS)
+	story.set_flag(ChapterFinale.TIME, 3900.0)
+	var rows := ChapterFinale.summary(story, state, null)
+	var by_label := {}
+	for row: Array in rows:
+		by_label[row[0]] = row[1]
+	assert_eq(by_label["Enemigos derrotados"], "2")
+	assert_eq(by_label["Tiempo en el bosque"], "1 h 05 min")
+	assert_true(by_label.has("Bosque descubierto") and by_label.has("Cofres"))
+
+
+## v0.76.0: los consejos de primera vez salen una vez.
+func test_mechanic_tips_show_once() -> void:
+	var state := _state()
+	MechanicTips.story = state.story
+	MechanicTips.hud = null
+	assert_true(MechanicTips.notify(&"blocks"))
+	assert_false(MechanicTips.notify(&"blocks"), "la segunda vez, no")
+	assert_false(MechanicTips.notify(&"nada"), "sólo los que existen")
+	MechanicTips.story = null
+	assert_false(MechanicTips.notify(&"armor"), "sin región activa no hace nada")
+	for id: StringName in [&"gel_guard", &"withered_root", &"slime_king", &"ash_stag"]:
+		assert_true(BossPhase.epithet(id) != "", "%s tiene sobrenombre" % id)

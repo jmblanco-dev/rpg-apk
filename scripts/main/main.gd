@@ -141,6 +141,8 @@ func _ready() -> void:
 		get_tree().change_scene_to_file.call_deferred(CREATION_SCENE)
 		return
 	Engine.time_scale = 1.0
+	# v0.76.0: en partida, los guardados escriben en otro hilo (sin tirones).
+	GameSession.background = true
 	GraphicsSettings.apply(get_viewport())
 	Sfx.play_music(Sfx.MUSIC_FIELD)
 	# Si se arrancó con un parche, ha llegado hasta aquí: se da por bueno.
@@ -198,6 +200,7 @@ func _ready() -> void:
 	# Prólogo: la habilidad principal se abre al llegar a nivel 2 (v0.51.0; antes la abría
 	# el primer jefe, a la vez que otras funciones).
 	player.progression.leveled_up.connect(func(level: int, _rewards: LevelRewards) -> void:
+		PerfMonitor.mark(&"nivel")
 		if level >= 2:
 			story.reach(&"prologue_subboss"))
 	_connect_story()
@@ -231,6 +234,9 @@ func _ready() -> void:
 	if region or arena is DunesBuilder:
 		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
+	# v0.76.0: música por lugar (aldea, templo y cueva) y la de jefe mientras hay uno.
+	hud.boss_bar.visibility_changed.connect(refresh_music, CONNECT_DEFERRED)
+	refresh_music()
 	# La escena ya está montada: fuera la cortina de carga, si la hay (v0.64.0).
 	SceneTransition.reveal(get_tree())
 	# Actualizaciones: la pantalla de carga ya las busca al arrancar; aquí se
@@ -256,11 +262,29 @@ func _notification(what: int) -> void:
 	# Android puede cerrar la app en segundo plano sin avisar: se guarda al salir de primer plano.
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_EXIT_TREE]:
 		_store_vitals()
-		if GameSession.is_dirty():
-			GameSession.save_now()
+		# Al salir, en este hilo: Android puede matar la app justo después.
+		if GameSession.is_dirty() or GameSession.busy():
+			GameSession.save_blocking()
+
+
+## Pone la música que toca aquí (v0.76.0, Sfx.play_music no corta si ya suena esa).
+func refresh_music() -> void:
+	if not is_inside_tree() or hud == null:
+		return
+	Sfx.play_music(music_here())
+
+
+func music_here() -> StringName:
+	var bar := hud.boss_bar
+	if bar.visible and bar.boss and is_instance_valid(bar.boss) and bar.boss.is_alive():
+		return Sfx.MUSIC_BOSS
+	if region:
+		return region.music_here()
+	return Sfx.MUSIC_FIELD
 
 
 func _on_enemy_killed(enemy: Enemy) -> void:
+	PerfMonitor.mark(&"baja")
 	_last_kill_position = enemy.global_position
 	if practice:
 		# Entrenamiento: sólo cuenta la baja (ni experiencia, ni botín, ni misiones).
@@ -483,6 +507,7 @@ func _on_quest_step_started(quest: QuestData, step: int) -> void:
 
 
 func _on_quest_completed(quest: QuestData) -> void:
+	PerfMonitor.mark(&"misión")
 	var rewards: PackedStringArray = []
 	if quest.reward_xp > 0:
 		rewards.append("+%d XP" % quest.reward_xp)
@@ -732,6 +757,8 @@ func _give_loot(enemy: Enemy) -> void:
 	var progression := player.progression
 	var drop := LootRoll.roll(enemy.data.loot, enemy.data.rank, progression.profile.level, _loot_rng, WorldRegions.world_level(story))
 	var kept := progression.collect_loot(drop)
+	if drop and not drop.gear.is_empty():
+		PerfMonitor.mark(&"botín")
 	hud.show_loot(drop, kept)
 	# v0.67.0: el oro salta del enemigo y vuela al héroe.
 	if drop and drop.gold > 0:
@@ -783,6 +810,8 @@ func _restore_vitals() -> void:
 
 ## Al morir: se cobra la penalización de la incursión y se prepara la pantalla.
 func _on_player_died() -> void:
+	if region:
+		ChapterFinale.count(story, ChapterFinale.DEATHS)
 	if story:
 		story.set_flag(VITALS_FLAG, null)
 	if practice or in_prologue:

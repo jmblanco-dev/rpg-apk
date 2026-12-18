@@ -6,11 +6,14 @@ extends Control
 
 signal closed
 
-enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES, ACHIEVEMENTS }
+enum Section { WEAPONS, ADVANCED, SETS, PASSIVES, ENEMIES, ACHIEVEMENTS, DIARY }
 const SECTION_TITLES := {
-	Section.WEAPONS: "Armas", Section.ADVANCED: "Avanzadas", Section.SETS: "Conjuntos",
-	Section.PASSIVES: "Pasivas", Section.ENEMIES: "Enemigos", Section.ACHIEVEMENTS: "Logros",
+	Section.DIARY: "Diario", Section.WEAPONS: "Armas", Section.ADVANCED: "Avanzadas",
+	Section.SETS: "Conjuntos", Section.PASSIVES: "Pasivas", Section.ENEMIES: "Enemigos",
+	Section.ACHIEVEMENTS: "Logros",
 }
+## Color del Diario del bosque (v0.76.0).
+const DIARY_COLOR := Color(0.55, 0.95, 0.55)
 const ENEMIES := [
 	"res://resources/enemies/slime.tres",
 	"res://resources/enemies/spore_caster.tres",
@@ -82,6 +85,8 @@ func show_section(new_section: Section) -> void:
 			_body.add_child(_scroll(_enemies()))
 		Section.ACHIEVEMENTS:
 			_body.add_child(_scroll(_achievements()))
+		Section.DIARY:
+			_body.add_child(_scroll(_diary()))
 	for child in _segments.get_children():
 		var button := child as Button
 		var active := button.name == "Section_%d" % section
@@ -128,7 +133,7 @@ func _build() -> void:
 	_segments.add_theme_constant_override("separation", 8)
 	header.add_child(_segments)
 	for key: Section in SECTION_TITLES:
-		var button := UiStyle.make_button(SECTION_TITLES[key], Color(0.36, 0.5, 0.85), Vector2(132, 50), 17)
+		var button := UiStyle.make_button(SECTION_TITLES[key], DIARY_COLOR.darkened(0.45) if key == Section.DIARY else Color(0.36, 0.5, 0.85), Vector2(122, 50), 17)
 		UiStyle.tighten_button(button)
 		button.name = "Section_%d" % key
 		button.pressed.connect(show_section.bind(key))
@@ -307,6 +312,64 @@ func _achievements() -> Control:
 		lines.append("✓ Conseguido" if done else "Pendiente")
 		grid.add_child(_entry(GemRewards.display_name(id), "", lines, Color(1.0, 0.8, 0.35) if done else Color(0.6, 0.62, 0.75), null, not done))
 	return column
+
+
+## Diario del bosque (v0.76.0): cuánto llevas de la región 1 y qué falta (RegionCompletion).
+func _diary() -> Control:
+	var story := StoryProgress.new(_progression.profile)
+	var list := RegionCompletion.entries(story, RegionState.new(story), _progression)
+	var percent := RegionCompletion.percent(list)
+	var column := VBoxContainer.new()
+	column.name = "Diary"
+	column.add_theme_constant_override("separation", 12)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 16)
+	column.add_child(head)
+	var title := UiStyle.make_label("Bosque de Rama", 26, DIARY_COLOR, 7)
+	head.add_child(title)
+	var bar := Control.new()
+	bar.name = "Percent"
+	bar.custom_minimum_size = Vector2(0, 40)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.draw.connect(func() -> void:
+		var rect := Rect2(0, 8, bar.size.x - 90, 24)
+		bar.draw_rect(rect.grow(3), UiStyle.INK)
+		bar.draw_rect(rect, Color(0.08, 0.1, 0.12))
+		bar.draw_rect(Rect2(rect.position, Vector2(rect.size.x * percent / 100.0, rect.size.y)), DIARY_COLOR.darkened(0.15))
+		bar.draw_rect(Rect2(rect.position, Vector2(rect.size.x * percent / 100.0, 6)), Color(1, 1, 1, 0.25))
+		UiStyle.text(bar, Vector2(rect.end.x + 10, 31), "%d %%" % percent, 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 80, 6))
+	head.add_child(bar)
+	var grid := _grid(2)
+	column.add_child(grid)
+	for entry: Array in list:
+		grid.add_child(_diary_row(entry))
+	var hints := RegionCompletion.missing_hints(list)
+	if percent >= 100:
+		column.add_child(UiStyle.make_label("¡Lo has encontrado todo! El bosque te lo agradece.", 18, UiStyle.GOLD, 5))
+	elif not hints.is_empty():
+		column.add_child(UiStyle.section_title("Lo que falta", DIARY_COLOR))
+		for hint in hints:
+			column.add_child(UiStyle.make_label("·  " + hint, 16, MUTED, 4))
+	return column
+
+
+## Una fila del Diario: medallón con icono, nombre, «tienes / total» y su barra.
+func _diary_row(entry: Array) -> Control:
+	var done := int(entry[2]) >= int(entry[3])
+	var row := Control.new()
+	row.name = "Diary_%s" % entry[0]
+	row.custom_minimum_size = Vector2(0, 62)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.draw.connect(func() -> void:
+		var tint := UiStyle.GOLD if done else DIARY_COLOR
+		row.draw_rect(Rect2(Vector2.ZERO, row.size), Color(0.13, 0.15, 0.24), true)
+		UiIcons.medallion(row, entry[1], Vector2(32, 31), 24, tint, int(entry[2]) > 0)
+		UiStyle.text(row, Vector2(66, 27), entry[0], 19, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 170, 5)
+		UiStyle.text(row, Vector2(row.size.x - 104, 27), ("✓ " if done else "") + "%d / %d" % [entry[2], entry[3]], 19, tint, HORIZONTAL_ALIGNMENT_RIGHT, 92, 5)
+		var track := Rect2(66, 40, row.size.x - 78, 9)
+		row.draw_rect(track, Color(0.06, 0.07, 0.1))
+		row.draw_rect(Rect2(track.position, Vector2(track.size.x * clampf(float(entry[2]) / maxf(1.0, float(entry[3])), 0.0, 1.0), track.size.y)), tint.darkened(0.1)))
+	return row
 
 
 func _enemies() -> Control:

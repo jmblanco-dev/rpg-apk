@@ -5,12 +5,13 @@ extends RefCounted
 ## Cada mapa tiene una franja de niveles (`zone_levels`, la pone main.gd al montar el
 ## mapa). El enemigo toma el nivel del héroe acotado a esa franja y crece desde el
 ## nivel para el que se ajustaron sus datos (`EnemyData.base_level`): +7 % de vida y
-## +5 % de daño por nivel. Por encima del tope de la zona deja de crecer, así que
+## +6,5 % de daño por nivel. Por encima del tope de la zona deja de crecer, así que
 ## volver a una zona baja con un héroe fuerte se nota fácil (a propósito).
 ## Sin franja (Plaza, pruebas): sin escalado.
 
 const HEALTH_PER_LEVEL := 0.07
-const DAMAGE_PER_LEVEL := 0.05
+## v0.76.0: 0,05 → 0,065 (72 min sin caer ni una vez en el bosque).
+const DAMAGE_PER_LEVEL := 0.065
 ## Nunca por debajo de esto aunque el héroe vaya bajo de nivel.
 const MIN_FACTOR := 0.85
 

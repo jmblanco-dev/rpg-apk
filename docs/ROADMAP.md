@@ -572,6 +572,39 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.76.0 — El final del capítulo
+
+Cerrar el capítulo 1 con buena sensación, y lo que salió del registro de partida del móvil
+(72 min, ninguna caída, 208 tirones en el bosque: 131 sin causa y 53 «golpe»).
+
+- **Tirones**: los guardados escriben el archivo en un hilo de trabajo (`GameSession`,
+  `SaveSystem.build_document`/`write_document`). Antes cada baja y el autoguardado
+  escribían y releían el JSON en el hilo del juego. El registro de partida también escribe
+  aparte. Al salir de la app, cambiar de ranura o crear héroe se sigue guardando al momento.
+  Más marcas en el registro (baja, botín, nivel, misión, diálogo, aviso, guardado); una baja
+  ya no se apunta como «golpe».
+- **Fin del capítulo** (`ChapterFinale`): tras entregar el cristal, los vecinos y Sefi se
+  juntan con Rama, fanfarria y pétalos, una frase de cada uno, Noctra habla desde la sombra
+  y Lumo señala el portal a las Dunas. Después, **«Capítulo 1 completado»**
+  (`ChapterScreen`): tiempo en el bosque, nivel, enemigos, caídas, esquirlas, cofres,
+  secretos, retos y el porcentaje descubierto.
+- **Música por lugar** (`tools/audio/gen_music.py`, originales): tema de la aldea, del
+  templo (también en la cueva) y de jefe mientras hay uno en la barra.
+- **Jefes** (`BossPhase`): a media vida se enfurecen (aviso, destello, temblor) y hacen
+  caer círculos rojos que estallan alrededor del héroe. El Rey Limo y el Guardián de gel
+  llaman a dos limos. La barra lleva sobrenombre («Señor del lodo gris») y se vuelve
+  naranja en la segunda fase.
+- **Jefes de grupo** (`LeaderSlam`): golpe en anillo naranja avisado cada 7,5 s.
+- **Diario del bosque** (Códice → Diario, y lo primero que abre el menú): porcentaje de la
+  región, diez apartados con su barra (misiones, higueras, llamas, fogatas, atajos,
+  esquirlas, cofres, secretos, miradores y retos) y pistas de lo que falta
+  (`RegionCompletion`).
+- **Consejos de primera vez** (`MechanicTips`): bloques del templo, coraza, anillo de jefe de
+  grupo y segunda fase de jefe. En combate, sólo el cartel.
+- **Algo más de reto**: el daño de los enemigos crece un 6,5 % por nivel (antes un 5 %) y
+  los jefes de grupo pegan ×1,4 (antes ×1,3).
+- `capture_place.gd`: `--codex SECCIÓN`, `--chapter`, `--boss ID`.
+
 ## v0.75.0 — Una aldea con vida
 
 Pulido de la primera zona: sonido, gente, encuentros, ritmo y menús.

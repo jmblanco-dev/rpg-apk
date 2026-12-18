@@ -136,6 +136,37 @@ func _run() -> void:
 			for i in 4:
 				await process_frame
 				RenderingServer.force_draw(false, 0.0)
+	# --codex SECCIÓN (v0.76.0): abre el Códice en esa sección (DIARY, ENEMIES…).
+	var codex_at := args.find("--codex")
+	if codex_at >= 0 and codex_at + 1 < args.size():
+		main.get_node("HUD").call("open_codex", CodexScreen.Section.get(args[codex_at + 1].to_upper(), 0))
+		await create_timer(0.8, true, false, true).timeout
+		for i in 4:
+			await process_frame
+			RenderingServer.force_draw(false, 0.0)
+	# --chapter (v0.76.0): la pantalla «Capítulo 1 completado» con un resumen de ejemplo.
+	if args.has("--chapter"):
+		var chapter_story := main.get("story") as StoryProgress
+		chapter_story.set_flag(ChapterFinale.TIME, 7420.0)
+		for i in 214:
+			ChapterFinale.count(chapter_story, ChapterFinale.KILLS)
+		var chapter := ChapterScreen.new()
+		main.get_node("HUD").add_child(chapter)
+		chapter.open(1, "El bosque sin color", ChapterFinale.summary(chapter_story, RegionState.new(chapter_story), (main.get_node("Player") as Player).progression))
+		await create_timer(0.8, true, false, true).timeout
+		for i in 4:
+			await process_frame
+			RenderingServer.force_draw(false, 0.0)
+	# --boss ID (v0.76.0): ese jefe delante, a media vida y en su segunda fase.
+	var boss_at := args.find("--boss")
+	if boss_at >= 0 and boss_at + 1 < args.size():
+		var hero := main.get_node("Player") as Player
+		var boss: Enemy = main.get("spawner").spawn_special(load("res://scenes/enemies/%s.tscn" % args[boss_at + 1]), 0.0, hero.global_position + Vector3(4, 0, -3), false)
+		await create_timer(0.3, true, false, true).timeout
+		main.get_node("HUD").boss_bar.show_boss(boss)
+		boss.take_hit(roundi(boss.health.max_health * 0.55), hero.global_position, 0.0, false)
+		boss.boss_phase.rain(hero.global_position)
+		await create_timer(0.6, true, false, true).timeout
 	# --rich: oro, gemas y 40 de cada material (forja, botica, cofres).
 	if args.has("--rich"):
 		var wallet := (main.get_node("Player") as Player).progression.wallet

@@ -79,9 +79,16 @@ func load_profile() -> LoadResult:
 
 
 func save_profile(profile: CharacterProfile) -> Error:
-	var error := DirAccess.make_dir_recursive_absolute(directory)
-	if error != OK:
-		return error
+	var document := build_document(profile)
+	var error := write_document(document, true)
+	if error == OK:
+		meta = document["meta"]
+	return error
+
+
+## Documento listo para escribir (v0.76.0): se monta en el hilo del juego con una copia
+## profunda del perfil, así `write_document` puede ir en otro hilo sin tocar el perfil.
+func build_document(profile: CharacterProfile) -> Dictionary:
 	var next_meta := {
 		"save_id": str(meta.get("save_id", "")),
 		"revision": int(meta.get("revision", 0)) + 1,
@@ -90,14 +97,29 @@ func save_profile(profile: CharacterProfile) -> Error:
 	}
 	if next_meta["save_id"].is_empty():
 		next_meta["save_id"] = IdUtil.uuid_v4()
-	var document := {"schema": SCHEMA_VERSION, "meta": next_meta, "profile": profile.to_dict()}
+	return {"schema": SCHEMA_VERSION, "meta": next_meta, "profile": profile.to_dict().duplicate(true)}
+
+
+## Escritura atómica (.tmp → comprobar → .bak → principal). Sólo archivos: se puede llamar
+## desde un hilo de trabajo. `full_check`: relee el perfil entero con las migraciones (en el
+## hilo del juego); si no, comprueba que el JSON escrito se lee.
+func write_document(document: Dictionary, full_check: bool = true) -> Error:
+	var error := DirAccess.make_dir_recursive_absolute(directory)
+	if error != OK:
+		return error
 	var text := JSON.stringify(document, "\t")
 	var file := FileAccess.open(temp_path(), FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	var written := file.store_string(text)
 	file.close()
-	if not written or _read(temp_path()).status != Status.OK:
+	var readable := false
+	if written:
+		if full_check:
+			readable = _read(temp_path()).status == Status.OK
+		else:
+			readable = FileAccess.get_file_as_string(temp_path()).length() == text.length()
+	if not readable:
 		DirAccess.remove_absolute(temp_path())
 		return ERR_FILE_CANT_WRITE
 	if FileAccess.file_exists(main_path()):
@@ -109,7 +131,6 @@ func save_profile(profile: CharacterProfile) -> Error:
 	error = DirAccess.rename_absolute(temp_path(), main_path())
 	if error != OK:
 		return error
-	meta = next_meta
 	return OK
 
 

@@ -38,7 +38,21 @@ func _ready() -> void:
 	if model.has_method("apply_data"):
 		model.call("apply_data", data)
 	brain.setup(self)
+	# v0.76.0: los jefes tienen segunda fase (BossPhase).
+	if data.rank == EnemyData.Rank.BOSS:
+		boss_phase = BossPhase.new()
+		boss_phase.setup(self)
+		add_child(boss_phase)
+	elif data.leader:
+		leader_slam = LeaderSlam.new()
+		leader_slam.setup(self)
+		add_child(leader_slam)
 	_play_spawn()
+
+
+var boss_phase: BossPhase
+## v0.76.0: el golpe en anillo de los jefes de grupo.
+var leader_slam: LeaderSlam
 
 
 func is_alive() -> bool:
@@ -94,10 +108,12 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 		amount = maxi(1, roundi(amount * (1.0 - armor)))
 		if _armor_note <= 0.0:
 			_armor_note = 2.5
+			MechanicTips.notify(&"armor")
 			CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), "¡Coraza!", Color(0.8, 0.8, 0.85))
 	if _dead or not health.take_damage(amount, source_position):
 		return
-	PerfMonitor.mark(&"golpe")
+	# v0.76.0: si el golpe mata, cuenta como baja (antes «golpe» tapaba a «muerte»).
+	PerfMonitor.mark(&"baja" if health.is_dead else &"golpe")
 	var away := global_position - source_position
 	away.y = 0.0
 	# Jefes y subjefes no retroceden con nada (decisión v0.48.1, bug «empujones»: antes

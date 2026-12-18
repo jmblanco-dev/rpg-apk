@@ -60,7 +60,7 @@ enum Rank { NORMAL, ELITE, BOSS }
 @export var leader: bool = false
 
 const LEADER_HEALTH := 2.6
-const LEADER_DAMAGE := 1.3
+const LEADER_DAMAGE := 1.4
 const LEADER_XP := 3.5
 const LEADER_SCALE := 1.3
 

@@ -42,6 +42,8 @@ var rama_model: RamaModel
 var sefi: Interactable
 ## v0.75.0: vecinos de la aldea (RegionVillagers): id → Interactable para hablar.
 var villagers := {}
+## v0.76.0: sus modelos (id → ForestNpcModel), para la fiesta del final del capítulo.
+var villager_models := {}
 var sefi_model: ForestNpcModel
 var set_stone: Interactable
 ## Fogatas de este mapa {id: RegionCampfire} (las enciende RegionDirector).
@@ -542,6 +544,7 @@ func _build_village() -> void:
 		var look := village_center - at
 		model.rotation.y = atan2(look.x, look.z) if look.length() > 0.5 else PI * 0.25
 		_add_obstacle(at, 0.45, 1.4)
+		villager_models[id] = model
 		villagers[id] = _talk_spot("Talk_%s" % id, "Hablar con %s" % entry[0], at, 2.2)
 	# Chozas bajas (la aldea está del lado de la cámara: nada alto).
 	for i in RegionOne.VILLAGE_HUTS.size():

@@ -834,6 +834,51 @@ func _check_forest() -> void:
 	await _frames(5)
 
 
+## v0.76.0: segunda fase de un jefe (aviso, séquito, círculos que estallan, música de jefe
+## y sobrenombre en la barra) y el golpe en anillo de un jefe de grupo.
+func _check_boss_phase(main: Node, hero: Player) -> void:
+	var before := get_nodes_in_group("enemies").size()
+	var spot := hero.global_position + Vector3(6, 0, 0)
+	var boss: Enemy = main.spawner.spawn_special(load("res://scenes/enemies/slime_king.tscn"), 0.0, spot, false)
+	await _frames(3)
+	main.hud.boss_bar.show_boss(boss)
+	await _frames(2)
+	_check(main.hud.boss_bar.epithet != "" and main.music_here() == Sfx.MUSIC_BOSS, "la barra del jefe lleva su sobrenombre y suena la música de jefe")
+	boss.take_hit(roundi(boss.health.max_health * 0.55), hero.global_position, 0.0, false)
+	await _frames(4)
+	_check(boss.boss_phase.phase == 2 and get_nodes_in_group("enemies").size() >= before + 3, "a media vida el Rey Limo se enfurece y llama a dos limos")
+	hero.health.heal(hero.health.max_health)
+	var health_before := hero.health.current
+	boss.boss_phase.rain(hero.global_position)
+	for i in 300:
+		if boss.boss_phase.strikes_pending() == 0:
+			break
+		await process_frame
+	_check(boss.boss_phase.strikes_pending() == 0 and hero.health.current < health_before, "el círculo bajo el héroe estalla y hace daño (%d → %d)" % [health_before, hero.health.current])
+	var wolf_scene: PackedScene = main.spawner.camp_scenes.get(&"wolf")
+	var wolf: Enemy = main.spawner.spawn_special(wolf_scene, 0.0, hero.global_position + Vector3(1.5, 0, 0), false, RegionOne.LEADER_WOLF)
+	await _frames(3)
+	_check(wolf.leader_slam != null and boss.leader_slam == null, "los jefes de grupo tienen su golpe en anillo")
+	hero.health.heal(hero.health.max_health)
+	health_before = hero.health.current
+	wolf.leader_slam.start()
+	for i in 300:
+		if not wolf.leader_slam.is_winding_up():
+			break
+		await process_frame
+	_check(hero.health.current < health_before, "el anillo del jefe de grupo golpea si no te apartas")
+	for enemy in get_nodes_in_group("enemies"):
+		if (enemy as Node3D).global_position.distance_to(hero.global_position) < 14.0:
+			enemy.queue_free()
+	boss.queue_free()
+	await _frames(3)
+	main.hud.boss_bar.hide_boss()
+	hero.health.heal(hero.health.max_health)
+	main.hud.dialogue.skip_all()
+	await _frames(2)
+	_check(main.music_here() != Sfx.MUSIC_BOSS, "sin jefe, vuelve la música del sitio")
+
+
 ## v0.62.1: el héroe cruza andando el puente, los dos vados y el tronco (en la v0.61.0
 ## la colisión del río tapaba el puente y el tronco). Al acabar vuelve donde estaba.
 func _check_river_crossings(main: Node, forest: ForestBuilder, player: Player) -> void:
@@ -965,8 +1010,9 @@ func _check_temple() -> void:
 	var before_shadows := get_nodes_in_group("enemies").size()
 	seal_hero.global_position = RegionEncounters.LIST[&"seal_shadows"]["at"]
 	await _frames(20)
-	var shadows := get_nodes_in_group("enemies").size() - before_shadows
-	_check(story.flag(RegionEncounters.flag_key(&"seal_shadows"), false) and shadows >= 3, "con el sello en marcha, la penumbra sale delante del templo (%d)" % shadows)
+	# Los que hay alrededor (no la cuenta total: otros enemigos entran y salen a la vez).
+	var shadows := get_nodes_in_group("enemies").filter(func(e: Node) -> bool: return (e as Node3D).global_position.distance_to(seal_hero.global_position) < 9.0).size()
+	_check(story.flag(RegionEncounters.flag_key(&"seal_shadows"), false) and shadows >= 3, "con el sello en marcha, la penumbra sale delante del templo (%d cerca · %d antes en todo el bosque)" % [shadows, before_shadows])
 	for enemy in get_nodes_in_group("enemies"):
 		if (enemy as Node3D).global_position.distance_to(RegionEncounters.LIST[&"seal_shadows"]["at"]) < 12.0:
 			enemy.queue_free()
@@ -1186,6 +1232,30 @@ func _check_temple() -> void:
 	await _frames(2)
 	forest_main.hud.dialogue.skip_all()
 	_check(story.is_done(&"r1_heart") and forest.restored and story.is_unlocked(StoryFeatures.PORTALS), "Rama recibe el cristal: el bosque florece y se abren los portales")
+	# v0.76.0: el cierre del capítulo: los vecinos se juntan con Rama, Noctra habla y sale
+	# «Capítulo 1 completado» con el resumen.
+	var chapter_screen: ChapterScreen = null
+	for i in 900:
+		forest_main.hud.dialogue.skip_all()
+		for child in forest_main.hud.get_children():
+			if child is ChapterScreen:
+				chapter_screen = child
+		if chapter_screen:
+			break
+		await process_frame
+	_check(chapter_screen != null and ChapterFinale.seen(story), "al acabar el capítulo sale «Capítulo 1 completado»")
+	if chapter_screen:
+		var rows_grid := chapter_screen.find_child("Rows", true, false)
+		_check(rows_grid != null and rows_grid.get_child_count() >= 8 and paused, "el resumen trae tiempo, nivel, bajas, cofres… y pausa el juego")
+		chapter_screen.close()
+		await _frames(2)
+		_check(not paused, "«Continuar» vuelve al juego")
+		# Van andando 2,5 s (la pantalla los pausa si se salta el diálogo de golpe).
+		await create_timer(3.2).timeout
+		var tilo_model := forest.villager_models[&"tilo"] as Node3D
+		_check(Vector2(tilo_model.global_position.x, tilo_model.global_position.z).distance_to(Vector2(RegionOne.RAMA.x, RegionOne.RAMA.z)) < 6.0, "los vecinos se juntan con Rama")
+	_check(forest_main.music_here() == Sfx.MUSIC_VILLAGE, "en la aldea suena su tema")
+	await _check_boss_phase(forest_main, hero)
 	# v0.59.0: el cántaro fuera del templo. El puente de raíces del recodo del río.
 	var bend_bed: Seedbed = forest.sap_beds[&"sd_bend"]
 	var bend_gate: TempleDoor = forest.sap_gates[&"sd_bend"]
@@ -2039,7 +2109,7 @@ func _run() -> void:
 
 	# 5. Guardado y recarga ("cerrar y abrir").
 	_check(player.progression.wallet.gold() > 30, "derrotar enemigos da oro (%d)" % player.progression.wallet.gold())
-	GameSession.save_now()
+	GameSession.save_blocking()
 	var reloaded := SaveSystem.new(SAVE_DIR).load_profile()
 	_check(reloaded.has_profile() and reloaded.profile.equipped_weapon == "arcane_staff", "el arma equipada se guarda")
 	_check(reloaded.has_profile() and int(reloaded.profile.wallet.get("gold", 0)) == player.progression.wallet.gold(), "el oro se guarda")

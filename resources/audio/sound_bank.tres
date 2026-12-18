@@ -120,6 +120,9 @@
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/seal_open.wav" id="amb_seal_open"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/lock_open.wav" id="amb_lock_open"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambience/item_get.wav" id="amb_item_get"]
+[ext_resource type="AudioStream" uid="uid://du1etfknb5kkj" path="res://assets/audio/music/music_village.wav" id="mus_village"]
+[ext_resource type="AudioStream" uid="uid://1wd1wllfqvd7" path="res://assets/audio/music/music_temple.wav" id="mus_temple"]
+[ext_resource type="AudioStream" uid="uid://ihc3eatf26l" path="res://assets/audio/music/music_boss.wav" id="mus_boss"]
 [sub_resource type="Resource" id="Resource_sva5x"]
 script = ExtResource("1_0tgrs")
 id = &"swing"
@@ -646,6 +649,36 @@ pitch_jitter = 0.0
 min_interval = 0.5
 max_voices = 1
 
+[sub_resource type="Resource" id="Resource_music_village"]
+script = ExtResource("1_0tgrs")
+id = &"music_village"
+streams = Array[AudioStream]([ExtResource("mus_village")])
+volume_db = -9.0
+pitch_jitter = 0.0
+min_interval = 0.0
+max_voices = 1
+is_music = true
+
+[sub_resource type="Resource" id="Resource_music_temple"]
+script = ExtResource("1_0tgrs")
+id = &"music_temple"
+streams = Array[AudioStream]([ExtResource("mus_temple")])
+volume_db = -8.0
+pitch_jitter = 0.0
+min_interval = 0.0
+max_voices = 1
+is_music = true
+
+[sub_resource type="Resource" id="Resource_music_boss"]
+script = ExtResource("1_0tgrs")
+id = &"music_boss"
+streams = Array[AudioStream]([ExtResource("mus_boss")])
+volume_db = -7.0
+pitch_jitter = 0.0
+min_interval = 0.0
+max_voices = 1
+is_music = true
+
 [resource]
 script = ExtResource("2_mabue")
-events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff"), SubResource("Resource_w_swing_bow"), SubResource("Resource_w_hit_bow"), SubResource("Resource_w_crit_bow"), SubResource("Resource_w_skill_sword"), SubResource("Resource_w_ulti_sword"), SubResource("Resource_w_skill_greatsword"), SubResource("Resource_w_ulti_greatsword"), SubResource("Resource_w_skill_dagger"), SubResource("Resource_w_ulti_dagger"), SubResource("Resource_w_skill_staff"), SubResource("Resource_w_ulti_staff"), SubResource("Resource_w_skill_bow"), SubResource("Resource_w_ulti_bow"), SubResource("Resource_ulti"), SubResource("Resource_chest_open"), SubResource("Resource_leaves"), SubResource("Resource_bloom_fig"), SubResource("Resource_bloom_forest"), SubResource("Resource_fanfare_epic"), SubResource("Resource_fanfare_legendary"), SubResource("Resource_flame_light"), SubResource("Resource_seal_open"), SubResource("Resource_lock_open"), SubResource("Resource_item_get")])
+events = Array[ExtResource("1_0tgrs")]([SubResource("Resource_sva5x"), SubResource("Resource_wci5v"), SubResource("Resource_m65i5"), SubResource("Resource_lnk2v"), SubResource("Resource_neq83"), SubResource("Resource_71i7x"), SubResource("Resource_kmpwi"), SubResource("Resource_xb0vq"), SubResource("Resource_umckl"), SubResource("Resource_7dr5y"), SubResource("Resource_82ma5"), SubResource("Resource_p82ck"), SubResource("Resource_h2po5"), SubResource("Resource_44ahy"), SubResource("Resource_lb50k"), SubResource("Resource_2kr3y"), SubResource("Resource_1j31u"), SubResource("Resource_0lsqa"), SubResource("Resource_w_swing_greatsword"), SubResource("Resource_w_hit_greatsword"), SubResource("Resource_w_crit_greatsword"), SubResource("Resource_w_swing_dagger"), SubResource("Resource_w_hit_dagger"), SubResource("Resource_w_crit_dagger"), SubResource("Resource_w_swing_staff"), SubResource("Resource_w_hit_staff"), SubResource("Resource_w_crit_staff"), SubResource("Resource_w_swing_bow"), SubResource("Resource_w_hit_bow"), SubResource("Resource_w_crit_bow"), SubResource("Resource_w_skill_sword"), SubResource("Resource_w_ulti_sword"), SubResource("Resource_w_skill_greatsword"), SubResource("Resource_w_ulti_greatsword"), SubResource("Resource_w_skill_dagger"), SubResource("Resource_w_ulti_dagger"), SubResource("Resource_w_skill_staff"), SubResource("Resource_w_ulti_staff"), SubResource("Resource_w_skill_bow"), SubResource("Resource_w_ulti_bow"), SubResource("Resource_ulti"), SubResource("Resource_chest_open"), SubResource("Resource_leaves"), SubResource("Resource_bloom_fig"), SubResource("Resource_bloom_forest"), SubResource("Resource_fanfare_epic"), SubResource("Resource_fanfare_legendary"), SubResource("Resource_flame_light"), SubResource("Resource_seal_open"), SubResource("Resource_lock_open"), SubResource("Resource_item_get"), SubResource("Resource_music_village"), SubResource("Resource_music_temple"), SubResource("Resource_music_boss")])

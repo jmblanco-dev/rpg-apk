@@ -194,6 +194,17 @@ static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -
 			_poly(canvas, [Vector2(-0.5, 0.15), Vector2(0.5, 0.15), Vector2(0.5, 0.85), Vector2(-0.5, 0.85)], c, s, color.lightened(0.4))
 		&"play", &"resume":
 			_poly(canvas, [Vector2(-0.55, -0.8), Vector2(0.85, 0), Vector2(-0.55, 0.8)], c, s, color)
+		# v0.76.0, para el Diario del bosque.
+		&"leaf", &"fig":
+			_poly(canvas, [Vector2(0, -1.0), Vector2(0.62, -0.45), Vector2(0.7, 0.2), Vector2(0.2, 0.75), Vector2(-0.2, 0.75), Vector2(-0.7, 0.2), Vector2(-0.62, -0.45)], c, s, color)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.6) * s, c + Vector2(0, 1.0) * s]), color.darkened(0.5), maxf(2.0, w * 0.55))
+		&"flame", &"campfire":
+			_poly(canvas, [Vector2(0, -1.0), Vector2(0.45, -0.35), Vector2(0.65, 0.25), Vector2(0.4, 0.8), Vector2(-0.4, 0.8), Vector2(-0.65, 0.25), Vector2(-0.3, -0.2), Vector2(-0.15, 0.1)], c, s, color)
+			_poly(canvas, [Vector2(0, -0.2), Vector2(0.3, 0.3), Vector2(0.2, 0.7), Vector2(-0.2, 0.7), Vector2(-0.3, 0.3)], c, s, color.lightened(0.5))
+		&"chest":
+			_poly(canvas, [Vector2(-0.9, -0.2), Vector2(0.9, -0.2), Vector2(0.9, 0.8), Vector2(-0.9, 0.8)], c, s, color)
+			_poly(canvas, [Vector2(-0.9, -0.25), Vector2(-0.6, -0.8), Vector2(0.6, -0.8), Vector2(0.9, -0.25)], c, s, color.lightened(0.25))
+			_poly(canvas, [Vector2(-0.15, -0.35), Vector2(0.15, -0.35), Vector2(0.15, 0.2), Vector2(-0.15, 0.2)], c, s, UiStyle.INK)
 		_:
 			canvas.draw_circle(c, s * 0.5, color)
 

@@ -46,6 +46,10 @@ const LOCK_OPEN := &"lock_open"
 const ITEM_GET := &"item_get"
 const MUSIC_TITLE := &"music_title"
 const MUSIC_FIELD := &"music_field"
+## Música por lugar (v0.76.0, tools/audio/gen_music.py).
+const MUSIC_VILLAGE := &"music_village"
+const MUSIC_TEMPLE := &"music_temple"
+const MUSIC_BOSS := &"music_boss"
 
 static var bank: SoundBank
 static var _pool: Array[AudioStreamPlayer] = []

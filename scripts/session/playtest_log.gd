@@ -104,16 +104,40 @@ func restart() -> void:
 func _exit_tree() -> void:
 	if current == self:
 		current = null
+	if _write_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_write_task)
+		_write_task = -1
 	save()
 
 
 func save() -> void:
 	if data.is_empty():
 		return
-	DirAccess.make_dir_recursive_absolute(path().get_base_dir())
-	var file := FileAccess.open(path(), FileAccess.WRITE)
+	_write(path(), JSON.stringify(data))
+
+
+## v0.76.0: el guardado periódico escribe en un hilo de trabajo (antes, un tirón cada
+## SAVE_EVERY s en el móvil). El texto se prepara aquí; el hilo sólo escribe el archivo.
+var _write_task := -1
+
+
+func save_in_background() -> void:
+	if data.is_empty():
+		return
+	if _write_task >= 0:
+		if not WorkerThreadPool.is_task_completed(_write_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_write_task)
+	var text := JSON.stringify(data)
+	var target := path()
+	_write_task = WorkerThreadPool.add_task(func() -> void: _write(target, text), false, "Registro")
+
+
+static func _write(target: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(target.get_base_dir())
+	var file := FileAccess.open(target, FileAccess.WRITE)
 	if file:
-		file.store_string(JSON.stringify(data))
+		file.store_string(text)
 
 
 func play_seconds() -> float:
@@ -156,7 +180,7 @@ func _process(delta: float) -> void:
 	_since_save += delta
 	if _since_save >= SAVE_EVERY:
 		_since_save = 0.0
-		save()
+		save_in_background()
 
 
 func _zone_entry() -> Dictionary:

@@ -271,6 +271,10 @@ La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
   templo, un motivo propio de cuatro notas) y `grotto_drip_1..3` (gotas hondas de la gruta
   y el templo), en `assets/audio/ambience/`. Los genera `tools/audio/gen_dungeon_sfx.py`
   (`python3 tools/audio/gen_dungeon_sfx.py`), con las piezas de `gen_ambience.py`.
+- **Música por lugar** (v0.76.0): `music_village`, `music_temple` y `music_boss` (WAV en
+  `assets/audio/music/`, importados con compresión QOA y bucle). Composiciones propias que
+  genera `tools/audio/gen_music.py` (`python3 tools/audio/gen_music.py`): cuerda punteada
+  Karplus-Strong, colchones, campanas, bajo y percusión sintetizados, sin descargas.
 - Formato: OGG Vorbis (los sintetizados, WAV cortos). La música en bucle (`is_music`), unos 96–128 kbps.
 - Fuentes: Kenney *RPG Audio*, *Impact Sounds*, *Interface Sounds* (CC0); licencias en
   `assets/audio/sfx/LICENSE_kenney_*.txt`. Música: ver `assets/audio/music/CREDITS.md` (CC0).

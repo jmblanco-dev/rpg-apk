@@ -7,12 +7,14 @@ extends Control
 
 signal phase_reached(phase: int)
 
-const SIZE := Vector2(640, 78)
+const SIZE := Vector2(640, 96)
 const BAR := Rect2(40, 38, 560, 24)
 const TRAIL := Color(1.0, 0.9, 0.6)
 
 var boss: Enemy
 var title: String = ""
+## v0.76.0: el sobrenombre bajo la barra («Señor del lodo gris»).
+var epithet: String = ""
 var phases: PackedFloat32Array = PackedFloat32Array()
 ## Fase actual: 0 al empezar, +1 cada vez que la vida cruza una marca.
 var phase: int = 0
@@ -35,6 +37,10 @@ func show_boss(enemy: Enemy, boss_name: String = "", phase_marks: PackedFloat32A
 	hide_boss()
 	boss = enemy
 	title = boss_name if boss_name != "" else enemy.data.display_name
+	epithet = BossPhase.epithet(enemy.data.id)
+	# Todo jefe tiene la segunda fase a la mitad (BossPhase): se marca aunque no se pida.
+	if phase_marks.is_empty() and enemy.boss_phase:
+		phase_marks = PackedFloat32Array([BossPhase.RATIO])
 	phases = phase_marks
 	phases.sort()
 	phases.reverse()
@@ -123,7 +129,7 @@ func _draw_batched() -> void:
 		return
 	var grow := 1.0 - _intro
 	var bar := Rect2(BAR.position + Vector2(BAR.size.x * 0.5 * (1.0 - grow), 0), Vector2(BAR.size.x * grow, BAR.size.y))
-	HudArt.plate(_batch, Rect2(16, 4, SIZE.x - 32, SIZE.y - 8), 20, 0.92)
+	HudArt.plate(_batch, Rect2(16, 4, SIZE.x - 32, (SIZE.y - 8) if epithet != "" else 70.0), 20, 0.92)
 	# Cuernos dorados a los lados: distinguen al jefe del enemigo normal.
 	for side in [-1.0, 1.0]:
 		var base := Vector2(SIZE.x * 0.5 + side * (SIZE.x * 0.5 - 18), BAR.get_center().y)
@@ -135,7 +141,10 @@ func _draw_batched() -> void:
 		_batch.draw_colored_polygon(horn, UiStyle.GOLD)
 	UiStyle.text(_batch, Vector2(0, 30), title.to_upper(), 22, Color(1.0, 0.84, 0.5), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 8)
 	if bar.size.x > 4.0:
-		UiStyle.bar(_batch, bar, Color(0.86, 0.18, 0.22), _shown, _trail, TRAIL, 4.0)
+		var enraged := boss and is_instance_valid(boss) and boss.boss_phase and boss.boss_phase.phase >= 2
+		UiStyle.bar(_batch, bar, Color(1.0, 0.36, 0.12) if enraged else Color(0.86, 0.18, 0.22), _shown, _trail, TRAIL, 4.0)
+	if epithet != "":
+		UiStyle.text(_batch, Vector2(0, 84), "· %s ·" % epithet, 15, Color(0.86, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER, SIZE.x, 5)
 	for i in phases.size():
 		var x := BAR.position.x + BAR.size.x * phases[i]
 		HudArt.diamond(_batch, Vector2(x, BAR.get_center().y), 6.0, Color(0.4, 0.36, 0.5) if i < phase else UiStyle.GOLD)

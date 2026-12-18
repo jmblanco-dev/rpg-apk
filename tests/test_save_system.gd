@@ -209,3 +209,29 @@ func test_slots_are_independent() -> void:
 	assert_eq(GameSession.peek_slot(1).display_name, "Uno", "no toca las demás")
 	GameSession.delete_slot(1)
 	GameSession.use_storage(DIR)
+
+
+## v0.76.0: en partida el guardado escribe en otro hilo; dos seguidos no se pisan y lo
+## último guardado es lo que queda.
+func test_background_saves_write_the_latest_state() -> void:
+	GameSession.use_storage(DIR)
+	GameSession.get_storage().delete_all()
+	assert_eq(GameSession.start_new("Nara", CharacterProfile.Sex.FEMALE), OK)
+	GameSession.background = true
+	GameSession.progression.wallet.add_gold(10)
+	GameSession.save_now()
+	GameSession.progression.wallet.add_gold(25)
+	GameSession.save_now()
+	assert_true(GameSession.busy(), "el segundo espera al primero")
+	for i in 200:
+		GameSession.flush_if_due()
+		if not GameSession.busy():
+			break
+		OS.delay_msec(5)
+	GameSession.background = false
+	assert_false(GameSession.busy())
+	var reloaded := SaveSystem.new(DIR).load_profile()
+	assert_true(reloaded.has_profile())
+	assert_eq(int(reloaded.profile.wallet.get("gold", 0)), GameSession.progression.wallet.gold(), "queda el último estado")
+	assert_true(int(GameSession.get_storage().meta.get("revision", 0)) >= 3, "cada guardado sube la revisión")
+	GameSession.use_storage(DIR)

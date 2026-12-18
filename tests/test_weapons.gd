@@ -214,7 +214,7 @@ func test_enemy_scaling_is_soft_and_capped_by_zone() -> void:
 	EnemyScaling.zone_levels = Vector2i(2, 10)
 	var at_ten := EnemyScaling.apply(data, 10)
 	assert_eq(at_ten.max_health, 156, "+7 % de vida por nivel")
-	assert_eq(at_ten.attack_damage, 28, "+5 % de daño por nivel")
+	assert_eq(at_ten.attack_damage, 30, "+6,5 % de daño por nivel")
 	assert_eq(EnemyScaling.apply(data, 40).max_health, 156, "no pasa del tope de la zona")
 	assert_eq(data.max_health, 100, "los datos compartidos no se tocan")
 	EnemyScaling.zone_levels = old_zone

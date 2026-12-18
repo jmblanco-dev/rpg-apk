@@ -276,6 +276,7 @@ func open_world_travel(story: StoryProgress, here: StringName = &"") -> WorldTra
 
 ## Conversación con retrato (pausa hasta leerla). Devuelve la señal de fin para `await`.
 func play_dialogue(lines: Array[DialogueLine]) -> Signal:
+	PerfMonitor.mark(&"diálogo")
 	if not lines.is_empty():
 		dialogue.play(lines)
 	return dialogue.finished
@@ -340,6 +341,7 @@ func show_update(info: UpdateChecker.ReleaseInfo) -> void:
 
 ## Aviso breve en el centro de la parte alta.
 func show_toast(text: String, color: Color, duration: float = 1.6) -> void:
+	PerfMonitor.mark(&"aviso")
 	banner.show_text(text, color, duration)
 
 
@@ -525,7 +527,8 @@ func _on_menu_section(section: StringName) -> void:
 		GameMenu.TALENTS:
 			open_character_sheet(CharacterSheet.Tab.TALENTS)
 		GameMenu.CODEX:
-			open_codex()
+			# v0.76.0: desde el menú se abre en el Diario del bosque (cuánto llevas).
+			open_codex(CodexScreen.Section.DIARY)
 		GameMenu.INVENTORY:
 			open_character_sheet(CharacterSheet.Tab.EQUIPMENT)
 		GameMenu.MAP:

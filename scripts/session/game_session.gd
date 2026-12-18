@@ -33,6 +33,7 @@ static func get_storage() -> SaveSystem:
 
 ## Para tests: usa otra carpeta (la de la ranura 1) y olvida el héroe actual.
 static func use_storage(save_directory: String) -> void:
+	finish_background()
 	base_directory = save_directory
 	slot = 1
 	storage = SaveSystem.new(save_directory)
@@ -50,7 +51,7 @@ static func slot_directory(number: int) -> String:
 static func select_slot(number: int) -> void:
 	number = clampi(number, 1, SLOT_COUNT)
 	if progression != null and number != slot:
-		save_now()
+		save_blocking()
 	slot = number
 	storage = SaveSystem.new(slot_directory(number))
 	progression = null
@@ -67,6 +68,7 @@ static func peek_slot(number: int) -> CharacterProfile:
 
 ## Borra la partida de una ranura (la activa o cualquier otra).
 static func delete_slot(number: int) -> void:
+	finish_background()
 	SaveSystem.new(slot_directory(number)).delete_all()
 	if number == slot:
 		progression = null
@@ -103,7 +105,7 @@ static func start_new(hero_name: String, sex: CharacterProfile.Sex, look: String
 	if save.has_save():
 		save.quarantine()
 	_activate(CharacterProfile.create(check.name, sex, look, style))
-	var error := save_now()
+	var error := save_blocking()
 	if error != OK:
 		progression = null
 	return error
@@ -112,6 +114,7 @@ static func start_new(hero_name: String, sex: CharacterProfile.Sex, look: String
 ## Borra la partida guardada (principal, copia y temporal) y olvida el héroe.
 ## Los ajustes (GameSettings) no se tocan.
 static func delete_hero() -> void:
+	finish_background()
 	get_storage().delete_all()
 	progression = null
 	last_load = null
@@ -127,21 +130,93 @@ static func is_dirty() -> bool:
 	return _dirty_since_msec >= 0
 
 
-## Llamar cada frame (main.gd): guarda si hay cambios pendientes y ha pasado el retardo.
+## Llamar cada frame (main.gd): guarda si hay cambios pendientes y ha pasado el retardo, y
+## recoge los guardados en segundo plano.
 static func flush_if_due() -> void:
+	_poll_background()
 	if is_dirty() and Time.get_ticks_msec() - _dirty_since_msec >= SAVE_DELAY_MSEC:
 		save_now()
+
+
+## v0.76.0: en partida (main.gd lo enciende) los guardados escriben el archivo en un hilo de
+## trabajo. En el móvil escribir y releer el JSON en el hilo del juego daba tirones (cada
+## baja, el autoguardado). Fuera de la partida (tests, menús) siguen siendo síncronos.
+static var background := false
+static var _task := -1
+static var _task_storage: SaveSystem
+static var _task_document: Dictionary = {}
+static var _task_error: Error = OK
+static var _pending := false
 
 
 static func save_now() -> Error:
 	if progression == null:
 		return ERR_UNCONFIGURED
+	if background:
+		return _save_in_background()
+	return save_blocking()
+
+
+## Guarda ya, en este hilo (al salir de la app, cambiar de ranura, crear héroe…).
+static func save_blocking() -> Error:
+	if progression == null:
+		return ERR_UNCONFIGURED
+	finish_background()
 	var error := get_storage().save_profile(progression.profile)
 	if error == OK:
 		_dirty_since_msec = -1
 	else:
 		push_error("No se pudo guardar la partida (error %d)." % error)
 	return error
+
+
+static func _save_in_background() -> Error:
+	_dirty_since_msec = -1
+	if _task >= 0:
+		# Ya se está escribiendo: se repite al acabar, con el estado de entonces.
+		_pending = true
+		return OK
+	PerfMonitor.mark(&"guardado")
+	_task_storage = get_storage()
+	_task_document = _task_storage.build_document(progression.profile)
+	var storage := _task_storage
+	var document := _task_document
+	_task = WorkerThreadPool.add_task(func() -> void: _task_error = storage.write_document(document, false), false, "Guardado")
+	return OK
+
+
+## Recoge el guardado en segundo plano si ya acabó y lanza el que esperaba.
+static func _poll_background() -> void:
+	if _task < 0 or not WorkerThreadPool.is_task_completed(_task):
+		return
+	_complete_task()
+	if _pending and progression != null:
+		_pending = false
+		_save_in_background()
+
+
+## ¿Hay un guardado escribiéndose o esperando?
+static func busy() -> bool:
+	return _task >= 0 or _pending
+
+
+## Espera al guardado en curso (y no lanza el pendiente: quien llama guarda después).
+static func finish_background() -> void:
+	if _task >= 0:
+		_complete_task()
+	_pending = false
+
+
+static func _complete_task() -> void:
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+	if _task_error == OK:
+		_task_storage.meta = _task_document["meta"]
+	else:
+		push_error("No se pudo guardar la partida (error %d)." % _task_error)
+		mark_dirty()
+	_task_document = {}
+	_task_storage = null
 
 
 static func _activate(profile: CharacterProfile) -> void:

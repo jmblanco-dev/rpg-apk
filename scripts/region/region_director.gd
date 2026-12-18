@@ -67,6 +67,12 @@ var depths: CaveDepths
 var side_quests: SideQuests
 
 
+func _exit_tree() -> void:
+	if MechanicTips.story == story:
+		MechanicTips.story = null
+		MechanicTips.hud = null
+
+
 ## Lo llama main.gd en _ready, con la historia ya puesta y antes de conectarla.
 func setup(main_node: Node) -> void:
 	main = main_node
@@ -76,6 +82,8 @@ func setup(main_node: Node) -> void:
 	spawner = main.spawner
 	story = main.story
 	state = RegionState.new(story)
+	MechanicTips.story = story
+	MechanicTips.hud = hud
 	place = main.location
 	temple_floor = state.temple_floor() if place == RegionOne.TEMPLE else 0
 	floor_here = state.floor_in(place)
@@ -287,6 +295,7 @@ func _connect_campfires() -> void:
 # --- Cada fotograma -----------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	ChapterFinale.tick_time(story, delta)
 	if side_quests and player:
 		side_quests.process(delta)
 	if player == null or player.health.is_dead or _climbing:
@@ -307,6 +316,8 @@ func _process(delta: float) -> void:
 	_zone_poll -= delta
 	if _zone_poll <= 0.0:
 		_zone_poll = ZONE_POLL
+		if main and main.has_method(&"refresh_music"):
+			main.refresh_music()
 		if place == RegionOne.FOREST:
 			var at := player.global_position
 			if RegionOne.zone_at(at) == &"fig_glade":
@@ -667,6 +678,9 @@ func on_quest_completed(quest: QuestData) -> void:
 
 ## Tras el diálogo de cierre (main.gd): el templo devuelve al héroe a la aldea.
 func after_quest_completed(quest: QuestData) -> void:
+	if quest.id == &"r1_heart" and place == RegionOne.FOREST:
+		ChapterFinale.run(self)
+		return
 	if quest.id == &"r1_temple" and place == RegionOne.TEMPLE:
 		await get_tree().create_timer(2.0, false).timeout
 		if is_inside_tree():
@@ -938,6 +952,7 @@ func _place_vermin() -> void:
 
 ## Lo llama main.gd con cada baja (después de la historia y el botín).
 func on_enemy_killed(enemy: Enemy) -> void:
+	ChapterFinale.count(story, ChapterFinale.KILLS)
 	if enemy in _vermin:
 		_vermin.erase(enemy)
 		story.notify(QuestObjective.Type.KILL, &"vermin")
@@ -1119,6 +1134,12 @@ func _check_blocks(delta: float) -> void:
 	_push_cooldown -= delta
 	if block_puzzle.is_solved() or _push_cooldown > 0.0:
 		return
+	# v0.76.0: la primera vez junto a los bloques, cómo se empujan.
+	if not MechanicTips.seen(&"blocks"):
+		for cell in block_puzzle.blocks:
+			if TargetFinder.flat_distance(TempleBuilder.block_cell_center(cell), player.global_position) < 4.0:
+				MechanicTips.notify(&"blocks")
+				break
 	var velocity := Vector2(player.velocity.x, player.velocity.z)
 	if velocity.length() < 0.6:
 		_push_time = 0.0
@@ -1232,6 +1253,20 @@ func _solve_temple(puzzle: StringName, target: StringName) -> void:
 ## La Raíz Apagada (subjefe del bosque): brota al acercarse a su guarida cuando la misión
 ## la pide, tras quemar los focos. Quien ya había acabado «Savia corrupta» antes de la
 ## v0.51.0 la encuentra igualmente, una sola vez, como combate opcional.
+## Música del sitio (v0.76.0): la aldea tiene su tema; templo y cueva, el del templo.
+const VILLAGE_MUSIC_RADIUS := 17.0
+
+
+func music_here() -> StringName:
+	match place:
+		RegionOne.TEMPLE, RegionOne.CAVE:
+			return Sfx.MUSIC_TEMPLE
+		RegionOne.FOREST:
+			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:
+				return Sfx.MUSIC_VILLAGE
+	return Sfx.MUSIC_FIELD
+
+
 ## Encuentros hechos a mano (v0.75.0, RegionEncounters): se miran cuatro veces por segundo.
 var _encounter_poll := 0.0
 
