@@ -383,6 +383,26 @@ func test_sets_save_and_load_only_at_base() -> void:
 	assert_eq(CharacterProfile.from_dict(data).sets.size(), HeroSets.MAX_SETS, "se guardan")
 
 
+## v0.75.0: «Equipar» un set cambia arma y armadura en cualquier sitio fuera de combate,
+## sin tocar atributos ni talentos.
+func test_sets_equip_anywhere_without_touching_talents() -> void:
+	_at_level(30)
+	_equip(&"twin_daggers")
+	var sets := progression.sets
+	assert_eq(sets.save(-1, "Dagas"), 0)
+	_equip(&"arcane_staff")
+	progression.allocate_attributes({&"intellect": 4})
+	progression.at_base = false
+	assert_eq(sets.check_equip(0), "", "fuera de la Plaza se puede equipar")
+	assert_eq(sets.equip_set(0).size(), 0)
+	assert_eq(progression.stats.weapon_style, WeaponData.Style.DAGGERS, "vuelve el arma del set")
+	assert_eq(progression.attributes.allocated(&"intellect"), 4, "los atributos no cambian")
+	progression.in_combat = true
+	assert_true(sets.equip_set(0)[0].contains("combate"), "en combate, no")
+	progression.in_combat = false
+	assert_true(sets.check_equip(3) != "", "un hueco vacío no se equipa")
+
+
 func _at_level(level: int) -> void:
 	progression.profile.level = level
 	progression.stats.set_level(level)
@@ -529,11 +549,12 @@ func test_equipping_a_weapon_changes_the_scaling() -> void:
 
 ## Experiencia de la región 1 por tramos (XpBudget, v0.54.0): misiones, jefes, enemigos
 ## de la historia y cada campamento una vez y media (con jefes de grupo). El bosque (con
-## la cueva) deja al héroe en el nivel 7–8 y la región entera en el 10–12.
+## la cueva y, v0.75.0, los encuentros hechos a mano) deja al héroe en el nivel 8–9 y la
+## región entera en el 10–12.
 func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
 	var stages := XpBudget.stages()
 	var forest := XpBudget.level_for(int(stages[0][1]) + int(stages[1][1])).x
-	assert_true(forest >= 7 and forest <= 8, "el bosque deja al héroe en el nivel %d" % forest)
+	assert_true(forest >= 8 and forest <= 9, "el bosque deja al héroe en el nivel %d" % forest)
 	var total := 0
 	for stage: Array in stages:
 		total += int(stage[1])

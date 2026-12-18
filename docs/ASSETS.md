@@ -266,6 +266,11 @@ La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
   (`python3 tools/audio/gen_weapon_sfx.py`), sin descargas. Golpe de hoja en capas alineadas: clic
   del filo, corte corto, golpe sordo que cae de tono, un rebote húmedo (criaturas blandas) y un
   brillo de acero muy bajo, con cola corta para que el combo no se emborrone.
+- **Sintetizados del templo y la región** (v0.75.0): `flame_light` (llama de guardián),
+  `seal_open` (sello de raíces), `lock_open` (candado), `item_get` (objeto de cofre del
+  templo, un motivo propio de cuatro notas) y `grotto_drip_1..3` (gotas hondas de la gruta
+  y el templo), en `assets/audio/ambience/`. Los genera `tools/audio/gen_dungeon_sfx.py`
+  (`python3 tools/audio/gen_dungeon_sfx.py`), con las piezas de `gen_ambience.py`.
 - Formato: OGG Vorbis (los sintetizados, WAV cortos). La música en bucle (`is_music`), unos 96–128 kbps.
 - Fuentes: Kenney *RPG Audio*, *Impact Sounds*, *Interface Sounds* (CC0); licencias en
   `assets/audio/sfx/LICENSE_kenney_*.txt`. Música: ver `assets/audio/music/CREDITS.md` (CC0).

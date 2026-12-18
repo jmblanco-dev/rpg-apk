@@ -40,6 +40,8 @@ var exit_portal: PortalArch
 var rama: Interactable
 var rama_model: RamaModel
 var sefi: Interactable
+## v0.75.0: vecinos de la aldea (RegionVillagers): id → Interactable para hablar.
+var villagers := {}
 var sefi_model: ForestNpcModel
 var set_stone: Interactable
 ## Fogatas de este mapa {id: RegionCampfire} (las enciende RegionDirector).
@@ -527,6 +529,20 @@ func _build_village() -> void:
 	add_child(sefi_model)
 	_add_obstacle(RegionOne.SEFI, 0.5, 1.6)
 	sefi = _talk_spot("SefiTalk", "Hablar con Sefi", RegionOne.SEFI, 2.4)
+	# Vecinos (v0.75.0): miran hacia el centro de la aldea.
+	var kinds := {&"brezo": ForestNpcModel.Who.BREZO, &"tilo": ForestNpcModel.Who.TILO, &"cano": ForestNpcModel.Who.CANO}
+	var village_center: Vector3 = RegionOne.ZONES[&"village"][1]
+	for id: StringName in RegionVillagers.FOLK:
+		var entry: Array = RegionVillagers.FOLK[id]
+		var at: Vector3 = entry[1]
+		var model := ForestNpcModel.new(kinds[id])
+		model.name = String(entry[0]).replace(" ", "")
+		model.position = at
+		add_child(model)
+		var look := village_center - at
+		model.rotation.y = atan2(look.x, look.z) if look.length() > 0.5 else PI * 0.25
+		_add_obstacle(at, 0.45, 1.4)
+		villagers[id] = _talk_spot("Talk_%s" % id, "Hablar con %s" % entry[0], at, 2.2)
 	# Chozas bajas (la aldea está del lado de la cámara: nada alto).
 	for i in RegionOne.VILLAGE_HUTS.size():
 		_add_hut(RegionOne.VILLAGE_HUTS[i], 0.4 + i * 1.1)

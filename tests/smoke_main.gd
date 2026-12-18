@@ -838,6 +838,9 @@ func _check_forest() -> void:
 ## la colisión del río tapaba el puente y el tronco). Al acabar vuelve donde estaba.
 func _check_river_crossings(main: Node, forest: ForestBuilder, player: Player) -> void:
 	var home := player.global_position
+	# v0.75.0: aquí se prueba andar; la emboscada del puente (RegionEncounters) se da por
+	# vista para que los lobos no corten el paso (el mecanismo se prueba con el sello).
+	(main.region as RegionDirector).story.set_flag(RegionEncounters.flag_key(&"bridge_ambush"), true)
 	var spots := {"el puente": ForestLayout.BRIDGES[0], "el vado del centro": ForestLayout.FORDS[0], "el vado de la cascada": ForestLayout.FORDS[1]}
 	var log_gate: ShortcutGate = forest.shortcuts[&"sc_log"]
 	var log_was_open := log_gate.is_open
@@ -951,6 +954,23 @@ func _check_temple() -> void:
 	await _frames(2)
 	_check(story.is_active(&"r1_seal"), "con el mapa de Sefi empieza «El sello de raíces»")
 	var seal_hero := main.get_node("Player") as Player
+	# v0.75.0: vecinos de la aldea con frases según el avance, y encuentros hechos a mano.
+	_check(seal_forest.villagers.size() == 3, "en la aldea viven tres vecinos más")
+	var tilo_spot := seal_forest.villagers[&"tilo"] as Interactable
+	seal_hero.global_position = tilo_spot.global_position + Vector3(0.6, 0, 0.6)
+	tilo_spot.interact(seal_hero)
+	await _frames(2)
+	_check(main.hud.dialogue.is_busy() and main.hud.dialogue.current_text().length() > 10, "Tilo habla al acercarse")
+	main.hud.dialogue.skip_all()
+	var before_shadows := get_nodes_in_group("enemies").size()
+	seal_hero.global_position = RegionEncounters.LIST[&"seal_shadows"]["at"]
+	await _frames(20)
+	var shadows := get_nodes_in_group("enemies").size() - before_shadows
+	_check(story.flag(RegionEncounters.flag_key(&"seal_shadows"), false) and shadows >= 3, "con el sello en marcha, la penumbra sale delante del templo (%d)" % shadows)
+	for enemy in get_nodes_in_group("enemies"):
+		if (enemy as Node3D).global_position.distance_to(RegionEncounters.LIST[&"seal_shadows"]["at"]) < 12.0:
+			enemy.queue_free()
+	await _frames(2)
 	for flame_id: StringName in [&"flame_falls", &"flame_ridge"]:
 		var flame := seal_forest.get_node_or_null("GuardianFlame_%s" % flame_id) as GuardianFlame
 		_check(flame != null and flame.interactable.enabled, "la llama %s está en el bosque y se puede encender" % flame_id)

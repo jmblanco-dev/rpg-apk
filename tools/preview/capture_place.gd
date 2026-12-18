@@ -20,6 +20,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
+	# --wide: pantalla de móvil alargada (unos 19,5:9) en vez de 16:9.
+	if args.has("--wide"):
+		DisplayServer.window_set_size(Vector2i(1540, 720))
+		for i in 3:
+			await process_frame
 	var place := args[0] if args.size() > 0 else "plaza"
 	var at := Vector3.INF
 	if args.size() > 1 and args[1].contains(","):
@@ -251,7 +256,7 @@ func _breakdown(main: Node) -> void:
 			parts.append(child)
 	var rows: Array = []
 	for part in parts:
-		if not (part is Node3D) or not (part as Node3D).visible:
+		if not is_instance_valid(part) or not (part is Node3D) or not (part as Node3D).visible:
 			continue
 		(part as Node3D).visible = false
 		var cost: Vector2i = await _median_cost()

@@ -76,7 +76,8 @@ func _build() -> void:
 	var rocks := 8
 	for i in rocks:
 		var angle := TAU * i / rocks
-		_part(PropFactory.blob(i % 4, 0.2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), angle)
+		# v0.75.0: blob_lite (piedras pequeñas vistas desde arriba): deja sitio a los vecinos.
+		_part(PropFactory.blob_lite(i % 4, 0.2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), angle)
 	for i in 3:
 		var angle := TAU * i / 3.0 + 0.4
 		var log_ := _part(PropFactory.trunk(), Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), WOOD, angle)

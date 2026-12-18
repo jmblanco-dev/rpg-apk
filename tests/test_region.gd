@@ -715,3 +715,46 @@ func test_temple_hints_follow_what_blocks_you() -> void:
 	# En cualquier estado hay una pista con texto.
 	for f in range(1, RegionOne.TEMPLE_FLOORS + 1):
 		assert_true(TempleHints.next_hint(f, _state()).length() > 10, "piso %d tiene pista" % f)
+
+
+## v0.75.0: los vecinos de la aldea hablan según cómo va el bosque.
+func test_villagers_follow_the_forest() -> void:
+	var state := _state()
+	var story := state.story
+	assert_eq(RegionVillagers.stage(story, state), RegionVillagers.Stage.GREY)
+	for id: StringName in RegionVillagers.FOLK:
+		var entry: Array = RegionVillagers.FOLK[id]
+		assert_true(StorySpeakers.INFO.has(id), "%s tiene retrato" % id)
+		var at: Vector3 = entry[1]
+		assert_false(ForestLayout.blocked(Vector2(at.x + 1.0, at.z + 1.0), 0.3), "a %s se le puede hablar" % id)
+		for stage in RegionVillagers.Stage.values():
+			assert_true((entry[2][stage] as Array).size() >= 2, "%s tiene frases en la etapa %d" % [id, stage])
+		# Hablar seguido no repite la misma frase.
+		assert_true(RegionVillagers.line(id, RegionVillagers.Stage.GREY, 0) != RegionVillagers.line(id, RegionVillagers.Stage.GREY, 1))
+	story.profile.story["done"]["r1_heart"] = true
+	assert_eq(RegionVillagers.stage(story, state), RegionVillagers.Stage.RESTORED)
+
+
+## v0.75.0: los encuentros hechos a mano salen una vez, en su sitio y cuando tienen sentido.
+func test_encounters_fire_once_where_they_belong() -> void:
+	var state := _state()
+	var story := state.story
+	for id: StringName in RegionEncounters.LIST:
+		var entry: Dictionary = RegionEncounters.LIST[id]
+		var center: Vector3 = entry["at"]
+		var points := RegionEncounters.spawn_points(id, center)
+		assert_eq(points.size(), (entry["members"] as Array).size(), "%s tiene sitio para todos" % id)
+		for member: Array in entry["members"]:
+			assert_true(member[0] in [&"wolf", &"beetle", &"shroom", &"wraith"], "%s usa bichos del bosque" % id)
+		assert_false(RegionEncounters.due(id, center + Vector3(40, 0, 0), story, state), "%s no sale de lejos" % id)
+	var bridge: Vector3 = RegionEncounters.LIST[&"bridge_ambush"]["at"]
+	assert_true(RegionEncounters.due(&"bridge_ambush", bridge, story, state))
+	story.set_flag(RegionEncounters.flag_key(&"bridge_ambush"), true)
+	assert_false(RegionEncounters.due(&"bridge_ambush", bridge, story, state), "la emboscada sale una vez")
+	# Las sombras del sello sólo con la misión del sello en marcha.
+	var seal: Vector3 = RegionEncounters.LIST[&"seal_shadows"]["at"]
+	assert_false(RegionEncounters.due(&"seal_shadows", seal, story, state))
+	# Los guardianes, sólo con la higuera dormida.
+	var fig: Vector3 = RegionEncounters.LIST[&"fig_guard"]["at"]
+	assert_true(RegionEncounters.due(&"fig_guard", fig, story, state))
+	assert_eq(fig, RegionOne.FIGS[RegionEncounters.LIST[&"fig_guard"]["fig"]])

@@ -39,6 +39,11 @@ const BLOOM_FOREST := &"bloom_forest"
 ## Cofres épico y legendario (además de CHEST_OPEN).
 const FANFARE_EPIC := &"fanfare_epic"
 const FANFARE_LEGENDARY := &"fanfare_legendary"
+## Templo y sello (v0.75.0, tools/audio/gen_dungeon_sfx.py).
+const FLAME_LIGHT := &"flame_light"
+const SEAL_OPEN := &"seal_open"
+const LOCK_OPEN := &"lock_open"
+const ITEM_GET := &"item_get"
 const MUSIC_TITLE := &"music_title"
 const MUSIC_FIELD := &"music_field"
 

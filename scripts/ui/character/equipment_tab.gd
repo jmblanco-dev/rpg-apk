@@ -7,6 +7,8 @@ extends HBoxContainer
 const TILE := Vector2(92, 92)
 const BAG_TILE := Vector2(82, 82)
 const BAG_COLUMNS := 7
+## Ancho de la columna de la pieza elegida (v0.75.0).
+const DETAIL_WIDTH := 340.0
 const LEFT_SLOTS := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.LEGS, GearSlot.Slot.FEET]
 const RIGHT_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HANDS, GearSlot.Slot.NECK, GearSlot.Slot.RING]
 const UP := Color(0.45, 0.92, 0.45)
@@ -233,21 +235,33 @@ func _build() -> void:
 	_summary.add_theme_stylebox_override("normal", summary_box)
 	doll_column.add_child(_summary)
 
-	# Derecha: mochila y detalle.
+	# Centro: la mochila, a toda la altura (v0.75.0). Antes la ficha de la pieza iba debajo y
+	# la lista se quedaba en dos filas y media; ahora la ficha va en su columna a la derecha.
 	var right := VBoxContainer.new()
+	right.name = "BagColumn"
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_theme_constant_override("separation", 10)
 	add_child(right)
 	var bag_header := HBoxContainer.new()
+	bag_header.add_theme_constant_override("separation", 6)
 	right.add_child(bag_header)
 	_bag_title = UiStyle.make_label("", 18, UiStyle.GOLD, 6)
+	_bag_title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bag_header.add_child(_bag_title)
-	wallet_bar = WalletBar.new()
-	wallet_bar.name = "Wallet"
-	wallet_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bag_header.add_child(wallet_bar)
-	wallet_bar.show_materials = false
-	wallet_bar.setup(_progression.wallet)
+	var header_gap := Control.new()
+	header_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bag_header.add_child(header_gap)
+	_sort_button = UiStyle.make_button("", Color(0.42, 0.38, 0.62), Vector2(96, 42), 14)
+	UiStyle.tighten_button(_sort_button)
+	_sort_button.name = "Sort"
+	_sort_button.pressed.connect(cycle_sort)
+	bag_header.add_child(_sort_button)
+	var quick := UiStyle.make_button("Venta rápida", Color(0.95, 0.62, 0.3), Vector2(120, 42), 14)
+	UiStyle.tighten_button(quick)
+	quick.name = "QuickSell"
+	quick.pressed.connect(open_quick_sell)
+	quick.visible = _progression.story.is_unlocked(StoryFeatures.QUICK_SELL)
+	bag_header.add_child(quick)
 	_views = Control.new()
 	_views.name = "BagViews"
 	_views.custom_minimum_size = Vector2(0, 46)
@@ -255,9 +269,11 @@ func _build() -> void:
 	_views.draw.connect(_draw_views)
 	_views.gui_input.connect(_on_views_input)
 	right.add_child(_views)
-	var tools := HBoxContainer.new()
+	# Filtros por ranura: si no caben en una fila (pantallas 16:9), bajan a la siguiente.
+	var tools := HFlowContainer.new()
 	_tools = tools
-	tools.add_theme_constant_override("separation", 5)
+	tools.add_theme_constant_override("h_separation", 5)
+	tools.add_theme_constant_override("v_separation", 5)
 	right.add_child(tools)
 	_all_filter = UiStyle.make_button("Todo", Color(0.4, 0.75, 1.0), Vector2(62, 44), 15)
 	UiStyle.tighten_button(_all_filter)
@@ -274,20 +290,6 @@ func _build() -> void:
 		chip.pressed.connect(set_filter.bind(slot))
 		tools.add_child(chip)
 		_filters[slot] = chip
-	var tools_gap := Control.new()
-	tools_gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tools.add_child(tools_gap)
-	_sort_button = UiStyle.make_button("", Color(0.42, 0.38, 0.62), Vector2(96, 44), 14)
-	UiStyle.tighten_button(_sort_button)
-	_sort_button.name = "Sort"
-	_sort_button.pressed.connect(cycle_sort)
-	tools.add_child(_sort_button)
-	var quick := UiStyle.make_button("Venta rápida", Color(0.95, 0.62, 0.3), Vector2(120, 44), 14)
-	UiStyle.tighten_button(quick)
-	quick.name = "QuickSell"
-	quick.pressed.connect(open_quick_sell)
-	quick.visible = _progression.story.is_unlocked(StoryFeatures.QUICK_SELL)
-	tools.add_child(quick)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -309,18 +311,35 @@ func _build() -> void:
 	_bag_grid.add_theme_constant_override("h_separation", 10)
 	_bag_grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(_bag_grid)
+	# Tantas columnas como quepan en el ancho que quede.
+	scroll.resized.connect(_fit_bag_columns)
 
+	# Derecha: la pieza elegida, a toda la altura (nombre arriba, botones abajo).
+	var side := VBoxContainer.new()
+	side.name = "DetailColumn"
+	side.custom_minimum_size.x = DETAIL_WIDTH
+	side.add_theme_constant_override("separation", 10)
+	add_child(side)
+	wallet_bar = WalletBar.new()
+	wallet_bar.name = "Wallet"
+	wallet_bar.custom_minimum_size.y = 42
+	side.add_child(wallet_bar)
+	wallet_bar.show_materials = false
+	wallet_bar.setup(_progression.wallet)
 	var detail := UiCard.new()
 	detail.name = "Detail"
 	detail.color = Color(0.19, 0.16, 0.31)
 	detail.padding = 14
-	detail.custom_minimum_size.y = 214
-	right.add_child(detail)
+	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(detail)
+	var detail_column := VBoxContainer.new()
+	detail_column.add_theme_constant_override("separation", 8)
+	detail.add_child(detail_column)
 	var detail_row := HBoxContainer.new()
-	detail_row.add_theme_constant_override("separation", 14)
-	detail.add_child(detail_row)
+	detail_row.add_theme_constant_override("separation", 12)
+	detail_column.add_child(detail_row)
 	_detail_tile = ItemTile.new()
-	_detail_tile.custom_minimum_size = Vector2(104, 104)
+	_detail_tile.custom_minimum_size = Vector2(96, 96)
 	_detail_tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_detail_tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	detail_row.add_child(_detail_tile)
@@ -332,20 +351,33 @@ func _build() -> void:
 		if _selected_material:
 			UiIcons.medallion(_material_icon, _selected_material.icon, _material_icon.size * 0.5, 34.0, _selected_material.color))
 	_detail_tile.add_child(_material_icon)
+	var title := VBoxContainer.new()
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.alignment = BoxContainer.ALIGNMENT_CENTER
+	title.add_theme_constant_override("separation", 2)
+	detail_row.add_child(title)
+	_detail_name = UiStyle.make_label("", 22, Color.WHITE, 7)
+	_detail_name.name = "ItemName"
+	_detail_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_child(_detail_name)
+	_detail_kind = UiStyle.make_label("", 14, Color(0.78, 0.78, 0.9), 4)
+	_detail_kind.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title.add_child(_detail_kind)
+	# Las estadísticas, en su propio desplazamiento por si la pieza trae muchas.
+	var stats_scroll := ScrollContainer.new()
+	stats_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stats_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	detail_column.add_child(stats_scroll)
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 2)
-	detail_row.add_child(info)
-	_detail_name = UiStyle.make_label("", 23, Color.WHITE, 7)
-	_detail_name.name = "ItemName"
-	info.add_child(_detail_name)
-	_detail_kind = UiStyle.make_label("", 14, Color(0.78, 0.78, 0.9), 4)
-	info.add_child(_detail_kind)
+	info.add_theme_constant_override("separation", 6)
+	stats_scroll.add_child(info)
 	_detail_stats = RichTextLabel.new()
 	_detail_stats.name = "ItemStats"
 	_detail_stats.bbcode_enabled = true
 	_detail_stats.fit_content = true
 	_detail_stats.scroll_active = false
+	_detail_stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_detail_stats.add_theme_font_override("normal_font", UiStyle.font())
 	_detail_stats.add_theme_font_size_override("normal_font_size", 17)
@@ -355,17 +387,26 @@ func _build() -> void:
 	_detail_note = UiStyle.make_label("", 13, Color(0.7, 0.72, 0.86), 4)
 	_detail_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info.add_child(_detail_note)
-	var actions := VBoxContainer.new()
-	actions.alignment = BoxContainer.ALIGNMENT_END
-	detail_row.add_child(actions)
-	_action = UiStyle.make_button("Equipar", UiStyle.GOLD, Vector2(170, 62), 22)
+	var actions := HBoxContainer.new()
+	actions.add_theme_constant_override("separation", 8)
+	detail_column.add_child(actions)
+	_action = UiStyle.make_button("Equipar", UiStyle.GOLD, Vector2(0, 58), 21)
 	_action.name = "Action"
+	_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action.pressed.connect(_on_action)
 	actions.add_child(_action)
-	_sell = UiStyle.make_button("Vender", Color(0.5, 0.46, 0.62), Vector2(170, 48), 17)
+	_sell = UiStyle.make_button("Vender", Color(0.5, 0.46, 0.62), Vector2(110, 58), 17)
 	_sell.name = "Sell"
 	_sell.pressed.connect(_on_sell)
 	actions.add_child(_sell)
+
+
+func _fit_bag_columns() -> void:
+	var width := _bag_scroll.size.x - 12.0
+	var columns := maxi(3, int((width + 10.0) / (BAG_TILE.x + 10.0)))
+	if columns != _bag_grid.columns:
+		_bag_grid.columns = columns
+		_queue_refresh()
 
 
 func _slot_column(slots: Array) -> Control:
@@ -427,7 +468,7 @@ func _refresh() -> void:
 		tile.custom_minimum_size = BAG_TILE
 		tile.pressed.connect(select_bag_item.bind(item))
 		_bag_grid.add_child(tile)
-	for i in maxi(0, BAG_COLUMNS * 2 - items.size()):
+	for i in maxi(0, _bag_grid.columns * 2 - items.size()):
 		var empty := ItemTile.new()
 		empty.custom_minimum_size = BAG_TILE
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -164,6 +164,8 @@ func _setup_forest() -> void:
 	forest.exit_portal.interactable.interacted.connect(func(_who: Player) -> void: main.travel(StoryProgress.PLAZA))
 	forest.rama.interacted.connect(_on_rama_talk)
 	forest.sefi.interacted.connect(_on_sefi_talk)
+	for id: StringName in forest.villagers:
+		(forest.villagers[id] as Interactable).interacted.connect(_on_villager_talk.bind(id))
 	forest.set_stone.interacted.connect(func(_who: Player) -> void: hud.open_character_sheet(CharacterSheet.Tab.SETS))
 	forest.cave_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_cave_floor(0)
@@ -293,6 +295,7 @@ func _process(delta: float) -> void:
 	_check_thorns(delta)
 	if place == RegionOne.FOREST:
 		_check_root()
+		_check_encounters(delta)
 	sap_jug.process(delta)
 	if depths:
 		depths.process(delta)
@@ -651,6 +654,7 @@ func on_quest_completed(quest: QuestData) -> void:
 		&"r1_corruption":
 			_wake_fig(2)
 		&"r1_seal":
+			Sfx.play(Sfx.SEAL_OPEN)
 			if place == RegionOne.FOREST:
 				(arena as ForestBuilder).open_temple(true)
 		&"r1_heart":
@@ -770,6 +774,52 @@ func _on_sefi_talk(_who: Player) -> void:
 	hud.play_dialogue([DialogueLine.make(StorySpeakers.SEFI, line)] as Array[DialogueLine])
 
 
+## La sombra de Noctra junto a una llama: una niebla violeta que se levanta y se va.
+func _noctra_shadow(at: Vector3) -> void:
+	var mist := CPUParticles3D.new()
+	mist.name = "NoctraShadow"
+	mist.amount = 26
+	mist.lifetime = 2.4
+	mist.one_shot = true
+	mist.explosiveness = 0.35
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	mist.emission_sphere_radius = 0.9
+	mist.direction = Vector3.UP
+	mist.spread = 25.0
+	mist.gravity = Vector3(0, 0.6, 0)
+	mist.initial_velocity_min = 0.3
+	mist.initial_velocity_max = 0.9
+	mist.scale_amount_min = 2.5
+	mist.scale_amount_max = 4.5
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.3, 0.3)
+	mist.mesh = quad
+	var material := ToonMaterials.unshaded(Color(0.35, 0.22, 0.6, 0.55), true).duplicate() as StandardMaterial3D
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	mist.material_override = material
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.0))
+	fade.add_point(0.25, Color(1, 1, 1, 1.0))
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0.0))
+	mist.color_ramp = fade
+	arena.add_child(mist)
+	mist.global_position = at + Vector3(0.8, 0.6, 0.8)
+	mist.emitting = true
+	get_tree().create_timer(4.0).timeout.connect(mist.queue_free)
+
+
+## Vecinos de la aldea (v0.75.0): la siguiente frase de su etapa (RegionVillagers).
+var _villager_talks := {}
+
+
+func _on_villager_talk(_who: Player, id: StringName) -> void:
+	var count: int = _villager_talks.get(id, 0)
+	_villager_talks[id] = count + 1
+	var text := RegionVillagers.line(id, RegionVillagers.stage(story, state), count)
+	hud.play_dialogue([DialogueLine.make(id, text)] as Array[DialogueLine])
+
+
 ## Sefi, con el mapa terminado, da pistas de esquirlas que faltan (sin decir dónde exacto).
 func _shard_hint() -> String:
 	var missing: Array[StringName] = []
@@ -829,7 +879,7 @@ func _on_flame(_who: Player, id: StringName) -> void:
 	if flame == null or not state.light_flame(id):
 		return
 	flame.light(true)
-	Sfx.play(Sfx.MASTERY_UP)
+	Sfx.play(Sfx.FLAME_LIGHT)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	hud.show_notice("Llama de los guardianes", "%s · %d / 3" % [RegionOne.GUARDIAN_FLAMES[id][3], state.flames_lit()], Color(0.6, 1.0, 0.65), 3.0)
 	var lines: Array[DialogueLine] = [DialogueLine.make(StorySpeakers.LUMO, "¡Hay algo escrito en la piedra… y la llama lo está leyendo en voz alta!")]
@@ -837,6 +887,11 @@ func _on_flame(_who: Player, id: StringName) -> void:
 		lines.append(DialogueLine.make(StorySpeakers.LUMENARI, text))
 	if state.flames_lit() == RegionOne.GUARDIAN_FLAMES.size():
 		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿La mitad del día…? Rama los llamaba Lumenari: los que guardaban los cristales. Creo que no nos lo contaron todo."))
+		# v0.75.0: Noctra asoma por primera vez (STORY.md §4): no amenaza, observa.
+		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Tres llamas… Hacía mucho que nadie las despertaba."))
+		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Entra en su templo, pequeña luz. Lee lo que callaron. Después, hablaremos."))
+		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿Has oído eso? Esa voz… venía de la sombra de la llama. ¡No me gusta nada!"))
+		_noctra_shadow(flame.global_position)
 	hud.play_dialogue(lines)
 	story.notify(QuestObjective.Type.REACH, &"guardian_flame")
 	GameSession.save_now()
@@ -1177,6 +1232,38 @@ func _solve_temple(puzzle: StringName, target: StringName) -> void:
 ## La Raíz Apagada (subjefe del bosque): brota al acercarse a su guarida cuando la misión
 ## la pide, tras quemar los focos. Quien ya había acabado «Savia corrupta» antes de la
 ## v0.51.0 la encuentra igualmente, una sola vez, como combate opcional.
+## Encuentros hechos a mano (v0.75.0, RegionEncounters): se miran cuatro veces por segundo.
+var _encounter_poll := 0.0
+
+
+func _check_encounters(delta: float) -> void:
+	_encounter_poll -= delta
+	if _encounter_poll > 0.0:
+		return
+	_encounter_poll = 0.25
+	var at := player.global_position
+	for id: StringName in RegionEncounters.LIST:
+		if RegionEncounters.due(id, at, story, state):
+			_start_encounter(id)
+			return
+
+
+func _start_encounter(id: StringName) -> void:
+	var entry: Dictionary = RegionEncounters.LIST[id]
+	story.set_flag(RegionEncounters.flag_key(id), true)
+	var points := RegionEncounters.spawn_points(id, player.global_position)
+	var members: Array = entry["members"]
+	for k in mini(points.size(), members.size()):
+		var scene: PackedScene = spawner.camp_scenes.get(members[k][0])
+		if scene:
+			spawner.spawn_special(scene, 0.0, points[k], true, members[k][1])
+	# Un susto: hojas que se agitan y un temblor corto.
+	Sfx.play(Sfx.LEAVES, 2.0)
+	CombatFX.shake(0.35)
+	hud.show_toast(entry["toast"], entry["color"], 2.4)
+	GameSession.save_now()
+
+
 func _check_root() -> void:
 	if main.boss and is_instance_valid(main.boss) or story.flag("r1_root_down", false):
 		return

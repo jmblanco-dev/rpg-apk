@@ -129,6 +129,18 @@ static func blob_lite(variant: int = 0, roughness: float = 0.12) -> Mesh:
 		return smooth(mesh, roughness * 0.4, 1000 + variant))
 
 
+## Término medio (v0.75.0), para los vecinos del bosque: 14 lados y 6 anillos (unos 170
+## triángulos). Cuerpos y cabezas redondos de lado y de frente sin el coste de `blob`.
+static func blob_mid(variant: int = 0, roughness: float = 0.12) -> Mesh:
+	return _cached("blob_mid%d_%.2f" % [variant, roughness], func() -> Mesh:
+		var mesh := SphereMesh.new()
+		mesh.radius = 1.0
+		mesh.height = 2.0
+		mesh.radial_segments = 14
+		mesh.rings = 6
+		return smooth(mesh, roughness * 0.4, 1000 + variant))
+
+
 ## Montículo grande y achatado (v0.68.1): los 18 lados de `blob` (el contorno, lo que se
 ## ve desde arriba, sale igual de redondo) con 4 anillos: unos 180 triángulos en vez de 396.
 static func mound(variant: int = 0, roughness: float = 0.12) -> Mesh:

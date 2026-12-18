@@ -68,6 +68,8 @@ static func stages() -> Array:
 	for k in RegionOne.VERMIN_COUNT:
 		forest += xp_of(NAMES[RegionDirector.VERMIN_MEMBERS[k % RegionDirector.VERMIN_MEMBERS.size()]])
 	forest += RegionOne.CORRUPTION.size() * 2 * xp_of("root_wraith")
+	# v0.75.0: los encuentros hechos a mano (RegionEncounters), una vez.
+	forest += encounters_xp()
 	var temple: int = quest_xp["temple"] + xp_of("slime_king") + xp_of("ash_stag")
 	temple += roundi(camps_xp(["temple_1", "temple_2", "temple_3"]) * (1 + TEMPLE_SWEEPS))
 	# Salas de reto del templo (v0.55.0): una vez.
@@ -81,6 +83,16 @@ static func stages() -> Array:
 	# v0.60.0: el canal, los miradores y la Prueba de la Penumbra (sus oleadas, una vez).
 	var late: int = quest_xp["late"] + dusk_xp()
 	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap], ["Secundarias y la Prueba", late]]
+
+
+## XP de los encuentros hechos a mano del bosque (RegionEncounters: [tipo, jefe]).
+static func encounters_xp() -> int:
+	var total := 0
+	for id: StringName in RegionEncounters.LIST:
+		for member: Array in RegionEncounters.LIST[id]["members"]:
+			var xp := xp_of(NAMES[member[0]])
+			total += roundi(xp * EnemyData.LEADER_XP) if member[1] != "" else xp
+	return total
 
 
 ## XP de la Prueba de la Penumbra (SideQuests.DUSK_WAVES: [tipo, jefe]).

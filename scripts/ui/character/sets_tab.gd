@@ -27,6 +27,14 @@ func save_into(index: int) -> int:
 	return saved
 
 
+## v0.75.0: sólo el arma y la armadura, en cualquier sitio fuera de combate.
+func equip_from(index: int) -> PackedStringArray:
+	var warnings := _progression.sets.equip_set(index)
+	_message = "Equipado «%s» (atributos y talentos, sin cambios)." % _progression.sets.set_name(index) if warnings.is_empty() else " ".join(warnings)
+	_queue_rebuild()
+	return warnings
+
+
 func load_from(index: int) -> PackedStringArray:
 	var warnings := _progression.sets.load_set(index)
 	_message = "Cargado «%s»." % _progression.sets.set_name(index) if warnings.is_empty() else " ".join(warnings)
@@ -53,7 +61,7 @@ func _rebuild() -> void:
 	_name_edit = _make_name_field()
 	_name_edit.text = typed
 	top.add_child(_name_edit)
-	var where := "Estás en la Plaza: puedes cargar un set." if _progression.at_base else "Los sets se cargan en la Plaza del Corazón (guardar, en cualquier sitio)."
+	var where := "Estás en la Plaza: puedes cargar un set entero." if _progression.at_base else "«Equipar» cambia arma y armadura en cualquier sitio; «Cargar todo» (con atributos y talentos), en la Plaza."
 	var info := UiStyle.make_label(where, 15, Color(0.5, 1.0, 0.45) if _progression.at_base else Color(1.0, 0.75, 0.45), 5)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -111,11 +119,23 @@ func _set_card(index: int) -> Control:
 	else:
 		column.add_child(_contents(data))
 	if not empty:
-		var load := _small_button("Cargar", UiStyle.GOLD.darkened(0.1))
+		var uses := HBoxContainer.new()
+		uses.add_theme_constant_override("separation", 6)
+		column.add_child(uses)
+		var equip := _small_button("Equipar", Color(0.3, 0.62, 0.5))
+		equip.name = "Equip"
+		equip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		equip.disabled = not sets.check_equip(index).is_empty()
+		equip.tooltip_text = "Sólo arma y armadura: en cualquier sitio fuera de combate."
+		equip.pressed.connect(equip_from.bind(index))
+		uses.add_child(equip)
+		var load := _small_button("Cargar todo", UiStyle.GOLD.darkened(0.1))
 		load.name = "Load"
+		load.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		load.disabled = not sets.check_load(index).is_empty()
+		load.tooltip_text = "Atributos, talentos, habilidades y equipo: sólo en la Plaza."
 		load.pressed.connect(load_from.bind(index))
-		column.add_child(load)
+		uses.add_child(load)
 	var save := _small_button("Guardar aquí" if empty else "Sobrescribir", Color(0.35, 0.55, 0.9))
 	save.name = "Save"
 	save.disabled = locked

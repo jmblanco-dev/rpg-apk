@@ -191,6 +191,7 @@ func _try_door(id: StringName) -> void:
 		director.hud.show_toast(reason, Color(0.9, 0.85, 0.75), 2.0)
 		return
 	door.open(true)
+	Sfx.play(Sfx.LOCK_OPEN)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	if door.kind == &"boss":
 		director.hud.show_toast("La llave grande gira… la puerta del corazón se abre", ITEM_COLOR, 2.6)
@@ -206,7 +207,7 @@ func take_chest_item(chest_id: StringName) -> bool:
 	if item == &"":
 		return false
 	director.state.take_temple_item(item)
-	Sfx.play(Sfx.LEVEL_UP)
+	Sfx.play(Sfx.ITEM_GET)
 	var text: String = TempleLayout.ITEM_NAMES[item]
 	match item:
 		&"small_key":

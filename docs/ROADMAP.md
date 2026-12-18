@@ -572,6 +572,34 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.75.0 — Una aldea con vida
+
+Pulido de la primera zona: sonido, gente, encuentros, ritmo y menús.
+
+- **Inventario reordenado**: tres columnas. A la izquierda el héroe, en el centro la lista
+  de objetos a toda la altura (filtros que bajan de línea, orden y venta rápida en la
+  cabecera, columnas según el ancho: 3 en 16:9, 6 en pantallas anchas) y a la derecha la
+  ficha de la pieza (icono grande, estadísticas con scroll y los botones abajo).
+- **Sonido**: llama de guardián, sello que se abre, candado, objeto del templo (un motivo
+  propio) y gotas hondas, sintetizados (`tools/audio/gen_dungeon_sfx.py`). En la gruta de la
+  cascada el agua suena más apagada y gotea; el templo tiene eco de gotas, campanillas y
+  piedra.
+- **Vecinos en la aldea** (`RegionVillagers`): Brezo (eriza herbolaria), Tilo (sapito
+  aprendiz de guardián) y el abuelo Cano (tortuga anciana). Lo que dicen cambia con el
+  bosque: gris, primera higuera, las tres higueras, templo y bosque restaurado.
+- **Noctra asoma** al encender la tercera llama de guardián: una niebla violeta junto a la
+  llama y dos frases que anuncian lo que viene, sin desvelarlo.
+- **Encuentros hechos a mano** (`RegionEncounters`), una vez por partida: emboscada al cruzar
+  el puente nuevo, los guardianes de la higuera del claro de los espectros (mientras siga
+  dormida) y las sombras delante del sello del templo.
+- **Ritmo**: con los encuentros, el bosque deja al héroe en el nivel 9 y la región en el 11
+  (`docs/REGION1.md`).
+- **Sets**: «Equipar» pone el arma y la armadura de un set en cualquier sitio fuera de
+  combate, sin tocar atributos ni talentos. «Cargar todo» sigue siendo de la Plaza.
+- Coste: las piedras de las fogatas y las piezas pequeñas de los PNJ del bosque usan mallas
+  más ligeras (`PropFactory.blob_mid`); la aldea sigue por debajo de 100 000 triángulos con
+  los vecinos nuevos. `capture_place.gd`: `--wide` (pantalla de 1540×720).
+
 ## v0.74.0 — El templo como una mazmorra
 
 Sin flecha dentro, el templo necesitaba las ayudas de una mazmorra clásica.

@@ -27,7 +27,14 @@ const ACCENTS := {
 	&"drip": [["drip_1", "drip_2", "drip_3", "drip_4"], -11.0],
 	&"chime": [["chime_1", "chime_2"], -19.0],
 	&"stone": [["stone_1", "stone_2"], -14.0],
+	## v0.75.0: gotas graves con mucho eco (templo y gruta de la cascada).
+	&"deep_drip": [["grotto_drip_1", "grotto_drip_2", "grotto_drip_3"], -13.0],
 }
+## Gruta tras la cascada: el agua suena más fuerte y apagada (detrás de la cortina).
+const GROTTO_WATER_DB := -3.0
+const GROTTO_CUTOFF := 900.0
+const OPEN_CUTOFF := 5000.0
+var in_grotto := false
 
 static var _cache: Dictionary = {}
 
@@ -134,7 +141,7 @@ func _refresh_life() -> void:
 	if not is_equal_approx(new_life, life) and not _beds.is_empty():
 		_fade_bed(&"forest_grey", 1.0 - new_life, FADE * 2.0)
 		_fade_bed(&"forest_alive", new_life, FADE * 2.0)
-	if new_water != water_live and _water:
+	if new_water != water_live and _water and not in_grotto:
 		create_tween().tween_property(_water, "volume_db", WATER_LIVE_DB if new_water else WATER_GREY_DB, FADE * 2.0)
 	life = new_life
 	water_live = new_water
@@ -145,6 +152,7 @@ func _process(delta: float) -> void:
 	if _poll <= 0.0:
 		_poll = LIFE_POLL
 		_refresh_life()
+	_check_grotto()
 	_wait -= delta
 	if _wait > 0.0:
 		return
@@ -158,6 +166,8 @@ func _process(delta: float) -> void:
 func _pick_accent() -> Array:
 	match place:
 		RegionOne.FOREST:
+			if in_grotto:
+				return [&"deep_drip", _rng.randf_range(1.0, 2.6)]
 			# Vivo: pájaros a menudo. Gris: silencio, algún graznido o crujido.
 			if _rng.randf() < life:
 				return [&"bird", _rng.randf_range(1.2, 4.0)]
@@ -165,8 +175,27 @@ func _pick_accent() -> Array:
 		RegionOne.CAVE:
 			return [&"drip", _rng.randf_range(1.2, 3.8)]
 		RegionOne.TEMPLE:
-			return [&"chime" if _rng.randf() < 0.4 else &"stone", _rng.randf_range(6.0, 12.0)]
+			# v0.75.0: más gotas con eco entre las campanas y las piedras.
+			var roll := _rng.randf()
+			var group: StringName = &"deep_drip" if roll < 0.45 else (&"chime" if roll < 0.7 else &"stone")
+			return [group, _rng.randf_range(3.5, 8.0)]
 	return [&"", 5.0]
+
+
+## ¿Está el héroe dentro de la gruta de la cascada? Al cruzar, el agua cambia.
+func _check_grotto() -> void:
+	if place != RegionOne.FOREST or not is_instance_valid(_listener):
+		return
+	var at := _listener.global_position
+	var inside := RegionOne.FALL_GROTTO.grow(0.4).has_point(Vector2(at.x, at.z))
+	if inside == in_grotto:
+		return
+	in_grotto = inside
+	_wait = minf(_wait, 0.6)
+	if _water:
+		var tween := create_tween().set_parallel()
+		tween.tween_property(_water, "volume_db", GROTTO_WATER_DB if inside else (WATER_LIVE_DB if water_live else WATER_GREY_DB), 0.8)
+		tween.tween_property(_water, "attenuation_filter_cutoff_hz", GROTTO_CUTOFF if inside else OPEN_CUTOFF, 0.8)
 
 
 ## Lanza un sonido suelto del grupo a unos metros del héroe, en una dirección al azar.

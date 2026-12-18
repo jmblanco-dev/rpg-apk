@@ -60,8 +60,9 @@ func test_project_bank_covers_every_event() -> void:
 	assert_true(bank != null, "existe el banco de sonidos")
 	for id: StringName in [Sfx.SWING, Sfx.HIT, Sfx.CRIT, Sfx.BLOCK, Sfx.DODGE, Sfx.HURT, Sfx.ENEMY_DIE,
 			Sfx.BOSS_DIE, Sfx.SKILL, Sfx.SKILL_FAIL, Sfx.LEVEL_UP, Sfx.MASTERY_UP, Sfx.PLAYER_DIE,
-			Sfx.UI_TAP, Sfx.UI_OPEN, Sfx.UI_CLOSE, Sfx.MUSIC_TITLE, Sfx.MUSIC_FIELD]:
-		assert_true(bank.find(id) != null, "el banco define %s" % id)
+			Sfx.UI_TAP, Sfx.UI_OPEN, Sfx.UI_CLOSE, Sfx.MUSIC_TITLE, Sfx.MUSIC_FIELD,
+			Sfx.FLAME_LIGHT, Sfx.SEAL_OPEN, Sfx.LOCK_OPEN, Sfx.ITEM_GET]:
+		assert_true(bank.find(id) != null and not bank.find(id).streams.is_empty(), "el banco define %s" % id)
 	assert_true(bank.find(Sfx.MUSIC_FIELD).is_music and not bank.find(Sfx.HIT).is_music)
 	Sfx.use_bank(null)
 
@@ -156,4 +157,21 @@ func test_ambience_follows_forest_life() -> void:
 	ambience.life = 0.0
 	for i in 50:
 		assert_true(ambience._pick_accent()[0] != &"bird", "bosque gris: sin pájaros")
+	ambience.free()
+
+
+## v0.75.0: en la gruta de la cascada, gotas con eco; en el templo también suenan.
+func test_grotto_and_temple_drip() -> void:
+	var ambience := Ambience.new()
+	ambience.place = RegionOne.FOREST
+	ambience.in_grotto = true
+	ambience.life = 1.0
+	assert_eq(ambience._pick_accent()[0], &"deep_drip", "en la gruta, gotas aunque el bosque viva")
+	ambience.place = RegionOne.TEMPLE
+	var drips := 0
+	for i in 60:
+		if ambience._pick_accent()[0] == &"deep_drip":
+			drips += 1
+	assert_true(drips > 10 and drips < 50, "el templo mezcla gotas, campanas y piedras (%d)" % drips)
+	assert_true(Ambience.stream("grotto_drip_1") != null, "las gotas de la gruta existen")
 	ambience.free()

@@ -11,7 +11,7 @@ Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no ca
 | Base | Aldea nueva dentro del bosque, junto a la Abuela Rama: fogata, cambio de sets, altar de portales y misiones. La Plaza sigue siendo el centro entre regiones. |
 | Mapa | Exterior continuo (aldea, bosque marchito, cascada gris, claro de la higuera) + interiores con su propia carga (cueva de raíces y templo). En los interiores no hay waypoint. |
 | Enemigos | Base: lobo de ceniza, escarabajo acorazado, champiñón saltarín y espectro de raíz. Subjefe: Rey Limo (suelta la llave del piso 3). Jefe: Ciervo de Ceniza, guardián del fragmento. El fragmento es el Cristal de Vida. |
-| Personajes | Abuela Rama (principal e higueras) y Sefi (mapa y pistas de esquirlas). Pip y el reto de Lumo desaparecen; Lumo sigue comentando. |
+| Personajes | Abuela Rama (principal e higueras) y Sefi (mapa y pistas de esquirlas). Pip y el reto de Lumo desaparecen; Lumo sigue comentando. v0.75.0: vecinos (Brezo, Tilo y el abuelo Cano, `RegionVillagers`) con frases según el avance, y Noctra asoma al encender la tercera llama. |
 | Mejora de las esquirlas | +10 % de vida máxima permanente. |
 | Bloques pesados | Se mueven rodando contra ellos (o con cualquier habilidad de desplazamiento): vale con cualquier arma. |
 | Títulos | Algunos logros dan un título; se elige en el códice y se ve bajo el nombre en el panel del héroe. |
@@ -58,7 +58,7 @@ grande» y `docs/STREAMING.md`).
 
 | Lugar | Carga | Fogata | Nivel | Qué hay |
 |---|---|---|---|---|
-| Aldea de Rama | exterior (esquina +X+Z) | altar (viaje a la Plaza) | — | Rama, Sefi, piedra de sets, base, portal |
+| Aldea de Rama | exterior (esquina +X+Z) | altar (viaje a la Plaza) | — | Rama, Sefi, Brezo, Tilo, Cano, piedra de sets, base, portal |
 | Bosque marchito | exterior (centro) | sí | 2–9 | corro de tocones, recinto de espinas, semilla |
 | Cascada gris | exterior (norte) | sí | 2–9 | cascada, estanque, compuertas y molino, hueco tras la cascada |
 | Claro de la higuera | exterior (oeste) | sí | 2–9 | 1.ª higuera, camino a la cueva |
@@ -142,15 +142,17 @@ en una fogata o al morir.
   | Tramo | XP | Acumulado | Nivel al acabar |
   |---|---|---|---|
   | Prólogo | 696 | 696 | 4 |
-  | Bosque y cueva | 4 324 | 5 020 | 8 |
-  | Templo y Rama | 3 408 | 8 428 | 10 |
-  | Cántaro y Raíces hondas (v0.59.0) | 449 | 8 877 | 11 |
-  | Secundarias y la Prueba (v0.60.0) | 1 474 | 10 351 | 11 (a 1 796 del 12) |
+  | Bosque y cueva | 4 625 | 5 321 | 9 |
+  | Templo y Rama | 3 458 | 8 779 | 11 |
+  | Cántaro y Raíces hondas (v0.59.0) | 449 | 9 228 | 11 |
+  | Secundarias y la Prueba (v0.60.0) | 1 474 | 10 702 | 11 |
 
   Desde la v0.60.0, cinco campamentos del exterior mezclan tipos y dos más tienen jefe (9
-  en total). El tramo del bosque pasa a 4 324 XP. Una pasada por los 19 campamentos del
-  exterior da 1 133 XP; la cueva, 168. El test del
-  ritmo pide nivel 7–8 al salir del bosque y 10–12 al acabar la región.
+  en total). Una pasada por los 19 campamentos del exterior da 1 133 XP; la cueva, 168.
+  v0.75.0: los tres encuentros hechos a mano (`RegionEncounters`: la emboscada del puente,
+  los guardianes de la higuera del claro de los espectros y las sombras delante del sello)
+  suman 301 XP al bosque, que deja al héroe en el 9 (antes, justo en el 8). El test del
+  ritmo pide nivel 8–9 al salir del bosque y 10–12 al acabar la región.
 - **Tiempo de juego** (v0.60.0, `TimeBudget`, `tools/region/time_budget.gd`): minutos por
   actividad (campamento 0,5, oleada 0,4, cofre 0,15, puzzle 2,5, jefe 3, mirador 1,5…) y lo
   que se tarda en caminar a 5,6 m/s. El test pide 2–3 h para toda la región.
