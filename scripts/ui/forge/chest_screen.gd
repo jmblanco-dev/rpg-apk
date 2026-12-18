@@ -61,6 +61,10 @@ func open_chest(chest_id: StringName) -> String:
 	Sfx.play(Sfx.CHEST_OPEN)
 	_show_result(last_result)
 	_refresh()
+	var reveal := ChestReveal.new()
+	reveal.name = "Reveal"
+	reveal.result = last_result
+	add_child(reveal)
 	return ""
 
 
@@ -96,7 +100,7 @@ func _build() -> void:
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	titles.add_theme_constant_override("separation", -4)
 	header.add_child(titles)
-	titles.add_child(UiStyle.make_label("Tienda", 28, GEM_COLOR.lightened(0.25), 9))
+	titles.add_child(UiStyle.window_title("Tienda", 28, GEM_COLOR.lightened(0.25)))
 	titles.add_child(UiStyle.make_label("Elige un cofre y ábrelo con gemas. Las gemas se ganan con logros y descubriendo secretos.", 14, MUTED, 4))
 	var gems := HBoxContainer.new()
 	gems.alignment = BoxContainer.ALIGNMENT_END
@@ -168,18 +172,26 @@ func _chest_card(chest: ChestData) -> Control:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 4)
 	card.add_child(column)
-	column.add_child(UiStyle.make_label(chest.display_name, 21, chest.color.lightened(0.25), 7))
+	# Dibujo del cofre con su halo, y el precio en una píldora.
+	var art := Control.new()
+	art.custom_minimum_size = Vector2(0, 118)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art.draw.connect(func() -> void:
+		var center := Vector2(art.size.x * 0.5, 66)
+		for i in 4:
+			art.draw_circle(center + Vector2(0, -6), 64.0 - i * 12.0, Color(chest.color, 0.06 + i * 0.03))
+		ChestReveal.draw_chest(art, center, 118.0, chest.color))
+	column.add_child(art)
+	var title := UiStyle.make_label(chest.display_name, 21, chest.color.lightened(0.25), 7)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(title)
 	var description := UiStyle.make_label(chest.description, 13, MUTED, 4)
+	description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(description)
 	column.add_child(UiStyle.section_title("Probabilidades", chest.color.lightened(0.2)))
 	for entry: Array in chest.odds():
-		var row := HBoxContainer.new()
-		column.add_child(row)
-		var name := UiStyle.make_label(entry[0], 14, Color.WHITE, 4)
-		name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name)
-		row.add_child(UiStyle.make_label("%s %%" % Stat.decimal_text(float(entry[1]) * 100.0), 14, chest.color.lightened(0.3), 4))
+		column.add_child(_odds_row(entry[0], float(entry[1]), chest.color))
 	var left := ChestOpening.pity_left(_progression, chest)
 	if left >= 0:
 		var grade := WeaponQuality.display_name(chest.pity_quality)
@@ -202,6 +214,30 @@ func _chest_card(chest: ChestData) -> Control:
 	button.pressed.connect(open_chest.bind(chest.id))
 	column.add_child(button)
 	return card
+
+
+## Probabilidad: nombre y porcentaje, con una barra fina debajo que la muestra.
+func _odds_row(text: String, chance: float, color: Color) -> Control:
+	var row := Control.new()
+	row.custom_minimum_size = Vector2(0, 28)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tint := _odds_color(text, color)
+	row.draw.connect(func() -> void:
+		var width := row.size.x
+		UiStyle.text(row, Vector2(0, 16), text, 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, width - 70, 4)
+		UiStyle.text(row, Vector2(0, 16), "%s %%" % Stat.decimal_text(chance * 100.0), 14, tint.lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, width, 4)
+		row.draw_rect(Rect2(0, 21, width, 4), Color(0, 0, 0, 0.35))
+		row.draw_rect(Rect2(0, 21, width * clampf(chance, 0.0, 1.0), 4), tint))
+	return row
+
+
+## Color de una línea de probabilidades: el de la calidad que nombra, si nombra una.
+func _odds_color(text: String, fallback: Color) -> Color:
+	var lower := text.to_lower()
+	for grade in range(WeaponQuality.Grade.size() - 1, -1, -1):
+		if lower.contains(WeaponQuality.display_name(grade).to_lower()):
+			return WeaponQuality.color(grade)
+	return fallback
 
 
 func _show_result(result: ChestOpening.Result) -> void:

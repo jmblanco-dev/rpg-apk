@@ -99,16 +99,45 @@ func _run() -> void:
 		if tab_name == "SETS":
 			# Un set guardado para ver una tarjeta llena junto a las vacías.
 			player.progression.sets.save(-1, "Pícara veloz")
-		main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
-		await create_timer(0.8, true, false, true).timeout
-		# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
-		for i in 4:
-			await process_frame
-			RenderingServer.force_draw(false, 0.0)
+		if args.find("--hud") < 0:
+			main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
+			await create_timer(0.8, true, false, true).timeout
+			# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
+			for i in 4:
+				await process_frame
+				RenderingServer.force_draw(false, 0.0)
+	# --rich: oro, gemas y 40 de cada material (forja, botica, cofres).
+	if args.has("--rich"):
+		var wallet := (main.get_node("Player") as Player).progression.wallet
+		wallet.add_gold(25000)
+		wallet.add_gems(1200)
+		for material in MaterialCatalog.get_default().materials:
+			wallet.add_material(material.id, 40)
 	# --hud <método>: abre esa pantalla del HUD (open_settings, open_menu…) antes de la foto.
 	var hud_at := args.find("--hud")
 	if hud_at >= 0 and hud_at + 1 < args.size():
-		main.get_node("HUD").call(args[hud_at + 1])
+		var opened = main.get_node("HUD").call(args[hud_at + 1])
+		# Sin guías encima de la pantalla (la primera vez que se abre, la forja guía).
+		await process_frame
+		var hud_guides = main.get_node("HUD").get("guides")
+		if hud_guides and hud_guides.current != &"":
+			hud_guides.skip()
+		# --confirm: pulsa la acción principal de la pantalla (forja: subir nivel) y
+		# saca la foto en mitad de su efecto.
+		# En la tienda abre el cofre mágico y saca la foto cuando aparece la pieza.
+		if args.has("--confirm") and opened and opened.has_method("open_chest"):
+			await create_timer(0.5, true, false, true).timeout
+			opened.call("open_chest", &"magic")
+			await create_timer(1.6, true, false, true).timeout
+			Engine.time_scale = 0.05
+		elif args.has("--confirm") and opened and opened.has_method("confirm"):
+			await create_timer(0.8, true, false, true).timeout
+			Engine.time_scale = 0.08  # el efecto dura menos que lo que tarda la foto
+			opened.call("confirm")
+			await create_timer(0.15, true, false, true).timeout
+			for i in 2:
+				await process_frame
+				RenderingServer.force_draw(false, 0.0)
 		await create_timer(0.8, true, false, true).timeout
 		# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
 		for i in 4:
@@ -153,13 +182,13 @@ func _run() -> void:
 		var vp := root.get_viewport().get_viewport_rid()
 		var triangles: Array[int] = []
 		var calls: Array[int] = []
-		for i in 15:
+		for i in (1 if args.has("--confirm") else 15):  # --confirm: la foto, sin esperar
 			await process_frame
 			triangles.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 			calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		triangles.sort()
 		calls.sort()
-		print("Coste: %d triángulos · %d llamadas de dibujo (mediana; %d–%d triángulos)" % [triangles[7], calls[7], triangles[0], triangles[14]])
+		print("Coste: %d triángulos · %d llamadas de dibujo (mediana; %d–%d triángulos)" % [triangles[triangles.size() / 2], calls[calls.size() / 2], triangles[0], triangles[-1]])
 		var image := root.get_viewport().get_texture().get_image()
 		var name_ := label if shots == 1 else "%s_%d" % [label, shot]
 		var path := ProjectSettings.globalize_path(OUT + "place_%s.png" % name_)

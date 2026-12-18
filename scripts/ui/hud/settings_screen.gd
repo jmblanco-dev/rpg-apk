@@ -144,7 +144,6 @@ func _build() -> void:
 			GameSettings.vibration = on
 			if on:
 				GameSettings.vibrate(GameSettings.Haptic.TOGGLE)))
-	grid.add_child(_note_row("El juego aún no tiene sonido: los volúmenes ya quedan guardados."))
 
 	column.add_child(UiStyle.section_title("PANTALLA"))
 	grid = _grid(column)
@@ -332,14 +331,6 @@ func _end(row: HBoxContainer) -> void:
 	tail.custom_minimum_size = Vector2(2, 0)
 	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(tail)
-
-
-func _note_row(text: String) -> Control:
-	var note := UiStyle.make_label(text, 15, Color(0.75, 0.74, 0.86), 4)
-	note.custom_minimum_size = Vector2(440, 0)
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	return note
 
 
 ## Volumen con botones − / + (más fácil de tocar que un deslizador pequeño).

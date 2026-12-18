@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.72.0 — Forja, misiones y cofres por dentro
+
+El interior de las pantallas que en la v0.71.0 sólo estrenaron marco.
+
+- **Forja de Bram**
+  - Mejorar, fusionar y ascender comparan en dos tarjetas, «Ahora» y el resultado, con una
+    flecha en medio; lo que sube sale en verde con ▲.
+  - Barra de nivel de la pieza: un tramo por nivel, rellenos hasta el actual y una marca
+    en tu tope (tu nivel).
+  - Al mejorar, un estallido (`UiBurst`: destello, aro, rayos y chispas) con el texto
+    («+1 nivel», «¡Épica!», «Afinado»…) que sube desde la pieza.
+- **Misiones**
+  - Tarjetas con medallón por tipo (estrella la principal, pergamino la secundaria),
+    pasos con casillas, barra «Paso N de M» y recompensas en píldoras con icono.
+  - «Siguiendo» en una píldora dorada; las completadas, en dos columnas con una marca
+    verde. Si una pestaña está vacía, lo dice con un dibujo y una pista.
+- **Tienda de cofres**
+  - Cada cofre se dibuja con su color, y las probabilidades llevan una barra del color de
+    la calidad.
+  - Apertura (`ChestReveal`): el cofre tiembla (más cuanto mejor es lo que trae), se abre,
+    sale un haz del color de la calidad y la pieza aparece con un estallido y su nombre
+    en una placa. Un toque la adelanta o la cierra; si no, se cierra sola.
+- **Ajustes**: fuera el aviso «El juego aún no tiene sonido» (ya lo tiene).
+- Herramienta `capture_place.gd`: `--rich` (oro, gemas y materiales), `--confirm` (pulsa
+  la acción de la pantalla y saca la foto en mitad del efecto), `--bag` junto con `--hud`
+  ya no abre la ficha, y las guías no tapan la foto.
+
 ## v0.71.0 — Menús de grimorio
 
 Los menús con un estilo propio y más útiles.

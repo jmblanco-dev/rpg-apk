@@ -359,6 +359,7 @@ static func window_title(value: String, size: int = 30, color: Color = GOLD) -> 
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var width := font().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	title.custom_minimum_size = Vector2(width + 64, size + 18)
+	title.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	title.draw.connect(func() -> void:
 		var mid := title.size.y * 0.5
 		HudArt.diamond(title, Vector2(10, mid), 5.0)

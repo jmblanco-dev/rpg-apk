@@ -184,6 +184,9 @@ func confirm() -> String:
 		_flash()
 		_refresh()
 		_say(done, UP)
+		var burst_text: String = {Mode.LEVEL: "+1 nivel", Mode.FUSION: "¡%s!" % selected.quality_name() if selected else "", Mode.TUNING: "Afinado", Mode.CRAFT: "¡Fabricada!"}.get(mode, "")
+		var tint := selected.color() if selected and mode == Mode.FUSION else Color(1.0, 0.72, 0.42)
+		UiBurst.play(self, _tile.get_global_rect().get_center(), tint, burst_text, 1.3 if mode == Mode.FUSION else 1.0)
 		return ""
 	return _say(problem)
 
@@ -228,7 +231,7 @@ func _build() -> void:
 	var titles := VBoxContainer.new()
 	titles.add_theme_constant_override("separation", -4)
 	header.add_child(titles)
-	titles.add_child(UiStyle.make_label("Forja de Bram", 28, Color(1.0, 0.72, 0.42), 9))
+	titles.add_child(UiStyle.window_title("Forja de Bram", 28, Color(1.0, 0.72, 0.42)))
 	titles.add_child(UiStyle.make_label("«Tráeme oro y material, y lo dejo como nuevo.»", 14, Color(0.85, 0.78, 0.74), 4))
 	var wallet := WalletBar.new()
 	wallet.name = "Wallet"
@@ -428,11 +431,12 @@ func _build_level() -> void:
 	var item := selected
 	var cap := GearForge.level_cap(item, _progression.profile.level)
 	var maxed := item.level >= GearForge.max_level(item)
-	_add_line("Nivel  [b]%d[/b]%s" % [item.level, "" if maxed else "  →  [color=#%s][b]%d[/b][/color]" % [UP.to_html(false), item.level + 1]], 22)
-	if not maxed:
+	if maxed:
+		_compare([["Nivel", str(item.level), ""]] + _stat_rows(item, null), "Al máximo", "")
+	else:
 		var next := GearItem.create(item.id, item.quality, "", item.level + 1)
-		for line in _stat_changes(item, next):
-			_add_line(line, 18)
+		_compare([["Nivel", str(item.level), str(item.level + 1)]] + _stat_rows(item, next), "Ahora", "Nivel %d" % (item.level + 1))
+	_body.add_child(_level_track(item.level, cap, GearForge.max_level(item)))
 	_add_note("Una pieza puede subir hasta tu nivel (%d). La calidad no cambia." % _progression.profile.level)
 	var cost := GearForge.level_cost(item)
 	_cost.show_cost(cost, _progression.wallet)
@@ -476,7 +480,10 @@ func _build_fusion() -> void:
 	if partners.size() == 2:
 		result.level = maxi(item.level, maxi(partners[0].level, partners[1].level))
 	row.add_child(_small_tile(result, WeaponQuality.display_name(result.quality)))
-	_add_line("%s  →  [color=#%s][b]%s[/b][/color]  ·  Nv. %d  ·  Huecos %d → %d" % [item.quality_name(), result.color().lightened(0.2).to_html(false), result.quality_name(), result.level, item.tunings.size(), result.tunings.size()], 18)
+	var fusion_rows: Array = [["Calidad", item.quality_name(), result.quality_name()], ["Nivel", str(item.level), str(result.level)], ["Huecos", str(item.tunings.size()), str(result.tunings.size())]]
+	if item.weapon:
+		fusion_rows.append(["Daño por golpe", str(item.weapon_damage()), str(result.weapon_damage())])
+	_compare(fusion_rows, item.quality_name(), result.quality_name(), result.color())
 	var passive := GearPassiveCatalog.get_default().for_item(item.id)
 	if passive and GearPassive.tier(result.quality) >= 0:
 		var verb := "Activa" if GearPassive.tier(item.quality) < 0 else "Mejora"
@@ -517,7 +524,7 @@ func _build_ascend() -> void:
 	row.add_child(_small_tile(item, item.quality_name()))
 	row.add_child(UiStyle.make_label("→", 30, Color(1.0, 0.72, 0.42), 7))
 	row.add_child(_small_tile(result, result.quality_name()))
-	_add_line("Daño por golpe  %d  →  [color=#%s][b]%d[/b][/color]  ·  Huecos %d → %d" % [item.weapon_damage(), UP.to_html(false), result.weapon_damage(), item.tunings.size(), result.tunings.size()], 18)
+	_compare([["Daño por golpe", str(item.weapon_damage()), str(result.weapon_damage())], ["Huecos", str(item.tunings.size()), str(result.tunings.size())]], item.quality_name(), result.quality_name(), result.color())
 	var passive := GearPassiveCatalog.get_default().for_item(item.id)
 	if passive:
 		_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
@@ -629,17 +636,78 @@ func _tune_amount(stat: StringName) -> String:
 
 
 ## Líneas «Defensa 5 → 6» entre la pieza actual y la mejorada.
-func _stat_changes(item: GearItem, next: GearItem) -> PackedStringArray:
-	var lines: PackedStringArray = []
+## Filas [nombre, ahora, después] de las estadísticas de una pieza (después = "" si no sube).
+func _stat_rows(item: GearItem, next: GearItem) -> Array:
+	var rows: Array = []
 	if item.weapon:
-		lines.append("Daño por golpe  %d  →  [color=#%s][b]%d[/b][/color]" % [item.weapon_damage(), UP.to_html(false), next.weapon_damage()])
-		return lines
+		rows.append(["Daño por golpe", str(item.weapon_damage()), str(next.weapon_damage()) if next else ""])
+		return rows
 	var now := item.armor.modifiers_for(item.quality, item.level)
-	var later := next.armor.modifiers_for(next.quality, next.level)
+	var later := next.armor.modifiers_for(next.quality, next.level) if next else []
 	for i in now.size():
 		var stat := now[i].stat
-		lines.append("%s  %s  →  [color=#%s][b]%s[/b][/color]" % [Stat.display_name(stat), Stat.format_amount(stat, now[i].op, now[i].value), UP.to_html(false), Stat.format_amount(stat, later[i].op, later[i].value)])
-	return lines
+		rows.append([Stat.display_name(stat), Stat.format_amount(stat, now[i].op, now[i].value),
+			Stat.format_amount(stat, later[i].op, later[i].value) if next else ""])
+	return rows
+
+
+## Comparación en dos tarjetas: «Ahora» a la izquierda y el resultado a la derecha, con
+## una flecha en medio; lo que cambia sale en verde. Sin `next_title`, sólo una tarjeta.
+func _compare(rows: Array, now_title: String, next_title: String, next_color: Color = UP) -> void:
+	var box := Control.new()
+	box.name = "Compare"
+	box.custom_minimum_size = Vector2(0, 46 + rows.size() * 30)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.draw.connect(func() -> void:
+		var single := next_title.is_empty()
+		var gap := 0.0 if single else 46.0
+		var width := box.size.x if single else (box.size.x - gap) * 0.5
+		var cards := [Rect2(0, 0, width, box.size.y)]
+		if not single:
+			cards.append(Rect2(width + gap, 0, width, box.size.y))
+		for c in cards.size():
+			var rect: Rect2 = cards[c]
+			var tint: Color = Color(0.72, 0.7, 0.86) if c == 0 else next_color
+			HudArt.plate(box, rect, 14, 0.95)
+			if c == 1:
+				box.draw_style_box(UiStyle.box(Color.TRANSPARENT, 14, Color(next_color, 0.55), 2), rect.grow(-2))
+			UiStyle.text(box, Vector2(rect.position.x, 28), now_title if c == 0 else next_title, 16, tint.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 5)
+			for r in rows.size():
+				var row: Array = rows[r]
+				var y := 60.0 + r * 30.0
+				var value: String = row[1] if c == 0 else row[2]
+				var changed: bool = c == 1 and row[2] != row[1]
+				UiStyle.text(box, Vector2(rect.position.x + 14, y), row[0], 15, MUTED, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x * 0.6, 4)
+				UiStyle.text(box, Vector2(rect.position.x, y), value + ("  ▲" if changed else ""), 17, UP if changed else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 14, 5)
+		if not single:
+			var mid := Vector2(width + gap * 0.5, box.size.y * 0.5)
+			box.draw_circle(mid, 19, UiStyle.INK)
+			box.draw_circle(mid, 16, Color(1.0, 0.72, 0.42))
+			box.draw_colored_polygon(PackedVector2Array([mid + Vector2(-6, -8), mid + Vector2(8, 0), mid + Vector2(-6, 8)]), UiStyle.INK))
+	_body.add_child(box)
+
+
+## Barra de nivel: un tramo por nivel; lleno hasta el actual, marcado hasta tu tope.
+func _level_track(level: int, cap: int, max_level: int) -> Control:
+	var track := Control.new()
+	track.name = "LevelTrack"
+	track.custom_minimum_size = Vector2(0, 46)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.draw.connect(func() -> void:
+		var width := track.size.x
+		var count := maxi(1, max_level)
+		var step := width / count
+		for i in count:
+			var rect := Rect2(i * step + 1.0, 4, step - 2.0, 12)
+			var color := Color(1.0, 0.72, 0.42) if i < level else (Color(0.36, 0.3, 0.38) if i < cap else Color(0.18, 0.15, 0.2))
+			track.draw_rect(rect, color)
+		track.draw_rect(Rect2(0, 3, width, 14), UiStyle.INK, false, 2.0)
+		if cap < count:
+			var x := cap * step
+			track.draw_line(Vector2(x, -1), Vector2(x, 22), UiStyle.GOLD, 3.0)
+		UiStyle.text(track, Vector2(0, 40), "Nivel %d de %d" % [level, max_level], 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		UiStyle.text(track, Vector2(0, 40), "Tu tope ahora: %d" % cap, 14, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_RIGHT, width, 4))
+	return track
 
 
 func _add_line(bbcode: String, font_size: int) -> void:
