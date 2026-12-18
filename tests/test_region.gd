@@ -771,7 +771,7 @@ func test_completion_and_chapter_summary() -> void:
 	var state := _state()
 	var story := state.story
 	var list := RegionCompletion.entries(story, state, null)
-	assert_eq(list.size(), 10, "diez apartados")
+	assert_eq(list.size(), 11, "once apartados (con el mapa, v0.80.1)")
 	for entry: Array in list:
 		assert_true(int(entry[3]) > 0, "%s tiene algo que encontrar" % entry[0])
 		assert_true(int(entry[2]) <= int(entry[3]))

@@ -171,3 +171,26 @@ func test_shopkeepers_hint_when_something_is_affordable() -> void:
 	for slot: int in GearSlot.all():
 		hero.wallet.add_material(&"iron_ore", 50)
 	assert_false(NpcBark.bram_line(hero, null).is_empty())
+
+
+## v0.80.1: el «Mapa» del Diario cuenta sólo lo pisable y llega al 100 % antes de verlo todo.
+func test_map_fog_counts_walkable_cells_for_the_diary() -> void:
+	var story := StoryProgress.new(CharacterProfile.create("Lia", CharacterProfile.Sex.FEMALE, "rogue"))
+	var fog := MapFog.new()
+	fog.setup_grid(Vector2(-20, -20), Vector2(40, 40), MapFog.CELL)
+	fog.key = "map_fog_forest"
+	var mask := PackedByteArray()
+	mask.resize(fog.width * fog.height)
+	mask.fill(0)
+	for j in fog.height:
+		for i in fog.width / 2:
+			mask[j * fog.width + i] = 1
+	fog.set_walkable(mask)
+	assert_eq(fog.seen_percent(), 0)
+	fog.reveal(Vector3(-10, 0, 0), 60.0, story)
+	assert_eq(fog.seen_percent(), 100, "toda la mitad pisable vista")
+	assert_eq(int(story.flag("map_fog_forest_seen", 0)), 100)
+	assert_eq(MapFog.explored_percent(story), 33, "el bosque lleno; faltan la cueva y su piso hondo")
+	story.profile.story["flags"]["map_fog_cave_seen"] = MapFog.FULL_AT
+	story.profile.story["flags"]["map_fog_cave_1_seen"] = MapFog.FULL_AT + 5
+	assert_eq(MapFog.explored_percent(story), 100, "con el %d %% basta" % MapFog.FULL_AT)

@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.80.1 — El mapa cuenta en el Diario
+
+- **Nuevo apartado «Mapa» en el Diario del bosque**, en %. Cuenta la parte pisable que
+  has visto del Bosque, la cueva y su piso hondo; las rocas y el agua no cuentan. Cada
+  lugar cuenta entero al ver el 85 % (`MapFog.FULL_AT`), porque siempre quedan rincones
+  sin pisar. Medido: recorriendo con calma lo accesible se llega al 100 % en el Bosque y
+  en el piso hondo, y al 86 % en la cueva (algunos pasos se abren más adelante). Sale
+  también en el resumen del capítulo («Mapa explorado»). El Diario pasa de 10 a 11
+  apartados.
+- Smoke más estable: la Tormenta arcana deja quieto al limo hasta golpear, como el Salto
+  del Juicio. Si no queda ningún limo, las pruebas de habilidades usan cualquier enemigo
+  despierto. Esos dos huecos del test hacían fallar a veces Ejecución y Tormenta arcana.
+
 ## v0.80.0 — Niebla en el mapa y tenderos con vida
 
 - **Niebla en el mapa** (`MapFog`): en el Bosque y la cueva el mapa empieza cubierto y se

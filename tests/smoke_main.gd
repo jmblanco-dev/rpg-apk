@@ -67,6 +67,12 @@ func _enemy_in_front(player: Player, distance: float) -> Enemy:
 			if slime.state != SlimeAI.State.LEAP:
 				break
 	if enemy == null:
+		# Sin limos (recién vueltos a su campamento aún no están): vale cualquier enemigo despierto.
+		for node in enemies:
+			if (node as Enemy).is_alive() and not (node as Enemy).dormant:
+				enemy = node as Enemy
+				break
+	if enemy == null:
 		return null
 	# En el centro de la arena no hay obstáculos entre ambos.
 	player.global_position = Vector3(0, player.global_position.y, -2.0)
@@ -567,7 +573,8 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	player.skills.skill_failed.connect(on_fail)
 	# El Salto del Juicio golpea donde cae: si el limo salta justo entonces (su propio salto)
 	# queda fuera del área y la prueba fallaba a veces. Se queda quieto hasta el impacto.
-	var held := skill is JudgmentLeapSkill and enemy != null and is_instance_valid(enemy)
+	# La Tormenta arcana igual: un limo que cargaba el salto salía del área antes del primer golpe.
+	var held := (skill is JudgmentLeapSkill or skill is ArcaneStormSkill) and enemy != null and is_instance_valid(enemy)
 	if held:
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	_clear_iframes(enemy)

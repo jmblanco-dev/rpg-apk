@@ -8,8 +8,10 @@ extends RefCounted
 const ICONS := {
 	"Misiones": &"scroll", "Higueras": &"leaf", "Llamas de guardián": &"flame",
 	"Fogatas": &"campfire", "Atajos": &"key", "Esquirlas": &"gem", "Cofres": &"chest",
-	"Secretos": &"star", "Miradores": &"compass", "Retos": &"sword",
+	"Secretos": &"star", "Miradores": &"compass", "Retos": &"sword", "Mapa": &"map",
 }
+## v0.80.1: el apartado del mapa explorado (MapFog) se cuenta en % (de 100).
+const MAP := "Mapa"
 
 
 ## v0.77.0: metas del Diario. [porcentaje, logro (GemRewards), nombre, premio en texto].
@@ -82,6 +84,7 @@ static func entries(story: StoryProgress, state: RegionState, progression: Chara
 	list.append(["Miradores", state.lookouts_found(), SideQuests.LOOKOUTS.size()])
 	var challenges := challenge_ids()
 	list.append(["Retos", challenges.filter(func(id: StringName) -> bool: return state.challenge_done(id)).size(), challenges.size()])
+	list.append([MAP, MapFog.explored_percent(story), 100])
 	for entry: Array in list:
 		entry.insert(1, ICONS.get(entry[0], &"star"))
 	return list
@@ -136,6 +139,7 @@ static func missing_hints(list: Array) -> PackedStringArray:
 		"Secretos": "Busca corros de setas o piedras fuera de los caminos.",
 		"Miradores": "Los miradores de Sefi están en lo alto de cada zona.",
 		"Retos": "Las salas de reto del templo, la cueva y la Prueba de la Penumbra.",
+		"Mapa": "Quedan rincones con niebla en el mapa del bosque o de la cueva (también su piso hondo).",
 	}
 	var hints: PackedStringArray = []
 	for entry: Array in list:

@@ -417,7 +417,8 @@ func _diary_row(entry: Array) -> Control:
 		row.draw_rect(Rect2(Vector2.ZERO, row.size), Color(0.13, 0.15, 0.24), true)
 		UiIcons.medallion(row, entry[1], Vector2(32, 31), 24, tint, int(entry[2]) > 0)
 		UiStyle.text(row, Vector2(66, 27), entry[0], 19, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 170, 5)
-		UiStyle.text(row, Vector2(row.size.x - 104, 27), ("✓ " if done else "") + "%d / %d" % [entry[2], entry[3]], 19, tint, HORIZONTAL_ALIGNMENT_RIGHT, 92, 5)
+		var amount := "%d %%" % entry[2] if entry[0] == RegionCompletion.MAP else "%d / %d" % [entry[2], entry[3]]
+		UiStyle.text(row, Vector2(row.size.x - 104, 27), ("✓ " if done else "") + amount, 19, tint, HORIZONTAL_ALIGNMENT_RIGHT, 92, 5)
 		var track := Rect2(66, 40, row.size.x - 78, 9)
 		row.draw_rect(track, Color(0.06, 0.07, 0.1))
 		row.draw_rect(Rect2(track.position, Vector2(track.size.x * clampf(float(entry[2]) / maxf(1.0, float(entry[3])), 0.0, 1.0), track.size.y)), tint.darkened(0.1)))

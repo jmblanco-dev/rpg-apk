@@ -25,6 +25,11 @@ var _bits := PackedByteArray()
 var _dirty_texture := true
 ## Alfa por celda para la textura (0 descubierto … 1 tapado), si no sale de los bits.
 var _alpha_rule: Callable
+## v0.80.1: celdas pisables (1 byte por celda) y cuántas de ellas has visto: el «Mapa» del
+## Diario cuenta sólo lo que se puede pisar (las rocas y el agua no hace falta verlas).
+var _walk := PackedByteArray()
+var _walk_total := 0
+var _walk_seen := 0
 
 
 ## La niebla del lugar de `arena` (null fuera de la región: la Plaza y las dunas se ven
@@ -50,6 +55,7 @@ static func of(arena: ArenaBuilder, story: StoryProgress, location: String, floo
 	elif location == RegionOne.FOREST or location == RegionOne.CAVE:
 		fog = MapFog.new()
 		fog._fit(terrain, CELL)
+		fog._mark_walkable(terrain)
 		fog.key = "map_fog_%s" % (location if floor_ <= 0 else "%s_%d" % [location, floor_])
 		fog._load(story.flag(fog.key, ""))
 	else:
@@ -107,13 +113,39 @@ func reveal(point: Vector3, radius: float, story: StoryProgress) -> bool:
 			if cell_center.distance_squared_to(center) <= r2:
 				_set_bit(i, j)
 				changed = true
+				if not _walk.is_empty() and _walk[j * width + i] == 1:
+					_walk_seen += 1
 	if changed:
 		_dirty_texture = true
 		if story and key != "":
 			# Sin `set_flag`: no hace falta avisar a nadie (refrescaría la región entera).
 			story.profile.story["flags"][key] = Marshalls.raw_to_base64(_bits)
+			if _walk_total > 0:
+				story.profile.story["flags"][key + SEEN_SUFFIX] = seen_percent()
 			GameSession.mark_dirty()
 	return changed
+
+
+## Parte pisable vista (0–100). Sin rejilla de pisables, 0.
+func seen_percent() -> int:
+	return floori(100.0 * _walk_seen / _walk_total) if _walk_total > 0 else 0
+
+
+## Lugares que cuentan para el «Mapa» del Diario (bosque, cueva y su piso hondo).
+const DIARY_KEYS: Array[String] = ["map_fog_forest", "map_fog_cave", "map_fog_cave_1"]
+const SEEN_SUFFIX := "_seen"
+## Con esta parte pisable vista, el lugar cuenta entero (siempre quedan rincones tras
+## rocas o en bordes que no se pisan).
+const FULL_AT := 85
+
+
+## 0–100: cuánto llevas del mapa de la región 1 (media de los lugares, cada uno lleno al
+## llegar a FULL_AT). Sólo lee la historia: sirve sin cargar el lugar.
+static func explored_percent(story: StoryProgress) -> int:
+	var sum := 0.0
+	for key: String in DIARY_KEYS:
+		sum += minf(1.0, float(story.flag(key + SEEN_SUFFIX, 0)) / FULL_AT)
+	return floori(100.0 * sum / DIARY_KEYS.size())
 
 
 ## Parte descubierta (0–1): para el Diario o los tests.
@@ -142,6 +174,35 @@ func setup_grid(origin_: Vector2, size: Vector2, cell: float) -> void:
 	_bits.fill(0)
 
 
+## Marca las celdas cuyo centro se puede pisar (antes de `_load`).
+func _mark_walkable(terrain: MapTerrain) -> void:
+	_walk.resize(width * height)
+	_walk.fill(0)
+	_walk_total = 0
+	for j in height:
+		for i in width:
+			var center := origin + (Vector2(i, j) + Vector2(0.5, 0.5)) * _cell_size
+			if MapTerrain.walkable(terrain.cell_at(center)):
+				_walk[j * width + i] = 1
+				_walk_total += 1
+
+
+## Para los tests: una rejilla de pisables a mano (1 = se pisa).
+func set_walkable(mask: PackedByteArray) -> void:
+	_walk = mask
+	_walk_total = mask.count(1)
+	_recount()
+
+
+func _recount() -> void:
+	_walk_seen = 0
+	if _walk.is_empty():
+		return
+	for index in _walk.size():
+		if _walk[index] == 1 and _has_bit(index % width, index / width):
+			_walk_seen += 1
+
+
 var _cell_size := CELL
 var _world_size := Vector2.ONE
 
@@ -152,6 +213,7 @@ func _load(saved: Variant) -> void:
 	var raw := Marshalls.base64_to_raw(saved)
 	if raw.size() == _bits.size():
 		_bits = raw
+	_recount()
 
 
 func _cell_of(point: Vector2) -> Vector2i:

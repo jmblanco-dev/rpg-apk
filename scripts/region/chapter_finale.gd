@@ -64,6 +64,8 @@ static func summary(story: StoryProgress, state: RegionState, progression: Chara
 	for entry: Array in list:
 		if entry[0] in ["Cofres", "Esquirlas", "Secretos", "Retos"]:
 			rows.append([entry[0], "%d / %d" % [entry[2], entry[3]]])
+		elif entry[0] == RegionCompletion.MAP:
+			rows.append(["Mapa explorado", "%d %%" % entry[2]])
 	rows.append(["Bosque descubierto", "%d %%" % RegionCompletion.percent(list)])
 	return rows
 
