@@ -182,7 +182,15 @@ func _find_lookout(id: StringName) -> void:
 	if seen > 0 and not _said.has(&"hidden"):
 		_said[&"hidden"] = true
 		director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡Desde aquí se ve un cofre escondido! Lo he apuntado en el mapa."))
-	director.story.notify(QuestObjective.Type.REACH, &"lookout")
+	# v0.76.1: el primer mirador que se pisa empieza la misión (antes se encontraban
+	# los seis sin saberlo y, al hablar con Sefi, la misión duraba 3 s).
+	var story := director.story
+	if story.can_start(story.catalog.find(&"r1_lookouts")):
+		story.mark_seen("intro:r1_lookouts")
+		story.start(&"r1_lookouts")  # on_quest_started cuenta éste y los de antes
+		director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡Una cinta azul! Es un mirador de Sefi: dejó uno en lo alto de cada zona. ¡Vamos a por los seis!"))
+	else:
+		story.notify(QuestObjective.Type.REACH, &"lookout")
 	director._refresh_chests(true)
 	GameSession.save_now()
 

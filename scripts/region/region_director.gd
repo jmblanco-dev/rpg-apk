@@ -1120,12 +1120,18 @@ func _on_torch(_who: Player, index: int) -> void:
 			temple.light_stairs(true)
 
 
+## v0.76.1: la palanca deshace el último empujón (antes lo devolvía todo a su sitio:
+## en tu partida se tiró tres veces seguidas y se perdía lo hecho).
+var _plates_shown := 0
+
+
 func _on_block_reset(_who: Player) -> void:
-	block_puzzle.reset()
-	PlaytestLog.note("puzzle bloques", "palanca (reinicio)")
-	_puzzle_miss(&"blocks")
+	if not block_puzzle.undo():
+		return
+	PlaytestLog.note("puzzle bloques", "palanca (deshacer)")
+	_plates_shown = block_puzzle.plates_pressed()
 	(arena as TempleBuilder).show_blocks(block_puzzle)
-	Sfx.play(Sfx.UI_TAP)
+	Sfx.play(Sfx.BLOCK, -6.0)
 
 
 ## Empujar bloques: andando contra uno ligero un momento lo mueve una celda; rodando
@@ -1176,7 +1182,13 @@ func _check_blocks(delta: float) -> void:
 
 func _after_push() -> void:
 	var temple := arena as TempleBuilder
+	var pressed_before := _plates_shown
+	_plates_shown = block_puzzle.plates_pressed()
 	temple.show_blocks(block_puzzle)
+	# Cada placa que se pisa, se cuenta (se ve el avance sin adivinar).
+	if _plates_shown > pressed_before and not block_puzzle.is_solved():
+		Sfx.play(Sfx.UI_TAP)
+		hud.show_toast("Placa %d/%d" % [_plates_shown, RegionPuzzles.BlockPuzzle.PLATES.size()], Color(0.55, 1.0, 0.6), 1.6)
 	Sfx.play(Sfx.BLOCK)
 	CombatFX.shake(0.15)
 	if block_puzzle.is_solved():
@@ -1184,7 +1196,7 @@ func _after_push() -> void:
 	elif block_puzzle.is_stuck():
 		PlaytestLog.note("puzzle bloques", "bloque atascado")
 		_puzzle_miss(&"blocks")
-		hud.show_toast("Un bloque se ha atascado. La palanca los devuelve a su sitio.", Color(0.85, 0.8, 0.7), 2.4)
+		hud.show_toast("Un bloque se ha atascado. La palanca deshace el último empujón.", Color(0.85, 0.8, 0.7), 2.4)
 
 
 func _on_disc(_who: Player, index: int) -> void:

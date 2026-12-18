@@ -9,7 +9,7 @@ extends RefCounted
 ## `story`/`hud` puestos a mano en los tests) los enseña.
 
 const TIPS := {
-	&"blocks": ["Bloques de piedra", "Anda contra un bloque un momento (o rueda contra él) para empujarlo una casilla. Si se atasca, la palanca los devuelve a su sitio.", "Esos bloques se empujan: camina contra ellos sin soltar. ¡Piensa antes de empujar!"],
+	&"blocks": ["Bloques de piedra", "Anda contra un bloque un momento (o rueda contra él) para empujarlo una casilla. Si te equivocas, la palanca deshace el último empujón.", "Esos bloques se empujan: camina contra ellos sin soltar. ¡Piensa antes de empujar!"],
 	&"armor": ["Coraza", "Los acorazados paran casi todo el daño. Rompe su coraza con la savia del cántaro y luego golpea.", "¡Rebota! Esa coraza se ablanda con savia."],
 	&"leader": ["Jefe de grupo", "Los jefes de grupo marcan un anillo naranja antes de su golpe fuerte: sal de él o rueda a tiempo.", "¡Ojo al anillo naranja! Va a golpear el suelo."],
 	&"boss_rain": ["Segunda fase", "A media vida los jefes se enfurecen: los círculos rojos del suelo estallan al llenarse. No te quedes dentro.", "¡Se ha enfadado! Mira el suelo: los círculos rojos van a estallar."],

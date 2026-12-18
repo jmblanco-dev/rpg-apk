@@ -149,8 +149,14 @@ func test_block_puzzle_needs_rolling_for_the_heavy_one() -> void:
 	stuck.push(0, Vector2i.UP, false)
 	stuck.push(0, Vector2i.LEFT, false)
 	assert_true(stuck.is_stuck(), "un bloque en una esquina sin placa no tiene arreglo")
-	stuck.reset()
-	assert_false(stuck.is_stuck(), "la palanca lo devuelve todo")
+	assert_true(stuck.undo(), "la palanca deshace el último empujón")
+	assert_false(stuck.is_stuck(), "y el bloque vuelve a tener salida")
+	assert_eq(stuck.blocks[0], Vector2i(1, 0))
+	assert_true(stuck.undo())
+	assert_eq(stuck.blocks[0], Vector2i(1, 1), "otra vez: a donde empezó")
+	assert_false(stuck.undo(), "sin empujones, nada que deshacer")
+	assert_false(stuck.push(2, Vector2i.RIGHT, false))
+	assert_true(stuck.history.is_empty(), "un empujón que no mueve no se apunta")
 
 
 func test_beam_puzzle_reaches_the_receptor() -> void:

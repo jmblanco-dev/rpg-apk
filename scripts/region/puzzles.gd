@@ -59,6 +59,8 @@ class BlockPuzzle:
 
 	var blocks: Array[Vector2i] = []
 	var heavy: Array[bool] = []
+	## v0.76.1: posiciones antes de cada empujón (la palanca deshace el último).
+	var history: Array = []
 
 	func _init() -> void:
 		reset()
@@ -66,6 +68,7 @@ class BlockPuzzle:
 	func reset() -> void:
 		blocks.clear()
 		heavy.clear()
+		history.clear()
 		for entry: Array in START:
 			blocks.append(entry[0])
 			heavy.append(entry[1])
@@ -88,7 +91,15 @@ class BlockPuzzle:
 		var target := blocks[index] + direction
 		if not is_free(target):
 			return false
+		history.append(blocks.duplicate())
 		blocks[index] = target
+		return true
+
+	## Deshace el último empujón. Devuelve false si no había nada que deshacer.
+	func undo() -> bool:
+		if history.is_empty() or is_solved():
+			return false
+		blocks.assign(history.pop_back())
 		return true
 
 	func plates_pressed() -> int:
@@ -102,7 +113,7 @@ class BlockPuzzle:
 		return plates_pressed() == PLATES.size()
 
 	## ¿Se puede aún resolver? (Ningún bloque atascado en una esquina sin placa.)
-	## Si no, la palanca del piso los devuelve a su sitio.
+	## Si no, la palanca del piso deshace empujones hasta sacarlo.
 	func is_stuck() -> bool:
 		for cell in blocks:
 			if cell in PLATES:
@@ -242,7 +253,7 @@ class Hints:
 		],
 		&"blocks": [
 			"Cada bloque a una placa, la que sea. El de grietas sólo se mueve si ruedas contra él.",
-			"Si un bloque se queda pegado a la pared sin placa, ya no sale: la palanca los devuelve a su sitio.",
+			"Si un bloque se queda pegado a la pared sin placa, ya no sale: la palanca deshace tus empujones, uno a uno.",
 			"Empieza por el bloque de grietas y llévalo a la placa de la esquina: luego los otros te estorbarían.",
 		],
 		&"beam": [

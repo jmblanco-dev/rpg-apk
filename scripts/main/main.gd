@@ -469,7 +469,9 @@ func _on_quest_started(quest: QuestData) -> void:
 	if _leaving:
 		return
 	hud.show_notice("Nueva misión", quest.title, UiStyle.GOLD, 2.8)
-	_play_intro(quest)
+	# Quien la empieza ya la ha presentado a su manera (p. ej. un mirador, SideQuests).
+	if not story.has_seen("intro:%s" % quest.id):
+		_play_intro(quest)
 	_refresh_objective()
 
 

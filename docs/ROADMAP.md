@@ -572,6 +572,19 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.76.1 — Misiones y bloques más claros
+
+Lo que quedaba del registro de partida de la v0.71.0:
+
+- **Los miradores de Sefi**: el primer mirador que se pisa empieza la misión (Lumo lo
+  cuenta) y se ve 1/6, 2/6… Antes se encontraban los seis sin saberlo y, al hablar con
+  Sefi, la misión duraba 3 s.
+- **Puzle de bloques (piso 2)**: la palanca deshace el último empujón en vez de devolverlo
+  todo (se tiró tres veces en 22 s y se perdía lo hecho); sin empujones no se puede usar.
+  Cada placa pisada sale como «Placa 2/3».
+- **Registro de partida**: las misiones acabadas mientras el registro no escuchaba (como «La
+  forja de Bram», que se entrega al cambiar de escena) ya no salen «sin acabar».
+
 ## v0.76.0 — El final del capítulo
 
 Cerrar el capítulo 1 con buena sensación, y lo que salió del registro de partida del móvil

@@ -1103,11 +1103,19 @@ func _check_temple() -> void:
 	_check(builder.temple_floor == 2 and not builder.stairs_up.enabled, "piso 2: la escalera espera la llave")
 	var blocks := temple.region.block_puzzle as RegionPuzzles.BlockPuzzle
 	_check(not blocks.push(2, Vector2i.UP, false), "el bloque pesado no se mueve andando")
+	# v0.76.1: la palanca deshace el último empujón; sin empujones no hace nada.
+	_check(not builder.reset_lever.enabled, "sin empujones, la palanca no se puede usar")
+	blocks.push(0, Vector2i.UP, false)
+	temple.region._after_push()
+	_check(builder.reset_lever.enabled, "tras un empujón, la palanca se puede usar")
+	temple.region._on_block_reset(player)
+	_check(blocks.blocks[0] == Vector2i(1, 1) and not builder.reset_lever.enabled, "la palanca deshace el último empujón")
 	for move: Array in [[0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [2, Vector2i.UP, true], [2, Vector2i.RIGHT, true], [2, Vector2i.RIGHT, true]]:
 		blocks.push(move[0], move[1], move[2])
 		temple.region._after_push()
 	await _frames(20)
 	temple.hud.dialogue.skip_all()
+	_check(temple.region._plates_shown == 3, "cada placa pisada se cuenta (%d/3)" % temple.region._plates_shown)
 	_check(builder.seal_open and story.step_of(quest) == 3, "tres bloques en las placas abren la sala del Rey")
 	player.global_position = RegionOne.KING_HALL + Vector3(2.0, 0, 2.0)
 	await _frames(5)
@@ -1291,6 +1299,8 @@ func _check_temple() -> void:
 		await process_frame
 	await _frames(3)
 	forest_main.hud.dialogue.skip_all()
+	var lookouts := story.catalog.find(&"r1_lookouts")
+	_check(story.is_active(&"r1_lookouts") and story.step_of(lookouts) == 0 and story.count_of(lookouts) >= 1, "el primer mirador empieza la misión de Sefi y cuenta (%s)" % story.count_of(lookouts) if story.is_active(&"r1_lookouts") else "el primer mirador empieza la misión de Sefi (no empezó)")
 	_check(region_state.is_lookout_found(&"withered") and forest_main.region._chests.has(&"c_look_withered"), "al llegar a un mirador aparece su cofre [hallado %s · cofre %s · héroe %s · escena %s]" % [region_state.is_lookout_found(&"withered"), forest_main.region._chests.has(&"c_look_withered"), hero.global_position, forest_main.get_tree().current_scene == forest_main])
 	hero.global_position = SideQuests.DUSK_CENTER + Vector3(2.4, 0, 2.4)
 	for i in 300:

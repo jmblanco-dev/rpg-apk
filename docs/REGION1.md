@@ -200,6 +200,7 @@ Secundarias del final (v0.60.0, `SideQuests`):
 - `r1_lookouts` — *Los miradores de Sefi* (Sefi, tras su mapa): seis miradores
   (`SideQuests.LOOKOUTS`, `r1_look_<zona>`), cada uno con un cofre común (`c_look_<zona>`) y
   que descubre los cofres escondidos a menos de 60 m (`r1_hseen_<id>`). 240 XP, 180 de oro.
+  Desde la v0.76.1 la empieza también el primer mirador que se pisa.
 - `r1_dusk` — *La Prueba de la Penumbra* (Lumo, tras `r1_heart`): llegar al círculo del
   noroeste (`DUSK_CENTER`) y, con nivel 10 o más, tocar la piedra. Salen cinco oleadas
   (`DUSK_WAVES`) a nivel 10–12 con jefes de grupo, y los barrotes no se abren hasta acabar.
@@ -211,7 +212,7 @@ Secundarias del final (v0.60.0, `SideQuests`):
 | Piso | Puzzle | Después |
 |---|---|---|
 | 1 | **Antorchas**: encenderlas en el orden del mural (hoja, gota, sol, piedra). Fallar las apaga. | Sala sellada (esquirla y cofre épico) y escalera |
-| 2 | **Placas**: tres bloques sobre tres placas en una rejilla 6×6 con pilares. El pesado sólo se mueve rodando contra él. Una palanca lo devuelve todo a su sitio. | Sala del Rey Limo: suelta la llave de la escalera y abre su cofre épico |
+| 2 | **Placas**: tres bloques sobre tres placas en una rejilla 6×6 con pilares. El pesado sólo se mueve rodando contra él. Una palanca deshace el último empujón (v0.76.1; antes lo devolvía todo) y cada placa pisada se cuenta («Placa 2/3»). | Sala del Rey Limo: suelta la llave de la escalera y abre su cofre épico |
 | 3 | **Luz**: cuatro discos-espejo que se giran para llevar el rayo del tragaluz al receptor. Las raíces del suelo insinúan el camino. | Sala del corazón: Ciervo de Ceniza → Cristal de Vida y cofre legendario |
 
 Tomar el cristal devuelve a la aldea; entregarlo a Rama restaura el bosque y abre los portales.

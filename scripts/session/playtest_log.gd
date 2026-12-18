@@ -84,7 +84,18 @@ func setup(player: Player, zone: String) -> void:
 	# Las misiones que ya estaban en curso al instalar el registro también cuentan.
 	for quest in _story.active_quests():
 		_on_quest_started(quest)
+	_mark_finished_elsewhere()
 	_last_tick = Time.get_ticks_usec()
+
+
+## v0.76.1: las misiones que se acabaron sin el registro escuchando (p. ej. «La forja de
+## Bram», que se entrega al cambiar de escena) salían como «sin acabar» para siempre.
+func _mark_finished_elsewhere() -> void:
+	var quests: Dictionary = data["quests"]
+	for key: Variant in quests:
+		var entry: Dictionary = quests[key]
+		if not entry.has("done_t") and _story.is_done(StringName(str(key))):
+			entry["done_t"] = -1.0
 
 
 ## Rellena lo que falte (registro nuevo o vaciado desde Ajustes) y la cabecera.
@@ -303,7 +314,9 @@ static func summary(source: Dictionary) -> String:
 	for key: Variant in ordered:
 		var q: Dictionary = quests[key]
 		var start := float(q.get("t", 0.0))
-		if q.has("done_t"):
+		if float(q.get("done_t", 0.0)) < 0.0:
+			lines.append("· %s: empezada en %s (nv %d), hecha (fin sin registrar), %d muertes" % [q.get("title", key), clock(start), int(q.get("lv", 0)), int(q.get("deaths", 0))])
+		elif q.has("done_t"):
 			lines.append("· %s: %s → %s (%s), nv %d→%d, %d muertes" % [q.get("title", key), clock(start), clock(float(q["done_t"])), clock(float(q["done_t"]) - start), int(q.get("lv", 0)), int(q.get("done_lv", 0)), int(q.get("deaths", 0))])
 		else:
 			lines.append("· %s: empezada en %s (nv %d), sin acabar, %d muertes" % [q.get("title", key), clock(start), int(q.get("lv", 0)), int(q.get("deaths", 0))])

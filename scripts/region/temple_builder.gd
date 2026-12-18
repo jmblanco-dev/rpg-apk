@@ -715,7 +715,7 @@ func _build_blocks() -> void:
 	_add_obstacle(lever_at, 0.4, 1.2)
 	reset_lever = Interactable.new()
 	reset_lever.name = "BlockLever"
-	reset_lever.prompt = "Devolver los bloques"
+	reset_lever.prompt = "Deshacer el último empujón"
 	reset_lever.glint = true
 	reset_lever.radius = 1.8
 	reset_lever.position = lever_at
@@ -780,7 +780,7 @@ func show_blocks(puzzle: RegionPuzzles.BlockPuzzle, animated: bool = true) -> vo
 		var pressed := puzzle.block_at(RegionPuzzles.BlockPuzzle.PLATES[i]) >= 0
 		_plate_marks[i].material_override = ToonMaterials.toon(Color(0.55, 1.0, 0.6), 0.4, false, Color(0.55, 1.0, 0.6), 0.8) if pressed else ToonMaterials.toon(Color(0.55, 0.5, 0.42), 0.3)
 	if reset_lever:
-		reset_lever.enabled = not puzzle.is_solved()
+		reset_lever.enabled = not puzzle.is_solved() and not puzzle.history.is_empty()
 
 
 # --- Piso 3: luz ----------------------------------------------------------------------
