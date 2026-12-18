@@ -31,8 +31,6 @@ func test_first_weapon_is_kept_and_saved() -> void:
 	assert_true(hero.inventory.owns(reward.weapon), "un arma única no se pierde")
 	var loaded := CharacterProfile.from_dict(JSON.parse_string(JSON.stringify(hero.profile.to_dict())))
 	assert_eq(int(loaded.boss_kills.get("slime_king", 0)), 1)
-	var old := SaveSystem.migrate({"schema": 5, "meta": {}, "profile": {"name": "Viejo", "sex": "male"}})
-	assert_eq(CharacterProfile.from_dict(old["profile"]).boss_kills, {})
 
 
 func test_advanced_never_drops_as_loot() -> void:

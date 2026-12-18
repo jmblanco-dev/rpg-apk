@@ -272,7 +272,7 @@ nivel.
   (`pity_quality`, `pity_after`).
 - **Fragmento comodín:** cubre la esencia que falte al Ascender o Fabricar armas avanzadas (nunca
   sustituye al jefe: la primera arma sólo sale de su victoria). Ningún cofre da armas avanzadas.
-- Guardado formato 7 (`_migrate_6_to_7`).
+- Guardado: `chests` y `gem_awards` en el perfil.
 
 - **Iconos (v0.23.0):** `ItemIcon` dibuja cada pieza con su forma (`ArmorData.icon_shape`) y su
   material (`icon_material`); la calidad, en el marco. `icon` (imagen) tiene prioridad.

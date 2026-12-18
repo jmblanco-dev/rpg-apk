@@ -22,7 +22,7 @@ func test_wallet_pays_all_or_nothing() -> void:
 	assert_false(wallet.materials().has(&"iron_ore"), "lo que llega a 0 desaparece")
 
 
-func test_wallet_survives_save_and_old_saves_start_empty() -> void:
+func test_wallet_survives_save() -> void:
 	var hero := _hero()
 	hero.wallet.add_gold(42)
 	hero.wallet.add_gems(3)
@@ -31,9 +31,6 @@ func test_wallet_survives_save_and_old_saves_start_empty() -> void:
 	assert_eq(loaded.wallet.gold(), 42)
 	assert_eq(loaded.wallet.gems(), 3)
 	assert_eq(loaded.wallet.material(&"slime_gel"), 7)
-	var old := SaveSystem.migrate({"schema": 4, "meta": {}, "profile": {"name": "Viejo", "sex": "male"}})
-	assert_eq(int(old["schema"]), SaveSystem.SCHEMA_VERSION)
-	assert_eq(CharacterProgression.create(CharacterProfile.from_dict(old["profile"])).wallet.gold(), 0)
 
 
 func test_loot_roll_gives_gold_and_respects_ranks() -> void:

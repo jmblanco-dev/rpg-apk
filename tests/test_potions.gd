@@ -93,9 +93,3 @@ func test_belt_is_saved_and_loaded() -> void:
 	assert_eq(loaded.potions.count(PotionBelt.MANA), 2)
 	assert_eq(loaded.potions.count(PotionBelt.HEALTH), 3)
 
-
-func test_old_saves_get_a_full_belt() -> void:
-	var data := progression.profile.to_dict()
-	data.erase("supplies")
-	var loaded := CharacterProgression.create(CharacterProfile.from_dict(data))
-	assert_eq(loaded.potions.count(PotionBelt.HEALTH), 3, "una partida anterior empieza con pociones")

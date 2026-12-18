@@ -38,6 +38,16 @@ const SAND := {
 	Cell.VOID: Color(0.1, 0.07, 0.05),
 	Cell.HIGH: Color(0.95, 0.82, 0.56),
 }
+## Templo (v0.80.0): losas claras, muros de piedra verdosa.
+const TEMPLE := {
+	Cell.OUT: Color(0.08, 0.08, 0.1),
+	Cell.GROUND: Color(0.62, 0.6, 0.52),
+	Cell.PATH: Color(0.72, 0.68, 0.56),
+	Cell.WATER: Color(0.3, 0.55, 0.85),
+	Cell.WALL: Color(0.3, 0.36, 0.32),
+	Cell.VOID: Color(0.03, 0.03, 0.05),
+	Cell.HIGH: Color(0.7, 0.66, 0.56),
+}
 const EDGE := Color(0.08, 0.06, 0.08)
 
 ## Esquina (x, z) del mundo del píxel (0, 0), metros por píxel y tamaño.

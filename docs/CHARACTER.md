@@ -184,16 +184,10 @@ fundida), se avisa y se aplica lo demás.
 - No se guardan atributos ni estadísticas: si cambia el balance, las partidas se reequilibran solas.
   Al cargar, `TalentTree.sanitize()` quita talentos eliminados, recorta rangos y devuelve los puntos
   si las reglas ya no dan para lo invertido.
-- **Nuevo formato:** subir `SCHEMA_VERSION` y añadir el paso `n → n+1` en `SaveSystem._migrations()`.
-  Formato 2 (v0.3.0): `attributes`. Las partidas del formato 1 cargan sin puntos asignados y
-  reciben todos los de su nivel (3 por subida) para repartirlos.
-  Formato 3 (TASK 005): `mastery`. Las partidas anteriores empiezan con todas las armas en maestría 1
-  y las habilidades originales. Sólo se guardan los tipos de arma con progreso; al cargar,
-  `WeaponMastery.sanitize()` recorta niveles y descarta variantes que ya no existen.
-  Formato 4 (v0.13.0): `inventory` (mochila y equipo puesto, ver `HeroInventory`). Las partidas
-  anteriores reciben el equipo inicial y conservan el arma que llevaban. Al cargar se descartan
-  los objetos que ya no existen. `equipped_weapon` se sigue escribiendo (es el arma de la ranura).
-  Formato 5 (v0.15.0): `wallet` (oro, gemas y materiales). Las partidas anteriores empiezan a 0.
+- **Formato (v0.80.0):** `SCHEMA_VERSION` 10. Sólo hay partidas de prueba: un guardado de otro
+  formato se trata como no reconocido (se aparta y se crea un héroe nuevo). Cuando haya jugadores
+  de verdad y cambie el formato, `SaveSystem.migrate()` llevará los pasos `n → n+1`. Al cargar,
+  `WeaponMastery.sanitize()` y `TalentTree.sanitize()` siguen recortando lo que ya no existe.
 - Una partida con `schema` mayor (de una versión más nueva) **no se carga ni se sobrescribe**: se
   aparta con el sufijo `.unreadable-<fecha>`, igual que una partida corrupta sin copia válida.
 - **Nube (etapa futura):** `meta.save_id` y `revision` sirven para resolver conflictos. El

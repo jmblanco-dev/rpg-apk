@@ -5,7 +5,7 @@ extends RefCounted
 ##    "done": {quest: true}, "seen": {dialogo: true}, "flags": {clave: valor}}
 ## - `flags`: estado del mundo que deja la historia (dónde está el héroe, qué
 ##   hogueras ha encendido…).
-## - `legacy`: partidas anteriores a la historia (todo abierto).
+## - `legacy`: todo abierto (pruebas, `unlock_all`).
 ## - Los pasos de una misión se cumplen en orden; `notify()` recibe los sucesos
 ##   del juego (bajas, jefes, habilidades, conversaciones…).
 ## No da recompensas: avisa con `quest_completed` y CharacterProgression las entrega.
@@ -20,16 +20,11 @@ signal changed
 ## Última misión del prólogo: al terminarla se llega a la Plaza.
 const PROLOGUE_END := &"prologue_portal"
 const PROLOGUE_QUESTS: Array[StringName] = [&"prologue_arrival", &"prologue_gel_guard", &"prologue_portal"]
-## Cadena de prueba de la arena (v0.39.0), sustituida por el prólogo.
-const OLD_ARENA_QUESTS: Array[String] = ["arena_awakening", "arena_slime_king"]
 ## Lugares (la escena de juego se construye según `location()`). La región 1 añade
-## la cueva y el templo (RegionOne). El santuario era el capítulo 1 anterior.
+## la cueva y el templo (RegionOne).
 const CLEARING := "clearing"
 const PLAZA := "plaza"
 const FOREST := "forest"
-const SANCTUARY := "sanctuary"
-## Misiones del capítulo 1 anterior (Bosque Esmeralda), rehecho en el prompt 4.
-const OLD_FOREST_QUESTS: Array[String] = ["forest_bonfires", "forest_pip", "forest_sefi", "forest_dance", "forest_sanctuary", "forest_bloom"]
 ## Misiones de la historia del capítulo 1 nuevo (sin la de Sefi, que es exploración).
 const REGION_ONE_STORY: Array[String] = ["forest_call", "r1_figs_call", "r1_seeds", "r1_vermin", "r1_corruption", "r1_clues", "r1_seal", "r1_temple", "r1_heart"]
 
@@ -43,51 +38,6 @@ func _init(character: CharacterProfile, quests: QuestCatalog = null) -> void:
 	for key: String in ["milestones", "active", "done", "seen", "flags"]:
 		if not profile.story.get(key) is Dictionary:
 			profile.story[key] = {}
-	_replace_arena_chain()
-	_replace_old_forest()
-	_retire_prologue_root()
-
-
-## Quien acabó la cadena de prueba de la arena ya no repite el prólogo; quien la
-## dejó a medias empieza el prólogo (los hitos alcanzados se conservan).
-func _replace_arena_chain() -> void:
-	if profile.story["done"].has("arena_slime_king"):
-		for quest_id in PROLOGUE_QUESTS:
-			profile.story["done"][String(quest_id)] = true
-	for old in OLD_ARENA_QUESTS:
-		profile.story["active"].erase(old)
-
-
-## Capítulo 1 rehecho (prompt 4): quien lo había terminado lo da por terminado (con la
-## historia de la región hecha); quien iba a medias empieza la región nueva. El nivel,
-## el equipo y la cartera no se tocan.
-func _replace_old_forest() -> void:
-	var finished: bool = profile.story["done"].has("forest_bloom")
-	var touched := finished
-	for old in OLD_FOREST_QUESTS:
-		touched = touched or profile.story["active"].has(old) or profile.story["done"].has(old)
-		profile.story["active"].erase(old)
-		profile.story["done"].erase(old)
-	if not touched:
-		return
-	if finished:
-		for quest_id in REGION_ONE_STORY:
-			profile.story["active"].erase(quest_id)
-			profile.story["done"][quest_id] = true
-		RegionState.new(self).complete_story()
-	if String(flag("location", PLAZA)) == SANCTUARY:
-		profile.story["flags"]["location"] = FOREST
-
-
-## v0.51.0: la Raíz Apagada deja el prólogo (ahora es el subjefe del bosque). Quien
-## estaba a punto de enfrentarse a ella sigue con el portal (el Guardián ya cayó) y
-## recibe lo que ella abría (atributos y talentos); quien ya la venció no pierde nada.
-func _retire_prologue_root() -> void:
-	var was_active: bool = profile.story["active"].has("prologue_root")
-	profile.story["active"].erase("prologue_root")
-	profile.story["done"].erase("prologue_root")
-	if was_active:
-		profile.story["milestones"]["prologue_boss"] = true
 
 
 ## Héroe nuevo que aún no ha salido del claro del portal.

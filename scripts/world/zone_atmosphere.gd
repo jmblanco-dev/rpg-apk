@@ -68,13 +68,6 @@ const ZONES := {
 		"fog": Color(0.7, 0.64, 0.58), "fog_amount": 0.45,
 		"clouds": 0.34, "shade": Vector3(0.0, -0.015, 0.03), "light": Vector3(0.035, 0.012, -0.03),
 	},
-	StoryProgress.SANCTUARY: {
-		"sun": Color(1.0, 0.86, 0.74), "sun_energy": 0.6,
-		"ambient": Color(0.68, 0.65, 0.72), "ambient_energy": 0.6,
-		"contrast": 1.08, "saturation": 0.94, "brightness": 0.97,
-		"fog": Color(0.6, 0.57, 0.6), "fog_amount": 0.5,
-		"clouds": 0.24, "shade": Vector3(0.01, -0.01, 0.03), "light": Vector3(0.025, 0.0, -0.01),
-	},
 }
 
 

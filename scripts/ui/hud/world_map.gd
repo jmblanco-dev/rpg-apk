@@ -156,6 +156,7 @@ func _build() -> void:
 	_map.custom_minimum_size = Vector2(side, side)
 	# v0.78.0: tocar el mapa pone (o quita) tu marca.
 	_map.mouse_filter = Control.MOUSE_FILTER_STOP
+	_map.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_map.gui_input.connect(_on_map_input)
 	_map.draw.connect(_draw_map)
 	row.add_child(_map)
@@ -243,12 +244,6 @@ static func draw_forest_layout(canvas, to_map: Callable, scale: float, path_colo
 		canvas.draw_polyline(line, Color(0.6, 0.58, 0.66, 0.95), maxf(3.0, ForestLayout.CLIFF_THICKNESS * scale), true)
 
 
-## Nombre del lugar que se enseña (región y subzona o piso).
-func _temple_room_shown(point: Vector3) -> bool:
-	var state: Dictionary = (_arena as TempleBuilder).map_state
-	return state.get("map", false) or (state.get("seen", {}) as Dictionary).has(TempleLayout.cell_at(point))
-
-
 ## Llaves, llave grande, mapa y brújula del templo, en una línea.
 static func temple_items_text(state: Dictionary) -> String:
 	var parts: Array[String] = ["Llaves: %d" % int(state.get("keys", 0))]
@@ -270,7 +265,8 @@ const DOOR_COLORS := {&"open": Color(0.42, 0.44, 0.4), &"lock": Color(1.0, 0.78,
 ## Planta del piso del templo (v0.55.0): las salas pisadas, o todas con el mapa; las puertas
 ## por tipo (las abiertas, del color de la sala) y la sala del jefe con la brújula.
 ## `clip` (v0.74.0, minimapa): polígono al que se recorta todo (vacío = sin recorte).
-static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary, clip := PackedVector2Array(), icon_scale := 1.0) -> void:
+## `rooms`: pinta también las salas (el terreno ya las pinta desde la v0.80.0).
+static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary, doors: Dictionary, clip := PackedVector2Array(), icon_scale := 1.0, rooms := true) -> void:
 	var seen: Dictionary = state.get("seen", {})
 	var mapped: bool = state.get("map", false)
 	var inset := 1.2
@@ -283,7 +279,8 @@ static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary
 		var points := PackedVector2Array()
 		for corner: Vector3 in [Vector3(-half, 0, -half), Vector3(half, 0, -half), Vector3(half, 0, half), Vector3(-half, 0, half)]:
 			points.append(to_map.call(center + corner))
-		_clipped_polygon(canvas, points, clip, ROOM_SEEN if seen.has(cell) else ROOM_MAPPED)
+		if rooms:
+			_clipped_polygon(canvas, points, clip, ROOM_SEEN if seen.has(cell) else ROOM_MAPPED)
 		# v0.74.0: la escalera de subida, en cuanto se ve su sala (o con el mapa).
 		if floor_ < RegionOne.TEMPLE_FLOORS and cell == TempleLayout.cell_at(RegionOne.TEMPLE_STAIRS):
 			icons.append([&"stairs", to_map.call(RegionOne.TEMPLE_STAIRS)])
@@ -385,34 +382,46 @@ func _draw_terrain(c: Vector2) -> void:
 		for v in piece:
 			uvs.append(terrain.uv(map_to_world(v - c)))
 		_map.draw_colored_polygon(piece, Color.WHITE, uvs, terrain.texture)
+		var fog := MapFog.cached(_arena)
+		if fog:
+			var fog_uvs := PackedVector2Array()
+			for v in piece:
+				fog_uvs.append(fog.uv(map_to_world(v - c)))
+			_map.draw_colored_polygon(piece, Color.WHITE, fog_uvs, fog.get_texture())
+
+
+## v0.80.0: ¿lo tapa la niebla? (fuera de la región no hay niebla).
+static func fogged(arena: ArenaBuilder, point: Vector3) -> bool:
+	var fog := MapFog.cached(arena)
+	return fog != null and not fog.is_revealed(point)
+
+
+## Los objetivos de misión y tu marca se ven siempre; lo demás, sólo donde ya estuviste.
+static func marker_fogged(arena: ArenaBuilder, marker: MinimapMarker) -> bool:
+	if marker.kind in [MinimapMarker.Kind.OBJECTIVE, MinimapMarker.Kind.SIDE_OBJECTIVE, MinimapMarker.Kind.PIN]:
+		return false
+	return fogged(arena, marker.global_position)
 
 
 func _draw_map() -> void:
 	var c := _map.size * 0.5
 	var back := Color(0.12, 0.2, 0.14, 0.95)
-	if _arena and not _arena is TempleBuilder and MapTerrain.of(_arena):
+	if _arena and MapTerrain.of(_arena):
 		back = MapTerrain.of(_arena).out_color()
 	_map.draw_style_box(UiStyle.box(back, 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
-	if _arena is TempleBuilder:
-		var h := _arena.extents()
-		var corners := PackedVector2Array()
-		for corner: Vector3 in [Vector3(-h.x, 0, -h.y), Vector3(h.x, 0, -h.y), Vector3(h.x, 0, h.y), Vector3(-h.x, 0, h.y)]:
-			corners.append(c + world_to_map(corner))
-		# El templo se ve sala a sala (draw_temple): el fondo, a oscuras.
-		_map.draw_colored_polygon(corners, Color(0.1, 0.1, 0.12, 0.8))
-		var temple := _arena as TempleBuilder
-		draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors)
-		for obstacle: Dictionary in _arena.obstacles:
-			if not _temple_room_shown(obstacle["position"]):
-				continue
-			var r := maxf(3.0, float(obstacle["radius"]) * _scale)
-			_map.draw_circle(c + world_to_map(obstacle["position"]), r, Color(0.62, 0.6, 0.68, 0.9))
-	elif _arena:
+	if _arena:
 		_draw_terrain(c)
+	if _arena is TempleBuilder:
+		# v0.80.0: las salas son el terreno (con la niebla de las no vistas); encima, las
+		# puertas por tipo, la escalera y el jefe con la brújula.
+		var temple := _arena as TempleBuilder
+		draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors, PackedVector2Array(), 1.0, false)
 	if _arena is ForestBuilder:
-		# Nombres de las subzonas sobre el mapa.
+		# Nombres de las subzonas sobre el mapa (sólo las descubiertas).
 		for id: StringName in RegionOne.ZONES:
 			var entry: Array = RegionOne.ZONES[id]
+			if fogged(_arena, entry[1]):
+				continue
 			var at := c + world_to_map(entry[1])
 			UiStyle.text(_map, at + Vector2(-90, -14), entry[0], 15, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	_draw_done(c)
@@ -422,12 +431,14 @@ func _draw_map() -> void:
 			# En el templo, sólo los de las salas ya pisadas (el mapa no los delata).
 			if _arena is TempleBuilder and not ((_arena as TempleBuilder).map_state.get("seen", {}) as Dictionary).has(TempleLayout.cell_at(enemy.global_position)):
 				continue
+			if fogged(_arena, enemy.global_position):
+				continue
 			var p := c + world_to_map(enemy.global_position)
 			_map.draw_circle(p, 8.0, UiStyle.INK)
 			_map.draw_circle(p, 5.5, LEGEND[1][1])
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
-		if marker and marker.is_visible_in_tree():
+		if marker and marker.is_visible_in_tree() and not marker_fogged(_arena, marker):
 			MinimapMarker.draw_marker(_map, c + world_to_map(marker.global_position), 9.0, marker)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

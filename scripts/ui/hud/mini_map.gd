@@ -29,6 +29,8 @@ var _long_fired: bool = false
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# Terreno y niebla suaves (la niebla es una celda por píxel).
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	custom_minimum_size = SIZE
 	size = SIZE
 
@@ -136,9 +138,6 @@ func _clip(point: Vector2, margin: float) -> bool:
 func _draw_arena(center: Vector2) -> void:
 	if _arena == null:
 		return
-	if _arena is TempleBuilder:
-		_draw_temple(center)
-		return
 	var terrain := MapTerrain.of(_arena)
 	if terrain == null:
 		return
@@ -155,33 +154,33 @@ func _draw_arena(center: Vector2) -> void:
 		var world := _player.global_position + axes[0] * (v.x * k) - axes[1] * (v.y * k)
 		uvs.append(terrain.uv(world))
 	_batch.draw_colored_polygon(disc, Color.WHITE, uvs, terrain.texture)
+	# v0.80.0: la niebla de lo no pisado, con los mismos puntos del disco.
+	var fog := MapFog.cached(_arena)
+	if fog:
+		var fog_uvs := PackedVector2Array()
+		for i in segments:
+			var v := disc[i] - center
+			fog_uvs.append(fog.uv(_player.global_position + axes[0] * (v.x * k) - axes[1] * (v.y * k)))
+		_batch.draw_colored_polygon(disc, Color.WHITE, fog_uvs, fog.get_texture())
+	if _arena is TempleBuilder:
+		var temple := _arena as TempleBuilder
+		WorldMap.draw_temple(_batch, func(point: Vector3) -> Vector2: return center + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors, _disc(center), 0.6, false)
 
 
-## Templo (v0.74.0): la misma planta que el mapa grande (salas vistas, puertas por tipo,
-## escalera y jefe con la brújula), recortada al disco. Los obstáculos, sólo de las salas
-## vistas: el minimapa no delata lo que aún no has pisado.
-func _draw_temple(center: Vector2) -> void:
-	var temple := _arena as TempleBuilder
+func _disc(center: Vector2) -> PackedVector2Array:
 	var disc := PackedVector2Array()
 	for i in 32:
 		var angle := TAU * i / 32.0
 		disc.append(center + Vector2(cos(angle), sin(angle)) * (RADIUS - 3.0))
-	WorldMap.draw_temple(_batch, func(point: Vector3) -> Vector2: return center + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors, disc, 0.6)
-	var seen: Dictionary = temple.map_state.get("seen", {})
-	var scale := RADIUS / view_radius
-	for obstacle: Dictionary in _arena.obstacles:
-		if not seen.has(TempleLayout.cell_at(obstacle["position"])):
-			continue
-		var p := world_to_map(obstacle["position"])
-		var r := maxf(2.0, float(obstacle["radius"]) * scale)
-		if _clip(p, r):
-			_batch.draw_circle(center + p, r, Color(0.62, 0.6, 0.68, 0.85))
+	return disc
 
 
 func _draw_enemies(center: Vector2) -> void:
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive():
+		if enemy == null or not enemy.is_alive() or WorldMap.fogged(_arena, enemy.global_position):
+			continue
+		if _arena is TempleBuilder and not ((_arena as TempleBuilder).map_state.get("seen", {}) as Dictionary).has(TempleLayout.cell_at(enemy.global_position)):
 			continue
 		var p := world_to_map(enemy.global_position)
 		if _clip(p, 4.0):
@@ -192,7 +191,7 @@ func _draw_enemies(center: Vector2) -> void:
 func _draw_markers(center: Vector2) -> void:
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
-		if marker == null or not marker.is_visible_in_tree():
+		if marker == null or not marker.is_visible_in_tree() or WorldMap.marker_fogged(_arena, marker):
 			continue
 		var p := world_to_map(marker.global_position)
 		if not _clip(p, 8.0):

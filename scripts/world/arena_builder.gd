@@ -62,6 +62,9 @@ const TRAINING_DUMMIES: Array[Vector3] = [Vector3(-9.6, 0, -4.4), Vector3(-8.2, 
 
 ## Obstáculos interiores {"position": Vector3, "radius": float}.
 var obstacles: Array[Dictionary] = []
+## Radio de las esquinas de la valla (v0.80.0; 0 = recinto cuadrado). Sólo la Plaza.
+var fence_corner := 0.0
+const PLAZA_FENCE_CORNER := 4.5
 ## Junto al yunque: abre la forja de Bram (lo conecta main.gd).
 var forge: Interactable
 ## Mostrador de la botica, junto a la forja (v0.62.0): pociones y sus mejoras con oro.
@@ -108,6 +111,7 @@ func build() -> void:
 	_build_ground()
 	_build_bounds()
 	_build_plaza()
+	fence_corner = PLAZA_FENCE_CORNER
 	_build_fence()
 	_build_ruins()
 	_build_shrine()
@@ -182,8 +186,12 @@ func extents() -> Vector2:
 ## grandes como roca. Los lugares con forma propia lo sobrescriben.
 func paint_map(terrain: MapTerrain) -> void:
 	var half := extents()
+	var corner := fence_corner
 	terrain.paint(func(p: Vector2) -> int:
 		if absf(p.x) > half.x or absf(p.y) > half.y:
+			return MapTerrain.Cell.OUT
+		if corner > 0.0 and absf(p.x) > half.x - corner and absf(p.y) > half.y - corner \
+				and Vector2(absf(p.x) - (half.x - corner), absf(p.y) - (half.y - corner)).length() > corner:
 			return MapTerrain.Cell.OUT
 		return MapTerrain.Cell.PATH if _path_amount(p.x, p.y) > 0.5 else MapTerrain.Cell.GROUND)
 	terrain.stamp_obstacles(obstacles)
@@ -392,30 +400,39 @@ func _gate_positions() -> Array[Vector3]:
 	return gates
 
 
+## Valla de la Plaza (v0.80.0: con las esquinas redondeadas, `fence_corner`): postes cada
+## ~1,7 m siguiendo el borde y dos travesaños entre poste y poste, salvo en las puertas.
 func _build_fence() -> void:
 	var gates := _gate_positions()
 	var edge := half_size + 0.2
-	var spacing := 1.7
-	var steps := int(half_size * 2.0 / spacing)
-	var sides := [
-		[Vector3(-half_size, 0, -edge), Vector3.RIGHT],
-		[Vector3(-half_size, 0, edge), Vector3.RIGHT],
-		[Vector3(-edge, 0, -half_size), Vector3.BACK],
-		[Vector3(edge, 0, -half_size), Vector3.BACK],
-	]
-	for side: Array in sides:
-		var start: Vector3 = side[0]
-		var direction: Vector3 = side[1]
-		for i in steps + 1:
-			var post := start + direction * (i * spacing)
-			if _near_any(post, gates, 1.3):
-				continue
+	var posts := _fence_posts(edge, fence_corner, 1.7)
+	for i in posts.size():
+		var post: Vector3 = posts[i]
+		var next: Vector3 = posts[(i + 1) % posts.size()]
+		if not _near_any(post, gates, 1.3):
 			_put(PropFactory.box(), post + Vector3(0, 0.42, 0), Vector3(0.16, 0.84, 0.16), _vary(WOOD), _rng.randf_range(-0.1, 0.1))
-			var next := post + direction * spacing
-			if i < steps and not _near_any(next, gates, 1.3) and not _near_any(post + direction * spacing * 0.5, gates, 1.3):
-				var yaw := 0.0 if direction == Vector3.RIGHT else PI * 0.5
-				for height in [0.34, 0.66]:
-					_put(PropFactory.box(), post + direction * spacing * 0.5 + Vector3(0, height, 0), Vector3(spacing, 0.08, 0.06), _vary(WOOD, 0.04), yaw)
+		var middle := (post + next) * 0.5
+		if _near_any(post, gates, 1.3) or _near_any(next, gates, 1.3) or _near_any(middle, gates, 1.3):
+			continue
+		var run := next - post
+		var yaw := atan2(run.z, run.x) * -1.0
+		for height in [0.34, 0.66]:
+			_put(PropFactory.box(), middle + Vector3(0, height, 0), Vector3(run.length(), 0.08, 0.06), _vary(WOOD, 0.04), yaw)
+	# Las puntas del cuadrado quedan fuera de la valla: se cierran con cilindros.
+	if fence_corner > 0.0:
+		var inner := edge - fence_corner
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				for k in 7:
+					var angle := PI * 0.5 * k / 6.0
+					var at := Vector3(sx * (inner + cos(angle) * (fence_corner + 0.35)), 0, sz * (inner + sin(angle) * (fence_corner + 0.35)))
+					var shape := CollisionShape3D.new()
+					var cylinder := CylinderShape3D.new()
+					cylinder.radius = 0.45
+					cylinder.height = 3.0
+					shape.shape = cylinder
+					shape.position = at + Vector3(0, 1.5, 0)
+					_body.add_child(shape)
 	for gate in gates:
 		var along := Vector3.BACK if absf(gate.x) > absf(gate.z) else Vector3.RIGHT
 		for sign_: float in [-1.0, 1.0]:
@@ -425,6 +442,34 @@ func _build_fence() -> void:
 		var yaw := atan2(along.x, along.z) + PI * 0.5
 		_put(PropFactory.box(), gate + Vector3(0, 0.55, 0), Vector3(2.5, 0.14, 0.14), WOOD, yaw, true, Vector3(0, 0, 0.35))
 		_put(PropFactory.box(), gate + Vector3(0, 0.55, 0), Vector3(2.5, 0.14, 0.14), WOOD, yaw, true, Vector3(0, 0, -0.35))
+
+
+## Postes por el borde de un cuadrado de medio lado `edge` con esquinas de radio `corner`,
+## en orden (cerrado), cada `spacing` metros más o menos.
+static func _fence_posts(edge: float, corner: float, spacing: float) -> Array[Vector3]:
+	var posts: Array[Vector3] = []
+	var straight := (edge - corner) * 2.0
+	var steps := maxi(1, roundi(straight / spacing))
+	var arc_steps := maxi(1, roundi(corner * PI * 0.5 / spacing)) if corner > 0.0 else 0
+	# Lado a lado, en sentido horario visto desde arriba: −Z, +X, +Z, −X.
+	var sides := [[Vector2(-1, -1), Vector2(1, 0)], [Vector2(1, -1), Vector2(0, 1)], [Vector2(1, 1), Vector2(-1, 0)], [Vector2(-1, 1), Vector2(0, -1)]]
+	for side: Array in sides:
+		var corner_sign: Vector2 = side[0]
+		var direction: Vector2 = side[1]
+		# Arranca donde acaba el arco de la esquina anterior.
+		var start := Vector2(corner_sign.x * (edge - corner) if direction.x != 0.0 else corner_sign.x * edge, corner_sign.y * (edge - corner) if direction.y != 0.0 else corner_sign.y * edge)
+		for k in steps:
+			var p := start + direction * (straight * k / steps)
+			posts.append(Vector3(p.x, 0, p.y))
+		# Arco de la esquina siguiente (centro hacia dentro).
+		var end := start + direction * straight
+		var center := Vector2(signf(end.x) * (edge - corner), signf(end.y) * (edge - corner))
+		var from_angle := (end - center).angle()
+		for k in arc_steps:
+			var angle := from_angle + PI * 0.5 * k / arc_steps
+			var p := center + Vector2(cos(angle), sin(angle)) * corner
+			posts.append(Vector3(p.x, 0, p.y))
+	return posts
 
 
 func _near_any(point: Vector3, targets: Array[Vector3], distance: float) -> bool:
@@ -464,7 +509,8 @@ func _add_rock_cluster(center: Vector3, size: float) -> void:
 	for i in 3:
 		var offset := Vector3(_rng.randf_range(-1.3, 1.3), 0, _rng.randf_range(-1.3, 1.3)) * size
 		var small := size * _rng.randf_range(0.3, 0.5)
-		_put(PropFactory.blob_lite(_rng.randi() % 4, 0.2), center + offset + Vector3(0, small * 0.3, 0), Vector3(small, small * 0.7, small), _vary(STONE, 0.05), _rng.randf() * TAU)
+		# v0.80.0: las piedras pequeñas sin contorno (la grande lo lleva): media Plaza menos.
+		_put(PropFactory.blob_lite(_rng.randi() % 4, 0.2), center + offset + Vector3(0, small * 0.3, 0), Vector3(small, small * 0.7, small), _vary(STONE, 0.05), _rng.randf() * TAU, false)
 	_add_obstacle(center, size * 0.95)
 
 
@@ -662,7 +708,7 @@ func _build_landmarks() -> void:
 	_build_apothecary_extras()
 	_sign(ALTAR_POSITION + Vector3(0, 4.3, 0), "Altar de portales", SIGN_PORTAL)
 	_sign(FORGE_POSITION + Vector3(0.0, 3.7, -0.6), "Forja de Bram", SIGN_FORGE)
-	_sign(APOTHECARY_POSITION + Vector3(0, 3.3, 0), "Botica de Malva", SIGN_POTION)
+	_sign(APOTHECARY_POSITION + Vector3(0, 4.3, 0), "Botica de Malva", SIGN_POTION)
 	_sign(SHRINE_POSITION + Vector3(0, 3.6, 0), "Corazón de Brilloria", SIGN_HEART)
 	_build_lantern_glow()
 
@@ -961,7 +1007,7 @@ func _build_scatter() -> void:
 	var limit := half_size - 0.6
 	# v0.73.0: algo menos de hierba suelta para dejar sitio (triángulos) a los faroles,
 	# estandartes y toldos de la Plaza.
-	for i in int(1120 * decor_density):
+	for i in int(720 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		if _rng.randf() > PropFactory.meadow(point.x, point.z):
 			continue
@@ -971,7 +1017,7 @@ func _build_scatter() -> void:
 		_put(PropFactory.grass_tuft(), point, Vector3.ONE * _rng.randf_range(0.9, 1.6), tint, _rng.randf() * TAU, false)
 	# Borde de los caminos (v0.68.0): una orla de hierba y piedrecitas donde la hierba
 	# se encuentra con la arena.
-	for i in int(1500 * decor_density):
+	for i in int(1000 * decor_density):
 		var point := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		var amount := _path_amount(point.x, point.z)
 		if amount < 0.3 or amount > 0.44 or not is_free(point, 0.25):
@@ -983,7 +1029,7 @@ func _build_scatter() -> void:
 	var flower_colors := [Color(1, 0.95, 0.9), Color(1, 0.85, 0.3), Color(1, 0.5, 0.65), Color(0.6, 0.7, 1.0)]
 	# Manchas de flores (v0.70.0): menos y más llenas, con un color principal y otro
 	# salpicado, más apretadas en el centro.
-	for cluster in int(36 * decor_density):
+	for cluster in int(28 * decor_density):
 		var center := Vector3(_rng.randf_range(-limit, limit), 0, _rng.randf_range(-limit, limit))
 		var main_color: Color = flower_colors[_rng.randi() % flower_colors.size()]
 		var accent: Color = flower_colors[_rng.randi() % flower_colors.size()]

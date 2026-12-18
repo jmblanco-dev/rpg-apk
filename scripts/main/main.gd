@@ -175,6 +175,7 @@ func _ready() -> void:
 		arena.forge.interacted.connect(_on_forge_interacted)
 	if arena.apothecary:
 		arena.apothecary.interacted.connect(func(_who: Player) -> void: hud.open_apothecary())
+	_setup_shopkeepers()
 	if arena is ClearingBuilder and (arena as ClearingBuilder).portal:
 		(arena as ClearingBuilder).portal.interacted.connect(_on_portal_interacted)
 	if arena.portal_altar:
@@ -445,7 +446,6 @@ func _connect_story() -> void:
 	get_tree().create_timer(QUEST_DELAY).timeout.connect(func() -> void:
 		if is_inside_tree():
 			_play_pending_intros()
-			_play_notices()
 			story.start_available()
 			# Llegar a la región cumple los pasos «Ve a…» (y lo ya hecho en el templo).
 			if region:
@@ -484,14 +484,6 @@ func _play_intro(quest: QuestData) -> void:
 	var first := quest.objective(0)
 	if story.step_of(quest) == 0 and first and not first.intro.is_empty():
 		hud.dialogue.play(first.intro)
-
-
-## Avisos de una sola vez que deja una migración del guardado.
-func _play_notices() -> void:
-	if story.flag(SaveSystem.AUTO_SELL_NOTICE, false):
-		story.profile.story["flags"].erase(SaveSystem.AUTO_SELL_NOTICE)
-		hud.play_dialogue([DialogueLine.make(StorySpeakers.LUMO, "¡Tu mochila ya no tiene fondo! Nada se vende solo al recogerlo: cuando quieras vaciarla, usa la Venta rápida de la pestaña Equipo.")] as Array[DialogueLine])
-		GameSession.mark_dirty()
 
 
 ## Misiones empezadas mientras se cambiaba de lugar: su presentación, ya en el sitio nuevo.
@@ -579,6 +571,24 @@ func _refresh_world() -> void:
 		if child is MinimapMarker:
 			child.kind = MinimapMarker.Kind.OBJECTIVE if talk else MinimapMarker.Kind.NPC
 			child.pin_to_edge = talk
+
+
+## v0.80.0: Bram y Malva te dicen algo al acercarte y avisan con un «+» si puedes mejorar.
+func _setup_shopkeepers() -> void:
+	var keepers := [
+		[arena.bram_model, func(p: CharacterProgression) -> String: return NpcBark.bram_line(p, story), func(p: CharacterProgression) -> bool: return story.is_unlocked(StoryFeatures.FORGE) and NpcBark.forge_ready(p)],
+		[arena.apothecary_model, func(p: CharacterProgression) -> String: return NpcBark.malva_line(p, story), func(p: CharacterProgression) -> bool: return NpcBark.apothecary_ready(p)],
+	]
+	for keeper: Array in keepers:
+		if keeper[0] == null:
+			continue
+		var bark := NpcBark.new()
+		bark.name = "Bark"
+		bark.model = keeper[0]
+		bark.player = player
+		bark.line_for = keeper[1]
+		bark.hint_for = keeper[2]
+		arena.add_child(bark)
 
 
 func _on_forge_interacted(_who: Player) -> void:

@@ -146,11 +146,6 @@ func test_gems_only_from_achievements_and_secrets_once() -> void:
 	assert_eq(leveler.wallet.gems(), 0)
 
 
-func test_gems_and_old_saves() -> void:
-	var old := SaveSystem.migrate({"schema": 6, "meta": {}, "profile": {"name": "Viejo", "sex": "male"}})
-	assert_eq(int(old["schema"]), SaveSystem.SCHEMA_VERSION)
-	assert_eq(CharacterProfile.from_dict(old["profile"]).chests, {})
-	assert_eq(CharacterProfile.from_dict(old["profile"]).gem_awards, {})
 
 
 func test_treasure_chest_roll() -> void:

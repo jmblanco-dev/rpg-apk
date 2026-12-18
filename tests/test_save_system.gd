@@ -119,40 +119,14 @@ func test_newer_schema_is_not_loaded() -> void:
 	assert_eq(save.load_profile().status, SaveSystem.Status.TOO_NEW)
 
 
-func test_old_format_migrates_and_missing_fields_default() -> void:
+## v0.80.0: sólo hay partidas de prueba; un formato anterior no se convierte.
+func test_old_format_is_not_loaded() -> void:
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
 	file.store_string(JSON.stringify({"name": "Antiguo", "level": 3}))
 	file.close()
-	var loaded := save.load_profile()
-	assert_eq(loaded.status, SaveSystem.Status.OK)
-	assert_eq(loaded.profile.display_name, "Antiguo")
-	assert_eq(loaded.profile.level, 3)
-	assert_eq(loaded.profile.sex, CharacterProfile.Sex.MALE)
-	assert_true(loaded.profile.talents.is_empty())
-	assert_true(loaded.profile.attributes.is_empty())
-	assert_false(loaded.profile.character_id.is_empty())
-
-
-func test_schema_1_save_gets_points_to_allocate() -> void:
-	DirAccess.make_dir_recursive_absolute(DIR)
-	var file := FileAccess.open(save.main_path(), FileAccess.WRITE)
-	file.store_string(JSON.stringify({"schema": 1, "meta": {}, "profile": {"name": "Veterana", "level": 5, "talents": {}}}))
-	file.close()
-	var loaded := save.load_profile()
-	assert_eq(loaded.status, SaveSystem.Status.OK)
-	var hero := CharacterProgression.create(loaded.profile)
-	assert_eq(hero.attributes.points_available(), 15, "5 niveles × 3 puntos para repartir")
-
-
-func test_schema_9_auto_sell_is_removed_with_a_notice() -> void:
-	var with_auto := SaveSystem.migrate({"schema": 9, "meta": {}, "profile": {"name": "Vende", "auto_sell_quality": 1, "story": {"flags": {"location": "forest"}}}})
-	assert_eq(int(with_auto["schema"]), SaveSystem.SCHEMA_VERSION)
-	assert_false((with_auto["profile"] as Dictionary).has("auto_sell_quality"), "la preferencia se borra")
-	assert_true(with_auto["profile"]["story"]["flags"].get(SaveSystem.AUTO_SELL_NOTICE, false), "Lumo avisará una vez")
-	assert_eq(with_auto["profile"]["story"]["flags"]["location"], "forest", "lo demás se queda")
-	var without := SaveSystem.migrate({"schema": 9, "meta": {}, "profile": {"name": "Guarda", "auto_sell_quality": -1}})
-	assert_false((without["profile"] as Dictionary).has("story"), "sin venta al recoger no hay aviso")
+	assert_eq(save.load_profile().status, SaveSystem.Status.CORRUPT)
+	assert_true(SaveSystem.migrate({"schema": SaveSystem.SCHEMA_VERSION - 1, "profile": {"name": "Viejo"}}).is_empty())
 
 
 func test_no_temp_file_left_behind() -> void:

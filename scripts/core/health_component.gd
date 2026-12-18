@@ -18,7 +18,14 @@ var invulnerable: bool = false
 ## La vida no baja de aquí (p. ej. 1 en los muñecos de entrenamiento: nunca caen).
 var min_health: int = 0
 
-var _iframes_until_msec: int = 0
+## Segundos de invulnerabilidad que quedan (v0.80.0: tiempo de juego, no reloj real: con
+## la cámara lenta del remate o el juego en pausa no se gastan).
+var _iframes_left: float = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if _iframes_left > 0.0:
+		_iframes_left = maxf(0.0, _iframes_left - delta)
 
 
 func _ready() -> void:
@@ -41,7 +48,7 @@ func set_max_health(maximum: int, heal_to_full: bool) -> void:
 
 
 func can_be_damaged() -> bool:
-	return not is_dead and not invulnerable and Time.get_ticks_msec() >= _iframes_until_msec
+	return not is_dead and not invulnerable and _iframes_left <= 0.0
 
 
 ## Devuelve true si el daño se aplicó.
@@ -69,7 +76,7 @@ func heal(amount: int) -> void:
 
 
 func grant_iframes(seconds: float) -> void:
-	_iframes_until_msec = maxi(_iframes_until_msec, Time.get_ticks_msec() + int(seconds * 1000.0))
+	_iframes_left = maxf(_iframes_left, seconds)
 
 
 func get_ratio() -> float:

@@ -40,14 +40,6 @@ func test_new_heroes_start_with_features_closed() -> void:
 	assert_true(story.reach(&"first_kill").is_empty(), "un hito sólo se alcanza una vez")
 
 
-func test_old_saves_keep_everything_open() -> void:
-	var migrated := SaveSystem.migrate({"schema": 7, "meta": {}, "profile": {"name": "Veterano", "level": 9}})
-	assert_eq(int(migrated["schema"]), SaveSystem.SCHEMA_VERSION)
-	var profile := CharacterProfile.from_dict(migrated["profile"])
-	var story := StoryProgress.new(profile)
-	assert_true(story.is_legacy())
-	for feature in StoryFeatures.all_features():
-		assert_true(story.is_unlocked(feature), "%s abierta en partidas antiguas" % feature)
 
 
 func test_quests_advance_step_by_step_and_chain() -> void:
@@ -151,33 +143,10 @@ func test_new_heroes_start_in_the_prologue() -> void:
 	assert_false(story.in_prologue(), "las partidas de antes de la historia van a la Plaza")
 
 
-func test_old_arena_chain_counts_as_prologue() -> void:
-	var finished := CharacterProfile.new()
-	finished.story = {"milestones": {"prologue_boss": true}, "active": {"arena_bram": {"step": 0, "count": 0}}, "done": {"arena_awakening": true, "arena_slime_king": true}}
-	var story := StoryProgress.new(finished)
-	assert_false(story.in_prologue(), "quien venció al Rey Limo en la cadena antigua no repite el prólogo")
-	assert_true(story.is_active(&"arena_bram"), "y sigue con Bram")
-	var halfway := CharacterProfile.new()
-	halfway.story = {"milestones": {"first_kill": true}, "active": {"arena_awakening": {"step": 1, "count": 0}}, "done": {}}
-	var restarted := StoryProgress.new(halfway)
-	assert_true(restarted.in_prologue() and restarted.active_quests().is_empty(), "quien la dejó a medias empieza el prólogo")
-	assert_true(restarted.has_milestone(&"first_kill"), "sin perder lo que ya había abierto")
 
 
 ## v0.51.0: la Raíz Apagada deja el prólogo. Quien iba a enfrentarse a ella sigue con
 ## el portal y recibe lo que abría.
-func test_prologue_root_is_retired() -> void:
-	var waiting := CharacterProfile.new()
-	waiting.story = {"milestones": {"prologue_subboss": true}, "active": {"prologue_root": {"step": 0, "count": 0}}, "done": {"prologue_arrival": true, "prologue_gel_guard": true}}
-	var story := StoryProgress.new(waiting)
-	assert_false(story.is_active(&"prologue_root"), "la misión de la Raíz desaparece")
-	assert_true(story.is_unlocked(StoryFeatures.TALENTS), "y abre lo que abría la Raíz")
-	story.start_available()
-	assert_true(story.is_active(&"prologue_portal") and story.in_prologue(), "sigue con el portal")
-	var beaten := CharacterProfile.new()
-	beaten.story = {"milestones": {"prologue_boss": true}, "active": {"prologue_portal": {"step": 0, "count": 0}}, "done": {"prologue_arrival": true, "prologue_gel_guard": true, "prologue_root": true}}
-	var after := StoryProgress.new(beaten)
-	assert_true(after.is_active(&"prologue_portal") and after.is_unlocked(StoryFeatures.TALENTS), "quien ya la venció no pierde nada")
 
 
 ## Dónde juega el héroe: el claro en el prólogo; después la Plaza o la región (guardado).
@@ -279,8 +248,6 @@ func test_chapter_one_side_quests() -> void:
 	assert_true(sefi != null and not sefi.auto_start, "la de Sefi no empieza sola")
 	assert_true(sefi.prerequisites.has(&"forest_call"))
 	assert_eq(sefi.objectives[0].target, &"waypoint")
-	for old in StoryProgress.OLD_FOREST_QUESTS:
-		assert_true(QuestCatalog.get_default().find(StringName(old)) == null, "%s ya no existe" % old)
 
 
 ## Seguimiento: una sola misión activa, la elegida con «Seguir»; principales y secundarias.
@@ -302,23 +269,3 @@ func test_tracked_quest_and_tabs() -> void:
 
 ## Partidas con el capítulo 1 anterior: terminado → la región cuenta como hecha; a medias
 ## → empieza la región nueva. Las misiones viejas desaparecen.
-func test_old_forest_saves_migrate() -> void:
-	var finished := CharacterProfile.new()
-	finished.story = {"milestones": {"chapter1_done": true}, "active": {}, "flags": {"location": "sanctuary"},
-		"done": {"prologue_portal": true, "arena_bram": true, "forest_call": true, "forest_bonfires": true, "forest_sanctuary": true, "forest_bloom": true}}
-	var story := StoryProgress.new(finished)
-	for quest_id in StoryProgress.REGION_ONE_STORY:
-		assert_true(story.is_done(quest_id), "%s cuenta como hecha" % quest_id)
-	assert_false(story.is_done(&"forest_bloom"), "la misión vieja se borra")
-	assert_eq(story.location(), RegionOne.FOREST, "el santuario ya no existe: al bosque")
-	var region := RegionState.new(story)
-	assert_eq(region.figs_restored(), 3, "las higueras ya están despiertas")
-	assert_eq(region.temple_puzzles_solved(), 3)
-	assert_eq(region.shard_count(), 0, "las esquirlas siguen por encontrar")
-	var halfway := CharacterProfile.new()
-	halfway.story = {"milestones": {}, "active": {"forest_bonfires": {"step": 0, "count": 2}}, "flags": {},
-		"done": {"prologue_portal": true, "arena_bram": true, "forest_call": true}}
-	var restarted := StoryProgress.new(halfway)
-	restarted.start_available()
-	assert_false(restarted.is_active(&"forest_bonfires"), "la vieja a medias desaparece")
-	assert_true(restarted.is_active(&"r1_figs_call"), "y empieza la región nueva")

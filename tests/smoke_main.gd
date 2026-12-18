@@ -27,12 +27,11 @@ func _frames(count: int) -> void:
 		await physics_frame
 
 
-## La invulnerabilidad tras un golpe va por el reloj real (HealthComponent): con
-## --fixed-fps el reloj casi no avanza entre fotogramas y un golpe anterior la dejaría
-## puesta. Donde lo que se prueba es otra cosa (el panel, la espora, el anillo), se quita.
+## Quita la invulnerabilidad de un golpe anterior donde lo que se prueba es otra cosa (el
+## panel, la espora, el anillo, una habilidad): así no depende de cuándo cayó ese golpe.
 func _clear_iframes(who: Node) -> void:
 	if who and is_instance_valid(who) and who.get("health"):
-		(who.get("health") as Object).set("_iframes_until_msec", 0)
+		(who.get("health") as Object).set("_iframes_left", 0.0)
 
 
 ## Espera (hasta `limit` frames) a que la escena actual sea del tipo pedido.
@@ -314,9 +313,13 @@ func _try_mastery(player: Player, data: WeaponData) -> void:
 	player.skills.reset()
 
 
+## Nodo de talento que abre la variante de cada tipo de arma.
+const VARIANT_TALENTS := {"sword_shield": "sw_variant", "greatsword": "gs_variant", "daggers": "dg_variant", "staff": "st_variant", "bow": "bw_variant"}
+
+
 ## Aprende el nodo de talento que abre la variante de ese arma (con su punto de regalo).
 func _learn_variant(player: Player, style: WeaponData.Style) -> void:
-	var talent: String = SaveSystem.VARIANT_TALENTS[WeaponMastery.style_key(style)]
+	var talent: String = VARIANT_TALENTS[WeaponMastery.style_key(style)]
 	if player.progression.talents.rank(StringName(talent)) > 0:
 		return
 	player.progression.profile.bonus_talent_points += 1
@@ -725,6 +728,10 @@ func _check_forest() -> void:
 	# Fogata: se descubre al pasar y se enciende.
 	player.global_position = RegionOne.waypoint_position(&"village") + Vector3(2.0, 0, 2.0)
 	await _frames(3)
+	# v0.80.0: niebla del mapa: se despeja donde pasa el héroe y se guarda en la historia.
+	var fog := MapFog.cached(forest)
+	await create_timer(0.5, true, false, true).timeout
+	_check(fog != null and fog.is_revealed(player.global_position) and not fog.is_revealed(Vector3(RegionOne.HALF_EXTENTS.x - 6.0, 0, RegionOne.HALF_EXTENTS.y - 6.0)) and str(story.flag(fog.key, "")) != "", "la niebla del mapa se despeja alrededor del héroe y se guarda")
 	hud.dialogue.skip_all()
 	_check(region.state.is_discovered(&"village") and (forest.campfires[&"village"] as RegionCampfire).lit, "la fogata de la aldea se descubre al pasar")
 	_check(player.progression.at_base, "en la aldea se cambian los sets")
@@ -942,7 +949,7 @@ func _check_elites(main: Node, hero: Player) -> void:
 	_check(armored.health.current < before, "y el siguiente ya entra")
 	hero.health.heal(hero.health.max_health)
 	var venom := made[EliteAffix.VENOM] as Enemy
-	hero.health.set(&"_iframes_until_msec", 0)
+	_clear_iframes(hero)
 	venom.elite.drop_pool(hero.global_position)
 	var hero_before := hero.health.current
 	for i in 60:
@@ -953,7 +960,7 @@ func _check_elites(main: Node, hero: Player) -> void:
 	var vampire := made[EliteAffix.VAMPIRIC] as Enemy
 	vampire.take_hit(30, hero.global_position, 0.0, false)
 	var hurt := vampire.health.current
-	hero.health.set(&"_iframes_until_msec", 0)
+	_clear_iframes(hero)
 	hero.receive_hit(20, vampire.global_position, 0.0)
 	_check(vampire.health.current > hurt, "el Vampírico se cura al pegarte (%d → %d)" % [hurt, vampire.health.current])
 	var splitter := made[EliteAffix.SPLITTER] as Enemy
@@ -1639,6 +1646,8 @@ func _check_forge(main: Node, player: Player) -> void:
 	_check(Interactable.find_nearest(player, self) == arena.forge, "junto al yunque se puede usar la forja")
 	_check(arena.bram_model != null and arena.bram_model.is_visible_in_tree() and arena.bram_model.global_position.distance_to(arena.forge.global_position) < 2.0, "Bram está en su forja, junto al yunque")
 	_check(arena.forge.prompt.contains("Bram"), "la forja se usa hablando con Bram («%s»)" % arena.forge.prompt)
+	var barks := arena.get_children().filter(func(node: Node) -> bool: return node is NpcBark)
+	_check(barks.size() == 2 and arena.bram_model.find_child("AnvilSparks", false, false) != null, "Bram y Malva hablan al acercarte y Bram saca chispas del yunque")
 	arena.forge.interact(player)
 	await process_frame
 	var forge: ForgeScreen = null

@@ -572,6 +572,33 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.80.0 — Niebla en el mapa y tenderos con vida
+
+- **Niebla en el mapa** (`MapFog`): en el Bosque y la cueva el mapa empieza cubierto y se
+  despeja a tu paso (15 m fuera, 10 m dentro) y alrededor de cada fogata descubierta.
+  Bajo la niebla no salen nombres de zona, enemigos ni marcas; el objetivo de la misión
+  y tu marca sí. Se guarda por lugar y piso en la historia (`map_fog_<lugar>`).
+- **El templo, con el mapa nuevo**: suelo de piedra, muros entre salas y huecos en las
+  puertas, como el Bosque. Las salas no vistas quedan cubiertas, a medias si tienes el
+  mapa del templo.
+- **Plaza más ligera**: pasaba de 100 000 triángulos (hasta 109 000 según hacia dónde
+  mires); ahora queda entre 96 700 y 99 800 desde cualquier punto, con 147 llamadas como
+  mucho. Hay menos matas de hierba y manchas de flores, y las piedras pequeñas van sin
+  contorno. La valla tiene las esquinas redondeadas.
+- **Bram y Malva, con vida** (`NpcBark`): Bram saca chispas del yunque en cada
+  martillazo y Malva da vueltas al mortero, con un soplo verde de vez en cuando. Al
+  acercarte te dicen algo según cómo vas (frascos vacíos, una pieza que ya puedes subir,
+  el templo hecho…). Un **«+» verde** sobre ellos avisa de que tienes oro y materiales
+  para mejorar algo en su tienda; la «!» de misión manda sobre él.
+- **Invulnerabilidad en tiempo de juego**: la que dan la esquiva, las habilidades y el
+  golpe recibido ya no cuenta con el reloj real. No se gasta con el juego en pausa ni
+  va más rápida con la cámara lenta.
+- **Fuera el código de partidas antiguas**: sin migraciones de formato del guardado, sin
+  reparto del kit nuevo a kits viejos y sin arreglos de capítulos rehechos. Un guardado
+  de otro formato se trata como no reconocido. Sólo había partidas de prueba.
+- Tests: niebla (descubrir, guardar y recuperar), el «+» de los tenderos y las comprobaciones
+  del smoke de niebla y tenderos; fuera los tests de partidas antiguas.
+
 ## v0.79.0 — Cofres por calidad, una Plaza con aire y mapas de verdad
 
 - **Un cofre por calidad** (`ChestModel`): común (madera y hierro, tapa plana), raro (tapa

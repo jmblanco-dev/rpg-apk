@@ -84,13 +84,6 @@ func test_inventory_survives_save_and_drops_unknown_items() -> void:
 	assert_eq(loaded.inventory.bag.size(), hero.inventory.bag.size(), "lo desconocido se descarta")
 
 
-func test_old_save_gets_kit_and_keeps_its_weapon() -> void:
-	var old := {"schema": 3, "meta": {}, "profile": {"name": "Viejo", "sex": "male", "level": 4, "equipped_weapon": "greatsword", "mastery": {}}}
-	var migrated := SaveSystem.migrate(old)
-	assert_eq(int(migrated["schema"]), SaveSystem.SCHEMA_VERSION)
-	var hero := CharacterProgression.create(CharacterProfile.from_dict(migrated["profile"]))
-	assert_eq(String(hero.inventory.get_weapon().id), "greatsword", "conserva el arma que llevaba")
-	assert_true(hero.inventory.get_equipped(S.CHEST) != null, "recibe el equipo inicial")
 
 
 func test_every_wearable_piece_has_a_look() -> void:
@@ -195,16 +188,10 @@ func test_test_wardrobe_brings_every_piece() -> void:
 		assert_true(hero.inventory.owns_id(weapon.variant_id), "trae %s" % weapon.variant_id)
 
 
-func test_eight_slots_and_old_amulet_key_loads_into_neck() -> void:
+func test_eight_slots() -> void:
 	assert_eq(GearSlot.all().size(), 8)
-	assert_eq(GearSlot.from_key("amulet"), GearSlot.Slot.NECK, "las partidas de la v0.13.0 guardaban «amulet»")
-	var profile := CharacterProfile.create("Viejo", CharacterProfile.Sex.MALE, "knight")
-	profile.inventory = {"bag": [], "equipped": {"weapon": {"uid": "w", "id": "knight_sword", "q": 0}, "amulet": {"uid": "a", "id": "sun_amulet", "q": 3}}}
-	var hero := CharacterProgression.create(profile)
-	assert_true(hero.inventory.get_equipped(S.NECK) != null and hero.inventory.get_equipped(S.NECK).uid == "a", "el amuleto sigue puesto, ahora en Collar")
-	assert_true(hero.inventory.get_equipped(S.LEGS) != null, "el kit anterior recibe los pantalones")
-	assert_true(hero.inventory.find_in_bag(&"leather_gloves") != null, "y los guantes nuevos en la mochila")
-	assert_eq(int(hero.profile.inventory["kit"]), StarterKit.VERSION)
+	assert_eq(GearSlot.from_key("neck"), GearSlot.Slot.NECK)
+	assert_eq(GearSlot.from_key("amulet"), -1)
 
 
 func test_level_grows_armor_stats() -> void:

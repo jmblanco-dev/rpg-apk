@@ -142,27 +142,10 @@ func test_mastery_survives_save_and_sanitizes_bad_data() -> void:
 	assert_false(broken.mastery.has("lanza"))
 
 
-func test_schema_2_save_migrates_to_mastery_one() -> void:
-	var document := {"schema": 2, "meta": {}, "profile": {"name": "Antigua", "level": 4, "attributes": {}}}
-	var migrated := SaveSystem.migrate(document)
-	assert_eq(int(migrated["schema"]), SaveSystem.SCHEMA_VERSION)
-	assert_eq(migrated["profile"]["mastery"], {})
-	var hero := CharacterProgression.create(CharacterProfile.from_dict(migrated["profile"]))
-	assert_eq(hero.mastery.level(GREAT), 1)
 
 
 ## Formato 9: quien tenía una variante elegida conserva su nodo de talento y un punto
 ## extra para pagarlo; quien no, no recibe nada.
-func test_schema_8_variants_become_talents() -> void:
-	var document := {"schema": 8, "meta": {}, "profile": {"name": "Veterana", "level": 6, "talents": {"gs_p1": 2},
-		"mastery": {"greatsword": {"level": 3, "xp": 0, "variants": {"0": "slam_aftershock"}}, "staff": {"level": 4, "xp": 0}}}}
-	var migrated := SaveSystem.migrate(document)
-	assert_eq(migrated["profile"]["talents"], {"gs_p1": 2, "gs_variant": 1})
-	assert_eq(int(migrated["profile"]["bonus_talent_points"]), 1, "el nodo sale gratis")
-	var hero := CharacterProgression.create(CharacterProfile.from_dict(migrated["profile"]))
-	assert_eq(hero.talents.rank(&"gs_variant"), 1, "el talento sobrevive al saneado")
-	assert_eq(hero.mastery.selected_variant(GREAT, 0).id, &"slam_aftershock", "y la variante sigue elegida")
-	assert_eq(hero.talents.rank(&"st_variant"), 0, "sin variante elegida no hay regalo")
 
 
 ## Aprende un nodo de talento sin pasar por sus requisitos (con su punto de regalo).

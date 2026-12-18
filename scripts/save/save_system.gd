@@ -18,8 +18,6 @@ extends RefCounted
 ## - JSON y no .tres: un .tres modificado podría ejecutar código al cargarse.
 
 const SCHEMA_VERSION := 10
-## Bandera de la historia: avisar de que la venta al recoger ya no existe (formato 10).
-const AUTO_SELL_NOTICE := "notice_auto_sell_removed"
 const FILE_NAME := "profile.json"
 
 enum Status { OK, NO_SAVE, RECOVERED_FROM_BACKUP, CORRUPT, TOO_NEW }
@@ -189,148 +187,10 @@ func _read(path: String) -> LoadResult:
 	return result
 
 
-## Lleva un documento de cualquier formato anterior al actual, paso a paso.
-## Devuelve {} si no hay forma de migrarlo.
+## Comprueba el formato. Sólo hay partidas de prueba (v0.80.0): las de formatos anteriores
+## ya no se convierten y se tratan como no reconocidas. Cuando cambie el formato con
+## jugadores de verdad, aquí irán los pasos de conversión ({formato_origen: Callable}).
 static func migrate(document: Dictionary) -> Dictionary:
-	var current := document.duplicate(true)
-	var schema := int(current.get("schema", 0))
-	var steps := _migrations()
-	while schema < SCHEMA_VERSION:
-		if not steps.has(schema):
-			return {}
-		current = (steps[schema] as Callable).call(current)
-		schema += 1
-		current["schema"] = schema
-	return current
-
-
-## {formato_origen: Callable(documento) -> documento del formato siguiente}.
-## Ejemplo para un futuro formato 4:
-##   3: _migrate_3_to_4  (p. ej. añadir "gold": 0 al perfil)
-static func _migrations() -> Dictionary:
-	return {0: _migrate_0_to_1, 1: _migrate_1_to_2, 2: _migrate_2_to_3, 3: _migrate_3_to_4, 4: _migrate_4_to_5, 5: _migrate_5_to_6, 6: _migrate_6_to_7, 7: _migrate_7_to_8, 8: _migrate_8_to_9, 9: _migrate_9_to_10}
-
-
-## Formato 0: prototipo sin "schema" ni "meta" (sólo el perfil en la raíz).
-static func _migrate_0_to_1(document: Dictionary) -> Dictionary:
-	if document.has("profile"):
-		return document
-	return {"meta": {}, "profile": document}
-
-
-## Formato 2: los atributos dejan de crecer solos y se reparten con puntos.
-## Las partidas antiguas empiezan sin puntos asignados: reciben todos los que
-## corresponden a su nivel para repartirlos como quieran.
-static func _migrate_1_to_2(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.has("attributes"):
-		profile["attributes"] = {}
-	profile["bonus_attribute_points"] = int(profile.get("bonus_attribute_points", 0))
-	document["profile"] = profile
-	return document
-
-
-## Formato 3: maestría de arma. Las partidas antiguas empiezan con todas las
-## armas en maestría 1 y la habilidad original.
-static func _migrate_2_to_3(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.has("mastery") or not profile["mastery"] is Dictionary:
-		profile["mastery"] = {}
-	document["profile"] = profile
-	return document
-
-
-## Formato 4: inventario y equipo. Las partidas antiguas reciben el equipo
-## inicial al cargar (HeroInventory/StarterKit) conservando el arma que llevaban.
-static func _migrate_3_to_4(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.get("inventory") is Dictionary:
-		profile["inventory"] = {}
-	document["profile"] = profile
-	return document
-
-
-## Formato 5: cartera (oro, gemas y materiales). Las partidas antiguas empiezan sin nada.
-static func _migrate_4_to_5(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.get("wallet") is Dictionary:
-		profile["wallet"] = {}
-	document["profile"] = profile
-	return document
-
-
-## Formato 6: victorias contra jefes (la primera entrega el arma avanzada).
-static func _migrate_5_to_6(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.get("boss_kills") is Dictionary:
-		profile["boss_kills"] = {}
-	document["profile"] = profile
-	return document
-
-
-## Formato 7: estado de los cofres de gemas (semilla y garantía) y gemas cobradas.
-static func _migrate_6_to_7(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.get("chests") is Dictionary:
-		profile["chests"] = {}
-	if not profile.get("gem_awards") is Dictionary:
-		profile["gem_awards"] = {}
-	document["profile"] = profile
-	return document
-
-
-## Formato 8: historia (misiones e hitos). Las partidas anteriores ya conocían todas
-## las funciones: llegan con todo abierto y empiezan las misiones desde el principio.
-static func _migrate_7_to_8(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	if not profile.get("story") is Dictionary:
-		profile["story"] = {"legacy": true}
-	document["profile"] = profile
-	return document
-
-
-## Rama de talentos que abre la variante de cada tipo de arma (prompt 5).
-const VARIANT_TALENTS := {"sword_shield": "sw_variant", "greatsword": "gs_variant", "daggers": "dg_variant", "staff": "st_variant", "bow": "bw_variant"}
-
-
-## Formato 9 (prompt 5): las variantes de habilidad ya no las abre la maestría 3 sino un
-## nodo de talento. Quien tenía una elegida se queda su nodo aprendido y un punto de
-## talento extra para pagarlo: no pierde nada ni tiene que volver a invertir.
-static func _migrate_8_to_9(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	var mastery: Variant = profile.get("mastery", {})
-	var talents: Variant = profile.get("talents", {})
-	if mastery is Dictionary and talents is Dictionary:
-		for key: String in VARIANT_TALENTS:
-			var entry: Variant = mastery.get(key, {})
-			if not entry is Dictionary or (entry.get("variants", {}) as Dictionary).is_empty():
-				continue
-			var talent: String = VARIANT_TALENTS[key]
-			if int(talents.get(talent, 0)) <= 0:
-				talents[talent] = 1
-				profile["bonus_talent_points"] = int(profile.get("bonus_talent_points", 0)) + 1
-		profile["talents"] = talents
-	document["profile"] = profile
-	return document
-
-
-## Formato 10 (v0.51.0): la mochila no tiene límite y ya no se vende nada al recoger.
-## Se borra la preferencia de venta al recoger sin tocar nada más (la mochila, el oro y
-## lo vendido antes se quedan como estaban). Si la tenía puesta, una bandera de la
-## historia hace que Lumo le cuente una vez dónde está ahora la venta rápida.
-static func _migrate_9_to_10(document: Dictionary) -> Dictionary:
-	var profile: Dictionary = document.get("profile", {})
-	var had_auto_sell := int(profile.get("auto_sell_quality", -1)) >= 0
-	profile.erase("auto_sell_quality")
-	if had_auto_sell:
-		var story: Variant = profile.get("story", {})
-		if not story is Dictionary:
-			story = {}
-		var flags: Variant = story.get("flags", {})
-		if not flags is Dictionary:
-			flags = {}
-		flags[AUTO_SELL_NOTICE] = true
-		story["flags"] = flags
-		profile["story"] = story
-	document["profile"] = profile
-	return document
+	if int(document.get("schema", 0)) != SCHEMA_VERSION:
+		return {}
+	return document.duplicate(true)

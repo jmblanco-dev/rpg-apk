@@ -33,9 +33,6 @@ func _init(profile: CharacterProfile) -> void:
 		StarterKit.fill(self, profile)
 	else:
 		_load(profile.inventory)
-		var stored_kit := int(profile.inventory.get("kit", 1))
-		if stored_kit < StarterKit.VERSION:
-			StarterKit.top_up(self, stored_kit, profile)
 	_kit_version = StarterKit.VERSION
 	_ensure_weapon()
 	_store()

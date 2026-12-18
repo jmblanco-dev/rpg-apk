@@ -1011,3 +1011,26 @@ func _busy(at: Vector3) -> bool:
 			if Vector2(at.x - table[id][2].x, at.z - table[id][2].z).length() < 1.8:
 				return true
 	return false
+
+
+## Mapa (v0.80.0): las 3 × 3 salas con sus muros y los huecos de las puertas (el color de
+## cada puerta lo pone WorldMap.draw_temple encima); la niebla tapa las no vistas.
+func paint_map(terrain: MapTerrain) -> void:
+	terrain.use_palette(MapTerrain.TEMPLE)
+	var half := TempleLayout.HALF
+	var room := TempleLayout.ROOM
+	var wall := 0.8
+	terrain.paint(func(p: Vector2) -> int:
+		if absf(p.x) > half + wall or absf(p.y) > half + wall:
+			return MapTerrain.Cell.OUT
+		var lx := fposmod(p.x + half, room)
+		var ly := fposmod(p.y + half, room)
+		if absf(p.x) > half - wall or absf(p.y) > half - wall or lx < wall or lx > room - wall or ly < wall or ly > room - wall:
+			return MapTerrain.Cell.WALL
+		return MapTerrain.Cell.GROUND)
+	for id in TempleLayout.doors_of(temple_floor):
+		var point := TempleLayout.door_point(id)
+		var across := Vector2(1.4, 0) if TempleLayout.door_across_x(id) else Vector2(0, 1.4)
+		var at := Vector2(point.x, point.z)
+		terrain.stamp_line([at - across, at + across], TempleLayout.DOOR_WIDTH, MapTerrain.Cell.PATH)
+	terrain.stamp_obstacles(obstacles)

@@ -35,6 +35,9 @@ var place: String = RegionOne.FOREST
 var temple_floor := 0
 ## Piso de este lugar (el del templo, o el de la cueva: 1 = las Raíces hondas).
 var floor_here := 0
+## Niebla del mapa de este lugar (v0.80.0; null fuera del bosque, la cueva y el templo).
+var fog: MapFog
+var _fog_poll := 0.0
 
 var torch_puzzle := RegionPuzzles.TorchPuzzle.new()
 var block_puzzle := RegionPuzzles.BlockPuzzle.new()
@@ -112,6 +115,7 @@ func setup(main_node: Node) -> void:
 	_refresh_chests(false)
 	story.quest_started.connect(_on_quest_started)
 	story.changed.connect(refresh)
+	_setup_fog()
 	refresh()
 
 
@@ -301,6 +305,7 @@ func _process(delta: float) -> void:
 	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()
+	_poll_fog(delta)
 	_check_thorns(delta)
 	if place == RegionOne.FOREST:
 		_check_root()
@@ -331,6 +336,30 @@ func _process(delta: float) -> void:
 				player.progression.at_base = in_village
 
 
+## Niebla: lo pisado y lo que alumbran las fogatas ya encendidas de este lugar.
+func _setup_fog() -> void:
+	fog = MapFog.of(arena, story, place, floor_here)
+	if fog == null:
+		return
+	var fires: Dictionary = arena.get("campfires") if arena.get("campfires") != null else {}
+	for id: StringName in fires:
+		if state.is_discovered(id):
+			fog.reveal((fires[id] as Node3D).global_position, MapFog.CAMP_REVEAL, story)
+
+
+func _poll_fog(delta: float) -> void:
+	if fog == null:
+		return
+	_fog_poll -= delta
+	if _fog_poll > 0.0:
+		return
+	_fog_poll = 0.35
+	if place == RegionOne.TEMPLE:
+		fog.refresh()
+		return
+	fog.reveal(player.global_position, MapFog.REVEAL if place == RegionOne.FOREST else MapFog.INTERIOR_REVEAL, story)
+
+
 func _discover_campfires() -> void:
 	var fires: Dictionary = arena.get("campfires") if arena.get("campfires") != null else {}
 	for id: StringName in fires:
@@ -343,6 +372,8 @@ func _discover_campfires() -> void:
 		state.discover(id)
 		story.set_flag("r1_last_wp", String(id))
 		fire.light(true)
+		if fog:
+			fog.reveal(fire.global_position, MapFog.CAMP_REVEAL, story)
 		Sfx.play(Sfx.MASTERY_UP)
 		hud.show_notice("Fogata descubierta", RegionOne.waypoint_name(id), Color(1.0, 0.7, 0.35), 2.6)
 		story.notify(QuestObjective.Type.REACH, &"waypoint")

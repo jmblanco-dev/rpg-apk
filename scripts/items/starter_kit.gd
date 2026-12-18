@@ -1,7 +1,7 @@
 class_name StarterKit
 extends RefCounted
 ## Equipo con el que empieza cada héroe (también las partidas anteriores al inventario).
-## VERSION sube cuando el kit cambia: las partidas con un kit anterior reciben lo nuevo (top_up).
+## VERSION: versión del kit inicial (se guarda en el inventario como «kit»).
 ##
 ## - Puesto: el arma afín de su clase (HeroOrigin) y la ropa de su clase (OUTFITS):
 ##   piezas comunes de verdad, que se ven en el héroe y se cambian por otras.
@@ -57,28 +57,6 @@ static func fill(inventory: HeroInventory, profile: CharacterProfile) -> void:
 		inventory.equipped[item.slot()] = item
 	if test_wardrobe:
 		_add_wardrobe(inventory)
-
-
-## Partidas con un kit anterior: reciben lo que se añadió después (sin tocar lo que tienen).
-static func top_up(inventory: HeroInventory, from_version: int, profile: CharacterProfile = null) -> void:
-	if from_version < 2:
-		var pants := GearItem.create(&"traveler_pants")
-		if inventory.get_equipped(GearSlot.Slot.LEGS) == null:
-			inventory.equipped[GearSlot.Slot.LEGS] = pants
-		else:
-			inventory.bag.append(pants)
-		for entry: Array in [[&"leather_gloves", G.UNCOMMON], [&"duelist_gloves", G.MYTHIC], [&"iron_greaves", G.RARE]]:
-			inventory.bag.append(GearItem.create(entry[0], entry[1]))
-	if from_version < 3:
-		# La ropa de su clase: se pone donde no hay nada; lo demás, a la mochila.
-		for id: StringName in outfit_ids(profile.get_look() if profile else "knight"):
-			var item := GearItem.create(id)
-			if inventory.get_equipped(item.slot()) == null:
-				inventory.equipped[item.slot()] = item
-			else:
-				inventory.bag.append(item)
-		if test_wardrobe:
-			_add_wardrobe(inventory)
 
 
 ## Una pieza de cada armadura y cada arma (las avanzadas, épicas). Sólo pruebas.

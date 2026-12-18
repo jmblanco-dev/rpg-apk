@@ -26,6 +26,10 @@ const SWING_PERIOD := 3.2
 var _body: Node3D
 var _arm: Node3D
 var _mark: Label3D
+var _hint: Label3D
+## v0.80.0: chispas del yunque en cada martillazo.
+var _sparks: CPUParticles3D
+var _was_down := false
 var _time: float = 0.0
 ## Piezas que se están juntando (ver MergedParts): las del cuerpo y las del brazo.
 var _body_parts := MergedParts.new(0.3)
@@ -51,6 +55,30 @@ func _ready() -> void:
 	_mark.position = Vector3(0, 2.15, 0)
 	_mark.visible = false
 	add_child(_mark)
+	_hint = NpcBark.make_hint_label(2.15)
+	add_child(_hint)
+	_sparks = CPUParticles3D.new()
+	_sparks.name = "AnvilSparks"
+	_sparks.one_shot = true
+	_sparks.emitting = false
+	_sparks.amount = 10
+	_sparks.lifetime = 0.45
+	_sparks.explosiveness = 1.0
+	_sparks.direction = Vector3(0, 1, 0)
+	_sparks.spread = 70.0
+	_sparks.initial_velocity_min = 1.6
+	_sparks.initial_velocity_max = 3.2
+	_sparks.gravity = Vector3(0, -7.0, 0)
+	_sparks.scale_amount_min = 0.03
+	_sparks.scale_amount_max = 0.06
+	var spark_mesh := SphereMesh.new()
+	spark_mesh.radius = 0.5
+	spark_mesh.height = 1.0
+	spark_mesh.radial_segments = 4
+	spark_mesh.rings = 2
+	spark_mesh.material = ToonMaterials.unshaded(Color(1.6, 0.85, 0.3), false, false)
+	_sparks.mesh = spark_mesh
+	add_child(_sparks)
 
 
 func _process(delta: float) -> void:
@@ -63,12 +91,32 @@ func _process(delta: float) -> void:
 		var beat := fmod(t, 0.6) / 0.6
 		swing = sin(beat * PI) if beat < 0.75 else 0.0
 	_arm.rotation.x = -0.3 - swing * 1.3
+	# El martillo toca el yunque cuando el arco acaba: chispas.
+	var down := t < 1.2 and fmod(t, 0.6) / 0.6 >= 0.72
+	if down and not _was_down and is_visible_in_tree():
+		_sparks.global_position = _arm.to_global(Vector3(0, -0.38, 0.62))
+		_sparks.restart()
+	_was_down = down
+	if _hint.visible:
+		_hint.position.y = 2.15 + sin(_time * 3.0) * 0.06
 	if _mark.visible:
 		_mark.position.y = 2.15 + sin(_time * 3.0) * 0.06
 
 
 func set_mark(on: bool) -> void:
 	_mark.visible = on
+	if on:
+		_hint.visible = false
+
+
+## v0.80.0: «+» verde cuando puedes mejorar algo en la forja (la «!» manda).
+func set_hint(on: bool) -> void:
+	if _hint:
+		_hint.visible = on and not _mark.visible
+
+
+func mark_height() -> float:
+	return 2.15
 
 
 func _build() -> void:

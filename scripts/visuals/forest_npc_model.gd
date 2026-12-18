@@ -30,6 +30,10 @@ const PAPER := Color(0.97, 0.92, 0.78)
 var who: Who = Who.PIP
 var _body: Node3D
 var _mark: Label3D
+var _hint: Label3D
+## Malva (v0.80.0): la mano del mortero, que gira, y un soplo verde de vez en cuando.
+var _pestle: Node3D
+var _puff: CPUParticles3D
 var _lantern_material: ShaderMaterial
 var _lantern_light: OmniLight3D
 var _time: float = 0.0
@@ -72,6 +76,10 @@ func _ready() -> void:
 	_mark.position = Vector3(0, mark_height(), 0)
 	_mark.visible = false
 	add_child(_mark)
+	_hint = NpcBark.make_hint_label(mark_height())
+	add_child(_hint)
+	if who == Who.MALVA:
+		_build_pestle()
 
 
 func _process(delta: float) -> void:
@@ -81,6 +89,13 @@ func _process(delta: float) -> void:
 	_body.rotation.z = sin(_time * (1.1 if who != Who.CANO else 0.6)) * 0.04
 	if _mark.visible:
 		_mark.position.y = mark_height() + sin(_time * 3.0) * 0.06
+	if _hint.visible:
+		_hint.position.y = mark_height() + sin(_time * 3.0) * 0.06
+	if _pestle:
+		_pestle.rotation.y = _time * 2.6
+		_body.rotation.x = sin(_time * 2.6) * 0.03
+		if fmod(_time, 4.0) < delta and is_visible_in_tree():
+			_puff.restart()
 
 
 func mark_height() -> float:
@@ -98,6 +113,52 @@ func mark_height() -> float:
 func set_mark(on: bool) -> void:
 	if _mark:
 		_mark.visible = on
+		if on and _hint:
+			_hint.visible = false
+
+
+## v0.80.0: «+» verde de «puedes mejorar o comprar algo» (la «!» manda).
+func set_hint(on: bool) -> void:
+	if _hint:
+		_hint.visible = on and not (_mark and _mark.visible)
+
+
+func _build_pestle() -> void:
+	var mortar := Vector3(0.3, 0.62, 0.32)
+	_pestle = Node3D.new()
+	_pestle.name = "Pestle"
+	_pestle.position = mortar + Vector3(0, 0.06, 0)
+	_body.add_child(_pestle)
+	var stick := MeshInstance3D.new()
+	stick.mesh = PropFactory.box()
+	stick.material_override = ToonMaterials.toon(Color(0.82, 0.8, 0.84), 0.3, false)
+	stick.scale = Vector3(0.035, 0.22, 0.035)
+	stick.position = Vector3(0.03, 0.08, 0)
+	stick.rotation.z = -0.35
+	stick.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_pestle.add_child(stick)
+	_puff = CPUParticles3D.new()
+	_puff.one_shot = true
+	_puff.emitting = false
+	_puff.amount = 6
+	_puff.lifetime = 1.2
+	_puff.explosiveness = 0.8
+	_puff.direction = Vector3(0, 1, 0)
+	_puff.spread = 25.0
+	_puff.initial_velocity_min = 0.3
+	_puff.initial_velocity_max = 0.6
+	_puff.gravity = Vector3(0, 0.25, 0)
+	_puff.scale_amount_min = 0.06
+	_puff.scale_amount_max = 0.12
+	var bubble := SphereMesh.new()
+	bubble.radius = 0.5
+	bubble.height = 1.0
+	bubble.radial_segments = 6
+	bubble.rings = 3
+	bubble.material = ToonMaterials.unshaded(Color(0.6, 1.2, 0.6, 0.8))
+	_puff.mesh = bubble
+	_puff.position = mortar + Vector3(0, 0.12, 0)
+	_body.add_child(_puff)
 
 
 ## Pip: el farol se enciende (vuelven las luciérnagas).
@@ -299,7 +360,6 @@ func _build_malva() -> void:
 	var mortar := Vector3(0.3, 0.62, 0.32)
 	_part(PropFactory.trunk(), mortar, Vector3(0.12, 0.1, 0.12), Color(0.72, 0.72, 0.76))
 	_part(PropFactory.prism_column(2), mortar + Vector3(0, 0.05, 0), Vector3(0.1, 0.01, 0.1), Color(0.55, 0.85, 0.45))
-	_part(PropFactory.box(), mortar + Vector3(0.02, 0.12, 0), Vector3(0.035, 0.2, 0.035), Color(0.82, 0.8, 0.84), Vector3(0, 0, -0.4))
 
 
 ## Las piezas de más de 0,35 m llevan contorno.

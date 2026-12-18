@@ -133,3 +133,41 @@ func test_canvas_batch_rounded_boxes_fit_their_rect() -> void:
 	assert_true(radii.x + radii.y <= rect.size.x + 0.01 and radii.x + radii.w <= rect.size.y + 0.01, "los radios caben en la caja")
 	for point in CanvasBatch._rounded(rect, radii, 8):
 		assert_true(rect.grow(0.01).has_point(point), "el contorno no se sale")
+
+
+# --- Niebla del mapa y tenderos (v0.80.0) ------------------------------------------------
+
+func test_map_fog_reveals_a_circle_and_saves_it() -> void:
+	var story := StoryProgress.new(CharacterProfile.create("Lia", CharacterProfile.Sex.FEMALE, "rogue"))
+	var fog := MapFog.new()
+	fog.setup_grid(Vector2(-40, -40), Vector2(80, 80), MapFog.CELL)
+	fog.key = "map_fog_test"
+	assert_false(fog.is_revealed(Vector3.ZERO), "empieza cubierto")
+	assert_true(fog.reveal(Vector3.ZERO, 10.0, story))
+	assert_true(fog.is_revealed(Vector3(6, 0, 0)))
+	assert_false(fog.is_revealed(Vector3(30, 0, 30)), "lo lejano sigue cubierto")
+	assert_true(fog.is_revealed(Vector3(200, 0, 0)), "fuera del mapa no hay niebla")
+	assert_false(fog.reveal(Vector3.ZERO, 10.0, story), "repetir no cambia nada")
+	var ratio := fog.revealed_ratio()
+	assert_true(ratio > 0.03 and ratio < 0.15, "un círculo de 10 m en 80×80 m (%.3f)" % ratio)
+	var again := MapFog.new()
+	again.setup_grid(Vector2(-40, -40), Vector2(80, 80), MapFog.CELL)
+	again._load(story.flag("map_fog_test", ""))
+	assert_true(again.is_revealed(Vector3(6, 0, 0)), "se recupera de la historia")
+	assert_eq(again.revealed_ratio(), ratio)
+	var texture := fog.get_texture()
+	assert_eq(texture.get_width(), fog.width)
+	assert_eq(fog.uv(Vector3(-40, 0, -40)), Vector2.ZERO)
+
+
+func test_shopkeepers_hint_when_something_is_affordable() -> void:
+	var hero := CharacterProgression.create(CharacterProfile.create("Lia", CharacterProfile.Sex.FEMALE, "rogue"))
+	assert_false(NpcBark.apothecary_ready(hero), "sin oro y con el cinturón lleno, nada")
+	hero.potions.consume(PotionBelt.HEALTH)
+	hero.wallet.add_gold(PotionBelt.PRICE)
+	assert_true(NpcBark.apothecary_ready(hero), "puede rellenar")
+	assert_eq(NpcBark.malva_line(hero, null), "Te quedan frascos vacíos, cariño. ¿Te los lleno?")
+	hero.wallet.add_gold(100000)
+	for slot: int in GearSlot.all():
+		hero.wallet.add_material(&"iron_ore", 50)
+	assert_false(NpcBark.bram_line(hero, null).is_empty())

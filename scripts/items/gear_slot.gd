@@ -12,9 +12,6 @@ const NAMES := {
 	Slot.WEAPON: "Arma", Slot.HEAD: "Casco", Slot.CHEST: "Pechera", Slot.HANDS: "Guantes",
 	Slot.LEGS: "Pantalones", Slot.FEET: "Botas", Slot.NECK: "Collar", Slot.RING: "Anillo",
 }
-## Claves antiguas que se siguen aceptando al cargar (v0.13.0 tenía «amulet»).
-const LEGACY_KEYS := {"amulet": Slot.NECK}
-
 
 static func all() -> Array[int]:
 	return [Slot.WEAPON, Slot.HEAD, Slot.CHEST, Slot.HANDS, Slot.LEGS, Slot.FEET, Slot.NECK, Slot.RING]
@@ -28,7 +25,7 @@ static func from_key(value: String) -> int:
 	for slot: int in KEYS:
 		if KEYS[slot] == value:
 			return slot
-	return LEGACY_KEYS.get(value, -1)
+	return -1
 
 
 static func display_name(slot: int) -> String:
