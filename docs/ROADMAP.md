@@ -572,6 +572,26 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.91.0 — Cada paraje con su luz
+
+- **Luz por paraje** (`ZoneLight`, sólo en el Bosque): el mapa tiene nueve parajes y
+  tenía una sola luz. Ahora, según dónde esté el héroe, el color del sol, la luz ambiente,
+  la niebla y la gradación de color van en unos dos segundos hacia el tono del paraje, y
+  entre parajes vuelven al del Bosque: aldea cálida, Bosque marchito de polvo amarillento,
+  Cascada fría y azulada, Claro de la higuera dorado, Hondonada verde de bruma, Cresta gris
+  tibia y Ciénaga verde oscura. No toca la saturación, el brillo ni la fuerza del sol (los
+  anima RestoreWave). Coste: unas asignaciones por fotograma; la rampa de la gradación se
+  rehace sólo cuando cambia.
+- **Lugares de referencia** en los dos parajes que no tenían nada propio:
+  - **El Gran Seco** (Bosque marchito, `RegionOne.GREAT_DEADWOOD`): un árbol muerto de unos
+    6 m con raíces que asoman; al volver el color florece con una copa rosa y verde.
+  - **El Hito de ceniza** (Cresta de ceniza, `RegionOne.ASH_CAIRN`): tres piedras altas
+    inclinadas con una losa encima y un anillo de cantos.
+  - Los dos están reservados en el trazado (el decorado no planta árboles encima). Más
+    altos se saldrían por arriba de la vista cenital.
+- Tests: la luz de cada paraje y que los lugares de referencia caen en su paraje, fuera
+  del camino y lejos del río.
+
 ## v0.90.0 — Una pradera con flores
 
 El Bosque ya tenía hojas que caen, luciérnagas, niebla de profundidad, gradación por zona,

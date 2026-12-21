@@ -168,3 +168,25 @@ func test_streamer_loads_the_forest_around_the_hero() -> void:
 	assert_true(decor.hits_obstacle(Vector3(9999, 0, 9999), 0.5) == false, "lejos no hay troncos")
 	streamer.free()
 	hero.free()
+
+
+## v0.91.0: cada paraje del Bosque tiene su luz y entre parajes vuelve la del Bosque.
+func test_each_place_has_its_own_light() -> void:
+	var base: Dictionary = ZoneAtmosphere.ZONES[StoryProgress.FOREST]
+	var light := ZoneLight.create(null, null, null, base)
+	for id: StringName in ZoneLight.LOOKS:
+		var center: Vector3 = RegionOne.ZONES[id][1]
+		var look := light.target_at(center)
+		assert_true((look["fog"] as Color).is_equal_approx(ZoneLight.LOOKS[id]["fog"]), "%s: su niebla en el centro" % id)
+	var between := light.target_at(Vector3(-130, 0, 110))
+	assert_true((between["sun"] as Color).is_equal_approx(base["sun"]), "lejos de los parajes, la luz del Bosque")
+	light.free()
+
+
+## v0.91.0: los lugares de referencia caen dentro de su paraje, fuera del camino y del agua.
+func test_landmarks_sit_in_their_place() -> void:
+	for pair: Array in [[RegionOne.GREAT_DEADWOOD, &"withered"], [RegionOne.ASH_CAIRN, &"ridge"]]:
+		var at: Vector3 = pair[0]
+		assert_eq(RegionOne.zone_at(at), pair[1], "%s en su paraje" % pair[1])
+		assert_true(ForestLayout.path_amount(at.x, at.z) < 0.1, "%s fuera del camino" % pair[1])
+		assert_true(ForestLayout.river_distance(Vector2(at.x, at.z)) > 5.0, "%s lejos del río" % pair[1])

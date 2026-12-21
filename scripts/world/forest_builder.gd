@@ -143,6 +143,7 @@ func build() -> void:
 	_build_thorn_pocket()
 	_build_vermin_nest()
 	_build_stump_ring()
+	_build_landmarks()
 	_build_river()
 	_build_barriers()
 	side = SideProps.build(self)
@@ -1288,6 +1289,54 @@ func _build_stump_ring() -> void:
 	for i in 6:
 		var angle := TAU * i / 6.0
 		_add_stump(ring + Vector3(cos(angle), 0, sin(angle)) * 2.2, 0.8)
+
+
+# --- Lugares de referencia (v0.91.0) ------------------------------------------------
+
+## El Gran Seco y el Hito de ceniza: siluetas que se reconocen de lejos en los dos
+## parajes que no tenían nada propio (el resto ya tenía higuera, cascada, aldea o puerta).
+func _build_landmarks() -> void:
+	_build_great_deadwood(RegionOne.GREAT_DEADWOOD)
+	_build_ash_cairn(RegionOne.ASH_CAIRN)
+
+
+## Árbol muerto enorme (unos 6 m: más alto se sale por arriba de la vista cenital) con raíces que asoman. Al volver el color florece: una
+## copa rosada y verde que va en el lote de lo que florece.
+func _build_great_deadwood(at: Vector3) -> void:
+	const SIZE := 2.2
+	_contact_shadow(at, 2.4)
+	_put(PropFactory.dead_tree(1), at, Vector3.ONE * SIZE, Color(0.92, 0.9, 0.9), 0.7)
+	for i in 6:
+		var angle := TAU * i / 6.0 + 0.3
+		var out := Vector3(cos(angle), 0, sin(angle))
+		_put(PropFactory.root_arc(), at + out * 1.5, Vector3(1.0, 0.9, 1.0) * 1.4, DEAD_WOOD_DARK, -angle)
+	_add_obstacle(at, 1.0)
+	_target_batch = _bloom_batch
+	_foliage = true
+	var crowns := [[Vector3(0.0, 6.3, 0.0), 1.8, Color(0.98, 0.72, 0.8)], [Vector3(1.4, 5.0, 0.5), 1.4, Color(0.6, 0.82, 0.4)],
+		[Vector3(-1.2, 5.2, -0.7), 1.5, Color(0.95, 0.66, 0.76)], [Vector3(-0.3, 4.6, 1.4), 1.25, Color(0.56, 0.8, 0.38)]]
+	for crown: Array in crowns:
+		var size: float = crown[1]
+		_put(PropFactory.blob_lite(int(size * 10) % 4), at + (crown[0] as Vector3), Vector3(1.0, 0.8, 1.0) * size, crown[2], size)
+	_foliage = false
+	_target_batch = null
+
+
+## Tres piedras altas inclinadas hacia dentro con una losa encima, sobre un anillo de cantos.
+func _build_ash_cairn(at: Vector3) -> void:
+	var stone := Color(0.6, 0.57, 0.58)
+	_contact_shadow(at, 2.4)
+	for i in 3:
+		var angle := TAU * i / 3.0 + 0.5
+		var out := Vector3(cos(angle), 0, sin(angle))
+		# Inclinación hacia el centro: gira sobre el eje perpendicular a `out`.
+		var tilt := Vector3(out.z, 0, -out.x) * -0.12
+		_put(PropFactory.box(), at + out * 1.05 + Vector3(0, 1.5, 0), Vector3(0.75, 3.0, 0.5), stone.darkened(0.05 * i), -angle + PI * 0.5, true, tilt)
+		_add_obstacle(at + out * 1.05, 0.5)
+	_put(PropFactory.flagstone(), at + Vector3(0, 3.05, 0), Vector3(1.75, 0.32, 1.6), stone.lightened(0.12), 0.4)
+	for i in 9:
+		var angle := TAU * i / 9.0
+		_put(PropFactory.pebble(i % 4), at + Vector3(cos(angle), 0.06, sin(angle)) * 2.2, Vector3(0.3, 0.2, 0.28), _vary(STONE_DARK, 0.04), angle, false)
 
 
 # --- Río, puente y vados ------------------------------------------------------------

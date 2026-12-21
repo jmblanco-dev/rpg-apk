@@ -142,6 +142,11 @@ const FALL_GROTTO := Rect2(35.6, -89.6, 8.8, 5.0)
 
 ## Recinto de rocas con espinas en la entrada (zona de habilidad: se cruza rodando).
 const THORN_POCKET := Vector3(47.0, 0.0, 10.0)
+## v0.91.0: lugares de referencia de los parajes que no tenían ninguno, junto al camino.
+## El Gran Seco (Bosque marchito): un árbol muerto enorme que florece al final del capítulo.
+const GREAT_DEADWOOD := Vector3(20.0, 0.0, 22.0)
+## El Hito de ceniza (Cresta de ceniza): tres piedras altas con una losa encima.
+const ASH_CAIRN := Vector3(96.0, 0.0, -31.0)
 
 # --- Cueva de raíces (interior) -------------------------------------------------------
 
