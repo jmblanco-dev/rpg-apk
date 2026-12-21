@@ -2083,6 +2083,13 @@ func _run() -> void:
 	hud0.dialogue.skip_all()
 	await process_frame
 	_check(not paused, "al acabar el diálogo sigue el juego")
+	# v0.84.0: los grupos del prólogo salen de uno en uno.
+	var prologue_spawner: EnemySpawner = main.get("spawner")
+	for i in 900:
+		if prologue_spawner.camp_alive_count() > 0:
+			break
+		await process_frame
+	_check(prologue_spawner.camp_alive_count() == 2 and prologue_spawner.camps_waiting() == prologue_spawner.camps.size() - 1, "prólogo: primero sale un solo grupo (%d vivos, %d esperando)" % [prologue_spawner.camp_alive_count(), prologue_spawner.camps_waiting()])
 	story.notify(QuestObjective.Type.KILL, &"", 3)
 	_check(story.step_of(story.tracked()) == 1 and hud0.quest_tracker.objective == "Usa el truco de tu arma", "la misión pasa al siguiente paso")
 	hud0.dialogue.skip_all()

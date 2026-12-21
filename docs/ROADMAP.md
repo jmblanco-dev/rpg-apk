@@ -572,6 +572,23 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.84.0 — Un prólogo con calma y consejos a su tiempo
+
+- **Enemigos del prólogo por grupos** (`EnemySpawner.staged`): primero salen dos limos
+  junto al portal. Cada grupo siguiente aparece (con una nube) cuando del anterior queda uno
+  o ninguno. Antes salían los cinco grupos a la vez, doce enemigos, mientras aún se
+  aprendía a moverse. Los dos primeros grupos no llevan esporas.
+- **Cada guía, cuando pasa lo que enseña** (`StoryFeatures.MILESTONES`):
+  - el truco del arma, tras 6 golpes (o a la tercera baja), no con la primera baja;
+  - el inventario, con la primera pieza (como antes);
+  - los atributos, al subir de nivel por primera vez. Antes salían con el jefe del
+    prólogo, junto a los talentos, que siguen ahí.
+- **«Mejor que lo tuyo» mira tu clase** (`GearAdvisor`): calcula tus estadísticas finales
+  con la pieza puesta y con la tuya, con el escalado de tu arma, y compara el ataque (daño,
+  crítico, velocidad, enfriamiento) y el aguante (vida y defensa). A una pícara ya no le
+  ofrece un sombrero de maga Épico por ser Épico. Las armas siguen igual: del mismo tipo y
+  con más daño.
+
 ## v0.83.0 — Ningún cuarto sin llave y fuego de verdad
 
 - **Templo sin callejones** (`RegionState.temple_key_stranded`, `rescue_temple_key`): si te

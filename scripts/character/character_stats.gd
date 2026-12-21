@@ -57,6 +57,14 @@ func preview_with_allocated(points: Dictionary) -> CharacterStats:
 	return copy
 
 
+## Copia con otra lista de modificadores en una fuente (v0.84.0, GearAdvisor: ¿cómo
+## quedaría el héroe con esta pieza puesta?).
+func preview_with_source(source: StringName, modifiers: Array) -> CharacterStats:
+	var copy := preview_with_allocated(_allocated)
+	copy._sources[source] = modifiers.duplicate()
+	return copy
+
+
 func set_allocated(points: Dictionary) -> void:
 	_allocated = points.duplicate()
 	_invalidate()

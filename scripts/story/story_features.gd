@@ -20,10 +20,14 @@ const PORTALS := &"portals"
 
 ## Hito → funciones que abre.
 const MILESTONES := {
-	&"first_kill": [SECONDARY_SKILL],
+	# v0.84.0: cada guía sale cuando pasa lo que enseña. La habilidad, tras varios golpes
+	# (antes con la primera baja, aún aprendiendo a pegar); los atributos, al subir de nivel
+	# por primera vez (antes con el jefe del prólogo, junto a los talentos).
+	&"first_hits": [SECONDARY_SKILL],
 	&"first_loot": [EQUIPMENT],
+	&"first_level": [ATTRIBUTES],
 	&"prologue_subboss": [MAIN_SKILL],
-	&"prologue_boss": [ATTRIBUTES, TALENTS],
+	&"prologue_boss": [TALENTS],
 	&"reach_plaza": [FORGE],
 	&"first_rare": [TUNING],
 	&"fusion_ready": [FUSION],

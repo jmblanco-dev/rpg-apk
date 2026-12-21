@@ -106,13 +106,15 @@ func player_start() -> Vector3:
 
 
 ## Prólogo: grupos pequeños camino de la guarida (sin los nuevos tipos del bosque).
+## v0.84.0: en orden de salida (EnemySpawner.staged): de cerca del portal hacia fuera, y
+## los dos primeros grupos sin esporas (primero se aprende a pegar y a rodar).
 func camp_layout() -> Array:
 	return [
 		{"at": Vector3(-1.5, 0, -6.5), "members": [&"slime", &"slime"]},
-		{"at": Vector3(-6.0, 0, 3.5), "members": [&"slime", &"spore"]},
+		{"at": Vector3(-6.0, 0, 3.5), "members": [&"slime", &"slime"]},
 		{"at": Vector3(2.5, 0, 4.0), "members": [&"slime", &"slime", &"spore"]},
+		{"at": Vector3(-8.0, 0, 9.0), "members": [&"slime", &"spore"]},
 		{"at": Vector3(8.5, 0, 7.5), "members": [&"spore", &"slime"]},
-		{"at": Vector3(-8.0, 0, 9.0), "members": [&"slime", &"slime"]},
 	]
 
 

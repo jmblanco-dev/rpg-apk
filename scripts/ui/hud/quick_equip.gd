@@ -29,16 +29,9 @@ func _ready() -> void:
 	set_process(false)
 
 
-## ¿Merece la pena ofrecerla? Ranura vacía, más calidad, o igual calidad y más nivel
-## (en armas, además, del mismo tipo y con más daño: cambiar de tipo es otra decisión).
-static func is_upgrade(candidate: GearItem, current: GearItem) -> bool:
-	if candidate == null:
-		return false
-	if current == null:
-		return true
-	if candidate.is_weapon():
-		return candidate.weapon.style == current.weapon.style and candidate.weapon_damage() > current.weapon_damage()
-	return candidate.quality > current.quality or (candidate.quality == current.quality and candidate.level > current.level)
+## ¿Merece la pena ofrecerla? v0.84.0: lo decide GearAdvisor con tus estadísticas y tu arma.
+static func is_upgrade(progression: CharacterProgression, candidate: GearItem) -> bool:
+	return GearAdvisor.is_upgrade(progression, candidate)
 
 
 ## Ofrece la mejor de las piezas recién recogidas, si alguna mejora lo puesto.
@@ -46,11 +39,14 @@ func offer(items: Array[GearItem]) -> void:
 	if progression == null:
 		return
 	var best: GearItem = null
+	var best_gain := -INF
 	for candidate in items:
-		if not progression.inventory.owns(candidate) or not is_upgrade(candidate, progression.inventory.get_equipped(candidate.slot())):
+		if not progression.inventory.owns(candidate) or not is_upgrade(progression, candidate):
 			continue
-		if best == null or candidate.quality > best.quality:
+		var value := GearAdvisor.gain(progression, candidate) + candidate.quality * 0.001
+		if best == null or value > best_gain:
 			best = candidate
+			best_gain = value
 	if best == null:
 		return
 	item = best

@@ -589,10 +589,33 @@ func test_region_one_takes_the_hero_to_level_10_to_12() -> void:
 
 ## v0.73.0: «Equipar» al recoger sólo se ofrece si mejora lo puesto (armas, del mismo tipo).
 func test_quick_equip_offers_only_upgrades() -> void:
+	var hero := CharacterProgression.create(CharacterProfile.create("Prueba", CharacterProfile.Sex.MALE, "knight"))
 	var low := GearItem.create(&"knight_sword", WeaponQuality.Grade.COMMON)
 	var high := GearItem.create(&"knight_sword", WeaponQuality.Grade.EPIC)
 	var other := GearItem.create(&"greatsword", WeaponQuality.Grade.LEGENDARY)
-	assert_true(QuickEquip.is_upgrade(high, low), "más calidad, mismo tipo")
-	assert_false(QuickEquip.is_upgrade(low, high), "peor, no")
-	assert_false(QuickEquip.is_upgrade(other, low), "otro tipo de arma es otra decisión")
-	assert_true(QuickEquip.is_upgrade(low, null), "ranura vacía, sí")
+	hero.inventory.add(low)
+	hero.equip_item(low)
+	assert_true(QuickEquip.is_upgrade(hero, high), "más calidad, mismo tipo")
+	hero.inventory.add(high)
+	hero.equip_item(high)
+	assert_false(QuickEquip.is_upgrade(hero, low), "peor, no")
+	assert_false(QuickEquip.is_upgrade(hero, other), "otro tipo de arma es otra decisión")
+
+
+## v0.84.0: la recomendación mira tu clase y tu arma, no sólo la calidad.
+func test_gear_advice_follows_the_class() -> void:
+	var rogue := CharacterProgression.create(CharacterProfile.create("Pícara", CharacterProfile.Sex.FEMALE, "rogue"))
+	var mage := CharacterProgression.create(CharacterProfile.create("Maga", CharacterProfile.Sex.FEMALE, "mage"))
+	for hero: CharacterProgression in [rogue, mage]:
+		var worn := GearItem.create(&"rogue_hood", WeaponQuality.Grade.COMMON) if hero == rogue else GearItem.create(&"apprentice_hat", WeaponQuality.Grade.COMMON)
+		hero.inventory.add(worn)
+		assert_eq(hero.equip_item(worn), "", "se pone la capucha de partida")
+	var mage_hat := GearItem.create(&"apprentice_hat", WeaponQuality.Grade.EPIC)
+	var rogue_hood := GearItem.create(&"rogue_hood", WeaponQuality.Grade.EPIC)
+	assert_false(GearAdvisor.is_upgrade(rogue, mage_hat), "a la pícara no le ofrece un sombrero de maga Épico (%.3f)" % GearAdvisor.gain(rogue, mage_hat))
+	assert_true(GearAdvisor.is_upgrade(rogue, rogue_hood), "sí su capucha Épica (%.3f)" % GearAdvisor.gain(rogue, rogue_hood))
+	assert_true(GearAdvisor.is_upgrade(mage, mage_hat), "a la maga sí su sombrero Épico (%.3f)" % GearAdvisor.gain(mage, mage_hat))
+	var empty := CharacterProgression.create(CharacterProfile.create("Nadie", CharacterProfile.Sex.MALE, "knight"))
+	if empty.inventory.get_equipped(GearSlot.Slot.HEAD):
+		empty.unequip_slot(GearSlot.Slot.HEAD)
+	assert_true(GearAdvisor.is_upgrade(empty, GearItem.create(&"iron_helm")), "ranura vacía, sí")

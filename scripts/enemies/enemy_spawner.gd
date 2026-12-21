@@ -41,6 +41,14 @@ var camps: Array = []
 var _camp_alive: Array = []
 ## Separación de los miembros de un grupo alrededor de su centro.
 const CAMP_SPREAD := 1.7
+## v0.84.0: campamentos por turnos (el prólogo). Sale el primero; el siguiente aparece cuando
+## de los que hay queda STAGE_LEFT o menos vivos, STAGE_DELAY segundos después. Antes salían
+## los cinco a la vez (doce enemigos) mientras aún se aprendía a moverse.
+var staged := false
+const STAGE_LEFT := 1
+const STAGE_DELAY := 1.4
+var _next_camp := 0
+var _stage_waiting := false
 
 
 func setup(player: Player, arena: ArenaBuilder) -> void:
@@ -117,29 +125,58 @@ func spawn_camps() -> void:
 	clear_camps(false)
 	_camp_alive.clear()
 	for i in camps.size():
-		var camp: Dictionary = camps[i]
-		var members: Array = camp["members"]
-		var alive: Array[Enemy] = []
-		for k in members.size():
-			var scene: PackedScene = camp_scenes.get(members[k])
-			if scene == null:
-				continue
-			var angle := TAU * k / maxf(1.0, members.size()) + i * 1.3
-			var at := _free_near(camp["at"] + Vector3(cos(angle), 0, sin(angle)) * (CAMP_SPREAD if members.size() > 1 else 0.0))
-			var enemy := scene.instantiate() as Enemy
-			# Jefe de grupo (v0.54.0): el primero del campamento, si el campamento lo nombra.
-			if k == 0 and camp.has("leader") and enemy.data:
-				enemy.data = enemy.data.as_leader(String(camp["leader"]))
-			else:
-				# v0.77.0: a veces, un élite con rasgo (EliteAffix).
-				var affix := EliteAffix.roll(_rng, enemy.data)
-				if affix != &"":
-					enemy.data = EliteAffix.make_data(enemy.data, affix)
-			add_child(enemy)
-			enemy.global_position = at
-			enemy.died.connect(_on_camp_enemy_died.bind(i))
-			alive.append(enemy)
-		_camp_alive.append(alive)
+		_camp_alive.append([] as Array[Enemy])
+	_stage_waiting = false
+	_next_camp = 1 if staged else camps.size()
+	for i in (mini(1, camps.size()) if staged else camps.size()):
+		_spawn_camp(i, false)
+
+
+## ¿Quedan campamentos por salir (modo por turnos)?
+func camps_waiting() -> int:
+	return maxi(0, camps.size() - _next_camp)
+
+
+func _spawn_camp(i: int, puff: bool) -> void:
+	var camp: Dictionary = camps[i]
+	var members: Array = camp["members"]
+	var alive: Array[Enemy] = []
+	for k in members.size():
+		var scene: PackedScene = camp_scenes.get(members[k])
+		if scene == null:
+			continue
+		var angle := TAU * k / maxf(1.0, members.size()) + i * 1.3
+		var at := _free_near(camp["at"] + Vector3(cos(angle), 0, sin(angle)) * (CAMP_SPREAD if members.size() > 1 else 0.0))
+		var enemy := scene.instantiate() as Enemy
+		# Jefe de grupo (v0.54.0): el primero del campamento, si el campamento lo nombra.
+		if k == 0 and camp.has("leader") and enemy.data:
+			enemy.data = enemy.data.as_leader(String(camp["leader"]))
+		else:
+			# v0.77.0: a veces, un élite con rasgo (EliteAffix).
+			var affix := EliteAffix.roll(_rng, enemy.data)
+			if affix != &"":
+				enemy.data = EliteAffix.make_data(enemy.data, affix)
+		add_child(enemy)
+		enemy.global_position = at
+		enemy.died.connect(_on_camp_enemy_died.bind(i))
+		alive.append(enemy)
+		if puff:
+			CombatFX.spawn_puff(at)
+	_camp_alive[i] = alive
+
+
+## Modo por turnos: saca el siguiente campamento si los de ahora casi han caído.
+func _advance_stage() -> void:
+	if not staged or _stage_waiting or _next_camp >= camps.size() or camp_alive_count() > STAGE_LEFT:
+		return
+	_stage_waiting = true
+	await get_tree().create_timer(STAGE_DELAY, false).timeout
+	_stage_waiting = false
+	if not is_inside_tree() or paused or _next_camp >= camps.size() or _camp_alive.size() != camps.size():
+		return
+	PerfMonitor.mark(&"aparición")
+	_spawn_camp(_next_camp, true)
+	_next_camp += 1
 
 
 ## Descansar en una hoguera: todos los grupos vuelven a su sitio.
@@ -175,6 +212,7 @@ func _on_camp_enemy_died(enemy: Enemy, camp_index: int) -> void:
 	if camp_index < _camp_alive.size():
 		(_camp_alive[camp_index] as Array).erase(enemy)
 	enemy_killed.emit(enemy)
+	_advance_stage()
 
 
 ## El punto libre más cercano a `point` (en espiral), dentro del mapa.

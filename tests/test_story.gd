@@ -34,10 +34,10 @@ func test_new_heroes_start_with_features_closed() -> void:
 	for feature in StoryFeatures.all_features():
 		assert_false(story.is_unlocked(feature), "%s cerrada al empezar" % feature)
 	assert_true(story.is_unlocked(&"settings"), "lo que no tiene hito está siempre abierto")
-	var opened := story.reach(&"first_kill")
+	var opened := story.reach(&"first_hits")
 	assert_eq(opened, [StoryFeatures.SECONDARY_SKILL] as Array[StringName])
 	assert_true(story.is_unlocked(StoryFeatures.SECONDARY_SKILL))
-	assert_true(story.reach(&"first_kill").is_empty(), "un hito sólo se alcanza una vez")
+	assert_true(story.reach(&"first_hits").is_empty(), "un hito sólo se alcanza una vez")
 
 
 
@@ -269,3 +269,9 @@ func test_tracked_quest_and_tabs() -> void:
 
 ## Partidas con el capítulo 1 anterior: terminado → la región cuenta como hecha; a medias
 ## → empieza la región nueva. Las misiones viejas desaparecen.
+
+func test_guides_open_when_the_action_happens() -> void:
+	var story := StoryProgress.new(_profile())
+	assert_eq(story.reach(&"first_level"), [StoryFeatures.ATTRIBUTES] as Array[StringName], "los atributos se abren al subir de nivel")
+	assert_eq(story.reach(&"first_loot"), [StoryFeatures.EQUIPMENT] as Array[StringName], "el inventario, con la primera pieza")
+	assert_eq(story.reach(&"prologue_boss"), [StoryFeatures.TALENTS] as Array[StringName], "el jefe del prólogo sólo abre los talentos")

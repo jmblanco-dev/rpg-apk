@@ -83,6 +83,10 @@ var boss: Enemy
 var story: StoryProgress
 ## Héroe nuevo en el claro del portal (hasta cruzarlo de vuelta).
 var in_prologue := false
+## v0.84.0: golpes y bajas en esta escena (para enseñar el truco del arma a su tiempo).
+const SKILL_LESSON_HITS := 6
+var _hits_landed := 0
+var _kills_here := 0
 var _leaving := false
 ## Ya se ha montado el mundo al llegar: lo que cambie a partir de aquí se anima.
 var _world_ready := false
@@ -172,6 +176,8 @@ func _ready() -> void:
 		add_child(LightShafts.create(player))
 	spawner.setup(player, arena)
 	spawner.camps = arena.camp_layout()
+	# v0.84.0: en el prólogo los grupos salen de uno en uno.
+	spawner.staged = in_prologue
 	spawner.enemy_killed.connect(_on_enemy_killed)
 	# La Hondonada del Draco (v0.82.0) es sólo la sala del jefe: nada más aparece.
 	if location == RegionOne.LAIR:
@@ -217,7 +223,13 @@ func _ready() -> void:
 	player.progression.leveled_up.connect(func(level: int, _rewards: LevelRewards) -> void:
 		PerfMonitor.mark(&"nivel")
 		if level >= 2:
-			story.reach(&"prologue_subboss"))
+			story.reach(&"prologue_subboss")
+			story.reach(&"first_level"))
+	# v0.84.0: el truco del arma se enseña tras unos cuantos golpes.
+	player.combat.hit_dealt.connect(func(_enemy: Enemy, _critical: bool, _killed: bool) -> void:
+		_hits_landed += 1
+		if _hits_landed >= SKILL_LESSON_HITS:
+			story.reach(&"first_hits"))
 	_connect_story()
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
@@ -317,7 +329,10 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
 	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
-	story.reach(&"first_kill")
+	_kills_here += 1
+	# Por si se gana a golpes de habilidad o de un solo tajo: a la tercera baja, seguro.
+	if _kills_here >= 3:
+		story.reach(&"first_hits")
 	story.notify(QuestObjective.Type.KILL, enemy.data.id)
 	if enemy.data.leader:
 		story.notify(QuestObjective.Type.KILL, &"leader")
