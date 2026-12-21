@@ -38,13 +38,16 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   la longitud de la hoja, ajusta también `get_trail_segments()`.
 - **Iconos de arma**: salen del modelo (`tools/preview/render_weapon_icons.gd`, v0.70.0).
   Tras crear o cambiar un arma, vuelve a sacarlos y `--import` (pasos en `docs/ASSETS.md`).
-- **Armas con forma propia** (hojas curvas, púas, guardas con forma): en Blender **por script**,
-  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`, asignado en `WeaponData.model`. Toma
-  `tools/blender/bark_fangs.py` de plantilla. Objetos con nombre de papel (`Blade`, `Core`,
-  `Gem`, `Guard`, `Pommel`, `Grip`: `HeroModel.MODEL_ROLES`), caras planas, unos 300
-  triángulos por pieza de mano. Los pasos, en `docs/ASSETS.md` («Armas hechas en Blender»).
+- **Armas con forma propia** (hojas curvas, púas, guardas con forma): **en Sculta**, por
+  script: copia `tools/sculta/plantilla.sculta` a `tools/sculta/<id>.sculta` y construye con
+  `sh tools/sculta/build.sh <id>` → `assets/weapons/<id>.glb`, asignado en `WeaponData.model`.
+  Piezas con nombre de papel (`Blade`, `Core`, `Gem`, `Guard`, `Pommel`, `Grip`, `Gold`,
+  `Haft`: `HeroModel.MODEL_ROLES`), `| flat()`, unos 300 triángulos por pieza de mano. Lee
+  `.preview/sculta_<id>.png` y luego `render_preview -- weapon <variante>`. Los pasos, en
+  `docs/ASSETS.md` («Armas hechas en Sculta»). Las cuatro armas de Blender
+  (`tools/blender/`) se quedan allí; sólo se tocan con Blender.
   Criterio: si sólo cambian colores o proporciones, código; si necesita una forma que las
-  primitivas no dan, Blender.
+  primitivas no dan, Sculta.
 - **Armaduras y prendas**: no se modelan. Son piezas de los personajes KayKit
   (`Wardrobe.LOOKS`, esqueleto `Rig_Medium`) teñidas con `ArmorData.dye` (el alfa es la
   fuerza del tinte; la piel no se tiñe). Una prenda nueva = `.tres` en

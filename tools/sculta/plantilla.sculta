@@ -1,0 +1,42 @@
+# Plantilla de arma en Sculta-Pipe (v0.86.x). Cópiala a tools/sculta/<id>.sculta y
+# constrúyela con: sh tools/sculta/build.sh <id>   (docs/ASSETS.md, «Armas hechas en Sculta»).
+#
+# Ejemplo: la Cuchilla del Rey (ember_cleaver), la misma forma que tools/blender/ember_cleaver.py
+# (el .glb del juego sigue saliendo de Blender; ésta sólo sirve de modelo).
+#
+# Reglas:
+#   - Z arriba. La empuñadura en el origen y la hoja hacia -Z (en Godot, -Y); el grosor en Y.
+#     Los bastones suben por +Z. El escudo propio mira hacia -X.
+#   - Cada pieza es una variable con el nombre de su papel (HeroModel.MODEL_ROLES): Blade,
+#     Core, Gem, Guard, Pommel, Grip, Gold, Haft. Godot pone los materiales según ese nombre:
+#     los colores de aquí no se usan. Las piezas de ayuda empiezan por _ y no se exportan.
+#   - Caras planas (| flat()) y pocos lados (segs=4..8): estilo low-poly toon.
+#   - cyl y cone van centrados en at=; rot=(x, y, z) en grados; loft([(z, [(x, y), ...]), ...])
+#     con las secciones de z menor a mayor y los puntos en sentido antihorario.
+#   - Referencia del lenguaje: npx -y -p sculta-3d@0.4.7 sculta spec  (y spec --topic deform).
+
+top = -0.14
+length = 1.36
+short = 0.12
+steps = 9
+def hw(t) = 0.08 + 0.045 * t
+def ring(t, ws, th) = (top - length * t, [(-0.01 - hw(t) * ws, 0), (-0.01 - hw(t) * ws * 0.55, -th), (-0.01 + hw(t) * ws, 0), (-0.01 - hw(t) * ws * 0.55, th)])
+def spike(bx, bz, ax, az, r) = cone(r, 0, sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)), segs=4, rot=(0, atan2(ax - bx, az - bz) * 180 / pi, 0), at=((bx + ax) / 2, 0, (bz + az) / 2))
+
+# Hoja: lomo grueso, filo fino, más ancha hacia el final; la jaula sube el lomo en la punta (bisel).
+Blade = loft([ring(1 - i / steps, 1.0, 0.03) for i in range(steps + 1)])
+  | deform("lattice", corners=[(-0.135, -0.03, -1.5 + short), (0.115, -0.03, -1.5), (-0.135, 0.03, -1.5 + short), (0.115, 0.03, -1.5), (-0.135, -0.03, -0.14), (0.115, -0.03, -0.14), (-0.135, 0.03, -0.14), (0.115, 0.03, -0.14)])
+  | flat()
+# Veta de gel que asoma por las dos caras.
+Core = loft([(top - length * 0.9, [(0.0, -0.002), (0.002, 0.0), (0.0, 0.002), (-0.002, 0.0)])] + [(z, [(x * 0.3 + 0.01, y * 1.5) for (x, y) in pts]) for (z, pts) in [ring(0.82 - 0.76 * i / steps, 1.0, 0.03) for i in range(steps + 1)]])
+  | flat()
+# Trozos de la corona clavados en el lomo, hacia -X.
+_s1 = spike(-0.01 - hw(0.3) + 0.03, top - (length - short) * 0.3, -0.01 - hw(0.3) - 0.1, top - (length - short) * 0.3 + 0.04, 0.035)
+_s2 = spike(-0.01 - hw(0.48) + 0.03, top - (length - short) * 0.48, -0.01 - hw(0.48) - 0.14, top - (length - short) * 0.48 + 0.04, 0.035)
+_s3 = spike(-0.01 - hw(0.66) + 0.03, top - (length - short) * 0.66, -0.01 - hw(0.66) - 0.1, top - (length - short) * 0.66 + 0.04, 0.035)
+Gold = union([_s1, _s2, _s3]) | flat()
+# Guarda con dos ganchos hacia la hoja.
+Guard = union([box(0.5, 0.09, 0.07, at=(0, 0, -0.08)), spike(-0.22, -0.09, -0.3, -0.22, 0.045), spike(0.22, -0.09, 0.3, -0.22, 0.045)]) | flat()
+Gem = sphere(0.055, segs=8, rings=4) | scale(1, 1.35, 1) | move(0, 0, -0.08) | flat()
+Grip = cyl(0.038, 0.3, segs=6, at=(0, 0, 0.1)) | flat()
+Pommel = cone(0.06, 0.02, 0.09, segs=6, at=(0, 0, 0.28)) | flat()

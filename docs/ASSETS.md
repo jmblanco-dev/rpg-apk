@@ -7,11 +7,36 @@
   `assets/characters/kaykit/LICENSE_*.txt`. La atribución no es obligatoria; la damos igualmente.
 - **Armas, enemigos y escenario:** generados por código (`scripts/visuals/`, `scripts/world/`):
   primitivas low-poly, material *toon* con borde (*rim*) y contorno.
-- **Armas con forma propia** (diseño propio): modeladas en Blender **por script**, en
-  `tools/blender/<id>.py` → `assets/weapons/<id>.glb`. Todas las avanzadas (v0.64.1): Colmillos
-  de gel, Égida real (con su escudo, `<id>_shield.glb`), Cuchilla del Rey y Cetro gelatinoso.
+- **Armas con forma propia** (diseño propio): modeladas **por script**. Las nuevas, en
+  Sculta: `tools/sculta/<id>.sculta` → `assets/weapons/<id>.glb`. Las cuatro avanzadas de la
+  v0.64.1 siguen en Blender (`tools/blender/<id>.py`): Colmillos de gel, Égida real (con su
+  escudo, `<id>_shield.glb`), Cuchilla del Rey y Cetro gelatinoso.
 
-## Armas hechas en Blender
+## Armas hechas en Sculta (las nuevas)
+
+[Sculta](https://github.com/wrong-nebula/sculta) es un modelador sin ventana, de código
+abierto (GPL-3.0; la licencia es del programa, no de los modelos que salen de él). El modelo
+sale de un script en su lenguaje (Sculta-Pipe), versionado junto al `.glb`:
+
+```
+cp tools/sculta/plantilla.sculta tools/sculta/<id>.sculta   # y se edita
+sh tools/sculta/build.sh <id>
+```
+
+- `build.sh` usa la versión fijada (`sculta-3d@0.4.7`, por `npx`; sólo hace falta Node). En
+  `--strict`, si una pieza no sale cerrada no escribe nada. Deja el `.glb`, reimporta en Godot
+  y guarda el render de 4 vistas de Sculta en `.preview/sculta_<id>.png`. Unos 5 s en total.
+- Ejes y nombres como en Blender (abajo): Z arriba, la empuñadura en el origen y la hoja hacia
+  −Z; cada pieza es una variable con el nombre de su papel (`Blade`, `Core`, `Gem`, `Guard`,
+  `Pommel`, `Grip`, `Gold`, `Haft`). Las variables que empiezan por `_` no se exportan (piezas
+  de ayuda para unir con `union([...])`).
+- `cyl` y `cone` van centrados en `at=`, `rot=` en grados, `| flat()` para caras planas.
+  `loft` toma secciones a z constante; para inclinar una punta, `deform("lattice", ...)` (lo
+  hace la plantilla). Referencia: `npx -y -p sculta-3d@0.4.7 sculta spec`.
+- La plantilla es la Cuchilla del Rey rehecha en Sculta: comparada en `render_preview` con la
+  de Blender, sale igual (30 triángulos más). Se asigna y se comprueba como abajo.
+
+## Armas hechas en Blender (las de la v0.64.1)
 
 Para lo que las primitivas no dan (hojas curvas, púas, guardas con forma). Blender se usa sin
 ventana y el modelo sale de un script Python versionado, no de un `.blend`:
