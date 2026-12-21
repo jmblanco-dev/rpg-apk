@@ -6,6 +6,8 @@ extends WeaponSkill
 ## Se ve como humo violeta al desaparecer y al aparecer (con un rastro entre ambos),
 ## una ráfaga de tajos sueltos sobre el objetivo y una cruz final; si el objetivo
 ## está malherido, los tajos y la cruz son rojos (ShadowDanceFX).
+## v0.89.0: una marca de sombra bajo el objetivo que se cierra con la ráfaga, cortes más
+## grandes con motas oscuras y un remate que siempre pesa (onda, pausa y sacudida).
 
 @export var reach: float = 8.0
 @export var stabs: int = 5
@@ -51,6 +53,7 @@ class Action extends SkillAction:
 	var target: Enemy
 	var _stab_left := 0.0
 	var _done := 0
+	var _mark: MeshInstance3D
 
 	## Teletransporte a la espalda del objetivo.
 	func blink() -> void:
@@ -68,6 +71,20 @@ class Action extends SkillAction:
 		ShadowDanceFX.streak(from, player.global_position, execution.fx_color)
 		ShadowDanceFX.smoke(player.global_position, execution.fx_color)
 		_stab_left = 0.08
+		_mark_target(execution)
+
+	## Marca de sombra bajo el objetivo: aparece llena y se cierra hasta el remate.
+	func _mark_target(execution: ExecutionSkill) -> void:
+		_mark = CombatFX.create_ground_marker(1.0, Color(0.3, 0.12, 0.45, 0.85))
+		_mark.top_level = true
+		player.add_child(_mark)
+		var radius := target.get_radius() + 0.9
+		_mark.global_position = target.global_position + Vector3(0, 0.05, 0)
+		_mark.scale = Vector3(radius, 1, radius)
+		_mark.set_instance_shader_parameter(&"fill", 1.0)
+		var total := execution.stabs * execution.stab_interval + 0.08
+		var tween := _mark.create_tween()
+		tween.tween_property(_mark, "scale", Vector3(radius * 0.35, 1, radius * 0.35), total).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 
 	func tick(delta: float) -> void:
 		elapsed += delta
@@ -86,13 +103,16 @@ class Action extends SkillAction:
 				player.combat.deal_damage(target, multiplier, execution.knockback if last else 0.0, player.global_position, -1, true)
 				var color := execution.execute_color if low else execution.fx_color
 				if last:
-					# Remate: cruz grande; si estaba malherido, roja y con más peso.
-					ShadowDanceFX.cut(at, color, 2, PI * 0.25, 2.6 if low else 2.1)
-					if low:
-						CombatFX.hitstop(0.08)
-						CombatFX.shake(0.5)
+					# Remate: cruz grande con onda; si estaba malherido, roja y con más peso.
+					ShadowDanceFX.cut(at, color, 2, PI * 0.25, 3.4 if low else 2.8)
+					CombatFX.shockwave(target.global_position, Color(color, 0.85), 2.4 if low else 2.0, 0.3)
+					CombatFX.burst(at, Color(0.25, 0.1, 0.35), 16, 5.0, 0.13, 0.45, -4.0, 180.0)
+					CombatFX.hitstop(0.08 if low else 0.06)
+					CombatFX.shake(0.5 if low else 0.3)
+					_clear_mark()
 				else:
-					ShadowDanceFX.cut(at, color, 1, randf_range(-1.3, 1.3), 1.5)
+					ShadowDanceFX.cut(at, color, 1, randf_range(-1.3, 1.3), 2.0)
+					CombatFX.burst(at, Color(0.3, 0.12, 0.45), 5, 3.0, 0.1, 0.3, -2.0, 180.0)
 		if _done >= execution.stabs and _stab_left <= 0.0:
 			_end()
 
@@ -101,4 +121,10 @@ class Action extends SkillAction:
 
 	func _end() -> void:
 		finished = true
+		_clear_mark()
 		player.set_phasing(&"skill", false)
+
+	func _clear_mark() -> void:
+		if _mark and is_instance_valid(_mark):
+			_mark.queue_free()
+		_mark = null

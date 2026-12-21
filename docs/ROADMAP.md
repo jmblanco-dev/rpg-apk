@@ -572,6 +572,25 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.89.0 — Disparos cargados y una Ejecución que se nota
+
+Revisadas en el juego las diez habilidades de base, ocho ya tenían efectos propios que se
+leen bien (Salto del Juicio, Golpe sísmico, Tormenta de acero, Danza de sombras, Lluvia de
+flechas, Esfera de Éter, Tormenta arcana y Embestida). Flojeaban dos:
+
+- **Disparos de habilidad** (`ShotSkill`: Disparo perforante y Andanada perforante del
+  arco, Flecha helada, Flecha estelar y Abanico de cuchillas de las dagas):
+  - Al cargar, una franja del color de la habilidad marca la trayectoria en el suelo y se
+    ensancha y aviva; la mano chispea (`CombatFX.aim_strip`).
+  - Al soltar, una estela luminosa recorre todo el alcance y se estrecha al apagarse (una
+    por proyectil del abanico), con un anillo y un leve acercamiento de cámara
+    (`CombatFX.tracer`). Antes sólo se veía una flecha diminuta.
+- **Ejecución** (dagas, principal): misma duración y daño.
+  - Una marca de sombra bajo el objetivo al fijarlo, que se cierra con la ráfaga.
+  - Cortes más grandes, con motas oscuras.
+  - El remate siempre pesa: cruz grande, onda, pausa y sacudida (más si estaba malherido).
+- Smoke: la carga y la estela de los cinco disparos se quitan solas.
+
 ## v0.88.0 — Tajos que se ven
 
 Al revisar los golpes en el juego, el problema principal no era la animación sino que el

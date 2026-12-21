@@ -478,6 +478,75 @@ static func create_ground_marker(radius: float, color: Color) -> MeshInstance3D:
 	return marker
 
 
+## Disparo cargado (v0.89.0): franja luminosa a lo largo de la trayectoria, en el suelo,
+## que nace ancha y se estrecha y apaga; se lee aunque el proyectil vaya muy deprisa.
+static var _tracer_mesh: PlaneMesh
+static var _tracer_material: StandardMaterial3D
+
+
+static func _tracer_assets() -> void:
+	if _tracer_mesh == null:
+		_tracer_mesh = PlaneMesh.new()
+		_tracer_mesh.size = Vector2(1, 1)
+		_tracer_material = StandardMaterial3D.new()
+		_tracer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_tracer_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_tracer_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_tracer_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+
+
+## Franja recta en el suelo de `origin` hacia `direction` (aviso de disparo cargado). Se
+## devuelve para que quien la crea la ajuste (`albedo_color`) y la quite.
+static func aim_strip(origin: Vector3, direction: Vector3, length: float, width: float, color: Color) -> MeshInstance3D:
+	_tracer_assets()
+	var flat := Vector3(direction.x, 0, direction.z).normalized()
+	var strip := MeshInstance3D.new()
+	strip.name = "AimStrip"
+	strip.mesh = _tracer_mesh
+	strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := _tracer_material.duplicate() as StandardMaterial3D
+	material.albedo_color = color
+	strip.material_override = material
+	strip.top_level = true
+	if not _spawn(strip, origin):
+		return null
+	strip.global_transform = Transform3D(Basis.looking_at(-flat, Vector3.UP) * Basis.from_scale(Vector3(width, 1, length)), Vector3(origin.x, origin.y + 0.05, origin.z) + flat * length * 0.5)
+	return strip
+
+
+static func tracer(origin: Vector3, direction: Vector3, length: float, color: Color, width: float = 0.5, duration: float = 0.5) -> void:
+	_tracer_assets()
+	var flat := Vector3(direction.x, 0, direction.z).normalized()
+	if flat == Vector3.ZERO:
+		return
+	var pivot := Node3D.new()
+	pivot.name = "Tracer"
+	if not _spawn(pivot, Vector3(origin.x, origin.y + 0.06, origin.z)):
+		return
+	pivot.basis = Basis.looking_at(-flat, Vector3.UP)
+	# Núcleo claro y halo del color, dos franjas.
+	for layer in 2:
+		var strip := MeshInstance3D.new()
+		strip.mesh = _tracer_mesh
+		strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var tint := color if layer == 0 else color.lerp(Color.WHITE, 0.7)
+		var w := width if layer == 0 else width * 0.35
+		strip.position = Vector3(0, 0.01 * layer, length * 0.5)
+		strip.scale = Vector3(w, 1, length)
+		# Material propio: cada franja se apaga por su cuenta (habilidad, pocas a la vez).
+		var material := _tracer_material.duplicate() as StandardMaterial3D
+		material.albedo_color = Color(tint, 0.75 if layer == 0 else 0.95)
+		strip.material_override = material
+		pivot.add_child(strip)
+		var tween := strip.create_tween()
+		tween.set_parallel(true)
+		tween.tween_property(strip, "scale:x", w * 0.15, duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tween.tween_property(strip.material_override, "albedo_color:a", 0.0, duration).set_ease(Tween.EASE_IN)
+	var done := pivot.create_tween()
+	done.tween_interval(duration + 0.02)
+	done.tween_callback(pivot.queue_free)
+
+
 ## Onda expansiva en el suelo.
 static func shockwave(at: Vector3, color: Color, radius: float, duration: float = 0.35) -> void:
 	var marker := create_ground_marker(0.2, color)

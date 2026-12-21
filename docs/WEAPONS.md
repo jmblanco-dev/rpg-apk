@@ -32,7 +32,7 @@ Sinergias buscadas:
 |---|---|
 | Espada y escudo | **Salto del Juicio** (16 s): salta hasta 6 m hacia el objetivo (invulnerable) y cae con la espada: ×3 en 3,2 m y aturde 1,5 s a todos. Marca dorada de caída y sello en el suelo (`JudgmentSealFX`). |
 | Mandoble | **Tormenta de acero** (18 s): gira 2,4 s golpeando cada 0,25 s en 3 m (×0,7 por golpe, unos ×7 en total). Puedes moverte al 55 %. Se ve como un remolino continuo con viento en bucle (`WhirlwindFX`). |
-| Dagas dobles | **Ejecución** (14 s): aparece a la espalda del objetivo (hasta 8 m) y le da 5 puñaladas ×1,1, invulnerable. Doble daño si le queda menos del 35 % de vida. Necesita objetivo. Humo violeta al irse y al aparecer, tajos sobre el objetivo y cruz final; **en rojo** si está malherido. |
+| Dagas dobles | **Ejecución** (14 s): aparece a la espalda del objetivo (hasta 8 m) y le da 5 puñaladas ×1,1, invulnerable. Doble daño si le queda menos del 35 % de vida. Necesita objetivo. Humo violeta al irse y al aparecer, marca de sombra bajo el objetivo que se cierra con la ráfaga, tajos sobre el objetivo y cruz final con onda; **en rojo** si está malherido. |
 | Bastón arcano | **Tormenta arcana** (16 s, 55 de energía): 6 meteoros con aviso en el suelo caen sobre el grupo de enemigos más nutrido a menos de 11 m: uno sobre cada enemigo y el resto en espiral por esa zona (sin enemigos, delante del héroe) (×2,2 elemental en 1,7 m). El círculo de runas marca la zona; meteoros en forma de cometa (v0.66.0). |
 
 ### Series de golpes (v0.64.0)
@@ -75,7 +75,7 @@ violeta con un icono de salto (`PlayerDodge.uses_blink`, `PlayerAnimator._blink`
 **Arco de cazador**: Agilidad 80 % · Intelecto 20 %, crítico por Agilidad. Flecha física de 10 m,
 1,6/s, 75 % de movilidad al disparar. Pasiva **Lejanía**: hasta +35 % de daño según la distancia (normal
 a 3 m o menos, máximo a 9 m). Estándar inicial **Disparo perforante** (6 s): flecha que atraviesa a
-todos en línea (×2,2); variante de maestría 3 **Andanada perforante** (tres flechas en abanico). Ulti
+todos en línea (×2,2; al cargar marca la trayectoria en el suelo y deja una estela al soltar); variante de maestría 3 **Andanada perforante** (tres flechas en abanico). Ulti
 inicial **Lluvia de flechas** (16 s): cae sobre el objetivo (×3,2 en 3,5 m) y aturde. Lo genera
 `tools/items/make_bow.gd`; el modelo es procedural (`HeroModel._build_bow`).
 

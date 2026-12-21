@@ -706,6 +706,9 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	if skill is ExecutionSkill:
 		_check(seen["cuts"] >= 1, "Ejecución: tajos sobre el objetivo")
 		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node is ShadowDanceFX or node.name.begins_with("ShadowCut")).is_empty(), "Ejecución: los tajos y el rastro se quitan")
+	if skill is ShotSkill:
+		# v0.89.0: la franja de carga y la estela del disparo se quitan solas.
+		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node.name.begins_with("AimStrip") or node.name.begins_with("Tracer")).is_empty(), "%s: la carga y la estela se quitan" % skill.display_name)
 	if skill is ShadowDanceSkill:
 		_check(seen["dance"] == 1, "Danza de sombras: recorrido dibujado")
 		_check(current_scene.get_children().filter(func(node: Node) -> bool: return node is ShadowDanceFX or node.name.begins_with("ShadowCut")).is_empty(), "Danza de sombras: el recorrido y los cortes se quitan")
