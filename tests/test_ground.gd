@@ -50,3 +50,21 @@ func test_slide_goes_down_and_outward() -> void:
 	assert_eq(Ground.slide_at(Vector3(5.5, 0, 2)), Vector3(1, 0, 0), "se baja hacia fuera")
 	assert_eq(Ground.slide_at(Vector3(2, 0, 5)), Vector3.ZERO, "la escalera no empuja")
 	assert_true(Ground.is_raised(Vector3(5.5, 0, 2)) and not Ground.is_raised(Vector3(9, 0, 9)))
+
+
+## v0.97.1: las nubes las pinta el suelo, no un Decal (en algunos móviles el decal salía
+## amarillo pálido sobre todo lo que tocaba, el héroe incluido).
+func test_clouds_are_painted_by_the_ground_not_a_decal() -> void:
+	var clouds := CloudShadows.create(null, 0.4)
+	assert_false((clouds as Object) is Decal, "sin decal")
+	var ground := ShaderMaterial.new()
+	ground.shader = preload("res://shaders/ground.gdshader")
+	CloudShadows.track(ground)
+	clouds._apply(0.4)
+	var value: Vector4 = ground.get_shader_parameter(&"cloud")
+	assert_true(is_equal_approx(value.z, 0.4), "el suelo recibe la fuerza de las nubes")
+	assert_eq(value.w, CloudShadows.PERIOD, "y el tamaño del dibujo")
+	assert_true(ground.get_shader_parameter(&"cloud_tex") != null, "con su textura")
+	clouds._apply(0.0)
+	assert_eq((ground.get_shader_parameter(&"cloud") as Vector4).z, 0.0, "sin nubes en la escena, nada")
+	clouds.free()

@@ -1,16 +1,16 @@
 class_name CloudShadows
-extends Decal
-## Sombras de nubes que cruzan el suelo despacio (v0.70.0). Un solo Decal grande
-## proyectado desde arriba con ruido sin costuras: oscurece un poco el suelo, el decorado
-## y los personajes por donde pasa. Sigue al héroe saltando de periodo en periodo (el
-## dibujo se repite cada PERIOD metros), así que las nubes no se arrastran con él: sólo
-## avanzan con el viento.
+extends Node
+## Sombras de nubes que cruzan el suelo despacio (v0.70.0): oscurecen un poco el suelo
+## por donde pasan y avanzan con el viento.
 ##
-## Coste: una lectura de textura por píxel en lo que toca. Los decals no existen en el
-## renderizador de compatibilidad (móviles sin Vulkan): ahí simplemente no se ven.
+## v0.97.1: antes eran un Decal de 96 × 96 m. En algunos móviles (un Galaxy S24 Ultra)
+## el decal se pintaba mal: todo lo que tocaba, el héroe incluido, salía de un amarillo
+## pálido con un borde recto donde acababa la caja, y si la caja cubría la pantalla, la
+## pantalla entera. Ahora las pinta el sombreador del suelo (`cloud` en ground.gdshader):
+## una lectura de textura por píxel de suelo, sin decals, y también con OpenGL. Ya no
+## oscurecen el decorado ni a los personajes.
 
-## El dibujo se repite cada PERIOD metros; el decal mide 3 periodos (siempre queda al
-## menos medio periodo de margen alrededor del héroe; la cámara ve unos 25 m).
+## El dibujo se repite cada PERIOD metros.
 const PERIOD := 32.0
 const TILE_PIXELS := 96
 ## Viento (m/s), del mismo lado que las ondas de la arena y los trazos del suelo.
@@ -18,46 +18,51 @@ const DRIFT := Vector2(0.7, 0.28)
 const SHADE := Color(0.16, 0.18, 0.32)
 
 static var _texture: Texture2D
+## Materiales de suelo que reciben las nubes (débiles: se van con su escena).
+static var _grounds: Array[WeakRef] = []
 
-var follow: Node3D
+var strength := 0.0
 var _offset := Vector2.ZERO
 
 
 ## `strength`: cuánto oscurece el centro de una nube (0..1).
-static func create(follow_: Node3D, strength: float) -> CloudShadows:
+static func create(_follow: Node3D, strength_: float) -> CloudShadows:
 	var clouds := CloudShadows.new()
 	clouds.name = "CloudShadows"
-	clouds.follow = follow_
-	clouds.modulate = Color(1, 1, 1, strength)
+	clouds.strength = strength_
 	return clouds
 
 
-func _ready() -> void:
-	size = Vector3(PERIOD * 3.0, 40.0, PERIOD * 3.0)
-	texture_albedo = cloud_texture()
-	albedo_mix = 1.0
-	normal_fade = 0.0
-	upper_fade = 0.05
-	lower_fade = 0.05
-	# Siempre activo: lo que no se ve lo recorta la cámara.
-	distance_fade_enabled = false
-	_place()
+## Apunta un material de suelo (ground.gdshader) para las nubes. Sin nubes en la escena,
+## su `cloud.z` se queda en 0 y no hace nada.
+static func track(material: ShaderMaterial) -> void:
+	material.set_shader_parameter(&"cloud_tex", cloud_texture())
+	material.set_shader_parameter(&"cloud_shade", Color(SHADE.r, SHADE.g, SHADE.b))
+	_grounds.append(weakref(material))
 
 
 func _process(delta: float) -> void:
 	_offset = Vector2(fposmod(_offset.x + DRIFT.x * delta, PERIOD), fposmod(_offset.y + DRIFT.y * delta, PERIOD))
-	_place()
+	_apply(strength)
 
 
-func _place() -> void:
-	if follow == null or not is_instance_valid(follow):
-		return
-	var at := follow.global_position
-	var base := Vector2(floorf(at.x / PERIOD) * PERIOD, floorf(at.z / PERIOD) * PERIOD)
-	global_position = Vector3(base.x + _offset.x, at.y, base.y + _offset.y)
+func _exit_tree() -> void:
+	_apply(0.0)
 
 
-## Ruido sin costuras de un periodo, repetido 3×3 (lo que mide el decal). El color es
+func _apply(amount: float) -> void:
+	var value := Vector4(_offset.x, _offset.y, amount, PERIOD)
+	var index := _grounds.size() - 1
+	while index >= 0:
+		var material := _grounds[index].get_ref() as ShaderMaterial
+		if material == null:
+			_grounds.remove_at(index)
+		else:
+			material.set_shader_parameter(&"cloud", value)
+		index -= 1
+
+
+## Ruido sin costuras de un periodo (el suelo lo repite). El color es
 ## una sombra fría; el alfa, la forma de las nubes: manchas grandes de borde suave y
 ## huecos claros entre ellas.
 static func cloud_texture() -> Texture2D:
@@ -69,14 +74,11 @@ static func cloud_texture() -> Texture2D:
 	noise.frequency = 0.035
 	noise.fractal_octaves = 3
 	var tile := noise.get_seamless_image(TILE_PIXELS, TILE_PIXELS, false, false, 0.15)
-	var image := Image.create(TILE_PIXELS * 3, TILE_PIXELS * 3, false, Image.FORMAT_RGBA8)
+	var image := Image.create(TILE_PIXELS, TILE_PIXELS, false, Image.FORMAT_RGBA8)
 	for y in TILE_PIXELS:
 		for x in TILE_PIXELS:
 			var value := tile.get_pixel(x, y).r
 			var cover := smoothstep(0.5, 0.68, value)
-			var pixel := Color(SHADE, cover)
-			for ty in 3:
-				for tx in 3:
-					image.set_pixel(x + tx * TILE_PIXELS, y + ty * TILE_PIXELS, pixel)
+			image.set_pixel(x, y, Color(SHADE, cover))
 	_texture = ImageTexture.create_from_image(image)
 	return _texture

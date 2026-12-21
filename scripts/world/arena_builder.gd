@@ -298,6 +298,7 @@ func _ground_material() -> ShaderMaterial:
 	material.shader = GROUND_SHADER
 	material.set_shader_parameter(&"mask", ImageTexture.create_from_image(image))
 	material.set_shader_parameter(&"bounds", Vector4(-ground_extent, -ground_extent, ground_extent * 2.0, ground_extent * 2.0))
+	CloudShadows.track(material)
 	material.set_shader_parameter(&"rim", 0.0)
 	return material
 

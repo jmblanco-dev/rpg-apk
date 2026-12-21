@@ -231,6 +231,7 @@ func _build_streamer() -> void:
 	decor.density = decor_density
 	var ground := ShaderMaterial.new()
 	ground.shader = GROUND_SHADER
+	CloudShadows.track(ground)
 	ground.set_shader_parameter(&"vertex_mask", true)
 	ground.set_shader_parameter(&"rim", 0.0)
 	# v0.90.0: flores, trébol, bordes irregulares y guijarros (no en calidad baja).

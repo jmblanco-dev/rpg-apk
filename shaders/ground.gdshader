@@ -37,6 +37,14 @@ const vec2 STROKE_WIND = vec2(0.928, 0.371);
 #include "res://shaders/toon_light.gdshaderinc"
 #include "res://shaders/penumbra.gdshaderinc"
 
+// Sombras de nubes (v0.97.1, CloudShadows): antes eran un Decal de 96 m que en algunos
+// móviles se pintaba mal (todo lo que tocaba, héroe incluido, salía amarillo pálido con
+// un borde recto). Ahora las pinta el suelo. xy = desplazamiento del viento (m),
+// z = fuerza (0 = sin nubes), w = metros que mide un periodo del dibujo.
+uniform sampler2D cloud_tex : hint_default_transparent, filter_linear, repeat_enable;
+uniform vec4 cloud = vec4(0.0);
+uniform vec3 cloud_shade : source_color = vec3(0.16, 0.18, 0.32);
+
 varying vec3 world_position;
 
 void vertex() {
@@ -232,6 +240,10 @@ void fragment() {
 		// Bajo la Penumbra las flores están mustias: casi del tono de la hierba gris.
 		color = mix(color, color * 0.72, flowers * dim);
 		EMISSION = glow;
+	}
+	if (cloud.z > 0.0) {
+		float cover = texture(cloud_tex, (world_position.xz - cloud.xy) / cloud.w).a;
+		color = mix(color, cloud_shade, cover * cloud.z);
 	}
 	ALBEDO = color;
 	ROUGHNESS = 1.0;

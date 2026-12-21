@@ -572,6 +572,23 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.97.1 — Sin velo amarillo
+
+En un Galaxy S24 Ultra, a veces media pantalla del Bosque (o toda) salía de un amarillo
+pálido que tapaba también al héroe, con un borde recto en diagonal. Ese borde era la
+arista de la caja de las **sombras de nubes**, un `Decal` de 96 × 96 m que se proyecta
+sobre todo lo que toca, personajes incluidos. En ese móvil el decal se pinta mal (el
+amarillo es casi el inverso exacto del azul de la sombra), y la caja salta con el héroe:
+según dónde esté, cubre parte de la pantalla o toda. Es probablemente la misma «pantalla
+amarilla al entrar al bosque» de versiones anteriores, que en el ordenador nunca salía.
+
+- Las nubes ya no son un decal: las pinta el sombreador del suelo (`cloud` en
+  `ground.gdshader`, `CloudShadows.track`). Mismo dibujo y misma deriva con el viento; una
+  lectura de textura por píxel de suelo, y ahora también con OpenGL.
+- Ya no oscurecen el decorado ni a los personajes, sólo el suelo.
+- Sin probar en ese móvil: el arreglo quita la pieza que encaja con lo que se ve, pero no
+  he podido reproducir el fallo en el ordenador.
+
 ## v0.97.0 — Agua que parece agua
 
 El río ya se veía bien; la poza de la cascada, el canal de piedra y la cortina, no:
