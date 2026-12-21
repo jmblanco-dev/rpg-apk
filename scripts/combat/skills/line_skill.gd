@@ -3,6 +3,11 @@ extends WeaponSkill
 ## Habilidad de datos: una franja recta por delante del héroe, con aviso. Con
 ## `ticks` = 1 es un golpe (hendidura del titán); con más, un rayo que daña a
 ## intervalos mientras el héroe lo sostiene (rayo arcano).
+##
+## v0.95.0: el aviso es una franja con bordes marcados (antes, un rectángulo plano), el
+## golpe abre el suelo con púas de piedra que brotan una tras otra a lo largo de la línea
+## (más grandes y con onda final en la hendidura del titán) y el rayo es un haz con núcleo
+## blanco y halo de color que late con cada daño.
 
 @export var windup: float = 0.6
 @export var recover: float = 0.25
@@ -39,7 +44,9 @@ static func enemies_in_line(combat: PlayerCombat, origin: Vector3, direction: Ve
 class Action extends SkillAction:
 	var direction: Vector3
 	var _lane: MeshInstance3D
+	var _edges: Array[MeshInstance3D] = []
 	var _beam: MeshInstance3D
+	var _core: MeshInstance3D
 	var _fired := 0
 	var _tick_left := 0.0
 
@@ -51,7 +58,10 @@ class Action extends SkillAction:
 		player.facing = direction
 		var material := _lane.material_override as StandardMaterial3D
 		if elapsed < line.windup:
-			material.albedo_color.a = lerpf(0.15, 0.5, elapsed / line.windup)
+			var k := elapsed / line.windup
+			material.albedo_color.a = lerpf(0.1, 0.32, k)
+			for edge in _edges:
+				(edge.material_override as StandardMaterial3D).albedo_color.a = lerpf(0.35, 0.95, k)
 			return
 		_tick_left -= delta
 		if _fired < line.ticks and _tick_left <= 0.0:
@@ -71,48 +81,80 @@ class Action extends SkillAction:
 			if line.stun_time > 0.0:
 				enemy.stun(line.stun_time * player.stats.get_value(Stat.IMPACT))
 		if line.ticks == 1:
-			(_lane.material_override as StandardMaterial3D).albedo_color = Color(line.fx_color * 1.6, 0.85)
-			for i in 5:
-				CombatFX.burst(origin + direction * (line.length * (i + 0.5) / 5.0) + Vector3(0, 0.4, 0), line.fx_color * 1.5, 8, 4.0, 0.15, 0.45, -8.0, 80.0)
+			_clear_lane()
+			LineFX.rupture(player, origin, direction, line.length, line.width, line.fx_color)
 			CombatFX.hitstop(0.08)
 			CombatFX.shake(0.8)
 		else:
 			if _beam == null:
-				_beam = _make_beam(line)
-			CombatFX.burst(origin + direction * line.length + Vector3(0, 1.0, 0), line.fx_color * 1.5, 4, 3.0, 0.12, 0.3, 0.0, 180.0)
+				_make_beam(line)
+				LineFX.scorch_line(origin, direction, line.length, line.fx_color)
+			# Cada daño, el haz late: se ensancha y vuelve.
+			for node: MeshInstance3D in [_beam, _core]:
+				var pulse := node.create_tween()
+				pulse.tween_property(node, "scale", Vector3(1.5, 1.0, 1.5), 0.04)
+				pulse.tween_property(node, "scale", Vector3.ONE, 0.12)
+			var tip := origin + direction * line.length + Vector3(0, 1.0, 0)
+			CombatFX.burst(tip, line.fx_color.lightened(0.3), 6, 3.0, 0.12, 0.3, 0.0, 180.0)
+			CombatFX.impact_flash(tip, 0.5)
 
 	func cancel() -> void:
 		super.cancel()
 		_end()
 
 	func _end() -> void:
-		for node: Node in [_lane, _beam]:
+		_clear_lane()
+		for node: Node in [_beam, _core]:
 			if node and is_instance_valid(node):
 				node.queue_free()
-		_lane = null
 		_beam = null
+		_core = null
+
+	func _clear_lane() -> void:
+		for node: Node in [_lane] + _edges:
+			if node and is_instance_valid(node):
+				node.queue_free()
+		_edges.clear()
 
 	func _make_lane(line: LineSkill) -> MeshInstance3D:
 		var plane := PlaneMesh.new()
 		plane.size = Vector2(line.width, line.length)
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = plane
-		mesh.material_override = ToonMaterials.unshaded(Color(line.fx_color, 0.15), true).duplicate()
+		mesh.material_override = ToonMaterials.unshaded(Color(line.fx_color, 0.1), true).duplicate()
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		player.get_tree().current_scene.add_child(mesh)
 		mesh.global_position = player.global_position + direction * line.length * 0.5 + Vector3(0, 0.05, 0)
 		mesh.rotation.y = atan2(direction.x, direction.z)
+		# Bordes: dos líneas finas que se avivan durante el aviso.
+		var side := Vector3(-direction.z, 0, direction.x)
+		for sign_ in [-1.0, 1.0]:
+			var start: Vector3 = player.global_position + side * line.width * 0.5 * sign_ + Vector3(0, 0.06, 0)
+			var edge := CombatFX.aim_strip(start, direction, line.length, 0.09, Color(line.fx_color.darkened(0.15), 0.35))
+			_edges.append(edge)
 		return mesh
 
-	func _make_beam(line: LineSkill) -> MeshInstance3D:
+	## Haz: halo del color de la habilidad y núcleo casi blanco dentro (mezcla normal: con
+	## colores sobrebrillantes se lavaba sobre la hierba).
+	func _make_beam(line: LineSkill) -> void:
+		var deep := Color(line.fx_color.r * 0.75, line.fx_color.g * 0.55, line.fx_color.b * 0.95)
+		_beam = _beam_part(line, 0.4, Color(deep, 0.6))
+		_core = _beam_part(line, 0.15, Color(line.fx_color.lerp(Color.WHITE, 0.8), 1.0))
+
+	func _beam_part(line: LineSkill, radius: float, color: Color) -> MeshInstance3D:
 		var cylinder := CylinderMesh.new()
-		cylinder.top_radius = 0.22
-		cylinder.bottom_radius = 0.22
+		cylinder.top_radius = radius
+		cylinder.bottom_radius = radius
 		cylinder.height = line.length
-		cylinder.radial_segments = 8
+		cylinder.radial_segments = 10
+		cylinder.rings = 1
 		var mesh := MeshInstance3D.new()
 		mesh.mesh = cylinder
-		mesh.material_override = ToonMaterials.unshaded(Color(line.fx_color * 1.8, 0.85), true)
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.albedo_color = color
+		mesh.material_override = material
 		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		player.get_tree().current_scene.add_child(mesh)
 		mesh.global_position = player.global_position + direction * line.length * 0.5 + Vector3(0, 1.0, 0)

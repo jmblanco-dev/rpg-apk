@@ -10,6 +10,7 @@ radius = 4.5
 stun_time = 1.5
 elemental = true
 fx_color = Color(0.55, 0.85, 1, 1)
+fx_style = &"frost"
 id = &"st_frost_nova"
 style = 3
 display_name = "Nova de escarcha"

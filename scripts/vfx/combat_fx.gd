@@ -709,6 +709,22 @@ static func splat(at: Vector3, color: Color, radius: float, linger: float = 1.2)
 	tween.tween_callback(root.queue_free)
 
 
+## Marca de una baja (v0.95.0): una mancha oscura y suave en el suelo que se borra
+## despacio. Sustituye al charco del color del cuerpo en todo lo que no es líquido.
+static func scorch(at: Vector3, radius: float, linger: float = 1.4) -> void:
+	var mark := ToonMaterials.make_blob_shadow(radius * 0.4)
+	var material := (mark.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+	material.albedo_color = Color(0.75, 0.6, 0.45, 1.0)
+	mark.material_override = material
+	if not _spawn(mark, Vector3(at.x, 0.03, at.z)):
+		return
+	var tween := mark.create_tween()
+	tween.tween_property(mark, "scale", Vector3(radius, 1, radius), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_interval(linger)
+	tween.tween_property(material, "albedo_color:a", 0.0, 0.8)
+	tween.tween_callback(mark.queue_free)
+
+
 static var _disc: CylinderMesh
 
 

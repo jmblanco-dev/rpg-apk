@@ -619,3 +619,15 @@ func test_gear_advice_follows_the_class() -> void:
 	if empty.inventory.get_equipped(GearSlot.Slot.HEAD):
 		empty.unequip_slot(GearSlot.Slot.HEAD)
 	assert_true(GearAdvisor.is_upgrade(empty, GearItem.create(&"iron_helm")), "ranura vacía, sí")
+
+
+## v0.95.0: el grito, la nova y el muro tienen su propio efecto (antes, todos la misma onda
+## fina que se perdía en la hierba).
+func test_mastery_bursts_have_their_own_effect() -> void:
+	var expected := {&"gs_war_cry": &"roar", &"st_frost_nova": &"frost", &"sw_shield_wall": &"shield"}
+	for id: StringName in expected:
+		var skill := load("res://resources/progression/skills/%s.tres" % id) as BurstSkill
+		assert_true(skill != null, "%s es un estallido" % id)
+		assert_eq(skill.fx_style, expected[id], "%s con su efecto" % id)
+	var spin := load("res://resources/progression/skills/sw_spinning_slash.tres") as BurstSkill
+	assert_eq(spin.fx_style, &"", "el tajo giratorio sigue con la onda y el tajo circular")

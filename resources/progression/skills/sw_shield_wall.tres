@@ -16,6 +16,7 @@ stun_time = 0.9
 buff_modifiers = Array[ExtResource("1_40584")]([SubResource("Resource_0j0ks")])
 buff_duration = 5.0
 fx_color = Color(0.55, 0.8, 1, 1)
+fx_style = &"shield"
 id = &"sw_shield_wall"
 display_name = "Muro de escudo"
 description = "Planta el escudo: aturde a los que tienes delante y reduces el daño que recibes unos segundos."

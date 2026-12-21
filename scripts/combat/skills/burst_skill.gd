@@ -25,6 +25,10 @@ extends WeaponSkill
 ## Dibuja un tajo circular (tajo giratorio) además de la onda.
 @export var slash_ring: bool = false
 @export var fx_color: Color = Color(1.0, 0.8, 0.4)
+## Efecto propio (v0.95.0): &"roar" (grito: ondas seguidas y polvo), &"frost" (nova:
+## escarcha y cristales de hielo), &"shield" (muro: cúpula delante). Vacío: la onda común.
+## Antes todas eran una onda fina y chispas sobrebrillantes que se perdían en la hierba.
+@export var fx_style: StringName = &""
 
 
 func start(player: Player) -> SkillAction:
@@ -128,8 +132,16 @@ class Action extends SkillAction:
 			player.health.heal(roundi(player.health.max_health * burst.heal_fraction))
 		if burst.buff_duration > 0.0:
 			player.add_buff(burst.id if burst.id != &"" else &"burst", burst.buff_modifiers, burst.buff_duration)
-		CombatFX.shockwave(center, Color(burst.fx_color, 0.9), burst.radius, 0.35)
-		CombatFX.burst(center + Vector3(0, 0.8, 0), burst.fx_color * 1.4, 18, 4.5, 0.14, 0.45, 0.0, 180.0)
+		match burst.fx_style:
+			&"roar":
+				BurstFX.roar(player, center, burst.radius, burst.fx_color)
+			&"frost":
+				BurstFX.frost(center, burst.radius, burst.fx_color)
+			&"shield":
+				BurstFX.shield(center, direction, burst.radius, burst.fx_color)
+			_:
+				CombatFX.shockwave(center, Color(burst.fx_color, 0.9), burst.radius, 0.35)
+				CombatFX.burst(center + Vector3(0, 0.8, 0), burst.fx_color * 1.4, 18, 4.5, 0.14, 0.45, 0.0, 180.0)
 		if burst.slash_ring:
 			CombatFX.slash(player.global_position, direction, burst.radius, 359.0, burst.fx_color)
 		if hits > 0:

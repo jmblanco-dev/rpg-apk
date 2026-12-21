@@ -212,7 +212,11 @@ func _on_died() -> void:
 	if not (animator and animator.has_method("play_death")):
 		CombatFX.burst(center, data.body_color, 22, 6.0, 0.2, 0.6, -14.0, 70.0)
 	CombatFX.burst(center, Color(1.4, 1.4, 1.2), 8, 8.0, 0.08, 0.25, 0.0, 180.0)
-	CombatFX.splat(global_position, data.body_color, data.body_radius * 1.5)
+	# v0.95.0: el charco del color del cuerpo sólo en los limos (son líquido). En el resto
+	# tapaba la caída: el escarabajo marrón se volteaba sobre un charco marrón enorme.
+	var liquid := animator is SlimeAnimator
+	if liquid:
+		CombatFX.splat(global_position, data.body_color, data.body_radius * 1.5)
 	CombatFX.shake(0.3)
 	# v0.67.0: la luz que la Penumbra le había quitado vuelve a subir (no en los muñecos).
 	if data.id != &"training_dummy":
@@ -222,11 +226,26 @@ func _on_died() -> void:
 	if animator and animator.has_method("play_death"):
 		var duration: float = animator.call("play_death")
 		tween.tween_interval(duration)
-		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		if liquid:
+			tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		else:
+			_sink(tween)
 	else:
 		tween.tween_property(model, "scale", Vector3(1.35, 0.6, 1.35) * data.model_scale, 0.07)
-		tween.tween_property(model, "scale", Vector3(0.01, 0.01, 0.01), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		_sink(tween)
 	tween.tween_callback(queue_free)
+
+
+## v0.95.0: el cuerpo ya caído se hunde en la tierra con un poco de polvo y deja una marca
+## oscura que se borra (antes encogía a nada de golpe: «desaparecía»).
+func _sink(tween: Tween) -> void:
+	const SINK_TIME := 0.45
+	var depth := maxf(data.bar_height, 0.8) * 0.9
+	tween.tween_callback(func() -> void:
+		CombatFX.burst(global_position + Vector3(0, 0.15, 0), Color(0.55, 0.5, 0.44), 10, 2.0, 0.16, 0.55, -2.0, 80.0)
+		CombatFX.scorch(global_position, data.body_radius * 1.1))
+	tween.tween_property(model, "position:y", model.position.y - depth, SINK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(model, "scale", model.scale * Vector3(0.9, 0.7, 0.9), SINK_TIME)
 
 
 ## Remate (v0.70.0): un jefe que cae, o el último enemigo de una pelea (no queda ninguno

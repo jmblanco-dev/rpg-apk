@@ -21,6 +21,7 @@ stun_time = 1.0
 buff_modifiers = Array[ExtResource("1_vibtb")]([SubResource("Resource_d5g71"), SubResource("Resource_dnc4b")])
 buff_duration = 6.0
 fx_color = Color(1, 0.4, 0.25, 1)
+fx_style = &"roar"
 id = &"gs_war_cry"
 style = 1
 display_name = "Grito de guerra"

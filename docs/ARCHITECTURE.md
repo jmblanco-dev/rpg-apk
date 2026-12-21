@@ -211,7 +211,9 @@ BlendSpace2D "loco" (espera del arma + correr adelante/atrás/izquierda/derecha;
 muelles `SquashSpring` para el rebote de gelatina e inclinarse hacia el lado del golpe
 (`Enemy.hit_reacted`). Si el nodo `Animator` de un enemigo tiene `play_death()`, `Enemy` lo usa:
 el slime revienta en gotas que salen despedidas y salpican alrededor del charco, y al hongo se
-le vuela el sombrero entre esporas.
+le vuela el sombrero entre esporas. Desde la v0.95.0 sólo los limos dejan charco del color del
+cuerpo; el resto, ya caído, se hunde en la tierra con polvo (`Enemy._sink`) y deja una mancha
+oscura y suave (`CombatFX.scorch`).
 
 ### Entrada
 

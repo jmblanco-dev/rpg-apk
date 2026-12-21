@@ -572,6 +572,29 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.95.0 — Muertes que se ven y habilidades con cuerpo
+
+Revisión en el juego de las muertes de los enemigos y las 15 habilidades de maestría:
+
+- **Muertes**: cada enemigo ya tenía su caída (el escarabajo se voltea, el lobo cae de
+  lado…), pero un charco opaco del color del cuerpo, de vez y media su tamaño, aparecía al
+  instante y la tapaba. Ahora el charco es sólo de los limos (son líquido); los demás, al
+  terminar su caída, **se hunden en la tierra** con un poco de polvo (antes encogían a nada
+  en 0,14 s) y dejan una **mancha oscura y suave** que se borra.
+- **Grito de guerra**: tres ondas seguidas que empujan hacia fuera, polvo levantado y un
+  golpe de cámara.
+- **Nova de escarcha**: el suelo se cubre de escarcha y brota una corona de cristales de
+  hielo que luego se funden.
+- **Muro de escudo**: una cúpula translúcida delante del héroe que se planta y se apaga.
+- **Tajo ascendente y Hendidura del titán**: el aviso es una franja con los bordes marcados
+  (antes, un rectángulo plano de color) y el golpe abre el suelo: una grieta oscura y púas
+  de piedra que brotan una tras otra a lo largo de la línea. La hendidura, con púas más
+  grandes y una onda al final.
+- **Rayo arcano**: un haz con núcleo blanco y halo de color que late con cada daño, y una
+  marca bajo él (antes, un cilindro sobrebrillante que se lavaba en la hierba).
+- Los efectos nuevos usan mezcla normal y colores que contrastan con la hierba clara
+  (`BurstFX`, `LineFX`); `BurstSkill.fx_style` elige el de cada estallido.
+
 ## v0.94.0 — Suelos con oficio
 
 Los interiores usan el mismo sombreador de suelo que el Bosque, sólo con otros colores: el
