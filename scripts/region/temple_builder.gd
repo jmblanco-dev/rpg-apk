@@ -594,23 +594,7 @@ func light_stairs(animated: bool = true) -> void:
 # --- Piso 1: antorchas ---------------------------------------------------------------
 
 func _build_torches() -> void:
-	# Mural: losa en el muro oeste con los cuatro símbolos (de izquierda a derecha en
-	# pantalla = de z mayor a menor) y escenas talladas debajo.
-	var mural := RegionOne.MURAL
-	_put(PropFactory.box(), mural + Vector3(-0.3, 1.5, 0), Vector3(0.4, 3.0, 5.2), _vary(STONE_TEMPLE.darkened(0.08), 0.02))
-	_add_obstacle(mural + Vector3(-0.3, 0, 0), 0.6)
-	_box_collider(mural + Vector3(-0.3, 0, 0), Vector3(0.6, 3.0, 5.2))
-	var story: Array[StringName] = RegionPuzzles.TorchPuzzle.MURAL
-	for i in story.size():
-		var at := mural + Vector3(-0.05, 2.0, 1.8 - i * 1.2)
-		_symbol(story[i], at, 0.55)
-		if i < story.size() - 1:
-			_put(PropFactory.cone(3), at + Vector3(0, -0.9, -0.6), Vector3(0.12, 0.25, 0.12), Color(0.85, 0.8, 0.65), 0.0, false, Vector3(PI * 0.5, 0, 0))
-	var mural_marker := MinimapMarker.new()
-	mural_marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
-	mural_marker.pin_to_edge = false
-	mural_marker.position = mural
-	add_child(mural_marker)
+	_build_frieze()
 	var symbols: Array[StringName] = RegionPuzzles.TorchPuzzle.SYMBOLS
 	for i in RegionOne.TORCHES.size():
 		var at := RegionOne.TORCHES[i]
@@ -636,6 +620,40 @@ func _build_torches() -> void:
 		add_child(spot)
 		torches.append(spot)
 	_torch_light = _add_light(Vector3(-1, 2.5, -1), Color(1.0, 0.7, 0.4), 0.0, 9.0)
+
+
+## v0.86.0: el mural de las antorchas es ahora un friso de la sala de los guardianes,
+## parte de su decoración: dos guardianes en relieve a los lados, una cornisa con hojas y,
+## en la banda de en medio, los cuatro símbolos (de izquierda a derecha en pantalla = de z
+## mayor a menor) unidos por flechas. Sin marca en el mapa: hay que fijarse al pasar.
+func _build_frieze() -> void:
+	var mural := RegionOne.MURAL
+	var length := 5.8
+	var slab := STONE_TEMPLE.darkened(0.08)
+	_put(PropFactory.box(), mural + Vector3(-0.3, 1.6, 0), Vector3(0.4, 3.2, length), _vary(slab, 0.02))
+	_put(PropFactory.box(), mural + Vector3(-0.2, 3.3, 0), Vector3(0.6, 0.3, length + 0.4), _vary(STONE_TEMPLE.lightened(0.05), 0.02))
+	_put(PropFactory.box(), mural + Vector3(-0.2, 0.15, 0), Vector3(0.6, 0.3, length + 0.4), _vary(STONE_TEMPLE.lightened(0.05), 0.02))
+	_add_obstacle(mural + Vector3(-0.3, 0, 0), 0.6)
+	_box_collider(mural + Vector3(-0.3, 0, 0), Vector3(0.6, 3.0, length))
+	# Banda del cuento, más oscura, con los símbolos y flechas entre ellos.
+	_put(PropFactory.box(), mural + Vector3(-0.1, 1.85, 0), Vector3(0.06, 1.2, 4.4), slab.darkened(0.22), 0.0, false)
+	var story: Array[StringName] = RegionPuzzles.TorchPuzzle.MURAL
+	for i in story.size():
+		var at := mural + Vector3(-0.02, 1.85, 1.65 - i * 1.1)
+		_symbol(story[i], at, 0.5)
+		if i < story.size() - 1:
+			_put(PropFactory.cone(3), at + Vector3(0, 0, -0.55), Vector3(0.1, 0.2, 0.1), Color(0.85, 0.8, 0.65), 0.0, false, Vector3(PI * 0.5, 0, 0))
+	# Guardianes en relieve a los lados, con su báculo.
+	for side: float in [-1.0, 1.0]:
+		var at := mural + Vector3(-0.05, 0, side * (length * 0.5 - 0.45))
+		_put(PropFactory.blob(1, 0.05), at + Vector3(0, 1.2, 0), Vector3(0.12, 0.85, 0.32), _vary(STONE_TEMPLE.lightened(0.08), 0.02), 0.0, false)
+		_put(PropFactory.blob(0, 0.05), at + Vector3(0, 2.25, 0), Vector3(0.12, 0.22, 0.22), _vary(STONE_TEMPLE.lightened(0.08), 0.02), 0.0, false)
+		_put(PropFactory.trunk(), at + Vector3(0, 1.5, -side * 0.32), Vector3(0.04, 1.2, 0.04), Color(0.72, 0.66, 0.52), 0.0, false)
+	# Hojas talladas en la cornisa y hiedra que cuelga.
+	for k in 7:
+		_put(PropFactory.blob(1, 0.02), mural + Vector3(0.05, 3.3, -length * 0.5 + 0.4 + k * (length - 0.8) / 6.0), Vector3(0.1, 0.14, 0.24), MOSS_TEMPLE.lightened(0.1), 0.0, false, Vector3(0.5 * (1 if k % 2 == 0 else -1), 0, 0))
+	for z: float in [-2.2, 0.6, 2.0]:
+		_put(PropFactory.trunk(), mural + Vector3(0.0, 2.6, z), Vector3(0.05, 0.9, 0.05), _vary(MOSS_TEMPLE.darkened(0.15), 0.05), 0.0, false)
 
 
 ## Pinta las antorchas como estén en el puzzle. `failed`: se acaban de apagar.
@@ -693,7 +711,14 @@ func _build_blocks() -> void:
 		var at := block_cell_center(pillar)
 		_put(PropFactory.prism_column(1), at + Vector3(0, 0.9, 0), Vector3(0.8, 1.8, 0.8), _vary(STONE_TEMPLE, 0.03))
 		_add_obstacle(at, 0.8)
-	for plate in RegionPuzzles.BlockPuzzle.PLATES:
+	for p in RegionPuzzles.BlockPuzzle.PLATES.size():
+		var plate: Vector2i = RegionPuzzles.BlockPuzzle.PLATES[p]
+		if RegionPuzzles.BlockPuzzle.PLATE_HEAVY[p]:
+			# v0.86.0: placa de hierro (sólo la hunde un bloque pesado, de bandas como ella).
+			var iron := block_cell_center(plate)
+			_put(PropFactory.flagstone(), iron + Vector3(0, 0.03, 0), Vector3(0.98, 0.05, 0.98), Color(0.3, 0.3, 0.34), 0.0, false)
+			for k in 2:
+				_put(PropFactory.box(), iron + Vector3(0, 0.1, -0.3 + k * 0.6), Vector3(1.7, 0.05, 0.14), Color(0.26, 0.26, 0.3), 0.0, false)
 		var mark := MeshInstance3D.new()
 		var disc := CylinderMesh.new()
 		disc.top_radius = 0.75
@@ -779,7 +804,7 @@ func show_blocks(puzzle: RegionPuzzles.BlockPuzzle, animated: bool = true) -> vo
 		else:
 			block_nodes[i].position = target
 	for i in _plate_marks.size():
-		var pressed := puzzle.block_at(RegionPuzzles.BlockPuzzle.PLATES[i]) >= 0
+		var pressed := puzzle.plate_pressed(i)
 		_plate_marks[i].material_override = ToonMaterials.toon(Color(0.55, 1.0, 0.6), 0.4, false, Color(0.55, 1.0, 0.6), 0.8) if pressed else ToonMaterials.toon(Color(0.55, 0.5, 0.42), 0.3)
 	if reset_lever:
 		reset_lever.enabled = not puzzle.is_solved() and not puzzle.history.is_empty()
@@ -808,11 +833,14 @@ func _build_beam() -> void:
 	add_child(shaft)
 	_put(PropFactory.prism_column(2), source + Vector3(1.4, 0.5, 0), Vector3(0.7, 1.0, 0.7), _vary(STONE_TEMPLE, 0.03))
 	_add_obstacle(source + Vector3(1.4, 0, 0), 0.5)
-	# Surcos de raíz: por dónde corría la luz (la pista; no dice cómo girar cada disco).
+	# Surcos de raíz: por dónde corría la luz. v0.86.0: sólo quedan los dos extremos (el
+	# tramo que sale del tragaluz y el que llega al receptor); el resto se ha borrado.
 	var guide := RegionPuzzles.BeamPuzzle.new()
-	guide.turns = [0, 1, 1, 0]
+	guide.turns = RegionPuzzles.BeamPuzzle.SOLUTION.duplicate()
 	var cells := guide.path()
 	for i in cells.size() - 1:
+		if i > 1 and i < cells.size() - 3:
+			continue
 		var a := beam_cell_center(cells[i])
 		var b := beam_cell_center(cells[i + 1])
 		_put(PropFactory.box(), (a + b) * 0.5 + Vector3(0, 0.025, 0), Vector3(0.22, 0.03, a.distance_to(b)), Color(0.36, 0.3, 0.24), atan2(b.x - a.x, b.z - a.z), false)
@@ -844,6 +872,16 @@ func _build_beam() -> void:
 		spot.position = at
 		add_child(spot)
 		discs.append(spot)
+	# Ejes de bronce entre los discos unidos (v0.86.0): al girar uno, gira el otro.
+	var links: Dictionary = RegionPuzzles.BeamPuzzle.LINKS
+	for from: int in links:
+		var a := beam_cell_center(RegionPuzzles.BeamPuzzle.DISCS[from][0])
+		var b := beam_cell_center(RegionPuzzles.BeamPuzzle.DISCS[links[from]][0])
+		var mid := (a + b) * 0.5 + Vector3(0, 0.08, 0)
+		var yaw := atan2(b.x - a.x, b.z - a.z)
+		_put(PropFactory.box(), mid, Vector3(0.24, 0.12, a.distance_to(b) - 1.0), Color(0.78, 0.55, 0.26), yaw, false)
+		for end: Vector3 in [a, b]:
+			_put(PropFactory.flagstone(), end + Vector3(0, 0.09, 0), Vector3(0.5, 0.06, 0.5), Color(0.86, 0.62, 0.3), 0.0, false)
 	var receptor := beam_cell_center(RegionPuzzles.BeamPuzzle.RECEPTOR)
 	_put(PropFactory.prism_column(1), receptor + Vector3(0, 0.6, 0), Vector3(0.6, 1.2, 0.6), _vary(STONE_TEMPLE, 0.03))
 	_add_obstacle(receptor, 0.5)
@@ -856,6 +894,14 @@ func _build_beam() -> void:
 	_beam = Node3D.new()
 	_beam.name = "Beam"
 	add_child(_beam)
+
+
+## La última pista de Lumo: un destello sobre los discos que hay que girar.
+func flash_discs(indices: Array[int]) -> void:
+	for i in indices:
+		if i >= 0 and i < _disc_mirrors.size():
+			CombatFX.burst(_disc_mirrors[i].global_position + Vector3(0, 1.0, 0), Color(1.4, 1.3, 0.7), 16, 2.0, 0.09, 0.8, 0.0, 180.0)
+			CombatFX.shockwave(_disc_mirrors[i].global_position, Color(1.0, 0.9, 0.5), 1.4, 0.6)
 
 
 ## Dibuja el haz por donde pasa y orienta los espejos.
@@ -980,6 +1026,8 @@ func _busy(at: Vector3) -> bool:
 	var flat := Vector2(at.x, at.z)
 	# Rejillas de los puzzles y sus alrededores.
 	if _floor == 1 and flat.distance_to(Vector2(-1, -1)) < 7.5:
+		return true
+	if _floor == 1 and flat.distance_to(Vector2(RegionOne.MURAL.x, RegionOne.MURAL.z)) < 3.8:
 		return true
 	if _floor == 2 and Rect2(RegionOne.BLOCK_ORIGIN.x - 7.5, RegionOne.BLOCK_ORIGIN.z - 7.5, 15.0, 15.0).has_point(flat):
 		return true

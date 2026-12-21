@@ -173,7 +173,7 @@ func _restore_puzzles() -> void:
 		for i in block_puzzle.blocks.size():
 			block_puzzle.blocks[i] = RegionPuzzles.BlockPuzzle.PLATES[i]
 	if state.is_solved(&"beam"):
-		beam_puzzle.turns = [0, 1, 1, 0]
+		beam_puzzle.turns = RegionPuzzles.BeamPuzzle.SOLUTION.duplicate()
 	if state.is_solved(&"sluice"):
 		for i in sluice_puzzle.open.size():
 			sluice_puzzle.open[i] = true
@@ -1162,6 +1162,10 @@ func _puzzle_miss(puzzle: StringName) -> void:
 		for lever in sluice_puzzle.levers_to_solve():
 			pulls.append(names[lever])
 		text = "Desde como está ahora, tira una vez de %s palanca (contando desde la cascada)." % " y de ".join(pulls)
+	if puzzle == &"beam" and level == 2:
+		var turn := beam_puzzle.discs_to_solve()
+		(arena as TempleBuilder).flash_discs(turn)
+		text = "Mira los discos que brillan: gira cada uno una sola vez. %s" % ("Es sólo uno." if turn.size() == 1 else "Son %d." % turn.size())
 	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, text))
 	PlaytestLog.note("pista", "%s · %d" % [puzzle, level + 1])
 
@@ -1530,7 +1534,8 @@ func _target_spots(objective: QuestObjective) -> Array:
 		&"temple_seal":
 			return [[RegionOne.FOREST, 0, RegionOne.TEMPLE_DOOR + Vector3(0, 0, 2.6)]]
 		&"puzzle_torches":
-			return [[RegionOne.TEMPLE, 1, RegionOne.MURAL]]
+			# v0.86.0: el objetivo marca las antorchas; el friso hay que recordarlo.
+			return [[RegionOne.TEMPLE, 1, Vector3(-1.0, 0.0, -1.0)]]
 		&"puzzle_blocks":
 			return [[RegionOne.TEMPLE, 2, RegionOne.BLOCK_ORIGIN]]
 		&"withered_root":

@@ -139,21 +139,31 @@ func test_block_puzzle_needs_rolling_for_the_heavy_one() -> void:
 	assert_false(puzzle.push(2, Vector2i.RIGHT, false), "el pesado no se mueve andando")
 	assert_true(puzzle.push(2, Vector2i.RIGHT, true), "rodando sí")
 	puzzle.reset()
-	# Una solución: los ligeros a (1,4) y (4,4); el pesado a (4,2).
-	for move: Array in [[0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false], [0, Vector2i.DOWN, false],
-			[1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false], [1, Vector2i.DOWN, false],
-			[2, Vector2i.UP, true], [2, Vector2i.RIGHT, true], [2, Vector2i.RIGHT, true]]:
-		assert_true(puzzle.push(move[0], move[1], move[2]), "empuje %s" % [move])
-	assert_true(puzzle.is_solved(), "las tres placas pisadas")
+	# v0.86.0: la solución más corta, 13 empujones (los pesados, rodando).
+	var moves: Array = RegionPuzzles.BlockPuzzle.SOLUTION
+	assert_eq(moves.size(), 13)
+	for move: Array in moves:
+		assert_false(puzzle.is_solved(), "no se resuelve antes de tiempo")
+		assert_true(puzzle.push(move[0], move[1], puzzle.heavy[move[0]]), "empuje %s" % [move])
+	assert_true(puzzle.is_solved(), "las cuatro placas pisadas")
+	# Placas de hierro: un bloque ligero encima no la hunde.
+	var iron := RegionPuzzles.BlockPuzzle.new()
+	iron.blocks[0] = RegionPuzzles.BlockPuzzle.PLATES[2]
+	assert_false(iron.plate_pressed(2), "la placa de hierro no se hunde con un ligero")
+	iron.blocks[0] = RegionPuzzles.BlockPuzzle.PLATES[1]
+	assert_true(iron.plate_pressed(1), "la lisa, sí")
 	var stuck := RegionPuzzles.BlockPuzzle.new()
 	stuck.push(0, Vector2i.UP, false)
+	stuck.push(0, Vector2i.DOWN, false)
 	stuck.push(0, Vector2i.LEFT, false)
-	assert_true(stuck.is_stuck(), "un bloque en una esquina sin placa no tiene arreglo")
+	assert_true(stuck.is_stuck(), "un bloque entre el borde y una columna, sin placa, no tiene arreglo")
 	assert_true(stuck.undo(), "la palanca deshace el último empujón")
 	assert_false(stuck.is_stuck(), "y el bloque vuelve a tener salida")
-	assert_eq(stuck.blocks[0], Vector2i(1, 0))
+	assert_eq(stuck.blocks[0], Vector2i(1, 3))
 	assert_true(stuck.undo())
-	assert_eq(stuck.blocks[0], Vector2i(1, 1), "otra vez: a donde empezó")
+	assert_eq(stuck.blocks[0], Vector2i(1, 2))
+	assert_true(stuck.undo())
+	assert_eq(stuck.blocks[0], Vector2i(1, 3), "otra vez: a donde empezó")
 	assert_false(stuck.undo(), "sin empujones, nada que deshacer")
 	assert_false(stuck.push(2, Vector2i.RIGHT, false))
 	assert_true(stuck.history.is_empty(), "un empujón que no mueve no se apunta")
@@ -162,11 +172,29 @@ func test_block_puzzle_needs_rolling_for_the_heavy_one() -> void:
 func test_beam_puzzle_reaches_the_receptor() -> void:
 	var puzzle := RegionPuzzles.BeamPuzzle.new()
 	assert_false(puzzle.is_solved(), "empieza sin resolver")
-	for i in [0, 3]:
+	# v0.86.0: los discos 1 y 6 giran también el 5 y el 3 (ejes de bronce).
+	puzzle.rotate(1)
+	assert_eq(puzzle.turns[5], 1 - int(RegionPuzzles.BeamPuzzle.DISCS[5][1]), "el eje gira también el disco unido")
+	puzzle.rotate(1)
+	var presses := puzzle.discs_to_solve()
+	assert_eq(presses.size(), 7, "hacen falta los siete discos")
+	for i in presses:
+		assert_false(puzzle.is_solved())
 		puzzle.rotate(i)
-	for i in [1, 2]:
+	assert_eq(puzzle.turns, RegionPuzzles.BeamPuzzle.SOLUTION)
+	assert_true(puzzle.discs_to_solve().is_empty())
+	# Sólo hay una orientación buena (2^7 combinaciones).
+	var good := 0
+	for mask in 128:
+		var trial := RegionPuzzles.BeamPuzzle.new()
+		for i in 7:
+			trial.turns[i] = (mask >> i) & 1
+		if trial.is_solved():
+			good += 1
+	assert_eq(good, 1, "una sola solución")
+	puzzle = RegionPuzzles.BeamPuzzle.new()
+	for i in presses:
 		puzzle.rotate(i)
-	assert_eq(puzzle.turns, [0, 1, 1, 0] as Array[int])
 	assert_true(puzzle.is_solved(), "la luz llega al receptor")
 	assert_eq(puzzle.path()[-1], RegionPuzzles.BeamPuzzle.RECEPTOR)
 

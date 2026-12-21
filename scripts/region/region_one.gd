@@ -178,7 +178,9 @@ const TEMPLE_ARRIVAL := Vector3(21.0, 0.0, 21.0)
 const TEMPLE_STAIRS := Vector3(-21.0, 0.0, -21.0)
 ## Piso 1 · antorchas en orden (TorchPuzzle), en la sala central (1, 1).
 const TORCHES: Array[Vector3] = [Vector3(-5.0, 0, -1.0), Vector3(-1.0, 0, -5.0), Vector3(3.0, 0, -1.0), Vector3(-1.0, 0, 3.0)]
-const MURAL := Vector3(-7.4, 0.0, 4.0)
+## v0.86.0: el mural ya no está junto a las antorchas: es un friso de la sala de los
+## guardianes (1, 2), en su muro oeste, entre las demás tallas de la sala.
+const MURAL := Vector3(-7.4, 0.0, 23.4)
 ## Piso 2 · bloques de presión (BlockPuzzle) en la sala (1, 2): centro de la rejilla y celda.
 const BLOCK_ORIGIN := Vector3(0.0, 0.0, 18.0)
 const BLOCK_CELL := 2.0

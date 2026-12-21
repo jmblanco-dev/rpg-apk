@@ -572,6 +572,25 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.86.0 — Enigmas del templo con más miga
+
+- **Bloques** (`BlockPuzzle`): cuatro bloques en vez de tres (dos pesados), cinco columnas
+  y dos placas de hierro que sólo se hunden con un bloque pesado. La solución más corta
+  pasa de 7 a 13 empujones, y el orden importa: los ligeros cierran el paso a los pesados.
+  Las placas de hierro se ven oscuras y con bandas, como los bloques pesados.
+- **Cristales** (`BeamPuzzle`):
+  - Siete discos-espejo en vez de cuatro, y la luz baja en zigzag por toda la sala.
+  - Dos discos están unidos a otro por un eje de bronce (se ve en el suelo): al girarlos,
+    gira también el otro.
+  - Sólo una de las 128 orientaciones lleva la luz al receptor.
+  - Los surcos del suelo ya no dibujan el camino entero, sólo el principio y el final.
+  - La última pista de Lumo hace brillar los discos que faltan por girar.
+- **El mural, como decoración de otra sala**: el cuento de los símbolos (hoja, gota, sol,
+  piedra) es ahora un friso de la sala de los guardianes, con guardianes tallados,
+  cornisa de hojas y hiedra. Ya no está junto a las antorchas ni marcado en el mapa, y el
+  objetivo señala las antorchas: hay que fijarse al pasar. Las pistas de Lumo recuerdan
+  dónde estaba.
+
 ## v0.85.0 — Lomas, escaleras y una cascada que se ve caer
 
 - **Desniveles que se pisan** (`Terrace`, `Ground`, `TerraceBuilder`):

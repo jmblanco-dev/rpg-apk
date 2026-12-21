@@ -6,7 +6,8 @@ extends RefCounted
 
 
 ## Piso 1 del templo: antorchas en orden. La pista es el mural (cuatro símbolos en fila)
-## y el símbolo tallado en cada pebetero. Fallar apaga todas y se vuelve a empezar.
+## y el símbolo tallado en cada pebetero. v0.86.0: el mural es un friso de otra sala (la de
+## los guardianes), entre otras tallas: hay que fijarse al pasar y recordarlo. Fallar apaga todas y se vuelve a empezar.
 class TorchPuzzle:
 	extends RefCounted
 	## Símbolo tallado en cada antorcha (por índice de RegionOne.TORCHES).
@@ -47,15 +48,26 @@ class TorchPuzzle:
 ## Piso 2 del templo: bloques que hay que llevar a las placas. Rejilla de celdas; un
 ## empujón mueve el bloque una celda si la siguiente está libre. Los pesados sólo se
 ## mueven rodando contra ellos (o con una habilidad de desplazamiento), con cualquier arma.
+## v0.86.0, más difícil: cuatro bloques (dos pesados), cinco columnas y dos placas con
+## bandas de hierro que sólo se hunden con un bloque pesado. Se resuelve en 13 empujones
+## como poco (antes, 7), y el orden importa: los ligeros cierran el paso a los pesados.
 class BlockPuzzle:
 	extends RefCounted
 	const SIZE := Vector2i(6, 6)
 	## Bloques: posición inicial y si es pesado.
-	const START: Array = [[Vector2i(1, 1), false], [Vector2i(4, 1), false], [Vector2i(2, 3), true]]
-	## Placas (una por bloque; cualquier bloque vale en cualquier placa).
-	const PLATES: Array[Vector2i] = [Vector2i(1, 4), Vector2i(4, 4), Vector2i(4, 2)]
+	const START: Array = [[Vector2i(1, 3), false], [Vector2i(2, 1), false], [Vector2i(3, 1), true], [Vector2i(3, 4), true]]
+	## Placas (una por bloque). La placa i acaba con el bloque i en la solución.
+	const PLATES: Array[Vector2i] = [Vector2i(3, 2), Vector2i(2, 4), Vector2i(1, 1), Vector2i(3, 3)]
+	## Placas de hierro: sólo cuentan con un bloque pesado encima.
+	const PLATE_HEAVY: Array[bool] = [false, false, true, true]
 	## Celdas con columna (no se puede empujar a ellas).
-	const PILLARS: Array[Vector2i] = [Vector2i(3, 0), Vector2i(0, 3)]
+	const PILLARS: Array[Vector2i] = [Vector2i(4, 3), Vector2i(4, 2), Vector2i(0, 4), Vector2i(2, 3), Vector2i(0, 5)]
+	## Una solución más corta: [bloque, dirección] (para las pruebas).
+	const SOLUTION: Array = [
+		[1, Vector2i.DOWN], [2, Vector2i.LEFT], [2, Vector2i.LEFT], [3, Vector2i.DOWN],
+		[1, Vector2i.RIGHT], [0, Vector2i.UP], [0, Vector2i.RIGHT], [1, Vector2i.DOWN],
+		[1, Vector2i.DOWN], [0, Vector2i.RIGHT], [1, Vector2i.LEFT], [3, Vector2i.UP], [3, Vector2i.UP],
+	]
 
 	var blocks: Array[Vector2i] = []
 	var heavy: Array[bool] = []
@@ -104,10 +116,15 @@ class BlockPuzzle:
 
 	func plates_pressed() -> int:
 		var total := 0
-		for plate in PLATES:
-			if block_at(plate) >= 0:
+		for i in PLATES.size():
+			if plate_pressed(i):
 				total += 1
 		return total
+
+	## ¿Se hunde la placa `i`? Las de hierro, sólo con un bloque pesado.
+	func plate_pressed(i: int) -> bool:
+		var block := block_at(PLATES[i])
+		return block >= 0 and (heavy[block] or not PLATE_HEAVY[i])
 
 	func is_solved() -> bool:
 		return plates_pressed() == PLATES.size()
@@ -129,8 +146,10 @@ class BlockPuzzle:
 
 
 ## Piso 3 del templo: un haz de luz entra por un tragaluz y hay que llevarlo al receptor
-## girando discos-espejo (cada toque, un cuarto de vuelta). La pista son surcos de raíz
-## en el suelo que marcan por dónde corría la luz antiguamente.
+## girando discos-espejo (cada toque, un cuarto de vuelta).
+## v0.86.0, más difícil: siete discos en zigzag (antes cuatro) y dos están unidos por un eje
+## a otro: al girarlos, gira también el suyo (se ve la barra de bronce entre ellos). Los
+## surcos del suelo ya no dibujan todo el camino: sólo quedan sus dos extremos.
 class BeamPuzzle:
 	extends RefCounted
 	const SIZE := Vector2i(5, 5)
@@ -139,10 +158,16 @@ class BeamPuzzle:
 	const SOURCE_DIR := Vector2i(-1, 0)
 	const RECEPTOR := Vector2i(0, 4)
 	## Discos: celda y orientación inicial (0 = «/», 1 = «\»; girar alterna).
-	## (Solución: 0, 1, 1, 0. Empiezan todos al revés.)
-	const DISCS: Array = [[Vector2i(1, 0), 1], [Vector2i(1, 2), 0], [Vector2i(3, 2), 0], [Vector2i(3, 4), 1]]
+	const DISCS: Array = [
+		[Vector2i(3, 0), 1], [Vector2i(1, 4), 0], [Vector2i(2, 1), 1], [Vector2i(1, 3), 1],
+		[Vector2i(2, 4), 1], [Vector2i(0, 3), 0], [Vector2i(3, 1), 1],
+	]
+	## Ejes: girar el disco de la clave gira también el del valor.
+	const LINKS := {1: 5, 6: 3}
+	## La única orientación que lleva la luz al receptor.
+	const SOLUTION: Array[int] = [0, 1, 0, 1, 0, 0, 0]
 	## Celdas con muro (cortan el haz).
-	const WALLS: Array[Vector2i] = [Vector2i(0, 2), Vector2i(2, 1)]
+	const WALLS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(1, 1), Vector2i(4, 4)]
 
 	var turns: Array[int] = []
 
@@ -153,6 +178,28 @@ class BeamPuzzle:
 	func rotate(index: int) -> void:
 		if index >= 0 and index < turns.size() and not is_solved():
 			turns[index] = (turns[index] + 1) % 2
+			if LINKS.has(index):
+				var other: int = LINKS[index]
+				turns[other] = (turns[other] + 1) % 2
+
+	## Los discos que hay que girar una vez (desde como están) para resolverlo, contando
+	## los ejes. Ninguno si ya está resuelto.
+	func discs_to_solve() -> Array[int]:
+		var best: Array[int] = []
+		var found := false
+		for mask in 1 << DISCS.size():
+			var trial := turns.duplicate()
+			var presses: Array[int] = []
+			for i in DISCS.size():
+				if mask & (1 << i):
+					presses.append(i)
+					trial[i] = 1 - trial[i]
+					if LINKS.has(i):
+						trial[LINKS[i]] = 1 - trial[LINKS[i]]
+			if trial == SOLUTION and (not found or presses.size() < best.size()):
+				best = presses
+				found = true
+		return best
 
 	func disc_at(cell: Vector2i) -> int:
 		for i in DISCS.size():
@@ -247,19 +294,19 @@ class Hints:
 	const STEP := {&"torches": 2, &"blocks": 2, &"beam": 8, &"sluice": 4}
 	const TEXT := {
 		&"torches": [
-			"El mural cuenta algo, como un cuento. Léelo de izquierda a derecha.",
-			"El mural es la vida de una planta: brota, la riegan, le da el sol… y al final, piedra.",
+			"Los pebeteros tienen símbolos… ¿No había unos iguales en el friso de la sala de los guardianes? Contaba algo, como un cuento.",
+			"El friso de la sala de los guardianes es la vida de una planta: brota, la riegan, le da el sol… y al final, piedra.",
 			"Hoja, gota, sol y piedra. Busca cada símbolo en los pebeteros, en ese orden.",
 		],
 		&"blocks": [
-			"Cada bloque a una placa, la que sea. El de grietas sólo se mueve si ruedas contra él.",
+			"Las placas con bandas de hierro sólo se hunden con un bloque pesado; las lisas, con cualquiera. Los pesados sólo se mueven rodando contra ellos.",
 			"Si un bloque se queda pegado a la pared sin placa, ya no sale: la palanca deshace tus empujones, uno a uno.",
-			"Empieza por el bloque de grietas y llévalo a la placa de la esquina: luego los otros te estorbarían.",
+			"Mueve primero los pesados a sus placas de hierro: luego los ligeros te estorbarían el paso.",
 		],
 		&"beam": [
-			"Sigue la luz con la vista desde el tragaluz: cada disco la desvía hacia un lado.",
-			"Los surcos del suelo marcan por dónde corría la luz antes. Haz que la luz los siga.",
-			"Los discos se alternan: el primero y el último, de una forma; los dos del medio, de la otra.",
+			"Sigue la luz desde el tragaluz: cada disco la desvía. Y fíjate en las barras de bronce: unen dos discos.",
+			"Los surcos del suelo marcan dónde empezaba y dónde acababa la luz. La luz baja en zigzag por el medio de la sala.",
+			"",  # La última se calcula (RegionDirector): qué discos girar, y brillan.
 		],
 		&"sluice": [
 			"Mira bien: cada palanca mueve su compuerta… y la siguiente.",

@@ -213,9 +213,9 @@ Secundarias del final (v0.60.0, `SideQuests`):
 
 | Piso | Puzzle | Después |
 |---|---|---|
-| 1 | **Antorchas**: encenderlas en el orden del mural (hoja, gota, sol, piedra). Fallar las apaga. | Sala sellada (esquirla y cofre épico) y escalera |
-| 2 | **Placas**: tres bloques sobre tres placas en una rejilla 6×6 con pilares. El pesado sólo se mueve rodando contra él. Una palanca deshace el último empujón (v0.76.1; antes lo devolvía todo) y cada placa pisada se cuenta («Placa 2/3»). | Sala del Rey Limo: suelta la llave de la escalera y abre su cofre épico |
-| 3 | **Luz**: cuatro discos-espejo que se giran para llevar el rayo del tragaluz al receptor. Las raíces del suelo insinúan el camino. | Sala del corazón: Ciervo de Ceniza → Cristal de Vida y cofre legendario |
+| 1 | **Antorchas**: encenderlas en el orden del mural (hoja, gota, sol, piedra). Fallar las apaga. El mural es un friso de la sala de los guardianes, no de la de las antorchas (v0.86.0): hay que recordarlo. | Sala sellada (esquirla y cofre épico) y escalera |
+| 2 | **Placas**: cuatro bloques (dos pesados) sobre cuatro placas en una rejilla 6×6 con cinco pilares. Los pesados sólo se mueven rodando contra ellos, y las dos placas de hierro sólo se hunden con un pesado. Mínimo 13 empujones (v0.86.0; antes 7). Una palanca deshace el último empujón (v0.76.1) y cada placa pisada se cuenta («Placa 2/4»). | Sala del Rey Limo: suelta la llave de la escalera y abre su cofre épico |
+| 3 | **Luz**: siete discos-espejo que se giran para llevar el rayo del tragaluz al receptor en zigzag. Dos están unidos por un eje de bronce a otro disco y lo giran con ellos. Sólo una orientación sirve. Las raíces del suelo marcan el principio y el final del camino (v0.86.0; antes, cuatro discos y el camino entero). | Sala del corazón: Ciervo de Ceniza → Cristal de Vida y cofre legendario |
 
 Tomar el cristal devuelve a la aldea; entregarlo a Rama restaura el bosque y abre los portales.
 
