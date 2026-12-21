@@ -572,6 +572,37 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.85.0 — Lomas, escaleras y una cascada que se ve caer
+
+- **Desniveles que se pisan** (`Terrace`, `Ground`, `TerraceBuilder`):
+  - Hay llanos más altos dentro de una misma zona. Se suben andando por escaleras, peldaño
+    a peldaño (se ve cada escalón, sin botón de trepar).
+  - Algunos tienen un tobogán de tierra para bajar deprisa, con polvo. No se sube: te empuja
+    hacia abajo más rápido de lo que andas.
+  - El borde tiene muro, así que no se cae al vacío. Los enemigos no suben: tienen una
+    barrera al pie de cada rampa (capa 6).
+  - El héroe, los enemigos, los cofres, las esquirlas y las llamas toman su altura de
+    `Ground.height_at`.
+- **Entrada del templo**:
+  - El templo se alza sobre una grada de piedra de 1,2 m, con una escalinata ancha hasta la
+    puerta.
+  - El tejado plano en triángulo pasa a ser un frontón a dos aguas, con faldones de losa,
+    alero, cumbrera y un tímpano con la hoja de cristal.
+- **Loma del claro del oeste**: un llano de hierba con el cofre arriba, una escalera de
+  piedra y un tobogán de tierra.
+- **Repecho de la cueva**: el cofre de la entrada está ahora en lo alto de una cornisa de
+  roca, con una escalera tallada y una rampa de tierra para bajar.
+- **Cascada**:
+  - Se quitan las rocas del techo de la gruta: tapaban el agua que cae.
+  - La cortina es más ancha y más alta, y ella sola esconde el hueco de detrás. Con el héroe
+    dentro se vuelve casi transparente y se apartan las rocas del lado de la cámara.
+  - Al vaciar el estanque, el agua sigue cayendo y se cruza andando. El estanque se queda en
+    una poza poco honda que se vadea, con salpicaduras y espuma donde cae el agua.
+- **Llamas de los guardianes**:
+  - Están desde el principio y se pueden examinar: Lumo cuenta que están frías y que alguien
+    de la aldea sabrá qué las enciende.
+  - La de la cascada está en el hueco de detrás del agua.
+
 ## v0.84.0 — Un prólogo con calma y consejos a su tiempo
 
 - **Enemigos del prólogo por grupos** (`EnemySpawner.staged`): primero salen dos limos

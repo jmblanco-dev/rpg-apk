@@ -124,7 +124,7 @@ const SLUICE_WHEEL := Vector3(34.0, 0.0, -76.0)
 ## v0.73.0, «El sello de raíces» (r1_seal): las tres llamas de los guardianes que hay que
 ## encender antes de que el templo se abra. id → [lugar, piso, posición, dónde].
 const GUARDIAN_FLAMES := {
-	&"flame_falls": [FOREST, 0, Vector3(40.4, 0.0, -87.6), "Gruta de la cascada"],
+	&"flame_falls": [FOREST, 0, Vector3(40.0, 0.0, -88.0), "Gruta de la cascada"],
 	&"flame_ridge": [FOREST, 0, Vector3(93.0, 0.0, -37.0), "Cresta de ceniza"],
 	&"flame_cave": [CAVE, 0, Vector3(-14.5, 0.0, 4.5), "Galería de la cueva"],
 }

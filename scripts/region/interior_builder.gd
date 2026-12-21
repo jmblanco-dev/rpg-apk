@@ -100,6 +100,8 @@ func _wobble(point: Vector2) -> float:
 
 ## Con planta irregular, fuera del borde no hay sitio (enemigos, botín, saltos).
 func is_free(point: Vector3, clearance: float) -> bool:
+	if Ground.is_raised(point, clearance):
+		return false
 	if shaped and not inside_outline(Vector2(point.x, point.z), clearance):
 		return false
 	return super.is_free(point, clearance)

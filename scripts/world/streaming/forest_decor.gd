@@ -130,6 +130,8 @@ func prepare() -> void:
 	]
 	for fig in RegionOne.FIGS:
 		_avoid.append([_flat(fig), 4.5])
+	for hill in ForestLayout.hills():
+		_avoid.append([hill.rect.get_center(), hill.rect.size.length() * 0.5 + 3.6])
 	var order: Array[Vector3] = [RegionOne.SLUICE_SOURCE]
 	order.append_array(RegionOne.SLUICE_GATES)
 	order.append(RegionOne.SLUICE_WHEEL)

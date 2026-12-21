@@ -197,7 +197,9 @@ void fragment() {
 		if (kind == 1) {
 			alpha = 0.85 * tint.a / 0.8;
 		}
-		alpha = mix(alpha, 0.95 * min(1.0, tint.a / 0.8 + 0.2), foam);
+		// En la cascada la espuma también se aclara con el tinte (v0.85.0: con el héroe
+		// detrás, la cortina se vuelve casi transparente).
+		alpha = mix(alpha, 0.95 * min(1.0, tint.a / 0.8 + (kind == 1 ? 0.0 : 0.2)), foam);
 		if (kind == 3) {
 			// Borde irregular y suave contra la arena de la orilla (no una línea de regla).
 			float rim_cut = 0.955 + (a2.g - 0.5) * 0.07 + (a1.r - 0.5) * 0.03;

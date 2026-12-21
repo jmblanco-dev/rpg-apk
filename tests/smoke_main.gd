@@ -438,6 +438,50 @@ func _check_walls_block(player: Player) -> void:
 	await physics_frame
 
 
+## Lomas (v0.85.0): se suben andando por la escalera (peldaño a peldaño), no se sale por
+## el borde, se baja por el tobogán y el tobogán no se sube desde abajo.
+func _check_terrace(main: Node, player: Player) -> void:
+	var home := player.global_position
+	var origin := home + Vector3(30.0, 0, 30.0)
+	origin.y = 0.0
+	var terrace := Terrace.make(Rect2(origin.x, origin.z, 4.0, 4.0), 1.3) \
+		.add_stairs(Terrace.Side.SOUTH, 0.0, 2.2, 2.6) \
+		.add_slide(Terrace.Side.EAST, 0.0, 1.8, 3.4)
+	var node := TerraceBuilder.build(main.get_node("Arena"), terrace)
+	await physics_frame
+	var foot := origin + Vector3(2.0, 0, 7.6)
+	player.global_position = foot
+	await _frames(4)
+	# Se anda hacia arriba (sin esperar: corre a la vez) y se mira la altura cada cuadro.
+	var heights: Dictionary = {}
+	var walk := {"done": false}
+	var climb := func() -> void:
+		await _walk_to(main, player, origin + Vector3(2.0, 0, 2.0), 4.0)
+		walk["done"] = true
+	climb.call()
+	while not walk["done"]:
+		heights[snappedf(player.global_position.y, 0.05)] = true
+		await physics_frame
+	_check(player.global_position.y > 1.2, "lomas: se sube la escalera andando (y %.2f)" % player.global_position.y)
+	_check(heights.size() >= 4, "lomas: se ve subir peldaño a peldaño (%d alturas)" % heights.size())
+	# Por el borde norte no se cae: el muro lo para.
+	await _walk_to(main, player, origin + Vector3(2.0, 0, -3.0), 1.2)
+	_check(player.global_position.z > origin.z - 0.3 and player.global_position.y > 1.2, "lomas: el borde no deja caer")
+	# Tobogán: se baja solo y deprisa hasta el pie.
+	await _walk_to(main, player, origin + Vector3(4.6, 0, 2.0), 1.5)
+	await _frames(40)
+	_check(player.global_position.x > origin.x + 6.5 and player.global_position.y < 0.2, "lomas: el tobogán te baja al pie (x %.1f, y %.2f)" % [player.global_position.x - origin.x, player.global_position.y])
+	# Y no se sube desde abajo.
+	player.global_position = origin + Vector3(9.0, 0, 2.0)
+	await _frames(4)
+	await _walk_to(main, player, origin + Vector3(2.0, 0, 2.0), 1.5)
+	_check(player.global_position.x > origin.x + 7.0 and player.global_position.y < 0.1, "lomas: el tobogán no se sube")
+	Ground.reset()
+	node.queue_free()
+	player.global_position = home
+	await _frames(6)
+
+
 ## HUD de exploración y combate: zonas dentro de pantalla, datos reales, menú,
 ## objetivo, botín, enemigo seleccionado, jefe e interacción.
 func _check_hud(main: Node, player: Player, hud: Hud) -> void:
@@ -2208,6 +2252,7 @@ func _run() -> void:
 	await _check_joystick(player, hud)
 	await _check_no_push(player)
 	await _check_walls_block(player)
+	await _check_terrace(main, player)
 	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")

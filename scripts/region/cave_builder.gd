@@ -55,6 +55,9 @@ func build() -> void:
 	_build_exit(RegionOne.CAVE_ENTRY, "Salir al bosque", Color(0.55, 1.0, 0.6), PI * 0.25, &"exit_cave")
 	_build_campfire(&"cave")
 	_build_sap_spots()
+	# v0.85.0: un repecho de roca con el cofre arriba: se sube por la escalera tallada y se
+	# baja por la rampa de tierra (que no se sube).
+	TerraceBuilder.build(self, ledge(), TerraceBuilder.CAVE)
 	_build_decor()
 	_shape_outline()
 	_batch.commit(self)
@@ -67,6 +70,13 @@ func build() -> void:
 	motes.position = Vector3(0, 1.6, 0)
 	motes.gravity = Vector3(0, 0.04, 0)
 	add_child(motes)
+
+
+## El repecho del cofre de la cueva (v0.85.0).
+static func ledge() -> Terrace:
+	return Terrace.make(Rect2(-0.6, 12.6, 4.8, 4.4), 1.3) \
+		.add_stairs(Terrace.Side.EAST, 0.4, 2.0, 2.6) \
+		.add_slide(Terrace.Side.NORTH, 0.8, 1.8, 3.4)
 
 
 func arrival_point() -> Vector3:

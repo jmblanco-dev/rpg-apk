@@ -109,6 +109,8 @@ func _enter_tree() -> void:
 	_needs_hero = not GameSession.ensure_loaded()
 	if _needs_hero:
 		return
+	# v0.85.0: las lomas (Ground) las pone el constructor de este lugar.
+	Ground.reset()
 	# El lugar se decide antes de que se construya: el claro o la arena (Plaza).
 	in_prologue = GameSession.progression.story.in_prologue()
 	location = GameSession.progression.story.location()

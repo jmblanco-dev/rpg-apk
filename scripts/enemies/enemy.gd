@@ -33,6 +33,8 @@ func _ready() -> void:
 		data = EnemyScaling.apply(data, hero.level.level)
 	add_to_group(&"enemies")
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	# v0.85.0: no suben a las lomas (barrera al pie de cada rampa, Ground).
+	set_collision_mask_value(Ground.ENEMY_BARRIER_LAYER, true)
 	health.setup(data.max_health)
 	health.died.connect(_on_died)
 	if model.has_method("apply_data"):
@@ -191,7 +193,8 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0
 	_knockback *= exp(-9.0 * delta)
 	move_and_slide()
-	global_position.y = 0.0
+	# v0.85.0: el alto del suelo (Ground). Las rampas tienen al pie una barrera para ellos.
+	global_position.y = Ground.height_at(global_position)
 
 
 func _on_died() -> void:

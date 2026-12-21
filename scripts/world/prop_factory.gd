@@ -197,6 +197,32 @@ static func crystal() -> Mesh:
 		return faceted(mesh))
 
 
+## Prisma triangular (v0.85.0): el frontón de un tejado a dos aguas. Ancho 1 en X, alto 1
+## (la cumbrera arriba, en x = 0), fondo 1 en Z; la base en y = 0. Caras planas.
+static func gable() -> Mesh:
+	return _cached("gable", func() -> Mesh:
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var l := Vector3(-0.5, 0, 0)
+		var r := Vector3(0.5, 0, 0)
+		var t := Vector3(0, 1, 0)
+		var front := Vector3(0, 0, 0.5)
+		var back := Vector3(0, 0, -0.5)
+		var faces := [
+			[l + front, r + front, t + front], [r + back, l + back, t + back],
+			[l + back, l + front, t + front], [l + back, t + front, t + back],
+			[r + front, r + back, t + back], [r + front, t + back, t + front],
+			[l + back, r + back, r + front], [l + back, r + front, l + front],
+		]
+		# Las caras están en sentido antihorario vistas desde fuera; Godot pinta las horarias.
+		for face: Array in faces:
+			var normal: Vector3 = ((face[1] as Vector3) - (face[0] as Vector3)).cross((face[2] as Vector3) - (face[0] as Vector3)).normalized()
+			for v: Vector3 in [face[0], face[2], face[1]]:
+				tool.set_normal(normal)
+				tool.add_vertex(v)
+		return tool.commit())
+
+
 static func box() -> Mesh:
 	return _cached("box", func() -> Mesh:
 		var mesh := BoxMesh.new()

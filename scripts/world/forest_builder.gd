@@ -60,8 +60,17 @@ var _temple_seal: Node3D
 ## v0.73.0: el sello de raíces se abre a mano al final de «El sello de raíces».
 var seal_interactable: Interactable
 ## Techo de roca de la gruta tras la cascada: se aclara con el héroe dentro.
-var _grotto_roof: Array[GeometryInstance3D] = []
 var _grotto_fade := 0.0
+## v0.85.0: la cortina de la cascada (ancha y alta: ella sola oculta el hueco), lo que se
+## aclara con el héroe dentro, y la poza que queda al vaciar el estanque (se vadea).
+const CURTAIN_WIDTH := 8.4
+const CURTAIN_HEIGHT := 7.6
+const CURTAIN_GHOST_ALPHA := 0.16
+const SHALLOW_POOL := 0.9
+const SHALLOW_ALPHA := 0.5
+var _water_live := false
+## Rocas del lado de la cámara que se quitan con el héroe tras la cascada.
+var _grotto_occluders: Array[MeshInstance3D] = []
 var _temple_seal_shapes: Array[CollisionShape3D] = []
 ## Puzzle de la cascada: una palanca por compuerta.
 var levers: Array[Interactable] = []
@@ -128,6 +137,8 @@ func build() -> void:
 	_build_waterfall()
 	_build_cave_door()
 	_build_temple_door()
+	for hill in ForestLayout.hills():
+		TerraceBuilder.build(self, hill, TerraceBuilder.EARTH)
 	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
@@ -452,19 +463,20 @@ func open_hollow(animated: bool = true) -> void:
 		shape.disabled = true
 	for spill in _spills:
 		spill.emitting = false
+	# v0.85.0: el estanque baja hasta una poza que se vadea (ya no se queda en arena seca)
+	# y la cortina no se encoge: el agua sigue cayendo delante del hueco y se cruza andando.
 	var pond_tint: Color = _pond.get_instance_shader_parameter(&"tint")
+	var shallow := SHALLOW_POOL
 	if not animated:
-		_pond.scale = Vector3(0.15, 1, 0.15)
-		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * 0.15)
-		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, 0.35))
-		_curtain.scale.x = 0.25
+		_pond.scale = Vector3(shallow, 1, shallow)
+		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * shallow)
+		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, SHALLOW_ALPHA))
 		return
 	var tween := create_tween().set_parallel(true)
-	tween.tween_property(_pond, "scale", Vector3(0.15, 1, 0.15), 2.4).set_trans(Tween.TRANS_QUAD)
+	tween.tween_property(_pond, "scale", Vector3(shallow, 1, shallow), 2.4).set_trans(Tween.TRANS_QUAD)
 	tween.tween_method(func(k: float) -> void:
-		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * lerpf(1.0, 0.15, k))
-		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, lerpf(pond_tint.a, 0.35, k))), 0.0, 1.0, 2.4)
-	tween.tween_property(_curtain, "scale:x", 0.25, 2.0).set_delay(0.6)
+		_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS * lerpf(1.0, shallow, k))
+		_pond.set_instance_shader_parameter(&"tint", Color(pond_tint, lerpf(pond_tint.a, SHALLOW_ALPHA, k))), 0.0, 1.0, 2.4)
 	CombatFX.burst(RegionOne.WATERFALL + Vector3(0, 2.0, 1.0), Color(0.8, 1.2, 1.6), 30, 5.0, 0.12, 0.9, -4.0, 120.0)
 
 
@@ -478,7 +490,7 @@ func _process(delta: float) -> void:
 			spray.emitting = spray_on
 	if streamer and streamer.target and streamer.target.is_inside_tree():
 		_wade(streamer.target, delta)
-	if not _grotto_roof.is_empty():
+	if _curtain:
 		var hero := get_tree().get_first_node_in_group(&"player") as Node3D
 		if hero:
 			_fade_grotto(hero.global_position, delta)
@@ -702,27 +714,45 @@ func _build_waterfall() -> void:
 		for k in 3:
 			var rock_at := fall + Vector3(side * (3.0 + k * 1.6), 0, -1.6 - k * 0.3)
 			if side > 0.0 and k == 0:
-				# v0.73.0: la roca del lado de la cámara tapa la gruta: se quita con el
-				# héroe dentro, como el techo (mismas tiradas del azar que las demás).
-				_grotto_roof.append(_loose_cliff_rock(rock_at, 3.2))
+				# v0.85.0: la del lado de la cámara tapaba la gruta y la cortina: se aparta
+				# hacia el borde y es más baja.
+				_add_cliff_rock(rock_at + Vector3(2.4, 0, -1.4), 2.2)
+			elif side > 0.0 and k == 1:
+				# Ésta tapa el fondo del hueco desde la cámara: se quita con el héroe dentro.
+				_grotto_occluders.append(_loose_cliff_rock(rock_at, 3.2 - k * 0.3))
 			else:
 				_add_cliff_rock(rock_at, 3.2 - k * 0.3)
 	_curtain = MeshInstance3D.new()
 	_curtain.name = "Waterfall"
 	var sheet := BoxMesh.new()
-	sheet.size = Vector3(4.6, 7.0, 0.3)
+	sheet.size = Vector3(CURTAIN_WIDTH, CURTAIN_HEIGHT, 0.3)
 	_curtain.mesh = sheet
 	_set_water_kind(_curtain, Water.FALL)
-	_curtain.position = fall + Vector3(0, 3.5, 0.6)
+	_curtain.position = fall + Vector3(0, CURTAIN_HEIGHT * 0.5, 0.6)
 	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_curtain)
 	var mist := _make_particles(int(18 * decor_density), 1.4, Color(0.85, 0.88, 0.95), 0.12)
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	mist.emission_box_extents = Vector3(2.2, 0.2, 0.4)
+	mist.emission_box_extents = Vector3(CURTAIN_WIDTH * 0.48, 0.2, 0.4)
 	mist.position = fall + Vector3(0, 0.4, 1.4)
 	mist.gravity = Vector3(0, 0.6, 0)
 	add_child(mist)
 	_water_spray.append(mist)
+	# v0.85.0: donde el agua golpea la poza: gotas que saltan y una franja de espuma.
+	var splash := _make_particles(int(26 * decor_density), 0.7, Color(0.92, 0.97, 1.0), 0.07)
+	splash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	splash.emission_box_extents = Vector3(CURTAIN_WIDTH * 0.46, 0.05, 0.2)
+	splash.position = fall + Vector3(0, 0.1, 1.0)
+	splash.direction = Vector3(0, 1, 0.6)
+	splash.spread = 35.0
+	splash.initial_velocity_min = 1.6
+	splash.initial_velocity_max = 2.8
+	splash.gravity = Vector3(0, -9.0, 0)
+	add_child(splash)
+	_water_spray.append(splash)
+	for i in 7:
+		var x := (i - 3) * CURTAIN_WIDTH / 7.0
+		_put(PropFactory.blob_lite(i % 4, 0.3), fall + Vector3(x, 0.06, 1.0 + sin(i * 2.1) * 0.12), Vector3(0.75, 0.07, 0.42), Color(0.88, 0.95, 1.0), i * 0.9, false)
 	# Estanque (obstáculo hasta que se vacía) y cortina que cierra el hueco.
 	_pond = MeshInstance3D.new()
 	_pond.name = "Pool"
@@ -745,7 +775,10 @@ func _build_waterfall() -> void:
 	# El hueco tras la cascada: rocas a los lados y la cortina por delante.
 	var hollow := RegionOne.FALL_HOLLOW
 	for side: float in [-1.0, 1.0]:
-		_add_cliff_rock(hollow + Vector3(side * 4.6, 0, 0.2), 1.6)
+		if side > 0.0:
+			_grotto_occluders.append(_loose_cliff_rock(hollow + Vector3(side * 4.8, 0, 0.2), 2.0))
+		else:
+			_add_cliff_rock(hollow + Vector3(side * 4.8, 0, 0.2), 1.8)
 		_collider(hollow + Vector3(side * 4.6, 0, 0.6), Vector3(1.6, 3, 2.6))
 	_curtain_shapes.append(_collider(hollow + Vector3(0, 0, 1.4), Vector3(8.0, 3, 0.6)))
 	_build_grotto()
@@ -871,7 +904,8 @@ func _set_water(live: bool) -> void:
 	var color := WATER_LIVE if live else WATER_GRAY
 	for water in _channel_water + _river_water:
 		water.set_instance_shader_parameter(&"tint", color)
-	_curtain.set_instance_shader_parameter(&"tint", color)
+	_water_live = live
+	_tint_curtain()
 	var pond_alpha: float = (_pond.get_instance_shader_parameter(&"tint") as Color).a
 	_pond.set_instance_shader_parameter(&"tint", Color(color, pond_alpha))
 
@@ -1000,23 +1034,35 @@ func open_lair(animated: bool = true) -> void:
 
 ## El templo: fachada de piedra con columnas y escalinata. Hasta despertar las tres
 ## higueras lo cierra una maraña de raíces de Penumbra (con colisión).
-func _build_temple_door() -> void:
+## v0.85.0: el templo se alza sobre una grada de piedra (Terrace) y se sube por una
+## escalinata que se pisa peldaño a peldaño. La fachada, la puerta y el sello van arriba.
+const TEMPLE_LIFT := 1.2
+
+
+## La grada del templo: abarca la fachada y sus alas; la escalinata baja al camino.
+static func temple_plinth() -> Terrace:
 	var door := RegionOne.TEMPLE_DOOR
-	for k in 3:
-		_put(PropFactory.box(), door + Vector3(0, 0.12 + k * 0.24, 1.6 - k * 0.5), Vector3(6.0 - k * 0.8, 0.24, 1.2), _vary(STONE, 0.03), 0.0, false)
+	return Terrace.make(Rect2(door.x - 7.2, door.z - 3.0, 14.4, 5.4), TEMPLE_LIFT).add_stairs(Terrace.Side.SOUTH, 0.0, 5.0, 2.6)
+
+
+func _build_temple_door() -> void:
+	var ground := RegionOne.TEMPLE_DOOR
+	var door := ground + Vector3(0, TEMPLE_LIFT, 0)
+	TerraceBuilder.build(self, temple_plinth(), TerraceBuilder.TEMPLE)
 	_put(PropFactory.box(), door + Vector3(0, 2.6, -1.4), Vector3(9.0, 5.2, 1.6), _vary(STONE_DARK, 0.03))
-	_put(PropFactory.cone(4), door + Vector3(0, 6.0, -1.4), Vector3(6.2, 2.0, 1.6), _vary(STONE, 0.03), PI * 0.25)
 	for x: float in [-3.6, -1.9, 1.9, 3.6]:
 		_put(PropFactory.prism_column(int(x) % 3), door + Vector3(x, 1.8, -0.2), Vector3(0.36, 3.6, 0.36), _vary(STONE, 0.04))
-	_collider(door + Vector3(0, 0, -1.4), Vector3(9.0, 4, 1.6))
+	_collider(ground + Vector3(0, 0, -1.4), Vector3(9.0, 4 + TEMPLE_LIFT, 1.6))
 	_build_temple_facade(door)
+	# Frontón a dos aguas con alero, sobre el muro de la fachada (antes, un triángulo plano).
+	_gable_roof(door + Vector3(0, 5.2, -1.0), 10.6, 3.6, 2.1, STONE, STONE_DARK.darkened(0.1))
 	# v0.78.0: puerta honda en la fachada (Doorway) en vez del arco de los portales.
 	temple_door = Doorway.new()
 	temple_door.name = "TempleDoor"
 	temple_door.position = door
 	add_child(temple_door)
 	temple_door.setup("Entrar en el templo", Color(0.55, 1.0, 0.65), &"temple_gate")
-	_add_obstacle(door, 1.2)
+	_add_obstacle(ground, 1.2)
 	_temple_seal = Node3D.new()
 	_temple_seal.name = "RootSeal"
 	_temple_seal.position = door + Vector3(0, 0, 1.0)
@@ -1030,7 +1076,7 @@ func _build_temple_door() -> void:
 		root.position = Vector3(-2.0 + i * 0.8, 1.4, 0)
 		root.rotation.z = 0.5 if i % 2 == 0 else -0.5
 		_temple_seal.add_child(root)
-	_temple_seal_shapes.append(_collider(door + Vector3(0, 0, 1.0), Vector3(5.0, 3, 1.0)))
+	_temple_seal_shapes.append(_collider(ground + Vector3(0, 0, 1.0), Vector3(5.0, 3 + TEMPLE_LIFT, 1.0)))
 	seal_interactable = Interactable.new()
 	seal_interactable.name = "Seal"
 	seal_interactable.prompt = "Abrir el sello de raíces"
@@ -1040,7 +1086,23 @@ func _build_temple_door() -> void:
 	seal_interactable.enabled = false
 	seal_interactable.position = Vector3(0, 0, 1.4)
 	_temple_seal.add_child(seal_interactable)
-	_build_temple_body(door)
+	_build_temple_body(ground)
+
+
+## Tejado a dos aguas (v0.85.0): el frontón (un prisma), dos faldones de losa con alero que
+## sobresalen, la cumbrera y un remate. `at` es el centro de la base; la cumbrera va en Z.
+func _gable_roof(at: Vector3, width: float, depth: float, rise: float, color: Color, tiles: Color) -> void:
+	_put(PropFactory.gable(), at, Vector3(width, rise, depth), _vary(color, 0.02))
+	var half := width * 0.5
+	var slope := atan2(rise, half)
+	var length := sqrt(half * half + rise * rise) + 0.35
+	for side: float in [-1.0, 1.0]:
+		var mid := at + Vector3(side * half * 0.5, rise * 0.5 + 0.14, 0)
+		_put(PropFactory.box(), mid, Vector3(length, 0.24, depth + 0.6), _vary(tiles, 0.02), 0.0, true, Vector3(0, 0, -side * slope))
+	_put(PropFactory.box(), at + Vector3(0, rise + 0.22, 0), Vector3(0.36, 0.3, depth + 0.7), _vary(STONE.lightened(0.06), 0.02))
+	# Tímpano un poco hundido y más oscuro, con la hoja de cristal en medio.
+	_put(PropFactory.gable(), at + Vector3(0, 0.18, depth * 0.5 + 0.02), Vector3(width * 0.62, rise * 0.62, 0.06), STONE_DARK.darkened(0.15), 0.0, false)
+	_put(PropFactory.crystal(), at + Vector3(0, rise * 0.4, depth * 0.5 + 0.1), Vector3(0.3, 0.55, 0.14), Color(0.5, 1.0, 0.62), 0.0, false, Vector3(0, 0, PI * 0.25))
 
 
 ## El cuerpo del templo (v0.73.0): antes la fachada era un muro con nada detrás y se podía
@@ -1074,7 +1136,7 @@ func _build_temple_body(door: Vector3) -> void:
 		_collider(door + Vector3(side * 7.4, 0, -7.2), Vector3(2.2, 4, 9.0))
 		# Obeliscos a los lados de la entrada (fuera de los dos caminos que llegan).
 		for k in 2:
-			var post := door + Vector3(side * (5.6 - k * 1.0), 0, 2.9 + k * 2.6)
+			var post := door + Vector3(side * (5.6 - k * 1.0), 0, 3.5 + k * 2.6)
 			var tall := 3.2 - k * 0.6
 			_put(PropFactory.box(), post + Vector3(0, 0.15, 0), Vector3(1.0, 0.3, 1.0), _vary(STONE_DARK, 0.03))
 			_put(PropFactory.prism_column(k % 3), post + Vector3(0, 0.3 + tall * 0.5, 0), Vector3(0.42, tall, 0.42), _vary(STONE, 0.04))
@@ -1082,7 +1144,7 @@ func _build_temple_body(door: Vector3) -> void:
 			_add_obstacle(post, 0.5)
 	# Losas de la calzada hasta los obeliscos.
 	for k in 3:
-		_put(PropFactory.flagstone(), door + Vector3(_rng.randf_range(-0.4, 0.4), 0.04, 4.2 + k * 2.0), Vector3(1.3, 0.08, 1.0), _vary(STONE, 0.04), _rng.randf() * 0.4, false)
+		_put(PropFactory.flagstone(), door + Vector3(_rng.randf_range(-0.4, 0.4), 0.04, 9.4 + k * 2.0), Vector3(1.3, 0.08, 1.0), _vary(STONE, 0.04), _rng.randf() * 0.4, false)
 
 
 ## Gruta tras la cascada (v0.73.0): antes, con el agua apartada, el hueco era un trozo de
@@ -1097,34 +1159,32 @@ func _build_grotto() -> void:
 	for i in 7:
 		var x := area.position.x + 0.6 + i * (area.size.x - 1.2) / 6.0
 		_add_cliff_rock(Vector3(x, 0, area.position.y - 0.4), 3.2)
-	# Techo: losas de roca gruesas (no van en lote: se aclaran solas).
-	var roof := ToonMaterials.toon(STONE_DARK.darkened(0.12), 0.25, true)
-	for i in 4:
-		for j in 2:
-			var part := MeshInstance3D.new()
-			part.mesh = PropFactory.blob(i % 4, 0.22)
-			part.material_override = roof
-			part.position = Vector3(area.position.x + 1.1 + i * (area.size.x - 2.2) / 3.0, 3.3 + j * 0.35, area.position.y + 1.2 + j * 2.4)
-			part.scale = Vector3(3.2, 1.3, 3.0)
-			part.rotation.y = i * 1.3 + j
-			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			add_child(part)
-			_grotto_roof.append(part)
-	# Musgo que cuelga del borde del techo, delante de la cortina.
-	for i in 6:
-		_put(PropFactory.trunk(), Vector3(area.position.x + 0.8 + i * 1.4, 2.6, area.end.y - 0.2), Vector3(0.06, 1.2, 0.06), _vary(MOSS.darkened(0.2), 0.05), 0.0, false)
+	# v0.85.0: sin techo. Lo tapaba todo (también el agua que cae por delante); ahora el
+	# hueco lo esconde sólo la cortina, que se aclara con el héroe dentro. Musgo y charcos
+	# en el suelo, y helechos al pie de la pared del fondo.
+	for i in 5:
+		var at := Vector3(area.position.x + 1.2 + i * (area.size.x - 2.4) / 4.0, 0.05, area.position.y + 1.0 + (i % 2) * 0.6)
+		_put(PropFactory.blob_lite(i % 4, 0.3), at, Vector3(0.9, 0.06, 0.6), _vary(MOSS.darkened(0.15), 0.05), i * 1.1, false)
+	for i in 3:
+		_put(PropFactory.flagstone(), center + Vector3(-2.4 + i * 2.4, 0.045, 0.9), Vector3(0.7, 0.02, 0.45), Color(0.32, 0.42, 0.52), i * 0.7, false)
 
 
-## El techo de la gruta se quita con el héroe dentro (y vuelve al salir).
-func _fade_grotto(hero: Vector3, _delta: float) -> void:
-	if _grotto_roof.is_empty():
+## v0.85.0: con el héroe tras la cascada, la cortina se aclara (se ve dentro) y vuelve
+## a cerrarse al salir.
+func _fade_grotto(hero: Vector3, delta: float) -> void:
+	var inside := RegionOne.FALL_GROTTO.grow(0.3).has_point(Vector2(hero.x, hero.z))
+	var goal := 1.0 if inside else 0.0
+	if is_equal_approx(_grotto_fade, goal):
 		return
-	var inside := RegionOne.FALL_GROTTO.grow(0.6).has_point(Vector2(hero.x, hero.z))
-	if inside == (_grotto_fade > 0.5):
-		return
-	_grotto_fade = 1.0 if inside else 0.0
-	for part in _grotto_roof:
-		part.visible = not inside
+	_grotto_fade = move_toward(_grotto_fade, goal, delta * 3.0)
+	_tint_curtain()
+	for rock in _grotto_occluders:
+		rock.visible = _grotto_fade < 0.5
+
+
+func _tint_curtain() -> void:
+	var color := WATER_LIVE if _water_live else WATER_GRAY
+	_curtain.set_instance_shader_parameter(&"tint", Color(color, lerpf(color.a, CURTAIN_GHOST_ALPHA, _grotto_fade)))
 
 
 ## Más templo en la fachada (v0.61.0): el hueco oscuro de la puerta, basas y capiteles,
@@ -1142,9 +1202,9 @@ func _build_temple_facade(door: Vector3) -> void:
 		var wing := door + Vector3(side * 5.7, 0, -2.0)
 		_put(PropFactory.box(), wing + Vector3(0, 1.8, 0), Vector3(2.6, 3.6, 1.6), _vary(STONE_DARK, 0.03))
 		_put(PropFactory.box(), wing + Vector3(0, 3.7, 0.05), Vector3(2.8, 0.22, 1.8), _vary(trim, 0.02), 0.0, false)
-		_collider(wing, Vector3(2.6, 4, 1.6))
-		# Pebetero al pie de la escalinata: pie de piedra, cuenco y llama verde.
-		var brazier := door + Vector3(side * 3.4, 0, 2.5)
+		_collider(Vector3(wing.x, 0, wing.z), Vector3(2.6, 4 + TEMPLE_LIFT, 1.6))
+		# Pebetero a lo alto de la escalinata: pie de piedra, cuenco y llama verde.
+		var brazier := door + Vector3(side * 3.6, 0, 1.9)
 		_put(PropFactory.prism_column(1), brazier + Vector3(0, 0.45, 0), Vector3(0.28, 0.9, 0.28), _vary(STONE, 0.03))
 		_put(PropFactory.cone(8), brazier + Vector3(0, 1.22, 0), Vector3(0.5, 0.36, 0.5), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(PI, 0, 0))
 		_put(PropFactory.crystal(), brazier + Vector3(0, 1.3, 0), Vector3(0.22, 0.42, 0.22), Color(0.5, 1.0, 0.62), side, false)
@@ -1160,13 +1220,13 @@ func _build_temple_facade(door: Vector3) -> void:
 	_put(PropFactory.crystal(), door + Vector3(0, 4.7, 0.25), Vector3(0.34, 0.62, 0.16), Color(0.5, 1.0, 0.62), 0.0, false, Vector3(0, 0, PI * 0.25))
 	# Columna rota a un lado y su tambor caído.
 	_put(PropFactory.prism_column(2), door + Vector3(-6.6, 0.7, 1.0), Vector3(0.36, 1.4, 0.36), _vary(STONE, 0.04))
-	_put(PropFactory.prism_column(2), door + Vector3(-5.6, 0.3, 2.3), Vector3(0.36, 1.1, 0.36), _vary(STONE, 0.04), 0.6, true, Vector3(0, 0, PI * 0.5))
+	_put(PropFactory.prism_column(2), door + Vector3(-5.4, 0.3, 1.6), Vector3(0.36, 1.1, 0.36), _vary(STONE, 0.04), 0.6, true, Vector3(0, 0, PI * 0.5))
 	_add_obstacle(door + Vector3(-6.6, 0, 1.0), 0.45)
-	# Losas que llevan de la escalinata al camino.
-	for k in 5:
-		var z := 2.8 + k * 0.95
+	# Losas que llevan del pie de la escalinata al camino (en el suelo, no en la grada).
+	for k in 4:
+		var z := 5.5 + k * 0.95
 		for x: float in [-0.75, 0.75]:
-			_put(PropFactory.flagstone(), door + Vector3(x + sin(k * 1.7 + x) * 0.15, 0.03, z), Vector3(0.62, 0.05, 0.42), _vary(STONE, 0.05), k * 0.4 + x, false)
+			_put(PropFactory.flagstone(), door + Vector3(x + sin(k * 1.7 + x) * 0.15, 0.03 - TEMPLE_LIFT, z), Vector3(0.62, 0.05, 0.42), _vary(STONE, 0.05), k * 0.4 + x, false)
 
 
 ## Recinto de rocas con una sola entrada cubierta de espinas (zona de habilidad).
@@ -1524,9 +1584,19 @@ func _box(a: Vector2, b: Vector2, width: float, height: float) -> CollisionShape
 
 ## Ondas al andar por el agua de un vado o de la orilla, y una salpicadura al entrar y al
 ## salir. Lo mismo valdría para enemigos u objetos: basta con llamar a WaterFX.ripple.
+## La poza que queda al abrir el hueco, y la franja bajo la cortina (v0.85.0).
+func _in_pool(point: Vector2) -> bool:
+	var pool := Vector2(RegionOne.POOL.x, RegionOne.POOL.z)
+	if point.distance_to(pool) < RegionOne.POOL_RADIUS * SHALLOW_POOL:
+		return true
+	var fall := RegionOne.WATERFALL
+	return absf(point.x - fall.x) < CURTAIN_WIDTH * 0.5 and point.y > fall.z + 0.2 and point.y < fall.z + 1.4
+
+
 func _wade(body: Node3D, delta: float) -> void:
 	var at := body.global_position
-	var wet := at.y < 0.4 and ForestLayout.wading(Vector2(at.x, at.z))
+	var flat := Vector2(at.x, at.z)
+	var wet := at.y < 0.4 and (ForestLayout.wading(flat) or (_hollow_open and _in_pool(flat)))
 	if wet != _hero_wet:
 		_hero_wet = wet
 		WaterFX.ripple(at, 1.0)

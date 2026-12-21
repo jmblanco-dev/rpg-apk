@@ -134,7 +134,7 @@ func arrival_point() -> Vector3:
 		"door:cave":
 			return RegionOne.CAVE_DOOR + Vector3(2.6, 0, 0.8)
 		"door:temple":
-			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 3.4)
+			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 1.6)
 		"door:lair":
 			return RegionOne.LAIR_DOOR + Vector3(0.6, 0, 3.2)
 		"stairs":
@@ -929,19 +929,36 @@ func _refresh_flames() -> void:
 			flame.setup(id)
 			arena.add_child(flame)
 			flame.global_position = RegionOne.GUARDIAN_FLAMES[id][2]
+			flame.global_position.y = Ground.height_at(flame.global_position)  # v0.85.0: lomas
 			flame.interactable.interacted.connect(_on_flame.bind(id))
 			_flames[id] = flame
 			if state.is_flame_lit(id):
 				flame.light(false)
-		flame.interactable.enabled = seeking and not flame.lit
+		# v0.85.0: las llamas están desde el principio. Antes de la misión se pueden mirar
+		# (Lumo cuenta que están frías y que algo las enciende); con ella, se encienden.
+		flame.interactable.enabled = not flame.lit
+		flame.interactable.prompt = "Encender la llama" if seeking else "Examinar"
 		_mark(flame, -1 if flame.lit else _objective_kind(QuestObjective.Type.REACH, &"guardian_flame"), flame.lit)
 	if place == RegionOne.FOREST:
 		var forest := arena as ForestBuilder
 		forest.seal_interactable.enabled = _objective_is(QuestObjective.Type.REACH, &"temple_seal")
 
 
+## Lo que dice Lumo de una llama fría antes de saber para qué es (v0.85.0).
+const COLD_FLAME_LINES: Array[String] = [
+	"Un pebetero de piedra, frío del todo. Tiene grabada una hoja como la del templo.",
+	"No prende con nada de lo que llevamos. Alguien de la aldea sabrá qué fuego lo despierta.",
+]
+
+
 func _on_flame(_who: Player, id: StringName) -> void:
 	var flame: GuardianFlame = _flames.get(id)
+	if flame and not flame.lit and not _objective_is(QuestObjective.Type.REACH, &"guardian_flame"):
+		var cold: Array[DialogueLine] = []
+		for text in COLD_FLAME_LINES:
+			cold.append(DialogueLine.make(StorySpeakers.LUMO, text))
+		hud.play_dialogue(cold)
+		return
 	if flame == null or not state.light_flame(id):
 		return
 	flame.light(true)
@@ -977,6 +994,7 @@ func _place_seeds() -> void:
 		seed.setup(id, RegionPickup.Kind.SEED, true)
 		arena.add_child(seed)
 		seed.global_position = RegionOne.SEEDS[id][2]
+		seed.global_position.y = Ground.height_at(seed.global_position)  # v0.85.0: lomas
 		seed.collected.connect(_on_seed)
 		_seeds[id] = seed
 
@@ -1053,6 +1071,7 @@ func _place_shards() -> void:
 		shard.setup(id, RegionPickup.Kind.SHARD, state.is_shard_seen(id))
 		arena.add_child(shard)
 		shard.global_position = RegionOne.SHARDS[id][2]
+		shard.global_position.y = Ground.height_at(shard.global_position)  # v0.85.0: lomas
 		shard.revealed.connect(func(pickup: RegionPickup) -> void:
 			state.see_shard(pickup.id)
 			hud.show_toast("Una esquirla brilla cerca", RegionPickup.SHARD_COLOR, 1.6))
@@ -1091,6 +1110,7 @@ func _refresh_chests(animated: bool) -> void:
 		chest.setup(id, was_open)
 		arena.add_child(chest)
 		chest.global_position = RegionOne.CHESTS[id][2]
+		chest.global_position.y = Ground.height_at(chest.global_position)  # v0.85.0: lomas
 		chest.rotation.y = PI * 0.25
 		chest.opened.connect(_on_chest)
 		_chests[id] = chest

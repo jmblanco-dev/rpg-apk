@@ -85,7 +85,7 @@ static func targets() -> Array:
 	list.append(["guarida", RegionOne.ROOT_LAIR])
 	list.append(["nido", RegionOne.VERMIN_NEST])
 	list.append(["cueva", RegionOne.CAVE_DOOR + Vector3(2.6, 0, 0.8)])
-	list.append(["templo", RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 3.4)])
+	list.append(["templo", RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 1.6)])
 	list.append(["portal", RegionOne.ENTRY])
 	list.append(["Rama", RegionOne.RAMA + Vector3(0.6, 0, 1.6)])
 	list.append(["Sefi", RegionOne.SEFI + Vector3(1.0, 0, 1.0)])

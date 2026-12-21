@@ -256,6 +256,24 @@ func push(impulse: Vector3) -> void:
 const PLAYER_LAYER := 2
 const ENEMY_LAYER := 3
 
+## v0.85.0: el héroe pisa el alto del suelo (Ground): sube las escaleras peldaño a peldaño
+## (se ve el pequeño salto de cada uno) y baja los toboganes pegado a la rampa.
+const CLIMB_SPEED := 5.0
+## Bajando por un tobogán (Ground.slide_at).
+var sliding := false
+var _slide_dust := 0.0
+
+
+func _follow_ground(delta: float) -> void:
+	var ground := Ground.height_at(global_position)
+	var y := global_position.y
+	if sliding or absf(ground - y) > 1.6:
+		y = ground
+	else:
+		y = move_toward(y, ground, CLIMB_SPEED * delta)
+	global_position.y = y
+
+
 ## Quién pide atravesar (esquiva, habilidad…): se puede pedir desde varios sitios a la vez.
 var _phasing: Dictionary = {}
 var _solid_pending: bool = false
@@ -339,11 +357,21 @@ func _physics_process(delta: float) -> void:
 	else:
 		var speed := get_move_speed() * combat.get_move_multiplier() * skills.get_move_multiplier()
 		_move_velocity = movement.compute_velocity(_move_velocity, move_input, speed, delta)
+	# v0.85.0: tobogán de tierra. Se baja solo, deprisa; el joystick sólo lo ladea.
+	var slide := Ground.slide_at(global_position)
+	sliding = slide != Vector3.ZERO
+	if sliding:
+		var steer := move_input - slide * move_input.dot(slide)
+		_move_velocity = slide * Ground.SLIDE_SPEED + steer * Ground.SLIDE_STEER
+		_slide_dust -= delta
+		if _slide_dust <= 0.0:
+			_slide_dust = 0.09
+			CombatFX.burst(global_position + Vector3(0, 0.1, 0), Color(0.78, 0.66, 0.5), 3, 1.4, 0.08, 0.35, -3.0, 70.0)
 	velocity = _move_velocity + _knockback
 	velocity.y = 0.0
 	_knockback *= exp(-knockback_damping * delta)
 	move_and_slide()
-	global_position.y = 0.0
+	_follow_ground(delta)
 	_try_become_solid()
 	combat.attack_held = _touch_attack_held or Input.is_action_pressed(InputSetup.ATTACK)
 	combat.tick(delta)
