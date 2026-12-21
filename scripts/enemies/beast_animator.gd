@@ -7,6 +7,11 @@ extends Node
 ## Cada forma muere a su manera (v0.70.0, `play_death`): el lobo cae de lado, el
 ## escarabajo se da la vuelta y patalea, la seta se desinfla soltando esporas y el
 ## espectro sube y se deshace en jirones.
+## Bajo tierra (v0.87.0): se hunde temblando antes de desaparecer y, al salir, brota
+## del suelo con un rebote en vez de aparecer de golpe.
+
+## Segundos que tarda en brotar al salir.
+const RISE_TIME := 0.38
 
 @export var ai_path: NodePath = ^"../AI"
 @export var model_path: NodePath = ^"../Model"
@@ -18,6 +23,9 @@ var _windup_overlay: StandardMaterial3D
 var _jelly := SquashSpring.new(220.0, 10.0)
 var _lean := SquashSpring.new(160.0, 10.0)
 var _overlay_on := false
+## Segundos desde que volvió a la superficie (>= RISE_TIME: ya está fuera).
+var _rise := RISE_TIME
+var _was_hidden := false
 
 
 func _ready() -> void:
@@ -34,6 +42,13 @@ func _process(delta: float) -> void:
 		return
 	_time += delta
 	var rig := _model.rig
+	if not _model.visible:
+		_was_hidden = true
+		return
+	if _was_hidden:
+		_was_hidden = false
+		_rise = 0.0
+		rig.position.y = -burrow_depth()
 	var jelly := _jelly.tick(delta)
 	var lean := _lean.tick(delta)
 	var squash := Vector3.ONE
@@ -56,6 +71,17 @@ func _process(delta: float) -> void:
 				else:
 					height = absf(sin(phase * 2.0)) * 0.05
 			whip = sin(_time * 4.0) * 0.4
+		BeastAI.State.SINKING:
+			var k := clampf(_ai.state_time / BeastAI.SINK_TIME, 0.0, 1.0)
+			height = -burrow_depth() * k * k
+			squash = Vector3(1.15, 0.9, 1.15)
+			rig.rotation.y = sin(_time * 40.0) * 0.12 * k
+			whip = -0.8
+		BeastAI.State.WINDUP when _ai.attack.get("kind", -1) == BeastAI.Kind.BURROW:
+			var k := clampf(_ai.state_time / float(_ai.attack["windup"]), 0.0, 1.0)
+			height = -burrow_depth() * k * k
+			squash = Vector3(1.15, 0.9, 1.15)
+			rig.rotation.y = sin(_time * 40.0) * 0.12 * k
 		BeastAI.State.WINDUP:
 			var windup := float(_ai.attack.get("windup", 0.5))
 			var charge := clampf(_ai.state_time / windup, 0.0, 1.0)
@@ -99,11 +125,21 @@ func _process(delta: float) -> void:
 			var wobble := sin(_time * 12.0) * 0.08
 			squash = Vector3(1.08 + wobble, 0.9, 1.08 - wobble)
 			rig.rotation.y = sin(_time * 6.0) * 0.3
-	if _ai.state != BeastAI.State.STUNNED:
+	var sinking: bool = _ai.state == BeastAI.State.SINKING or (_ai.state == BeastAI.State.WINDUP and _ai.attack.get("kind", -1) == BeastAI.Kind.BURROW)
+	if _ai.state != BeastAI.State.STUNNED and not sinking:
 		rig.rotation.y = lerpf(rig.rotation.y, 0.0, 1.0 - exp(-10.0 * delta))
 	var blend := 1.0 - exp(-18.0 * delta)
 	rig.scale = rig.scale.lerp(squash, blend) + jelly * blend
-	rig.position.y = lerpf(rig.position.y, height, blend)
+	if _rise < RISE_TIME:
+		# Brota: sube con un rebote y se estira un poco al asomar.
+		_rise += delta
+		var k := clampf(_rise / RISE_TIME, 0.0, 1.0)
+		rig.position.y = -burrow_depth() * (1.0 - _ease_out_back(k))
+		rig.scale = Vector3(0.85, 1.0 + 0.25 * sin(k * PI), 0.85)
+	elif sinking:
+		rig.position.y = height
+	else:
+		rig.position.y = lerpf(rig.position.y, height, blend)
 	rig.rotation.x = lerpf(rig.rotation.x, pitch + lean.x, blend)
 	rig.rotation.z = lerpf(rig.rotation.z, lean.z, blend)
 	# Patas en pares alternos.
@@ -119,6 +155,20 @@ func _process(delta: float) -> void:
 		arm.rotation.x = lerpf(arm.rotation.x, -whip, blend)
 		for child in arm.get_children():
 			_wave(child, sin(_time * 3.0 + i) * 0.25 + whip * 0.3, blend)
+
+
+## Profundidad a la que se hunde: lo bastante para que no asome nada.
+func burrow_depth() -> float:
+	return 1.7 if _model.shape == BeastModel.Shape.WRAITH else 1.1
+
+
+func is_rising() -> bool:
+	return _rise < RISE_TIME
+
+
+static func _ease_out_back(t: float) -> float:
+	var c := 1.6
+	return 1.0 + (c + 1.0) * pow(t - 1.0, 3.0) + c * pow(t - 1.0, 2.0)
 
 
 func _wave(node: Node, angle: float, blend: float) -> void:

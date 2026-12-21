@@ -22,8 +22,12 @@ extends EnemyBrain
 ##   CLOUD   nube venenosa en el sitio del héroe (daña mientras se está dentro).
 ##   ERUPT   raíces que brotan bajo el héroe (la marca le sigue y se fija al final).
 ##   BURROW  se entierra y sale en otro sitio (sin daño; reposicionarse).
+##
+## Bajo tierra (v0.87.0): se hunde a la vista (WINDUP del BURROW o SINKING), mientras
+## viaja un montículo de tierra avanza por el suelo y una marca ocre (sin daño, no roja)
+## dice dónde saldrá; al salir el animador lo hace brotar en vez de aparecer de golpe.
 
-enum State { IDLE, CHASE, WINDUP, ACTIVE, RECOVER, STAGGER, STUNNED, BURROWED }
+enum State { IDLE, CHASE, WINDUP, ACTIVE, RECOVER, STAGGER, STUNNED, BURROWED, SINKING }
 enum Kind { STRIKE, LEAP, SLAM, CHARGE, CLOUD, ERUPT, BURROW }
 enum Kit { WOLF, BEETLE, SHROOM, WRAITH }
 
@@ -38,6 +42,13 @@ const TELEGRAPH_COLOR := Color(1.0, 0.28, 0.2, 0.9)
 const ATTACK_GAP := 0.45
 ## Fracción del aviso de ERUPT tras la que la marca deja de seguir al héroe.
 const ERUPT_LOCK := 0.6
+## El espectro tarda esto en hundirse antes de viajar bajo tierra.
+const SINK_TIME := 0.4
+## Fracción del BURROW de la seta tras la que fija dónde saldrá (y lo marca).
+const BURROW_LOCK := 0.45
+## Marca de salida: color tierra, ni roja ni dorada como la del objetivo del héroe (salir no hace daño).
+const EXIT_COLOR := Color(0.62, 0.38, 0.18, 0.95)
+const DIRT_COLOR := Color(0.5, 0.38, 0.26)
 
 var state: State = State.IDLE
 var state_time: float = 0.0
@@ -63,6 +74,12 @@ var _strafe_timer := 0.0
 var _trail_timer := 0.0
 var _circle: MeshInstance3D
 var _line: MeshInstance3D
+var _exit: MeshInstance3D
+## Montículo que avanza por el suelo mientras está enterrado.
+var mound: MeshInstance3D
+var _mound_scale := 1.0
+## Distancia al empezar el viaje bajo tierra (para rellenar la marca de salida).
+var _travel_length := 1.0
 
 static var _line_mesh: PlaneMesh
 static var _line_material: StandardMaterial3D
@@ -91,7 +108,7 @@ static func kit_attacks(which: Kit) -> Array[Dictionary]:
 			return [
 				{"name": "Cabezazo", "kind": Kind.STRIKE, "range": Vector2(0.0, 1.5), "windup": 0.18, "active": 0.14, "recover": 0.35, "damage": 0.6, "radius": 1.1, "arc": 110.0, "lunge": 4.0, "cooldown": 1.0, "weight": 3.0},
 				{"name": "Nube de esporas", "kind": Kind.CLOUD, "telegraph": true, "range": Vector2(0.0, 7.0), "windup": 0.85, "active": 0.2, "recover": 0.75, "damage": 0.3, "radius": 2.0, "linger": 3.5, "cooldown": 6.5, "weight": 2.0},
-				{"name": "Enterrarse", "kind": Kind.BURROW, "range": Vector2(0.0, 9.0), "windup": 0.3, "active": 1.0, "recover": 0.3, "damage": 0.0, "radius": 0.0, "cooldown": 7.5, "weight": 1.0},
+				{"name": "Enterrarse", "kind": Kind.BURROW, "range": Vector2(0.0, 9.0), "windup": 0.45, "active": 1.0, "recover": 0.3, "damage": 0.0, "radius": 0.0, "cooldown": 7.5, "weight": 1.0},
 			]
 		Kit.WRAITH:
 			# Sale del suelo: latigazo sin aviso; raíces bajo el héroe con aviso. Se mueve bajo tierra.
@@ -111,6 +128,11 @@ func setup(owner_enemy: Enemy) -> void:
 	_circle.top_level = true
 	_circle.visible = false
 	add_child(_circle)
+	_exit = CombatFX.create_ground_marker(1.0, EXIT_COLOR)
+	_exit.top_level = true
+	_exit.visible = false
+	add_child(_exit)
+	_build_mound()
 	if _line_mesh == null:
 		_line_mesh = PlaneMesh.new()
 		_line_mesh.size = Vector2(1, 1)
@@ -126,9 +148,9 @@ func setup(owner_enemy: Enemy) -> void:
 	_strafe_sign = 1.0 if randf() < 0.5 else -1.0
 	# El espectro espera bajo tierra hasta que el héroe se acerca.
 	if kit == Kit.WRAITH:
+		_to = Vector3.INF
 		_hide_underground()
 		_set_state(State.BURROWED)
-		_to = Vector3.INF
 
 
 func physics_tick(delta: float) -> Vector3:
@@ -167,6 +189,12 @@ func physics_tick(delta: float) -> Vector3:
 			return Vector3.ZERO
 		State.BURROWED:
 			return _burrowed(player, delta)
+		State.SINKING:
+			_trail(0.1)
+			if state_time >= SINK_TIME:
+				_hide_underground()
+				_set_state(State.BURROWED)
+			return Vector3.ZERO
 	return Vector3.ZERO
 
 
@@ -249,6 +277,8 @@ func _begin(index: int, player: Player) -> void:
 			_to = _from + _aim * float(attack["length"])
 			_update_line(0.0)
 			_line.visible = true
+		Kind.BURROW:
+			_dig_burst(_from)
 	_set_state(State.WINDUP)
 
 
@@ -268,6 +298,8 @@ func _windup(player: Player, delta: float) -> Vector3:
 				_circle.global_position = _to + Vector3(0, 0.05, 0)
 		Kind.CHARGE:
 			_update_line(progress)
+		Kind.BURROW:
+			_trail(0.1)
 	if _circle.visible:
 		_circle.set_instance_shader_parameter(&"fill", maxf(0.02, progress))
 	enemy.face(_aim if attack["kind"] != Kind.LEAP else _to - enemy.global_position, delta, 14.0)
@@ -333,15 +365,24 @@ func _active(player: Player, _delta: float) -> Vector3:
 			_trail(0.08)
 			return _aim * float(attack["length"]) / duration
 		Kind.BURROW:
-			_trail(0.14)
+			_trail(0.1)
 			if active_progress >= 1.0:
 				_emerge()
 				_end_attack(false)
 				return Vector3.ZERO
+			if _exit.visible:
+				# Salida ya marcada: llega a tiempo a la marca.
+				var left := maxf(0.05, duration * (1.0 - active_progress))
+				var offset := _flat(_to - enemy.global_position)
+				_exit.set_instance_shader_parameter(&"fill", clampf((active_progress - BURROW_LOCK) / (1.0 - BURROW_LOCK), 0.02, 1.0))
+				return offset.limit_length(minf(offset.length() / left, data.move_speed * 4.0))
 			if player:
 				# Bajo tierra hacia un costado del héroe.
 				var side := Vector3(_aim.z, 0, -_aim.x) * _strafe_sign
 				var goal := player.global_position + side * 2.2
+				if active_progress >= BURROW_LOCK:
+					_to = Vector3(goal.x, 0, goal.z)
+					_show_exit(_to)
 				return _flat(goal - enemy.global_position).limit_length(data.move_speed * 2.2)
 			return Vector3.ZERO
 	if active_progress >= 1.0:
@@ -397,24 +438,30 @@ func _erupt(center: Vector3) -> void:
 
 # --- Bajo tierra ------------------------------------------------------------------
 
-## El espectro viaja bajo tierra hasta cerca del héroe (su forma de moverse).
+## El espectro viaja bajo tierra hasta cerca del héroe (su forma de moverse): primero
+## se hunde a la vista y marca dónde saldrá.
 func _burrow_toward(player: Player) -> void:
 	var side := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 	_to = player.global_position + side * randf_range(1.6, 2.4)
-	_hide_underground()
-	_set_state(State.BURROWED)
+	_to.y = 0.0
+	_travel_length = maxf(0.5, _flat(_to - enemy.global_position).length())
+	_show_exit(_to)
+	_dig_burst(enemy.global_position)
+	_set_state(State.SINKING)
 
 
 func _burrowed(player: Player, _delta: float) -> Vector3:
 	# Esperando en su sitio hasta que el héroe se acerca.
 	if _to == Vector3.INF:
+		_place_mound(0.0)
 		if player and _distance_to(player) <= enemy.data.aggro_range * 0.6:
 			_emerge()
 			_gap = 0.6
 			_set_state(State.CHASE)
 		return Vector3.ZERO
-	_trail(0.14)
+	_trail(0.1)
 	var offset := _flat(_to - enemy.global_position)
+	_exit.set_instance_shader_parameter(&"fill", clampf(maxf(1.0 - offset.length() / _travel_length, state_time / 2.5), 0.02, 1.0))
 	if offset.length() < 0.3 or state_time > 2.5:
 		_emerge()
 		_gap = 0.5
@@ -425,6 +472,10 @@ func _burrowed(player: Player, _delta: float) -> Vector3:
 
 func _hide_underground() -> void:
 	enemy.model.visible = false
+	# Esperando emboscado, el montículo es más bajo: una pista, no un aviso.
+	_mound_scale = 0.6 if _to == Vector3.INF else 1.0
+	mound.visible = true
+	_place_mound(0.0)
 	enemy.health.invulnerable = true
 	enemy.collision_layer = 0
 	enemy.remove_from_group(&"enemies")
@@ -433,6 +484,8 @@ func _hide_underground() -> void:
 
 func _emerge() -> void:
 	enemy.model.visible = true
+	mound.visible = false
+	_exit.visible = false
 	enemy.health.invulnerable = false
 	enemy.collision_layer = 4
 	enemy.add_to_group(&"enemies")
@@ -441,10 +494,54 @@ func _emerge() -> void:
 
 
 func _trail(every: float) -> void:
-	_trail_timer -= get_physics_process_delta_time()
+	var delta := get_physics_process_delta_time()
+	if mound.visible:
+		_place_mound(delta)
+	_trail_timer -= delta
 	if _trail_timer <= 0.0:
 		_trail_timer = every
-		CombatFX.burst(enemy.global_position + Vector3(0, 0.1, 0), Color(0.5, 0.4, 0.28), 3, 1.6, 0.1, 0.35, -6.0, 60.0)
+		CombatFX.burst(enemy.global_position + Vector3(0, 0.12, 0), DIRT_COLOR, 6, 2.2, 0.13, 0.45, -8.0, 65.0)
+
+
+## Terrones al empezar a cavar.
+func _dig_burst(at: Vector3) -> void:
+	CombatFX.burst(at + Vector3(0, 0.2, 0), DIRT_COLOR, 12, 3.2, 0.14, 0.5, -10.0, 70.0)
+
+
+func _show_exit(at: Vector3) -> void:
+	var radius := enemy.data.body_radius + 0.5
+	_exit.global_position = Vector3(at.x, Ground.height_at(at) + 0.05, at.z)
+	_exit.scale = Vector3(radius, 1, radius)
+	_exit.set_instance_shader_parameter(&"fill", 0.02)
+	_exit.visible = true
+
+
+## Montículo de tierra: media esfera chata de pocas caras que tiembla al avanzar.
+func _build_mound() -> void:
+	mound = MeshInstance3D.new()
+	mound.name = "Mound"
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.5
+	sphere.height = 0.5
+	sphere.radial_segments = 8
+	sphere.rings = 3
+	sphere.is_hemisphere = true
+	mound.mesh = sphere
+	mound.material_override = ToonMaterials.toon(DIRT_COLOR, 0.2, true)
+	mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mound.top_level = true
+	mound.visible = false
+	add_child(mound)
+
+
+func _place_mound(delta: float) -> void:
+	var at := enemy.global_position
+	var size := (enemy.data.body_radius + 0.5) * _mound_scale
+	var wobble := 0.0 if _to == Vector3.INF else sin(Time.get_ticks_msec() * 0.025) * 0.12
+	mound.global_position = Vector3(at.x, Ground.height_at(at) - 0.02, at.z)
+	mound.scale = Vector3(size * (1.0 + wobble), size * (0.55 - wobble), size * (1.0 - wobble * 0.5))
+	if delta > 0.0:
+		mound.rotate_y(delta * 3.0)
 
 
 # --- Reacciones -------------------------------------------------------------------
@@ -479,14 +576,17 @@ func accepts_knockback() -> bool:
 func on_death() -> void:
 	_circle.visible = false
 	_line.visible = false
+	_exit.visible = false
+	mound.visible = false
 	set_physics_process(false)
 
 
 func _set_state(new_state: State) -> void:
-	if state == State.WINDUP and new_state != State.ACTIVE:
+	if (state == State.WINDUP and new_state != State.ACTIVE) or (state == State.SINKING and new_state != State.BURROWED):
 		# Interrumpido (aturdido): fuera los avisos.
 		_circle.visible = false
 		_line.visible = false
+		_exit.visible = false
 		enemy.set_collision_mask_value(PLAYER_LAYER, true)
 	if new_state == State.STUNNED or new_state == State.STAGGER:
 		_circle.visible = false

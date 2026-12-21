@@ -1731,6 +1731,51 @@ func _check_boss(main: Node, player: Player) -> void:
 	await _frames(40)
 
 
+## Seta y espectro bajo tierra (v0.87.0): se hunden a la vista, viajan como un montículo
+## con la salida marcada y brotan del suelo (no aparecen ni desaparecen de golpe).
+func _check_burrow(main: Node, player: Player) -> void:
+	for id in ["hop_shroom", "root_wraith"]:
+		var beast: Enemy = load("res://scenes/enemies/%s.tscn" % id).instantiate()
+		main.spawner.add_child(beast)
+		beast.global_position = player.global_position + Vector3(2.5, 0, 0)
+		await _frames(3)
+		var ai := beast.brain as BeastAI
+		var rig := (beast.model as BeastModel).rig
+		if ai.state == BeastAI.State.BURROWED:
+			ai._emerge()
+			ai._set_state(BeastAI.State.CHASE)
+			await _frames(30)
+		ai._gap = 99.0
+		if id == "hop_shroom":
+			for k in ai._attacks.size():
+				if ai._attacks[k]["kind"] == BeastAI.Kind.BURROW:
+					ai._begin(k, player)
+		else:
+			ai._burrow_toward(player)
+		var sank := false
+		var mound := false
+		var marked := false
+		var rose := false
+		var was_hidden := false
+		for i in 300:
+			await physics_frame
+			await process_frame
+			if beast.model.visible and not was_hidden and rig.position.y < -0.4:
+				sank = true
+			if not beast.model.visible:
+				was_hidden = true
+				mound = mound or ai.mound.visible
+				marked = marked or ai._exit.visible
+			elif was_hidden:
+				rose = rose or (rig.position.y < -0.2 and not ai.mound.visible)
+				if rig.position.y > -0.05 and rose:
+					break
+		_check(sank and mound and marked and rose and beast.model.visible and not ai._exit.visible,
+			"%s: se hunde, viaja como montículo con la salida marcada y brota (%s %s %s %s)" % [id, sank, mound, marked, rose])
+		beast.queue_free()
+		await _frames(2)
+
+
 ## La Raíz Apagada: despierta, golpea marcando el suelo, se entierra (sin que se la
 ## pueda golpear ni apuntar), sale bajo el jugador, se enfurece y cae.
 func _check_root_boss(main: Node, player: Player) -> void:
@@ -2378,6 +2423,7 @@ func _run() -> void:
 	# 4c2. Jefe: aparece, ocupa la barra grande y su primera derrota da el arma avanzada.
 	await _check_boss(main, player)
 	await _check_root_boss(main, player)
+	await _check_burrow(main, player)
 
 	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
 	await _check_forge(main, player)

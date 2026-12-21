@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.87.0 — Enemigos que se entierran a la vista
+
+El Champiñón saltarín y el Espectro de raíz ya no desaparecen ni aparecen de golpe al
+moverse bajo tierra (`BeastAI`, `BeastAnimator`):
+
+- **Se hunden a la vista**: tiemblan y bajan al suelo soltando terrones. La seta lo hace
+  durante el aviso de «Enterrarse», que pasa de 0,3 a 0,45 s. El espectro, en un estado
+  nuevo (`SINKING`, 0,4 s) en el que todavía se le puede golpear y aturdir.
+- **Bajo tierra se ve por dónde van**: un montículo de tierra avanza por el suelo, con más
+  polvo detrás. Si el espectro espera emboscado, el montículo es más bajo y no se mueve.
+- **Marca de salida**: un anillo ocre (no rojo: salir no hace daño) se rellena donde va a
+  salir. El espectro lo marca desde que empieza a hundirse; la seta, a mitad del viaje.
+- **Brotan del suelo**: al salir suben con un rebote en vez de aparecer de golpe.
+- Smoke: los dos se hunden, viajan con el montículo y la salida marcada, y brotan.
+
 ## v0.86.0 — Enigmas del templo con más miga
 
 - **Bloques** (`BlockPuzzle`): cuatro bloques en vez de tres (dos pesados), cinco columnas
