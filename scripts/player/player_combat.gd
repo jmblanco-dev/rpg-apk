@@ -16,7 +16,7 @@ extends Node
 ## - Todo el daño del héroe pasa por deal_damage(): pasiva del arma +
 ##   CharacterStats.outgoing_damage (la única fórmula).
 
-## `finisher`: es el remate del combo. `combo_index`: golpe dentro del combo.
+## `finisher`: es el remate del combo. `combo_index`: paso dentro del combo (0… remate).
 signal attack_started(target: Enemy, duration: float, finisher: bool, combo_index: int)
 signal attack_landed(hit_count: int)
 signal target_changed(target: Enemy)
@@ -113,6 +113,15 @@ func get_player() -> Player:
 func cancel_attack() -> void:
 	is_attacking = false
 	_attack_target = null
+
+
+## Golpe dentro del combo en curso (0, 1… hasta el remate). v0.88.0: los clips y el lado
+## del tajo van por este paso, no por `combo_index` (que sigue contando), así cada combo
+## se ve igual: el primer golpe, el segundo y el remate.
+func combo_step() -> int:
+	var data := _player.equipment.get_weapon_data() if _player else null
+	var length := data.combo_length if data and data.combo_length > 0 else 3
+	return combo_index % length
 
 
 ## Esquivar: corta el ataque y el combo, y avisa a la pasiva.
@@ -241,7 +250,7 @@ func _start_attack() -> void:
 	_combo_idle = 0.0
 	_cooldown = _cycle
 	PerfMonitor.mark(&"ataque")
-	attack_started.emit(_attack_target, _cycle * swing_portion, _finisher, combo_index)
+	attack_started.emit(_attack_target, _cycle * swing_portion, _finisher, combo_step())
 
 
 func _advance_attack(delta: float) -> void:
@@ -316,15 +325,21 @@ func _melee_strike(data: WeaponData, aim: Vector3) -> int:
 	var color := data.slash_color.lightened(0.25) if _finisher else data.slash_color
 	# Las dagas (v0.64.0): izquierda, derecha y remate con las dos (dos tajos cruzados).
 	var daggers := data.style == WeaponData.Style.DAGGERS
-	var from_left := daggers and not _finisher and combo_index % 2 == 0
+	var from_left := daggers and not _finisher and combo_step() % 2 == 0
 	# El tajo barre hacia donde va la hoja de verdad (cada clip de la serie va a un lado).
 	var sweep := _player.animator.blade_sweep(aim) if _player.animator else 0.0
 	if sweep != 0.0:
 		from_left = sweep > 0.0
 	# Cada golpe de la serie inclina el tajo a un lado; el remate, plano y más largo.
-	var tilt := 0.0 if _finisher else (1.0 if combo_index % 2 == 0 else -1.0)
+	var tilt := 0.0 if _finisher else (1.0 if combo_step() % 2 == 0 else -1.0)
 	var heavy := _finisher or data.hit_weight >= 1.4
-	CombatFX.slash(origin, aim, reach, arc, color, from_left, tilt, heavy)
+	# v0.88.0: el remate barre un poco más lejos que su alcance y golpea el suelo.
+	CombatFX.slash(origin, aim, reach * (1.12 if _finisher else 1.0), arc, color, from_left, tilt, heavy)
+	if _finisher and arc < 300.0:
+		var ground := origin + aim * reach * 0.7
+		CombatFX.shockwave(ground, Color(data.slash_color, 0.75), reach * 0.55, 0.28)
+		CombatFX.burst(ground + Vector3(0, 0.1, 0), Color(0.8, 0.72, 0.58), 10, 3.2, 0.12, 0.4, -9.0, 75.0)
+		CombatFX.camera_punch(0.04, 0.12)
 	if daggers and _finisher:
 		CombatFX.slash(origin, aim, reach, arc, color, true, 0.6, heavy)
 	if _finisher and arc >= 300.0:

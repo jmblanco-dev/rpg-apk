@@ -438,7 +438,7 @@ func _twist_strike(duration: float, finisher: bool, k: float) -> void:
 	if _player.dodge.is_active or _leap_tween and _leap_tween.is_running():
 		return
 	var contact := _contact()
-	var side := 1.0 if _player.combat.combo_index % 2 == 0 else -1.0
+	var side := 1.0 if _player.combat.combo_step() % 2 == 0 else -1.0
 	var twist := (0.16 if finisher else 0.11) * side
 	var lean := 0.05 * k
 	_twist_tween = create_tween()

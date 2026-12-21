@@ -572,6 +572,24 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.88.0 — Tajos que se ven
+
+Al revisar los golpes en el juego, el problema principal no era la animación sino que el
+tajo casi no se veía: se dibujaba sumando luz y sobre la hierba clara se lavaba.
+
+- **Tajo visible** (`slash.gdshader`): mezcla normal en vez de suma. El cuerpo es del
+  color del arma, con el filo blanco junto a la cabeza y un borde oscuro fino por fuera,
+  como el contorno toon. La banda es más ancha y llena, y dura algo más (0,32 s, estela
+  más larga).
+- **Estela del arma** (`WeaponTrail`): también en mezcla normal, por la misma razón.
+- **Remate con peso**: el tajo barre un 12 % más lejos y, en los remates que no giran,
+  golpea el suelo delante (onda, polvo y un leve acercamiento de la cámara).
+- **El combo siempre igual**: los clips y el lado del tajo van por el paso dentro del combo
+  (`PlayerCombat.combo_step`), no por el total de golpes. Antes, desde el segundo combo, el
+  primer golpe usaba el clip del segundo.
+- Ya existían y no cambian: la carga antes del impacto (v0.66.0), la pausa al golpear y
+  la reacción de cada enemigo al recibir el golpe.
+
 ## v0.87.0 — Enemigos que se entierran a la vista
 
 El Champiñón saltarín y el Espectro de raíz ya no desaparecen ni aparecen de golpe al

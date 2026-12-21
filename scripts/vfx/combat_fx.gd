@@ -346,7 +346,7 @@ static func _add_bolt(label: Label3D) -> void:
 
 const SLASH_SHADER := preload("res://shaders/slash.gdshader")
 ## Duración del tajo (s): la cabeza recorre el arco y la cola la sigue hasta borrarlo.
-const SLASH_TIME := 0.2
+const SLASH_TIME := 0.32
 ## Inclinación del plano del tajo (rad): de lado se veía plano desde la cámara alta.
 const SLASH_TILT := 0.3
 
@@ -375,7 +375,7 @@ static func slash(origin: Vector3, direction: Vector3, radius: float, arc_degree
 	var size := radius * (1.0 if heavy else 0.92)
 	mesh.scale = Vector3(-size if from_left else size, 1.0, size)
 	mesh.set_instance_shader_parameter(&"tint", color)
-	mesh.set_instance_shader_parameter(&"tail", 0.7 if heavy else 0.55)
+	mesh.set_instance_shader_parameter(&"tail", 0.85 if heavy else 0.7)
 	mesh.set_instance_shader_parameter(&"progress", 0.15)
 	pivot.add_child(mesh)
 	var time := SLASH_TIME * (1.25 if heavy else 1.0)
@@ -397,7 +397,7 @@ static func _build_slash_mesh(arc_degrees: float) -> ArrayMesh:
 			var t := float(i + k) / segments
 			var angle := lerpf(-half, half, t)
 			# Más ancho en el centro del arco, fino en las puntas.
-			var inner := 1.0 - 0.38 * sin(t * PI) - 0.06
+			var inner := 1.0 - 0.5 * sin(t * PI) - 0.08
 			corners.append([Vector3(sin(angle) * inner, 0, cos(angle) * inner), Vector2(t, 0.0)])
 			corners.append([Vector3(sin(angle), 0, cos(angle)), Vector2(t, 1.0)])
 		for index in [0, 1, 3, 0, 3, 2]:

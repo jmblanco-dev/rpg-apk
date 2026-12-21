@@ -4,7 +4,11 @@ shader_type spatial;
 // del color del arma se apaga hacia la cola. `progress` va de 0 a ~1,6: la cabeza sale
 // por el final y la cola la sigue, así que el tajo se borra solo, sin quedarse quieto.
 // UV.y: 0 en el borde de dentro, 1 en el filo de fuera.
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+// v0.88.0: mezcla normal en vez de aditiva (sobre la hierba clara la suma se lavaba y el
+// tajo casi no se veía) y un borde oscuro fino por fuera, como el contorno toon.
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+
+const vec3 EDGE_DARK = vec3(0.14, 0.08, 0.1);
 
 instance uniform vec4 tint : source_color = vec4(0.75, 0.92, 1.0, 1.0);
 instance uniform float progress = 0.0;
@@ -17,17 +21,17 @@ void fragment() {
 	float head = progress;
 	float back = head - tail;
 	// A lo largo: sube de la cola a la cabeza y corta suave justo delante de la cabeza.
-	float along = smoothstep(back, head, u) * (1.0 - smoothstep(head - 0.02, head + 0.03, u));
+	float along = sqrt(smoothstep(back, head, u)) * (1.0 - smoothstep(head - 0.02, head + 0.03, u));
 	// Las puntas del arco se afilan.
 	float ends = smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.88, 1.0, u));
-	// De través: casi todo en el filo de fuera, con un borde nítido.
-	float edge = smoothstep(0.0, 0.85, v) * (1.0 - smoothstep(0.93, 1.0, v));
-	float body = pow(edge, 1.6);
-	// Núcleo blanco: filo exterior cerca de la cabeza.
-	float core = smoothstep(0.7, 0.92, v) * (1.0 - smoothstep(0.95, 1.0, v)) * smoothstep(head - 0.22, head - 0.02, u);
-	float strength = along * ends;
-	vec3 color = tint.rgb * 1.5 * body + vec3(1.0, 0.98, 0.92) * core * 1.6;
-	// v0.83.0: limitado (un valor mal leído no puede volverse una mancha de luz).
-	ALBEDO = clamp(color, vec3(0.0), vec3(3.0));
-	ALPHA = clamp(strength * clamp(tint.a, 0.0, 1.0), 0.0, 1.0);
+	// De través: cuerpo hacia el filo de fuera y, en el borde, una raya oscura fina.
+	float body = smoothstep(0.0, 0.4, v) * (1.0 - smoothstep(0.84, 0.87, v));
+	float rim = smoothstep(0.84, 0.87, v) * (1.0 - smoothstep(0.98, 1.0, v));
+	// Núcleo blanco: junto al filo, cerca de la cabeza.
+	float core = smoothstep(0.5, 0.8, v) * (1.0 - smoothstep(0.84, 0.87, v)) * smoothstep(head - 0.35, head - 0.02, u);
+	float strength = along * ends * clamp(tint.a, 0.0, 1.0);
+	vec3 color = mix(clamp(tint.rgb, vec3(0.0), vec3(1.0)), vec3(1.0, 0.98, 0.94), core);
+	color = mix(color, EDGE_DARK, rim);
+	ALBEDO = color;
+	ALPHA = clamp(strength * max(body + core * 0.3, rim * 0.9), 0.0, 1.0);
 }
