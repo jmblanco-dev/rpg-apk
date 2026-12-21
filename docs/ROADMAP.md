@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.90.0 — Una pradera con flores
+
+El Bosque ya tenía hojas que caen, luciérnagas, niebla de profundidad, gradación por zona,
+rayos de luz y sombras de nubes; lo que se veía plano era el suelo: hierba lisa y caminos
+de bordes perfectos. Ahora `ground.gdshader` tiene un modo `meadow` (bosque y claro del
+prólogo; apagado en calidad baja, en la Plaza y en las dunas):
+
+- **Flores** pintadas en el suelo (blancas, amarillas y lilas), sólo en manchas sueltas de
+  pradera. Bajo la Penumbra se ven mustias, casi del gris de la hierba.
+- **Trébol**: manchas más oscuras y frías, de otro tamaño que las de tono.
+- **Bordes de camino irregulares** y **guijarros** sueltos a lo largo del borde.
+- Todo en el shader, sin texturas ni mallas nuevas: mismos triángulos y llamadas de dibujo
+  (medido en cinco zonas del bosque). Las motas se calculan sin ramas por celda: con un
+  `if` por celda, `fwidth` dibujaba una retícula.
+
 ## v0.89.0 — Disparos cargados y una Ejecución que se nota
 
 Revisadas en el juego las diez habilidades de base, ocho ya tenían efectos propios que se

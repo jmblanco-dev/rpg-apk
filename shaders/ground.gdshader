@@ -25,6 +25,9 @@ uniform vec4 sand_edge : source_color = vec4(0.86, 0.7, 0.45, 1.0);
 // desierto, ondas del viento. `detail` = 0 lo apaga.
 uniform float detail = 1.0;
 uniform bool ripples = false;
+// Pradera (v0.90.0, bosque y claro): motas de flores en manchas sueltas, bordes de camino
+// irregulares y guijarros junto al camino. 0 = apagado (Plaza, dunas, calidad baja).
+uniform float meadow = 0.0;
 const vec2 STROKE_WIND = vec2(0.928, 0.371);
 
 #include "res://shaders/toon_light.gdshaderinc"
@@ -111,12 +114,46 @@ void fragment() {
 			grass *= 1.0 + (a * tone_a * (tone_a > 0.0 ? 0.11 : 0.13) + b * tone_b * (tone_b > 0.0 ? 0.11 : 0.13)) * k * detail;
 		}
 	}
+	float path = m.r;
+	float flowers = 0.0;
+	if (meadow > 0.0) {
+		// Flores: una por celda como mucho, sólo dentro de manchas de pradera. Todo se
+		// calcula sin ramas: fwidth dentro de un `if` por celda dejaba una retícula.
+		float field = smoothstep(0.58, 0.8, value_noise(p * 0.11 + 21.0));
+		vec2 cell = floor(p / 0.55);
+		float h1 = hash12(cell + 5.0);
+		float h2 = hash12(cell + 13.0);
+		float h3 = hash12(cell + 29.0);
+		vec2 center = (cell + 0.5 + (vec2(h2, h3) - 0.5) * 0.6) * 0.55;
+		float dist = length(p - center) - (0.07 + h2 * 0.05);
+		float bloom = (1.0 - smoothstep(-0.012, 0.012, dist)) * step(h1, 0.32 * field);
+		vec3 petal = h3 < 0.45 ? vec3(0.97, 0.95, 0.88) : (h3 < 0.8 ? vec3(1.0, 0.84, 0.32) : vec3(0.78, 0.6, 0.95));
+		flowers = bloom * meadow;
+		grass = mix(grass, petal, flowers);
+		// Trébol: manchas más oscuras y frías, de otro tamaño que las de tono.
+		float clover = smoothstep(0.62, 0.7, value_noise(p * 0.3 + 47.0));
+		grass = mix(grass, grass * vec3(0.82, 0.92, 0.88), clover * 0.6 * meadow);
+		// Bordes del camino irregulares (antes, curvas perfectas).
+		path += (value_noise(p * 1.6) - 0.5) * 0.09 * meadow;
+	}
 	// Camino: borde algo más oscuro (sombra del escalón) y centro más claro.
-	float edge = smoothstep(0.42, 0.46, m.r);
-	float inner = smoothstep(0.5, 0.56, m.r);
+	float edge = smoothstep(0.42, 0.46, path);
+	float inner = smoothstep(0.5, 0.56, path);
 	vec3 path_color = mix(sand.rgb, sand_center.rgb, smoothstep(0.75, 1.0, m.r));
 	vec3 color = mix(grass, sand_edge.rgb, edge);
 	color = mix(color, path_color, inner);
+	if (meadow > 0.0) {
+		// Guijarros sueltos a lo largo del borde del camino (sin ramas, como las flores).
+		float border = smoothstep(0.36, 0.44, path) * (1.0 - smoothstep(0.6, 0.7, path));
+		vec2 cell = floor(p / 0.42);
+		float h1 = hash12(cell + 61.0);
+		float h2 = hash12(cell + 67.0);
+		vec2 center = (cell + 0.5 + (vec2(h1, h2) - 0.5) * 0.5) * 0.42;
+		float dist = length((p - center) * vec2(1.0, 1.3)) - (0.06 + h2 * 0.05);
+		float stone = (1.0 - smoothstep(-0.012, 0.012, dist)) * step(hash12(cell + 71.0), 0.4 * border);
+		vec3 pebble = mix(vec3(0.62, 0.6, 0.56), vec3(0.78, 0.74, 0.66), h2);
+		color = mix(color, pebble, stone * meadow);
+	}
 	if (penumbra > 0.0) {
 		vec3 glow = vec3(0.0);
 		float dim;
@@ -127,6 +164,8 @@ void fragment() {
 		color *= mix(1.0, 0.8, dim * (1.0 - edge));
 		color = mix(color, color * 0.62, dim * edge * (1.0 - inner));
 		color = mix(color, path_color * 0.92, dim * inner * 0.32);
+		// Bajo la Penumbra las flores están mustias: casi del tono de la hierba gris.
+		color = mix(color, color * 0.72, flowers * dim);
 		EMISSION = glow;
 	}
 	ALBEDO = color;

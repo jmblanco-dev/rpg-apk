@@ -231,6 +231,8 @@ func _build_streamer() -> void:
 	ground.shader = GROUND_SHADER
 	ground.set_shader_parameter(&"vertex_mask", true)
 	ground.set_shader_parameter(&"rim", 0.0)
+	# v0.90.0: flores, trébol, bordes irregulares y guijarros (no en calidad baja).
+	ground.set_shader_parameter(&"meadow", 1.0 if GraphicsSettings.decor_scale() >= 0.75 else 0.0)
 	_dim(ground)
 	decor.materials = {
 		&"solid": tint_material(ToonMaterials.Sway.NONE, true),

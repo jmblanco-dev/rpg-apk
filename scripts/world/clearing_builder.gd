@@ -265,6 +265,8 @@ func _gate_positions() -> Array[Vector3]:
 
 func _ground_material() -> ShaderMaterial:
 	var material := super._ground_material()
+	# v0.90.0: pradera con flores, trébol y guijarros (no en calidad baja).
+	material.set_shader_parameter(&"meadow", 1.0 if GraphicsSettings.decor_scale() >= 0.75 else 0.0)
 	_dim(material)
 	return material
 
