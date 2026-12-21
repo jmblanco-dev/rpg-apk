@@ -176,9 +176,13 @@ func _ready() -> void:
 	# Rayos de luz entre los árboles del bosque (v0.70.0).
 	if zone == StoryProgress.FOREST and GraphicsSettings.light_shafts():
 		add_child(LightShafts.create(player))
-	# Luz propia de cada paraje del Bosque (v0.91.0).
-	if zone == StoryProgress.FOREST:
-		add_child(ZoneLight.create(player, $WorldEnvironment.environment, $Sun, ZoneAtmosphere.ZONES[zone]))
+	# Luz que cambia con el sitio y el momento: parajes del Bosque (v0.91.0), Penumbra,
+	# pelea de jefe y victoria (v0.92.0).
+	var zone_light := ZoneLight.create(player, $WorldEnvironment.environment, $Sun,
+		ZoneAtmosphere.ZONES.get(zone, ZoneAtmosphere.ZONES[StoryProgress.PLAZA]), zone == StoryProgress.FOREST)
+	zone_light.arena = arena
+	zone_light.boss_bar = hud.boss_bar
+	add_child(zone_light)
 	spawner.setup(player, arena)
 	spawner.camps = arena.camp_layout()
 	# v0.84.0: en el prólogo los grupos salen de uno en uno.

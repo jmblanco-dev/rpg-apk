@@ -43,6 +43,10 @@ var _portal_light: OmniLight3D
 var _portal_sparks: CPUParticles3D
 ## Ya ha vuelto el color (o está volviendo).
 var restored := false
+## Bruma baja de la Penumbra (v0.92.0).
+var _mist: CPUParticles3D
+## La Penumbra sigue puesta en los materiales (se quita al terminar de restaurar).
+var _penumbra_on := true
 ## Materiales que apaga la Penumbra (suelo y decorado del claro).
 var _tinted: Array[ShaderMaterial] = []
 var _tint_cache: Dictionary = {}
@@ -164,6 +168,7 @@ func restore(origin: Vector3, animated: bool = true) -> void:
 	restored = true
 	_spots[0] = Vector4(origin.x, origin.y, origin.z, 0.0)
 	_ash.emitting = false
+	_mist.emitting = false
 	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_fireflies.emitting = true
 	_blooms.visible = true
@@ -201,6 +206,20 @@ func _set_front(index: int, value: float) -> void:
 
 ## Onda de color animada de un foco: la franja se enciende, el radio crece hasta `reach`
 ## y al llegar la franja se apaga en medio segundo. Devuelve el tween (para encadenar).
+## Cuánta Penumbra hay en un punto (1 = gris del todo, 0 = color de vuelta), como la
+## calcula penumbra.gdshaderinc. La usa ZoneLight (v0.92.0) para la luz de la Penumbra.
+func penumbra_at(point: Vector3) -> float:
+	if not _penumbra_on:
+		return 0.0
+	var restored_amount := 0.0
+	for spot in _spots:
+		if spot.w <= 0.0:
+			continue
+		var distance := Vector2(point.x - spot.x, point.z - spot.z).length()
+		restored_amount = maxf(restored_amount, 1.0 - smoothstep(spot.w - 2.5, spot.w, distance))
+	return 1.0 - restored_amount
+
+
 func _wave(index: int, reach: float, time: float) -> Tween:
 	_set_front(index, 1.0)
 	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -211,6 +230,7 @@ func _wave(index: int, reach: float, time: float) -> Tween:
 
 func _finish_restore() -> void:
 	_set_front(0, 0.0)
+	_penumbra_on = false
 	# Sin Penumbra el sombreador se salta todo el cálculo.
 	for material in _tinted:
 		material.set_shader_parameter(&"penumbra", 0.0)
@@ -462,6 +482,60 @@ func _build_scatter() -> void:
 	_target_batch = null
 
 
+## Bruma de la Penumbra (v0.92.0): nubes planas, lilas y muy transparentes que se
+## arrastran a ras de suelo con el viento. Pocas y grandes (una docena); en calidad baja,
+## ninguna (es transparencia que cubre mucha pantalla).
+func _make_gloom_mist() -> CPUParticles3D:
+	var mist := CPUParticles3D.new()
+	mist.name = "GloomMist"
+	mist.amount = maxi(int(14 * decor_density), 1)
+	mist.emitting = GraphicsSettings.decor_scale() >= 0.75
+	mist.lifetime = 9.0
+	mist.preprocess = mist.lifetime
+	mist.local_coords = false
+	mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	mist.position = Vector3(0, 0.35, 0)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	quad.orientation = PlaneMesh.FACE_Y
+	mist.mesh = quad
+	var gradient := Gradient.new()
+	gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 64
+	texture.height = 64
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = texture
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mist.material_override = material
+	mist.color = Color(0.74, 0.72, 0.88, 0.32)
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.25, 0.75, 1.0])
+	fade.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	mist.color_ramp = fade
+	mist.direction = Vector3(0.93, 0, 0.37)
+	mist.spread = 25.0
+	mist.flatness = 1.0
+	mist.gravity = Vector3.ZERO
+	mist.initial_velocity_min = 0.25
+	mist.initial_velocity_max = 0.5
+	mist.angle_min = 0.0
+	mist.angle_max = 360.0
+	mist.particle_flag_rotate_y = true
+	mist.scale_amount_min = 3.0
+	mist.scale_amount_max = 5.5
+	return mist
+
+
 ## Ceniza que cae despacio en lugar de las motas doradas.
 func _build_ash() -> void:
 	var ash := _make_particles(int(40 * decor_density), 8.0, Color(0.75, 0.72, 0.78), 0.03)
@@ -473,6 +547,9 @@ func _build_ash() -> void:
 	_ash = ash
 	_leaves = AmbientDrift.create(AmbientDrift.Kind.LEAVES, int(18 * decor_density), PackedColorArray(DRY_LEAVES))
 	add_child(_leaves)
+	_mist = _make_gloom_mist()
+	_mist.emission_box_extents = Vector3(half_size, 0.05, half_size)
+	add_child(_mist)
 	# Luciérnagas: vuelven con el color.
 	_fireflies = _make_particles(int(26 * decor_density), 4.0, Color(1.3, 1.5, 0.5), 0.045)
 	_fireflies.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX

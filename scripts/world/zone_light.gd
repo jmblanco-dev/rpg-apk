@@ -1,18 +1,28 @@
 class_name ZoneLight
 extends Node
-## Luz de cada paraje del Bosque (v0.91.0). El Bosque es un solo mapa con nueve parajes y
-## una sola luz (ZoneAtmosphere): la Cascada se veía igual que la Ciénaga. Este nodo mira
-## en qué paraje está el héroe y lleva poco a poco el color del sol, la luz ambiente y la
-## niebla hacia el tono de ese paraje; entre parajes vuelve al del Bosque.
+## Luz que cambia con el sitio y con el momento.
 ##
-## Decisiones: sólo cambia colores y la fuerza de la luz ambiente. La saturación, el brillo
-## y la fuerza del sol los anima RestoreWave (vuelve a sus valores de reposo): no se tocan.
-## Coste: unas pocas asignaciones por fotograma, nada que dibujar.
+## v0.91.0, luz de cada paraje: el Bosque es un solo mapa con nueve parajes y tenía una
+## sola luz (ZoneAtmosphere). Este nodo mira en qué paraje está el héroe y lleva poco a poco
+## el color del sol, la luz ambiente, la niebla y la gradación hacia el tono de ese paraje;
+## entre parajes vuelve al del Bosque.
+##
+## v0.92.0, luz del momento (en todas las escenas):
+## - **Penumbra**: donde el color no ha vuelto, sombras violáceas, niebla lila y más
+##   contraste (pregunta a la arena `penumbra_at(punto)`, si la tiene).
+## - **Jefe**: mientras hay un jefe vivo en la barra de jefe, la luz se cierra: menos luz
+##   ambiente, niebla oscura, sombras más frías y más contraste.
+## - **Victoria**: al caer ese jefe, un golpe de luz dorada que se apaga en unos segundos.
+##
+## Decisiones: sólo cambia colores, la fuerza de la luz ambiente y el contraste. La
+## saturación, el brillo y la fuerza del sol los anima RestoreWave (vuelve a sus valores de
+## reposo): no se tocan. Coste: unas asignaciones por fotograma, nada que dibujar; la rampa
+## de la gradación se rehace sólo cuando cambia.
 
-## Tono de cada paraje: sol, luz ambiente, fuerza de la luz ambiente, niebla (también el
-## fondo) y la gradación de color (`shade`/`light`, como en ZoneAtmosphere: es lo que más
-## se nota, porque el sombreado toon apenas usa la luz ambiente). Lo que no aparece toma
-## el valor del Bosque.
+## Tono de cada paraje del Bosque: sol, luz ambiente, fuerza de la luz ambiente, niebla
+## (también el fondo) y la gradación de color (`shade`/`light`, como en ZoneAtmosphere: es lo
+## que más se nota, porque el sombreado toon apenas usa la luz ambiente). Lo que no
+## aparece toma el valor del Bosque.
 const LOOKS := {
 	# La aldea: más cálida, como la Plaza.
 	&"village": {"sun": Color(1.0, 0.94, 0.82), "ambient": Color(0.7, 0.7, 0.76), "fog": Color(0.6, 0.66, 0.54),
@@ -36,72 +46,129 @@ const LOOKS := {
 	&"marsh": {"sun": Color(0.8, 0.9, 0.78), "ambient": Color(0.48, 0.64, 0.58), "ambient_energy": 0.54, "fog": Color(0.34, 0.47, 0.4),
 		"shade": Vector3(-0.035, 0.01, 0.0), "light": Vector3(-0.025, 0.015, -0.02)},
 }
+
+## Momentos (v0.92.0): se mezclan encima del tono del sitio con su peso.
+## Penumbra: frío violáceo; la niebla lila funde el fondo con la ceniza.
+const GLOOM := {"ambient": Color(0.56, 0.6, 0.72), "fog": Color(0.38, 0.4, 0.5), "contrast": 1.1,
+	"shade": Vector3(-0.015, -0.015, 0.045), "light": Vector3(-0.025, -0.01, 0.01)}
+## Jefe: la luz se cierra. Mezclado al 100 % sobre cualquier sitio.
+## Las luces bajan (todo se ve más oscuro, con un deje rojizo) y las sombras se enfrían.
+const BOSS := {"ambient": Color(0.5, 0.5, 0.62), "ambient_energy": 0.42, "fog": Color(0.22, 0.2, 0.28), "contrast": 1.14,
+	"shade": Vector3(-0.055, -0.06, -0.01), "light": Vector3(-0.03, -0.075, -0.075)}
+## Victoria: luz dorada y abierta.
+const VICTORY := {"sun": Color(1.0, 0.92, 0.72), "ambient": Color(0.84, 0.78, 0.62), "ambient_energy": 0.78, "fog": Color(0.74, 0.68, 0.5),
+	"contrast": 1.0, "shade": Vector3(0.035, 0.025, -0.01), "light": Vector3(0.1, 0.07, -0.03)}
+## Cuánto dura el golpe de luz de la victoria (s).
+const VICTORY_TIME := 3.5
+
 ## Metros, pasado el borde del paraje, en los que su tono se desvanece.
 const EDGE := 8.0
 ## Lo rápido que se va al tono nuevo (por segundo): unos dos segundos de transición.
 const RATE := 1.4
+## Cada cuánto, como mucho, se rehace la gradación (s): una rampa de 256 px.
+const GRADE_STEP := 0.1
+## Al empezar o acabar un jefe, algo más rápido.
+const MOOD_RATE := 2.2
 
 var player: Node3D
 var environment: Environment
 var sun: DirectionalLight3D
+## Con parajes (sólo el Bosque).
+var places := false
+## Arena con `penumbra_at(punto) -> float` (claro y Bosque) o null.
+var arena: Node
+## Barra de jefe del HUD: un jefe vivo en ella = pelea de jefe.
+var boss_bar: BossHealthBar
 var _base: Dictionary
-## Tono que se ve ahora (se acerca al del paraje cada fotograma).
-var _sun_color: Color
-var _ambient: Color
-var _ambient_energy: float
-var _fog: Color
-var _shade: Vector3
-var _light: Vector3
-## Gradación que se edita en su sitio (la del Environment): sólo se rehace al cambiar.
-var _grade: Gradient
+## Tono que se ve ahora (se acerca al objetivo cada fotograma).
+var _now: Dictionary
+## Peso actual de cada momento (0..1).
+var _gloom := 0.0
+var _boss := 0.0
+var _victory := 0.0
+var _watched_boss: Enemy
+## Gradación: editar el Gradient en su sitio no llega a la pantalla (el Environment no
+## vuelve a leer la textura), así que se pone una nueva cuando el cambio se nota, como
+## mucho cada GRADE_STEP segundos.
+var _grade_wait := 0.0
 var _grade_shade := Vector3.INF
 var _grade_light := Vector3.INF
 
 
-static func create(player_: Node3D, environment_: Environment, sun_: DirectionalLight3D, base: Dictionary) -> ZoneLight:
+static func create(player_: Node3D, environment_: Environment, sun_: DirectionalLight3D, base: Dictionary, places_: bool = true) -> ZoneLight:
 	var light := ZoneLight.new()
 	light.name = "ZoneLight"
 	light.player = player_
 	light.environment = environment_
 	light.sun = sun_
+	light.places = places_
 	light._base = {"sun": base["sun"], "ambient": base["ambient"], "ambient_energy": base["ambient_energy"], "fog": base["fog"],
-		"shade": base["shade"], "light": base["light"]}
-	var start := light.target_at(player_.global_position if player_ and player_.is_inside_tree() else Vector3.INF)
-	light._sun_color = start["sun"]
-	light._ambient = start["ambient"]
-	light._ambient_energy = start["ambient_energy"]
-	light._fog = start["fog"]
-	light._shade = start["shade"]
-	light._light = start["light"]
-	if environment_ and environment_.adjustment_color_correction is GradientTexture1D:
-		light._grade = (environment_.adjustment_color_correction as GradientTexture1D).gradient
+		"contrast": base["contrast"], "shade": base["shade"], "light": base["light"]}
+	light._now = light.target_at(player_.global_position if player_ and player_.is_inside_tree() else Vector3.INF)
 	return light
 
 
 func _ready() -> void:
+	if arena and arena.has_method(&"penumbra_at") and is_instance_valid(player):
+		_gloom = arena.penumbra_at(player.global_position)
+		_now = target_at(player.global_position)
 	_apply()
 
 
 func _process(delta: float) -> void:
 	if not is_instance_valid(player) or environment == null:
 		return
+	_grade_wait = maxf(_grade_wait - delta, 0.0)
+	_update_moments(delta)
 	var target := target_at(player.global_position)
-	var k := 1.0 - exp(-RATE * delta)
-	_sun_color = _sun_color.lerp(target["sun"], k)
-	_ambient = _ambient.lerp(target["ambient"], k)
-	_ambient_energy = lerpf(_ambient_energy, target["ambient_energy"], k)
-	_fog = _fog.lerp(target["fog"], k)
-	_shade = _shade.lerp(target["shade"], k)
-	_light = _light.lerp(target["light"], k)
+	var rate := MOOD_RATE if _boss > 0.01 and _boss < 0.99 else RATE
+	var k := 1.0 - exp(-rate * delta)
+	for key: String in _now:
+		_now[key] = _mix(_now[key], target[key], k)
 	_apply()
 
 
-## Tono que corresponde a un punto: el del paraje más cercano, mezclado con el del
-## Bosque en su borde.
+## Pesos de los momentos: Penumbra donde está el héroe, jefe vivo y victoria que se apaga.
+func _update_moments(delta: float) -> void:
+	var gloom := 0.0
+	if arena and is_instance_valid(arena) and arena.has_method(&"penumbra_at"):
+		gloom = arena.penumbra_at(player.global_position)
+	_gloom = move_toward(_gloom, gloom, delta * 0.6)
+	var fighting := false
+	if boss_bar and boss_bar.visible and boss_bar.boss and is_instance_valid(boss_bar.boss):
+		if boss_bar.boss.is_alive():
+			fighting = true
+			_watched_boss = boss_bar.boss
+		elif boss_bar.boss == _watched_boss:
+			victory()
+	elif _watched_boss:
+		# La barra se escondió: si fue porque cayó, victoria; si se fue sin caer (huir,
+		# las pruebas lo retiran), nada.
+		if is_instance_valid(_watched_boss) and not _watched_boss.is_alive():
+			victory()
+		elif not is_instance_valid(_watched_boss) or not boss_bar.visible:
+			_watched_boss = null
+	_boss = move_toward(_boss, 1.0 if fighting else 0.0, delta * 0.8)
+	_victory = maxf(_victory - delta / VICTORY_TIME, 0.0)
+
+
+## Golpe de luz dorada (al caer el jefe).
+func victory() -> void:
+	_watched_boss = null
+	_boss = 0.0
+	_victory = 1.0
+	# Directo, sin esperar a la transición: es un destello.
+	for key: String in _now:
+		_now[key] = _mix(_now[key], VICTORY.get(key, _now[key]), 0.7)
+
+
+## Tono que corresponde a un punto: el del paraje más cercano (mezclado con el del Bosque
+## en su borde) y encima los momentos con su peso.
 func target_at(point: Vector3) -> Dictionary:
-	var best := &""
-	var weight := 0.0
-	if point != Vector3.INF:
+	var result := _base.duplicate()
+	if places and point != Vector3.INF:
+		var best := &""
+		var weight := 0.0
 		for id: StringName in LOOKS:
 			var entry: Array = RegionOne.ZONES[id]
 			var center: Vector3 = entry[1]
@@ -110,33 +177,46 @@ func target_at(point: Vector3) -> Dictionary:
 			if w > weight:
 				weight = w
 				best = id
-	var result := _base.duplicate()
-	if best == &"":
-		return result
-	var look: Dictionary = LOOKS[best]
+		if best != &"":
+			result = _blend(result, LOOKS[best], weight)
+	result = _blend(result, GLOOM, _gloom)
+	result = _blend(result, BOSS, _boss)
+	return _blend(result, VICTORY, _victory * _victory)
+
+
+static func _blend(base: Dictionary, look: Dictionary, weight: float) -> Dictionary:
+	if weight <= 0.0:
+		return base
+	var result := base.duplicate()
 	for key: String in result:
 		if look.has(key):
-			if key == "ambient_energy":
-				result[key] = lerpf(result[key], look[key], weight)
-			elif look[key] is Vector3:
-				result[key] = (result[key] as Vector3).lerp(look[key], weight)
-			else:
-				result[key] = (result[key] as Color).lerp(look[key], weight)
+			result[key] = _mix(result[key], look[key], weight)
 	return result
+
+
+static func _mix(a: Variant, b: Variant, weight: float) -> Variant:
+	if a is Color:
+		return (a as Color).lerp(b, weight)
+	if a is Vector3:
+		return (a as Vector3).lerp(b, weight)
+	return lerpf(a, b, weight)
 
 
 func _apply() -> void:
 	if environment == null:
 		return
 	if sun:
-		sun.light_color = _sun_color
-	environment.ambient_light_color = _ambient
-	environment.ambient_light_energy = _ambient_energy
-	environment.fog_light_color = _fog
-	environment.background_color = _fog
+		sun.light_color = _now["sun"]
+	environment.ambient_light_color = _now["ambient"]
+	environment.ambient_light_energy = _now["ambient_energy"]
+	environment.fog_light_color = _now["fog"]
+	environment.background_color = _now["fog"]
+	environment.adjustment_contrast = _now["contrast"]
 	# La rampa de 256 px se rehace al tocar el Gradient: sólo cuando el cambio se nota.
-	if _grade and (_shade.distance_to(_grade_shade) > 0.001 or _light.distance_to(_grade_light) > 0.001):
-		_grade_shade = _shade
-		_grade_light = _light
-		_grade.set_color(1, Color(0.25 + _shade.x, 0.25 + _shade.y, 0.25 + _shade.z))
-		_grade.set_color(2, Color(0.75 + _light.x, 0.75 + _light.y, 0.75 + _light.z))
+	var shade: Vector3 = _now["shade"]
+	var light: Vector3 = _now["light"]
+	if _grade_wait <= 0.0 and (shade.distance_to(_grade_shade) > 0.002 or light.distance_to(_grade_light) > 0.002):
+		_grade_shade = shade
+		_grade_light = light
+		_grade_wait = GRADE_STEP
+		environment.adjustment_color_correction = ZoneAtmosphere.grade_texture(shade, light)

@@ -190,3 +190,22 @@ func test_landmarks_sit_in_their_place() -> void:
 		assert_eq(RegionOne.zone_at(at), pair[1], "%s en su paraje" % pair[1])
 		assert_true(ForestLayout.path_amount(at.x, at.z) < 0.1, "%s fuera del camino" % pair[1])
 		assert_true(ForestLayout.river_distance(Vector2(at.x, at.z)) > 5.0, "%s lejos del río" % pair[1])
+
+
+## v0.92.0: la luz del momento se mezcla encima de la del sitio.
+func test_boss_and_victory_change_the_light() -> void:
+	var base: Dictionary = ZoneAtmosphere.ZONES[StoryProgress.FOREST]
+	var light := ZoneLight.create(null, null, null, base, false)
+	var calm := light.target_at(Vector3.ZERO)
+	light.set("_boss", 1.0)
+	var fight := light.target_at(Vector3.ZERO)
+	assert_true(float(fight["contrast"]) > float(calm["contrast"]), "en la pelea, más contraste")
+	assert_true(float(fight["ambient_energy"]) < float(calm["ambient_energy"]), "en la pelea, menos luz ambiente")
+	light.victory()
+	var won := light.target_at(Vector3.ZERO)
+	assert_true((won["light"] as Vector3).x > (calm["light"] as Vector3).x, "al ganar, luces más cálidas")
+	light.set("_victory", 0.0)
+	light.set("_gloom", 1.0)
+	var gloom := light.target_at(Vector3.ZERO)
+	assert_true((gloom["shade"] as Vector3).z > (calm["shade"] as Vector3).z, "en la Penumbra, sombras más frías")
+	light.free()

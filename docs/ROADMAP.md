@@ -572,6 +572,28 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.92.0 — La luz del momento
+
+`ZoneLight` pasa a estar en todas las escenas y, encima de la luz del sitio, mezcla la del
+momento:
+
+- **Pelea de jefe**: mientras hay un jefe vivo en la barra de jefe, la luz se cierra en
+  un par de segundos: las luces bajan con un deje rojizo, las sombras se enfrían, hay
+  menos luz ambiente, la niebla se oscurece y sube el contraste.
+- **Victoria**: al caer ese jefe, un golpe de luz dorada que se apaga en 3,5 s. Si el jefe
+  se va sin caer, no hay destello.
+- **Penumbra**: donde el color no ha vuelto (`ClearingBuilder.penumbra_at`, el mismo
+  cálculo que `penumbra.gdshaderinc`), sombras de pizarra fría, niebla lila y más
+  contraste. Antes era sólo gris plano.
+- **Bruma de la Penumbra**: una docena de nubes planas, lilas y muy transparentes que se
+  arrastran a ras de suelo con el viento (claro del prólogo y Bosque; en el Bosque, sólo
+  donde no ha vuelto el color). Desaparece al restaurar. Apagada en calidad baja.
+- **Arreglo**: editar en su sitio el `Gradient` de la gradación no llegaba a la pantalla,
+  así que en la v0.91.0 la parte de la gradación de la luz por paraje no se veía (sí el
+  sol, la luz ambiente y la niebla). Ahora se pone una textura nueva cuando el cambio se
+  nota, como mucho cada 0,1 s.
+- Test: la pelea, la victoria y la Penumbra cambian la luz en el sentido esperado.
+
 ## v0.91.0 — Cada paraje con su luz
 
 - **Luz por paraje** (`ZoneLight`, sólo en el Bosque): el mapa tiene nueve parajes y

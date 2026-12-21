@@ -167,7 +167,8 @@ func build() -> void:
 	_ash.emission_box_extents = Vector3(FOLLOW_REACH, 1.5, FOLLOW_REACH)
 	_fireflies.emission_box_extents = Vector3(FOLLOW_REACH, 0.6, FOLLOW_REACH)
 	_ambient_fireflies.emission_box_extents = Vector3(FOLLOW_REACH, 0.8, FOLLOW_REACH)
-	_followers = [_ash, _fireflies, _ambient_fireflies]
+	_mist.emission_box_extents = Vector3(FOLLOW_REACH, 0.05, FOLLOW_REACH)
+	_followers = [_ash, _fireflies, _ambient_fireflies, _mist]
 	_build_hollow_mist()
 	_build_streamer()
 
@@ -272,6 +273,8 @@ func _build_hollow_mist() -> void:
 func _follow(at: Vector3) -> void:
 	for node in _followers:
 		node.position = Vector3(at.x, node.position.y, at.z)
+	# La bruma sólo donde el color no ha vuelto (no dentro del de una higuera).
+	_mist.emitting = penumbra_at(at) > 0.5 and GraphicsSettings.decor_scale() >= 0.75
 
 
 func player_start() -> Vector3:
@@ -317,6 +320,7 @@ func restore_forest(animated: bool = true) -> void:
 		return
 	restored = true
 	_ash.emitting = false
+	_mist.emitting = false
 	_leaves.set_colors(PackedColorArray(LIVE_LEAVES))
 	_ambient_fireflies.emitting = true
 	_blooms.visible = true
@@ -405,6 +409,7 @@ func _show_chunk_blooms() -> void:
 
 
 func _clear_penumbra() -> void:
+	_penumbra_on = false
 	for material in _tinted:
 		material.set_shader_parameter(&"penumbra", 0.0)
 
