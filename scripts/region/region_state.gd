@@ -279,6 +279,49 @@ func add_small_key() -> void:
 	story.set_flag("r1_tkeys", small_keys() + 1)
 
 
+## v0.83.0: ¿sin salida? Las llaves pequeñas valen para cualquier candado, y hay llaves
+## dentro de salas con candado: gastar la última en el candado «equivocado» dejaba una
+## sala cerrada para siempre. Sin salida = sin llaves, con algún candado cerrado al que se
+## llega, y sin ningún cofre de llave por abrir al que se pueda llegar (contando como
+## abiertos los pasos que se abren sin llave: sellos, savia y la del jefe).
+func temple_key_stranded() -> bool:
+	if small_keys() > 0:
+		return false
+	var frontier := 0
+	var reachable_keys := 0
+	for floor_: int in TempleLayout.ROOMS:
+		var reach := {Vector2i(2, 2): true}
+		var grew := true
+		while grew:
+			grew = false
+			for id: StringName in TempleLayout.DOORS:
+				var door: Array = TempleLayout.DOORS[id]
+				if int(door[0]) != floor_ or (door[3] == &"lock" and not is_temple_door_open(id)):
+					continue
+				for pair: Array in [[door[1], door[2]], [door[2], door[1]]]:
+					if reach.has(pair[0]) and not reach.has(pair[1]):
+						reach[pair[1]] = true
+						grew = true
+		for id: StringName in TempleLayout.DOORS:
+			var door: Array = TempleLayout.DOORS[id]
+			if int(door[0]) == floor_ and door[3] == &"lock" and not is_temple_door_open(id) and (reach.has(door[1]) or reach.has(door[2])):
+				frontier += 1
+		for chest_id: StringName in TempleLayout.CHEST_ITEMS:
+			var chest: Array = RegionOne.CHESTS[chest_id]
+			if TempleLayout.CHEST_ITEMS[chest_id] == &"small_key" and int(chest[1]) == floor_ and not is_chest_open(chest_id) and reach.has(TempleLayout.cell_at(chest[2])):
+				reachable_keys += 1
+	return frontier > 0 and reachable_keys == 0
+
+
+## Si no hay salida, da una llave de rescate (y cuenta cuántas). true si la dio.
+func rescue_temple_key() -> bool:
+	if not temple_key_stranded():
+		return false
+	add_small_key()
+	story.set_flag("r1_tkeys_rescued", int(story.flag("r1_tkeys_rescued", 0)) + 1)
+	return true
+
+
 ## Abre una puerta del templo: con candado gasta una llave pequeña; la del jefe pide la
 ## llave grande (no se gasta). Devuelve "" si se abre o el motivo si no.
 func open_temple_door(id: StringName) -> String:

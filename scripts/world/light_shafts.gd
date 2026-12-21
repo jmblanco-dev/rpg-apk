@@ -39,7 +39,7 @@ func _ready() -> void:
 	for i in COUNT:
 		var shaft := MeshInstance3D.new()
 		shaft.mesh = _quad()
-		shaft.material_override = _shaft_material()
+		shaft.material_override = _shaft_material().duplicate()
 		shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(shaft)
 		_shafts.append(shaft)
@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 			_respawn(i)
 		var t := _age[i] / _life[i]
 		var fade := smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.65, 1.0, t))
-		_shafts[i].set_instance_shader_parameter(&"fade", fade * _strength[i])
+		(_shafts[i].material_override as ShaderMaterial).set_shader_parameter(&"fade", clampf(fade * _strength[i], 0.0, 1.0))
 
 
 func _respawn(index: int) -> void:
@@ -98,7 +98,8 @@ shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform vec4 tint : source_color = vec4(1.0, 0.93, 0.7, 1.0);
-instance uniform float fade = 0.0;
+// v0.83.0: uniforme del material de cada rayo (no por instancia: ver interact_glint).
+uniform float fade = 0.0;
 
 void fragment() {
 	// UV.y = 0 arriba (copa), 1 abajo (suelo): fuerte arriba y se deshace al bajar.
@@ -106,8 +107,8 @@ void fragment() {
 	float across = pow(sin(UV.x * 3.14159), 2.0);
 	// Un poco de ondulación lenta a lo largo, para que no sea una franja plana.
 	float shimmer = 0.85 + 0.15 * sin(UV.y * 9.0 - TIME * 0.8 + UV.x * 3.0);
-	ALBEDO = tint.rgb;
-	ALPHA = along * across * shimmer * fade * 0.55;
+	ALBEDO = clamp(tint.rgb, vec3(0.0), vec3(1.0));
+	ALPHA = clamp(along * across * shimmer * fade * 0.55, 0.0, 0.6);
 }
 """
 	_material = ShaderMaterial.new()

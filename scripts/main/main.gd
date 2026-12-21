@@ -158,6 +158,10 @@ func _ready() -> void:
 	camera.target = player
 	camera.snap_to_target()
 	var zone := StoryProgress.CLEARING if in_prologue else location
+	# v0.83.0: un ambiente propio por escena. El de main.tscn es un subrecurso compartido
+	# por todas las escenas cargadas: lo que un efecto le dejaba a medias (la onda de color,
+	# el brillo) pasaba a la siguiente escena hasta cerrar el juego.
+	$WorldEnvironment.environment = $WorldEnvironment.environment.duplicate()
 	ZoneAtmosphere.apply($WorldEnvironment.environment, $Sun, zone)
 	# Sombras de nubes (v0.70.0): al aire libre y no en calidad baja.
 	GraphicsSettings.apply_scene(self)

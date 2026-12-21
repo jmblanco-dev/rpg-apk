@@ -898,3 +898,34 @@ func test_forest_corners_are_round_and_keep_content() -> void:
 		for id: StringName in RegionOne.here(table, RegionOne.FOREST, 0):
 			var at: Vector3 = table[id][2]
 			assert_true(ForestLayout.inside(Vector2(at.x, at.z), 2.0), "%s dentro del bosque" % id)
+
+
+## v0.83.0: gastar la llave en el candado «equivocado» ya no deja una sala cerrada para siempre.
+func test_temple_never_strands_a_locked_room() -> void:
+	var state := _state()
+	# Piso 1 y 3 hechos, piso 2: sólo la llave de las vasijas.
+	for chest: StringName in [&"t_key1a", &"t_key1b", &"t_key3a"]:
+		state.open_chest(chest)
+	for door: StringName in [&"t1_g_t", &"t1_m_b", &"t3_g_x"]:
+		state.add_small_key()
+		assert_eq(state.open_temple_door(door), "")
+	state.open_chest(&"t_key2a")
+	state.add_small_key()
+	assert_false(state.temple_key_stranded(), "con una llave no hay problema")
+	assert_eq(state.open_temple_door(&"t2_a_k"), "", "la gasta en la puerta del Rey")
+	assert_true(state.temple_key_stranded(), "el Tesoro guarda la otra llave: sin salida")
+	assert_true(state.rescue_temple_key(), "las raíces dan una llave")
+	assert_eq(state.small_keys(), 1)
+	assert_false(state.rescue_temple_key(), "sólo cuando hace falta")
+	assert_eq(state.open_temple_door(&"t2_p_t"), "", "y se abre el Tesoro")
+	state.open_chest(&"t_key2b")
+	state.add_small_key()
+	assert_false(state.temple_key_stranded(), "sobra una llave: no hay candados cerrados")
+
+
+func test_temple_in_order_needs_no_rescue() -> void:
+	var state := _state()
+	state.open_chest(&"t_key1a")
+	state.add_small_key()
+	assert_eq(state.open_temple_door(&"t1_m_b"), "", "primero la brújula, que guarda otra llave")
+	assert_false(state.temple_key_stranded(), "la llave de la brújula está al alcance")

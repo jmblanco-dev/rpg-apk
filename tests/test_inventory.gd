@@ -294,3 +294,35 @@ func test_hair_style_is_sanitized_per_sex() -> void:
 	var look := HeroAppearance.compose("ranger", CharacterProfile.Sex.MALE, {"hair": &"long", "hair_color": &"black", "beard": &"goatee", "beard_color": &"red"})
 	assert_eq([look.hair, look.hair_color, look.beard, look.beard_color], [&"long", &"black", &"goatee", &"red"])
 	assert_eq(look.model_scene, HairKit.face_scene(CharacterProfile.Sex.MALE), "rostro fijo por sexo")
+
+
+func _click(tile: ItemTile, at: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.global_position = at
+	event.position = at
+	tile._gui_input(event)
+
+
+func _drag(tile: ItemTile, at: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.global_position = at
+	event.position = at
+	tile._gui_input(event)
+
+
+func test_item_tile_tap_selects_but_drag_scrolls() -> void:
+	var tile := ItemTile.new()
+	var taps := [0]
+	tile.pressed.connect(func() -> void: taps[0] += 1)
+	assert_eq(tile.mouse_filter, Control.MOUSE_FILTER_PASS, "el arrastre debe llegar a la lista")
+	_click(tile, Vector2(40, 40), true)
+	_drag(tile, Vector2(43, 42))
+	_click(tile, Vector2(44, 43), false)
+	assert_eq(taps[0], 1, "un toque con un temblor pequeño selecciona")
+	_click(tile, Vector2(40, 40), true)
+	_drag(tile, Vector2(40, 90))
+	_click(tile, Vector2(40, 40), false)
+	assert_eq(taps[0], 1, "deslizar para desplazar no selecciona, aunque el dedo vuelva")
+	tile.free()

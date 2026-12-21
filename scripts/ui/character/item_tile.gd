@@ -31,10 +31,16 @@ var highlight: Color = Color.TRANSPARENT:
 		highlight = value
 		queue_redraw()
 var _down: bool = false
+var _press_at := Vector2.ZERO
+
+## v0.83.0: un toque sólo cuenta si el dedo apenas se movió. Si se arrastra más de esto, es
+## para desplazar la lista: la pieza no se selecciona.
+const TAP_SLOP := 14.0
 
 
 func _init() -> void:
-	mouse_filter = Control.MOUSE_FILTER_STOP
+	# PASS: el arrastre también llega al ScrollContainer de la bolsa y la desplaza.
+	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
@@ -42,12 +48,25 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_down = true
+			_press_at = event.global_position
 		elif _down:
 			_down = false
-			Sfx.play(Sfx.UI_TAP)
-			pressed.emit()
+			if event.global_position.distance_to(_press_at) <= TAP_SLOP:
+				Sfx.play(Sfx.UI_TAP)
+				pressed.emit()
 		queue_redraw()
+	elif event is InputEventMouseMotion and _down:
+		if event.global_position.distance_to(_press_at) > TAP_SLOP:
+			_down = false
+			queue_redraw()
 	elif event is InputEventScreenTouch and not event.pressed and _down:
+		_down = false
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	# Si la lista se desplaza bajo el dedo, el ratón sale de la pieza: ya no es un toque.
+	if what == NOTIFICATION_MOUSE_EXIT and _down:
 		_down = false
 		queue_redraw()
 

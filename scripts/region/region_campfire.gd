@@ -7,8 +7,20 @@ extends Node3D
 ## `altar`: la de la aldea es el altar de portales (piedras con runas, también lleva a
 ## la Plaza).
 
-const COLD_FLAME := Color(0.6, 0.52, 0.78, 0.8)
-const WARM_FLAME := Color(1.6, 1.05, 0.45, 0.9)
+## v0.83.0: tres lenguas de fuego animadas (campfire_flame.gdshader): [núcleo, punta].
+const COLD_FLAME := [Color(0.78, 0.7, 1.0, 0.85), Color(0.45, 0.32, 0.75, 0.7)]
+const WARM_FLAME := [Color(1.15, 0.9, 0.35, 1.0), Color(0.98, 0.34, 0.06, 1.0)]
+## Lenguas: [posición, escala, desfase]. La grande detrás, dos menores a los lados.
+const TONGUES := [
+	[Vector3(0.0, 0.95, 0.0), Vector3(0.78, 1.6, 0.78), 0.0],
+	[Vector3(0.24, 0.72, 0.14), Vector3(0.5, 1.1, 0.5), 2.1],
+	[Vector3(-0.22, 0.7, -0.12), Vector3(0.48, 1.0, 0.48), 4.0],
+	[Vector3(0.02, 0.62, 0.26), Vector3(0.42, 0.85, 0.42), 5.3],
+]
+const LIGHT_ENERGY := 0.65
+const LIGHT_COLOR := Color(1.0, 0.62, 0.32)
+static var _flame_shader: Shader
+static var _tongue_mesh: CylinderMesh
 const STONE := Color(0.6, 0.6, 0.66)
 const WOOD := Color(0.44, 0.33, 0.26)
 const RUNE := Color(0.55, 1.0, 0.75)
@@ -18,7 +30,9 @@ var altar := false
 var lit := false
 var interactable: Interactable
 var marker: MinimapMarker
-var _flame: MeshInstance3D
+var _flames: Array[MeshInstance3D] = []
+var _flame_materials: Array[ShaderMaterial] = []
+var _time := 0.0
 var _light: OmniLight3D
 var _embers: CPUParticles3D
 var _runes: Array[MeshInstance3D] = []
@@ -54,18 +68,15 @@ func light(animated: bool = true) -> void:
 	interactable.enabled = true
 	interactable.prompt = ("Altar de portales" if altar else "Fogata") + ": descansar o viajar"
 	_embers.emitting = true
-	var material := _flame.material_override as StandardMaterial3D
 	if not animated:
-		material.albedo_color = WARM_FLAME
-		_flame.scale = Vector3(0.5, 1.3, 0.5)
-		_light.light_energy = 1.1
+		_set_warmth(1.0)
+		_light.light_energy = LIGHT_ENERGY
 		for rune in _runes:
 			rune.visible = true
 		return
 	var tween := create_tween().set_parallel(true)
-	tween.tween_property(material, "albedo_color", WARM_FLAME, 0.6)
-	tween.tween_property(_flame, "scale", Vector3(0.5, 1.3, 0.5), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_light, "light_energy", 1.1, 0.8)
+	tween.tween_method(_set_warmth, 0.0, 1.0, 0.7)
+	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, 0.8)
 	for rune in _runes:
 		rune.visible = true
 	CombatFX.burst(global_position + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 22, 4.0, 0.12, 0.8, 0.0, 180.0)
@@ -99,18 +110,38 @@ func _build() -> void:
 			rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(rune)
 			_runes.append(rune)
-	_flame = MeshInstance3D.new()
-	_flame.name = "Flame"
-	_flame.mesh = PropFactory.cone(8)
-	_flame.material_override = ToonMaterials.unshaded(COLD_FLAME, true, true).duplicate()
-	_flame.scale = Vector3(0.4, 0.8, 0.4)
-	_flame.position = Vector3(0, 0.55, 0)
-	_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_flame)
+	if _flame_shader == null:
+		_flame_shader = load("res://shaders/campfire_flame.gdshader")
+		_tongue_mesh = CylinderMesh.new()
+		_tongue_mesh.top_radius = 0.0
+		_tongue_mesh.bottom_radius = 0.5
+		_tongue_mesh.height = 1.0
+		_tongue_mesh.radial_segments = 7
+		_tongue_mesh.rings = 3
+		_tongue_mesh.cap_bottom = false
+		_tongue_mesh.cap_top = false
+	for tongue: Array in TONGUES:
+		var material := ShaderMaterial.new()
+		material.shader = _flame_shader
+		material.set_shader_parameter(&"phase", tongue[2])
+		material.render_priority = _flames.size()
+		var flame := MeshInstance3D.new()
+		flame.name = "Flame"
+		flame.mesh = _tongue_mesh
+		flame.material_override = material
+		flame.position = tongue[0]
+		flame.scale = tongue[1]
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(flame)
+		_flames.append(flame)
+		_flame_materials.append(material)
+	_set_warmth(0.0)
 	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.72, 0.38)
+	# v0.83.0: más pequeña y menos intensa (antes 5 m y 1,1: una mancha amarilla ancha en
+	# el suelo) y anaranjada; parpadea con el fuego.
+	_light.light_color = LIGHT_COLOR
 	_light.light_energy = 0.0
-	_light.omni_range = 5.0
+	_light.omni_range = 3.4
 	_light.position = Vector3(0, 1.4, 0)
 	add_child(_light)
 	_embers = CPUParticles3D.new()
@@ -132,6 +163,24 @@ func _build() -> void:
 	_embers.emitting = false
 	_embers.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_embers)
+
+
+## 0 = llama fría (violeta, más baja); 1 = encendida.
+func _set_warmth(amount: float) -> void:
+	for i in _flame_materials.size():
+		var material := _flame_materials[i]
+		material.set_shader_parameter(&"core", (COLD_FLAME[0] as Color).lerp(WARM_FLAME[0], amount))
+		material.set_shader_parameter(&"tip", (COLD_FLAME[1] as Color).lerp(WARM_FLAME[1], amount))
+		material.set_shader_parameter(&"energy", lerpf(0.75, 1.0, amount))
+		_flames[i].scale = (TONGUES[i][1] as Vector3) * lerpf(0.7, 1.0, amount)
+
+
+func _process(delta: float) -> void:
+	if not lit or _light == null:
+		return
+	_time += delta
+	# Parpadeo: dos ondas que no se repiten a la par.
+	_light.light_energy = LIGHT_ENERGY * (0.86 + 0.09 * sin(_time * 11.0) + 0.05 * sin(_time * 23.0 + 1.3))
 
 
 func _part(mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0) -> MeshInstance3D:

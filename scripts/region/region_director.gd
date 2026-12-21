@@ -366,7 +366,9 @@ func _poll_fog(delta: float) -> void:
 		return
 	_fog_poll = 0.35
 	if place == RegionOne.TEMPLE:
-		fog.refresh()
+		var temple := arena as TempleBuilder
+		var state: Dictionary = temple.map_state if temple else {}
+		fog.refresh("%d|%s" % [(state.get("seen", {}) as Dictionary).size(), state.get("map", false)])
 		return
 	fog.reveal(player.global_position, MapFog.REVEAL if place == RegionOne.FOREST else MapFog.INTERIOR_REVEAL, story)
 

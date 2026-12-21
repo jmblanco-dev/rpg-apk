@@ -11,7 +11,7 @@ const GROUP := &"interactables"
 const GLINT_SHADER := preload("res://shaders/interact_glint.gdshader")
 const GLINT_COLOR := Color(1.0, 0.82, 0.4, 0.55)
 
-static var _glint_material: ShaderMaterial
+static var _glint_materials: Dictionary = {}
 static var _glint_mesh: PlaneMesh
 
 enum Kind { GENERIC, CHEST, DOOR, TALK, GATHER, DUNGEON, FORGE }
@@ -39,26 +39,28 @@ var _glint: MeshInstance3D
 func _ready() -> void:
 	if glint:
 		_glint = make_glint(glint_radius)
-		_glint.set_instance_shader_parameter(&"phase", fmod(absf(global_position.x * 1.7 + global_position.z), TAU) if is_inside_tree() else 0.0)
 		_glint.visible = enabled
 		add_child(_glint)
 
 
 ## Crea (sin añadir) el anillo de brillo con el material compartido.
 static func make_glint(ring_radius: float, color: Color = GLINT_COLOR) -> MeshInstance3D:
-	if _glint_material == null:
-		_glint_material = ShaderMaterial.new()
-		_glint_material.shader = GLINT_SHADER
+	if _glint_mesh == null:
 		_glint_mesh = PlaneMesh.new()
 		_glint_mesh.size = Vector2(2, 2)
+	var key := color.to_html()
+	if not _glint_materials.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = GLINT_SHADER
+		material.set_shader_parameter(&"tint", color)
+		_glint_materials[key] = material
 	var mesh := MeshInstance3D.new()
 	mesh.name = "Glint"
 	mesh.mesh = _glint_mesh
-	mesh.material_override = _glint_material
+	mesh.material_override = _glint_materials[key]
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.scale = Vector3(ring_radius, 1, ring_radius)
 	mesh.position = Vector3(0, 0.06, 0)
-	mesh.set_instance_shader_parameter(&"tint", color)
 	return mesh
 
 

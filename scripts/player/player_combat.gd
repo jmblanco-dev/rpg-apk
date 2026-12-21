@@ -188,7 +188,7 @@ func _update_target() -> void:
 	if not _is_valid(target) or _distance(target) > acquire_range * 1.15:
 		target = null
 	if not is_attacking:
-		var nearest := TargetFinder.find_nearest(_player.global_position, get_tree().get_nodes_in_group(&"enemies"), acquire_range)
+		var nearest := TargetFinder.find_nearest(_player.global_position, enemies_in_radius(_player.global_position, acquire_range), acquire_range)
 		if nearest != null and nearest != target:
 			if target == null or _distance(nearest) + switch_margin < _distance(target):
 				target = nearest
@@ -207,7 +207,7 @@ func _can_start_attack() -> bool:
 ## Enemigo más cercano al alcance del golpe (+ ayuda al apuntar), o null.
 func _pick_attack_target(data: WeaponData) -> Enemy:
 	var reach := data.attack_range + (0.0 if data.is_ranged() else aim_assist)
-	if _is_valid(target) and _distance(target) <= reach + target.get_radius():
+	if _is_valid(target) and _distance(target) <= reach + target.get_radius() and can_see(_player.global_position, target):
 		return target
 	var best: Enemy = null
 	var best_distance := INF
@@ -380,13 +380,24 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	return damage
 
 
+## v0.83.0: sólo los que se ven desde `center`: ningún golpe ni habilidad atraviesa un muro
+## (antes la Danza de sombras alcanzaba enemigos de la sala de al lado en la cueva).
 func enemies_in_radius(center: Vector3, radius: float) -> Array[Enemy]:
 	var result: Array[Enemy] = []
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
-		if _is_valid(enemy) and TargetFinder.flat_distance(center, enemy.global_position) <= radius + enemy.get_radius():
+		if _is_valid(enemy) and TargetFinder.flat_distance(center, enemy.global_position) <= radius + enemy.get_radius() \
+				and can_see(center, enemy):
 			result.append(enemy)
 	return result
+
+
+## ¿Hay línea libre (sin decorado sólido) entre `from` y el enemigo? Lo que está pegado
+## siempre cuenta: el rayo podría salir de dentro de una roca en la que el héroe se apoya.
+func can_see(from: Vector3, enemy: Enemy) -> bool:
+	if TargetFinder.flat_distance(from, enemy.global_position) <= enemy.get_radius() + 0.6:
+		return true
+	return WorldQuery.has_line_of_sight(_player, from, enemy.global_position)
 
 
 ## Enemigos dentro de un sector circular (alcance + radio de cada enemigo).

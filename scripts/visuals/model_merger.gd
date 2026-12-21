@@ -7,8 +7,12 @@ extends RefCounted
 ## Sólo funde piezas sin hijos, sin `material_overlay` y con un único surface. Lo que el
 ## modelo guarde por referencia (un ojo que parpadea…) se pasa en `keep` y no se toca.
 ## Las mallas fundidas se guardan en caché: dos enemigos iguales comparten la misma.
+## v0.83.0: la caché guarda referencias débiles. Antes retenía cada malla fundida para
+## siempre; los modelos que crean sus piezas en cada escena dejaban cientos de mallas por
+## viaje en la memoria de la GPU (≈1 MB y 334 mallas por viaje entre fogatas).
 
 static var _cache: Dictionary = {}
+static var _stores := 0
 
 
 ## Devuelve la nueva lista de mallas del modelo (para `get_meshes`, `flash`, `set_overlay`).
@@ -34,6 +38,17 @@ static func merge(meshes: Array[MeshInstance3D], keep: Array = []) -> Array[Mesh
 	return result
 
 
+## Quita las entradas cuya malla ya nadie usa.
+static func _prune() -> void:
+	for key: int in _cache.keys():
+		if (_cache[key] as WeakRef).get_ref() == null:
+			_cache.erase(key)
+
+
+static func cached_count() -> int:
+	return _cache.size()
+
+
 static func _mergeable(part: MeshInstance3D) -> bool:
 	return part.get_parent() != null and part.get_child_count() == 0 and part.material_overlay == null \
 		and part.material_override != null and part.mesh != null and part.mesh.get_surface_count() == 1 and part.visible
@@ -46,10 +61,14 @@ static func _fuse(parts: Array) -> MeshInstance3D:
 		signature.append(part.mesh.get_instance_id())
 		signature.append(part.transform)
 	var cache_key := hash(signature)
-	var mesh: ArrayMesh = _cache.get(cache_key)
+	var held: WeakRef = _cache.get(cache_key)
+	var mesh: ArrayMesh = held.get_ref() if held else null
 	if mesh == null:
 		mesh = _build(parts)
-		_cache[cache_key] = mesh
+		_cache[cache_key] = weakref(mesh)
+		_stores += 1
+		if _stores % 256 == 0:
+			_prune()
 	var fused := MeshInstance3D.new()
 	fused.name = "Merged"
 	fused.mesh = mesh

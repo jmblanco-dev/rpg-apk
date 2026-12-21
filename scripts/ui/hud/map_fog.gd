@@ -23,6 +23,12 @@ var origin := Vector2.ZERO
 var texture: ImageTexture
 var _bits := PackedByteArray()
 var _dirty_texture := true
+## v0.83.0: los píxeles RGBA se guardan y al descubrir sólo se tocan las celdas nuevas; la
+## textura se actualiza en sitio (antes se rehacía la imagen entera en GDScript y se creaba
+## una textura nueva de GPU cada 0,35 s al explorar: tirones «?» en el bosque del móvil).
+var _pixels := PackedByteArray()
+## Hace falta rehacer todos los píxeles (al cargar o con `_alpha_rule`).
+var _dirty_pixels := true
 ## Alfa por celda para la textura (0 descubierto … 1 tapado), si no sale de los bits.
 var _alpha_rule: Callable
 ## v0.80.1: celdas pisables (1 byte por celda) y cuántas de ellas has visto: el «Mapa» del
@@ -81,9 +87,17 @@ func get_texture() -> ImageTexture:
 	return texture
 
 
-## Vuelve a mirar las salas vistas (templo) en el próximo dibujo.
-func refresh() -> void:
+## Vuelve a mirar las salas vistas (templo) en el próximo dibujo. v0.83.0: sólo si cambiaron
+## (el director lo llama cada 0,35 s y cada rehecho recorría la rejilla entera).
+var _rule_signature := ""
+
+
+func refresh(signature: String = "") -> void:
+	if signature != "" and signature == _rule_signature:
+		return
+	_rule_signature = signature
 	_dirty_texture = true
+	_dirty_pixels = true
 
 
 ## ¿Está descubierto este punto del mundo?
@@ -112,6 +126,7 @@ func reveal(point: Vector3, radius: float, story: StoryProgress) -> bool:
 			var cell_center := origin + (Vector2(i, j) + Vector2(0.5, 0.5)) * _cell_size
 			if cell_center.distance_squared_to(center) <= r2:
 				_set_bit(i, j)
+				_clear_pixel(i, j)
 				changed = true
 				if not _walk.is_empty() and _walk[j * width + i] == 1:
 					_walk_seen += 1
@@ -172,6 +187,8 @@ func setup_grid(origin_: Vector2, size: Vector2, cell: float) -> void:
 	_world_size = size
 	_bits.resize(ceili(width * height / 8.0))
 	_bits.fill(0)
+	_dirty_pixels = true
+	_dirty_texture = true
 
 
 ## Marca las celdas cuyo centro se puede pisar (antes de `_load`).
@@ -213,6 +230,8 @@ func _load(saved: Variant) -> void:
 	var raw := Marshalls.base64_to_raw(saved)
 	if raw.size() == _bits.size():
 		_bits = raw
+	_dirty_pixels = true
+	_dirty_texture = true
 	_recount()
 
 
@@ -234,8 +253,21 @@ func _set_bit(i: int, j: int) -> void:
 ## el rectángulo del terreno: la imagen mide lo mismo en metros (sobra lo de fuera).
 func _bake() -> void:
 	_dirty_texture = false
-	var data := PackedByteArray()
-	data.resize(width * height * 4)
+	if _dirty_pixels or _pixels.size() != width * height * 4:
+		_fill_pixels()
+	var image := Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, _pixels)
+	if texture and texture.get_width() == width and texture.get_height() == height:
+		texture.update(image)
+	else:
+		texture = ImageTexture.create_from_image(image)
+
+
+func _fill_pixels() -> void:
+	_dirty_pixels = false
+	_pixels.resize(width * height * 4)
+	var fog_r := int(FOG.r * 255.0)
+	var fog_g := int(FOG.g * 255.0)
+	var fog_b := int(FOG.b * 255.0)
 	for j in height:
 		for i in width:
 			var alpha := 0.0
@@ -245,11 +277,16 @@ func _bake() -> void:
 			else:
 				alpha = 0.0 if _has_bit(i, j) else 1.0
 			var index := (j * width + i) * 4
-			data[index] = int(FOG.r * 255.0)
-			data[index + 1] = int(FOG.g * 255.0)
-			data[index + 2] = int(FOG.b * 255.0)
-			data[index + 3] = int(alpha * 0.93 * 255.0)
-	texture = ImageTexture.create_from_image(Image.create_from_data(width, height, false, Image.FORMAT_RGBA8, data))
+			_pixels[index] = fog_r
+			_pixels[index + 1] = fog_g
+			_pixels[index + 2] = fog_b
+			_pixels[index + 3] = int(alpha * 0.93 * 255.0)
+
+
+func _clear_pixel(i: int, j: int) -> void:
+	var index := (j * width + i) * 4 + 3
+	if not _dirty_pixels and index < _pixels.size():
+		_pixels[index] = 0
 
 
 ## UV de la niebla para un punto del mundo (la rejilla puede pasarse un poco del terreno).

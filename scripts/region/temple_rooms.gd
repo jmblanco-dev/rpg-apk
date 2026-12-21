@@ -53,6 +53,19 @@ func setup() -> void:
 			door.interactable.interacted.connect(func(_who: Player) -> void: _try_door(id))
 	refresh_map()
 	_update_sight(false)
+	_rescue_key()
+
+
+## v0.83.0: si gastaste las llaves de forma que un candado ya no se puede abrir, las raíces
+## dejan una llave nueva (RegionState.temple_key_stranded). Nunca hay callejón sin salida.
+func _rescue_key() -> void:
+	if not director.state.rescue_temple_key():
+		return
+	Sfx.play(Sfx.ITEM_GET)
+	director.hud.banner.show_ribbon("LLAVE PEQUEÑA", "Las raíces del templo sueltan una llave (llaves: %d)" % director.state.small_keys(), ITEM_COLOR, 2.6)
+	director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "¡Mira! Las raíces han soltado una llave. El templo no quiere dejarte ninguna puerta cerrada para siempre."))
+	refresh_map()
+	GameSession.save_now()
 
 
 ## Cada fotograma (RegionDirector._process en el templo).
@@ -199,6 +212,7 @@ func _try_door(id: StringName) -> void:
 		director.hud.show_toast("Abres el candado (llaves: %d)" % director.state.small_keys(), ITEM_COLOR, 2.0)
 	refresh_map()
 	GameSession.save_now()
+	_rescue_key()
 
 
 ## Un cofre del templo con objeto: lo da en vez del botín. true si lo era.

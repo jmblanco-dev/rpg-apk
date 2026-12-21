@@ -572,6 +572,35 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.83.0 — Ningún cuarto sin llave y fuego de verdad
+
+- **Templo sin callejones** (`RegionState.temple_key_stranded`, `rescue_temple_key`): si te
+  quedas sin llaves pequeñas con una puerta cerrada al alcance y ningún cofre de llave por
+  abrir en las salas a las que llegas, las raíces del templo sueltan una llave. Pasaba al
+  gastar la última llave en otra cerradura: una sala con llave dentro quedaba cerrada para
+  siempre y no se podía llegar al 100 %. Se comprueba al entrar al templo y tras cada
+  puerta, así que también arregla las partidas que ya estaban atascadas.
+- **Fuego nuevo** (`campfire_flame.gdshader`): cuatro lenguas de fuego que se mecen, se
+  estiran y laten, con el núcleo amarillo y las puntas naranjas. Sin mezcla aditiva y con la
+  luz más pequeña (3,4 m en vez de 5) y anaranjada, que parpadea con las llamas.
+- **Brillo que no se iba**: cada escena tiene su propio ambiente. El de `main.tscn` lo
+  compartían todas, y lo que un efecto le dejaba a medias pasaba a la siguiente hasta cerrar
+  el juego. El anillo de «se puede usar» y los rayos de luz ya no usan parámetros por
+  instancia: en algunas GPU de Android llegaban mal y el anillo aditivo se volvía una mancha
+  de luz amarilla o blanca. El color de los rayos, el anillo y los tajos queda limitado.
+- **Inventario**: deslizar el dedo desplaza la lista y ya no selecciona la pieza que había
+  debajo. Un toque solo cuenta si el dedo se movió menos de 14 px.
+- **Ningún golpe atraviesa muros**: los ataques y todas las habilidades (también la Danza de
+  sombras) solo alcanzan a los enemigos a la vista, sin decorado sólido en medio. Antes, en
+  la cueva, se golpeaba a enemigos de la sala de al lado. El fijado automático de objetivo
+  tampoco elige a nadie tras una pared.
+- **Tirones del bosque**:
+  - La niebla del mapa ya no rehace su imagen entera ni crea una textura nueva en la GPU
+    cada 0,35 s al explorar: solo cambia las celdas nuevas y actualiza la misma textura (de
+    1,2 ms a 0,02 ms en el ordenador). En el templo solo se rehace cuando ves una sala nueva.
+  - Las mallas fundidas de los enemigos (`ModelMerger`) ya no se quedan en memoria para
+    siempre: unas 330 mallas por cada viaje entre fogatas.
+
 ## v0.82.0 — El Draco de Musgo: jefe semanal del Bosque
 
 - **El arma avanzada la da el jefe del templo.** La primera victoria contra el Ciervo de

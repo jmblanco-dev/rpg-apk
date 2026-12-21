@@ -410,6 +410,34 @@ func _check_no_push(player: Player) -> void:
 	_check(player.get_collision_layer_value(Player.PLAYER_LAYER) and player.get_collision_mask_value(Player.ENEMY_LAYER), "empujones: tras rodar, el héroe vuelve a chocar con los enemigos")
 
 
+## v0.83.0: un muro entre el héroe y un enemigo lo deja fuera de golpes y habilidades.
+func _check_walls_block(player: Player) -> void:
+	var dummy: Enemy = null
+	for node in get_nodes_in_group(&"enemies"):
+		if node is Enemy and (node as Enemy).brain is DummyAI:
+			dummy = node
+			break
+	if dummy == null:
+		return
+	var from := dummy.global_position + Vector3(4.0, 0, 0)
+	_check(dummy in player.combat.enemies_in_radius(from, 5.0), "muros: sin muro, el muñeco está al alcance")
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.4, 4.0, 4.0)
+	shape.shape = box
+	body.add_child(shape)
+	current_scene.add_child(body)
+	body.global_position = dummy.global_position + Vector3(2.0, 1.0, 0)
+	await physics_frame
+	await physics_frame
+	_check(not dummy in player.combat.enemies_in_radius(from, 5.0), "muros: ninguna habilidad alcanza a un enemigo tras un muro")
+	body.queue_free()
+	await physics_frame
+
+
 ## HUD de exploración y combate: zonas dentro de pantalla, datos reales, menú,
 ## objetivo, botín, enemigo seleccionado, jefe e interacción.
 func _check_hud(main: Node, player: Player, hud: Hud) -> void:
@@ -588,7 +616,7 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 		_check(player.energy < energy_before - skill.get_energy_cost(player.stats) + 1.0, "%s: %s gasta maná" % [data.display_name, skill.display_name])
 	if skill is ShieldBashSkill:
 		await _frames(8)
-		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
+		var stunned := enemy == null or not is_instance_valid(enemy) or not enemy.is_alive() or not enemy.brain is SlimeAI or (enemy.brain as SlimeAI).state in [SlimeAI.State.STUNNED, SlimeAI.State.LEAP]
 		_check(stunned, "Embestida aturde")
 	# Lo que distingue a cada variante, observado mientras dura.
 	var seen := {"charges": 0, "dashes": 0, "fields": 0, "orbs": 0, "whirl": 0, "boost": 1.0, "fissure": 0, "seal": 0, "marker": 0, "bash": 0, "dance": 0, "cuts": 0, "ether": 0, "storm": 0, "comets": 0}
@@ -2172,6 +2200,7 @@ func _run() -> void:
 	await _check_hud(main, player, hud)
 	await _check_joystick(player, hud)
 	await _check_no_push(player)
+	await _check_walls_block(player)
 	var sheet := hud.open_character_sheet(CharacterSheet.Tab.HERO)
 	await process_frame
 	_check(sheet != null and paused, "la ficha se abre y pausa el juego")

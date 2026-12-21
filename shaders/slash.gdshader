@@ -27,6 +27,7 @@ void fragment() {
 	float core = smoothstep(0.7, 0.92, v) * (1.0 - smoothstep(0.95, 1.0, v)) * smoothstep(head - 0.22, head - 0.02, u);
 	float strength = along * ends;
 	vec3 color = tint.rgb * 1.5 * body + vec3(1.0, 0.98, 0.92) * core * 1.6;
-	ALBEDO = color;
-	ALPHA = clamp(strength * tint.a, 0.0, 1.0);
+	// v0.83.0: limitado (un valor mal leído no puede volverse una mancha de luz).
+	ALBEDO = clamp(color, vec3(0.0), vec3(3.0));
+	ALPHA = clamp(strength * clamp(tint.a, 0.0, 1.0), 0.0, 1.0);
 }
