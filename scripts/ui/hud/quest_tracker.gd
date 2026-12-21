@@ -3,6 +3,10 @@ extends Control
 ## Objetivo activo (debajo del minimapa). Tocarlo lo contrae para despejar la
 ## pantalla. No sabe nada de misiones: quien tenga el objetivo llama a
 ## `set_objective()` y `set_progress()`; sin objetivo, no se ve.
+##
+## v0.93.0: en combate se compacta solo (una línea: «OBJETIVO» y el progreso) y vuelve a
+## abrirse al calmarse. Un objetivo nuevo se ve entero FRESH_TIME segundos aunque haya
+## pelea. Quien sabe si hay combate (el HUD) llama a `update_quiet()`.
 
 signal toggled(collapsed: bool)
 
@@ -19,6 +23,17 @@ const LINE_HEIGHT := 21.0
 var objective: String = ""
 var progress: String = ""
 var collapsed: bool = false
+## En combate (v0.93.0): se ve compacto salvo un rato tras cambiar de objetivo.
+var quiet: bool = false
+
+## Segundos que un objetivo nuevo se ve entero aunque haya combate.
+const FRESH_TIME := 4.0
+## Tras el combate, lo que tarda en volver a abrirse (s): así no parpadea entre golpes.
+const CALM_DELAY := 1.5
+
+var _fresh := 0.0
+var _calm := 0.0
+var _compact := false
 
 var _pop: float = 0.0
 
@@ -31,6 +46,8 @@ func _ready() -> void:
 
 
 func set_objective(text: String, progress_text: String = "") -> void:
+	if text != objective:
+		_fresh = FRESH_TIME
 	objective = text
 	progress = progress_text
 	visible = text != ""
@@ -50,6 +67,23 @@ func set_progress(progress_text: String) -> void:
 
 func clear() -> void:
 	set_objective("")
+
+
+## Combate o calma (lo llama el HUD unas veces por segundo con el tiempo pasado).
+func update_quiet(in_combat: bool, delta: float) -> void:
+	_fresh = maxf(_fresh - delta, 0.0)
+	_calm = 0.0 if in_combat else _calm + delta
+	quiet = in_combat or (quiet and _calm < CALM_DELAY)
+	var compact := quiet and _fresh <= 0.0
+	if compact != _compact:
+		_compact = compact
+		_resize()
+		queue_redraw()
+
+
+## Se ve en una línea: plegado a mano o compacto por el combate.
+func is_compact() -> bool:
+	return collapsed or _compact
 
 
 func set_collapsed(value: bool) -> void:
@@ -97,9 +131,13 @@ static func _wrap(text: String, room: float, text_size: int, font: Font) -> Pack
 
 func _resize() -> void:
 	var extra := 0.0
-	if not collapsed and objective != "" and (layout_lines()[0] as Array).size() > 1:
+	var compact := is_compact()
+	if not compact and objective != "" and (layout_lines()[0] as Array).size() > 1:
 		extra = LINE_HEIGHT
-	var target := Vector2(COLLAPSED_WIDTH if collapsed else WIDTH, HEADER_HEIGHT + (0.0 if collapsed else BODY_HEIGHT + extra))
+	var compact_width := COLLAPSED_WIDTH
+	if compact and progress != "":
+		compact_width += UiStyle.font().get_string_size(progress, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 10.0
+	var target := Vector2(compact_width if compact else WIDTH, HEADER_HEIGHT + (0.0 if compact else BODY_HEIGHT + extra))
 	custom_minimum_size = target
 	size = target
 	# Alineado a la derecha: crece hacia la izquierda.
@@ -140,10 +178,14 @@ func _draw_batched() -> void:
 	HudArt.diamond(_batch, Vector2(18, HEADER_HEIGHT * 0.5 + 2), 6.0)
 	UiStyle.text(_batch, Vector2(32, 22), "OBJETIVO", 14, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 	var arrow_center := Vector2(size.x - 18, HEADER_HEIGHT * 0.5 + 2)
-	var arrow := PackedVector2Array([arrow_center + Vector2(-6, -3), arrow_center + Vector2(6, -3), arrow_center + Vector2(0, 4)]) if not collapsed \
+	var compact := is_compact()
+	var arrow := PackedVector2Array([arrow_center + Vector2(-6, -3), arrow_center + Vector2(6, -3), arrow_center + Vector2(0, 4)]) if not compact \
 		else PackedVector2Array([arrow_center + Vector2(-3, -6), arrow_center + Vector2(4, 0), arrow_center + Vector2(-3, 6)])
 	_batch.draw_colored_polygon(arrow, UiStyle.GOLD)
-	if collapsed:
+	if compact:
+		# Compacto: el progreso sigue a la vista junto a «OBJETIVO».
+		if progress != "":
+			UiStyle.text(_batch, Vector2(COLLAPSED_WIDTH - 22, 23), progress, int(18 * (1.0 + 0.3 * _pop)), UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 		return
 	var room := _text_room()
 	var progress_width := WIDTH - 28.0 - room

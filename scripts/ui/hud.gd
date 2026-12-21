@@ -283,6 +283,23 @@ func play_dialogue(lines: Array[DialogueLine]) -> Signal:
 	return dialogue.finished
 
 
+## v0.93.0: el objetivo se compacta en combate. Se mira cuatro veces por segundo (buscar
+## enemigos cerca cada fotograma no hace falta) y el aviso lateral sigue pegado debajo.
+var _tracker_wait := 0.0
+
+
+func _update_tracker(delta: float) -> void:
+	_tracker_wait -= delta
+	if _tracker_wait > 0.0:
+		return
+	var step := 0.25 - _tracker_wait
+	_tracker_wait = 0.25
+	var height := quest_tracker.size.y
+	quest_tracker.update_quiet(_player.is_in_combat(), step)
+	if notice and quest_tracker.size.y != height:
+		notice.position.y = quest_tracker.offset_top + quest_tracker.size.y + 6.0
+
+
 ## Objetivo del seguimiento: si sólo cambia el progreso, salta el número.
 func show_objective(text: String, progress: String = "") -> void:
 	if text == quest_tracker.objective and text != "":
@@ -416,6 +433,7 @@ func get_kills() -> int:
 func _process(delta: float) -> void:
 	if _player == null:
 		return
+	_update_tracker(delta)
 	var weapon := _player.equipment.get_weapon_data()
 	if weapon:
 		attack_button.style = weapon.style

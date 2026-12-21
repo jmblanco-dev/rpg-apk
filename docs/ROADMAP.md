@@ -572,6 +572,22 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.93.0 — Un HUD que deja ver
+
+En el móvil, el panel de objetivo y los avisos tapaban buena parte de la esquina superior
+derecha, también en mitad de una pelea:
+
+- **El objetivo se compacta en combate** (`QuestTracker.update_quiet`): una sola línea con
+  «OBJETIVO» y el progreso («2 / 3» sigue a la vista y salta al cambiar). Al calmarse se
+  vuelve a abrir, con 1,5 s de margen para no parpadear entre golpe y golpe. Un objetivo
+  nuevo se ve entero 4 s aunque haya pelea. Plegarlo a mano sigue igual. El HUD lo mira
+  cuatro veces por segundo (con `Player.is_in_combat`, el mismo criterio que bloquea el
+  cambio de arma) y el aviso lateral se queda pegado debajo.
+- **Avisos del mismo tipo juntos** (`HudNotice`): varios en cola con el mismo título (tres
+  misiones nuevas a la vez) salen en uno, «Nombre y 2 más», en vez de encadenarse durante
+  medio minuto.
+- Tests del objetivo compacto y de los avisos juntos.
+
 ## v0.92.0 — La luz del momento
 
 `ZoneLight` pasa a estar en todas las escenas y, encima de la luz del sitio, mezcla la del

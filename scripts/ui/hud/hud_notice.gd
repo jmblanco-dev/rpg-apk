@@ -27,7 +27,14 @@ func _ready() -> void:
 ## `kicker`: línea pequeña de arriba («NUEVA MISIÓN»); `text`: el nombre.
 func show_notice(kicker: String, text: String, color: Color = UiStyle.GOLD, duration: float = 2.6) -> void:
 	if is_showing():
-		_queue.append([kicker, text, color, duration])
+		# v0.93.0: varios avisos seguidos del mismo tipo (tres misiones nuevas a la vez) se
+		# juntan en uno («Nombre y 2 más») en vez de hacer cola durante medio minuto.
+		for queued: Array in _queue:
+			if queued[0] == kicker:
+				queued[4] = int(queued[4]) + 1
+				queued[1] = "%s y %d más" % [queued[5], queued[4]]
+				return
+		_queue.append([kicker, text, color, duration, 0, text])
 		return
 	_kicker = kicker
 	_text = text

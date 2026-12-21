@@ -194,3 +194,33 @@ func test_map_fog_counts_walkable_cells_for_the_diary() -> void:
 	story.profile.story["flags"]["map_fog_cave_seen"] = MapFog.FULL_AT
 	story.profile.story["flags"]["map_fog_cave_1_seen"] = MapFog.FULL_AT + 5
 	assert_eq(MapFog.explored_percent(story), 100, "con el %d %% basta" % MapFog.FULL_AT)
+
+
+## v0.93.0: en combate el objetivo se compacta (salvo uno recién puesto) y al calmarse se abre.
+func test_quest_tracker_compacts_in_combat() -> void:
+	var tracker := QuestTracker.new()
+	tracker.set_objective("Derrota a los apagados", "0 / 3")
+	var full := tracker.custom_minimum_size.y
+	tracker.update_quiet(true, 1.0)
+	assert_false(tracker.is_compact(), "un objetivo nuevo se ve entero aunque haya pelea")
+	tracker.update_quiet(true, QuestTracker.FRESH_TIME)
+	assert_true(tracker.is_compact(), "en combate, compacto")
+	assert_true(tracker.custom_minimum_size.y < full, "compacto ocupa menos")
+	tracker.update_quiet(false, 0.5)
+	assert_true(tracker.is_compact(), "no se abre entre golpe y golpe")
+	tracker.update_quiet(false, QuestTracker.CALM_DELAY)
+	assert_false(tracker.is_compact(), "al calmarse, se abre")
+	tracker.free()
+
+
+## v0.93.0: avisos del mismo tipo en cola se juntan en uno.
+func test_notices_of_the_same_kind_merge() -> void:
+	var notice := HudNotice.new()
+	notice.show_notice("Nueva misión", "Primera")
+	notice.show_notice("Nueva misión", "Segunda")
+	notice.show_notice("Nueva misión", "Tercera")
+	notice.show_notice("Fogata", "Del río")
+	var queue: Array = notice.get("_queue")
+	assert_eq(queue.size(), 2, "una entrada por tipo")
+	assert_eq(queue[0][1], "Segunda y 1 más", "se juntan con su cuenta")
+	notice.free()
