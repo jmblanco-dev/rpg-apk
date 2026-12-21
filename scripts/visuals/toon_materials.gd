@@ -36,6 +36,23 @@ static func toon(color: Color, rim: float = 0.3, outlined: bool = false, emissio
 	return material
 
 
+## Toon con el color en el vértice y el mismo contorno de personaje que `toon` (piezas de
+## enemigo fundidas por ModelMerger con `by_color`, v0.98.0).
+static func toon_vertex(rim: float = 0.3, outlined: bool = false, gloss: float = 0.0) -> ShaderMaterial:
+	var key := "tvertex|%.2f|%s|%.2f" % [rim, outlined, gloss]
+	if _cache.has(key):
+		return _cache[key]
+	var material := ShaderMaterial.new()
+	material.shader = TOON_SHADER
+	material.set_shader_parameter(&"use_vertex_color", true)
+	material.set_shader_parameter(&"rim", rim)
+	material.set_shader_parameter(&"gloss", gloss)
+	if outlined:
+		material.next_pass = outline(CHARACTER_OUTLINE)
+	_cache[key] = material
+	return material
+
+
 ## Color liso para mallas con esqueleto (pelo, cejas y barba de HairKit): contorno
 ## extruido por la normal, como el resto del personaje.
 static func toon_skinned(color: Color, rim: float = 0.3) -> ShaderMaterial:

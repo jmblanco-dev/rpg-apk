@@ -936,6 +936,11 @@ func _build_waterfall() -> void:
 		paddle.position = Vector3(0, sin(angle) * 0.75, cos(angle) * 0.75)
 		paddle.rotation.x = -angle
 		_wheel.add_child(paddle)
+	# Eje y palas, una malla (v0.98.0): eran 7 piezas, 21 llamadas con contorno y sombra.
+	var pieces: Array[MeshInstance3D] = []
+	for child in _wheel.get_children():
+		pieces.append(child as MeshInstance3D)
+	ModelMerger.merge(pieces)
 	_add_obstacle(wheel_at, 1.2)
 
 

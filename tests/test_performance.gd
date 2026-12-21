@@ -70,3 +70,53 @@ func test_enemy_models_merge_static_parts() -> void:
 	for mesh in wolf.get_meshes():
 		assert_true(is_instance_valid(mesh) and mesh.get_parent() != null, "get_meshes sólo da mallas vivas")
 	wolf.free()
+
+
+# --- v0.98.0: prendas con piel y piezas de colores en una malla ------------------------
+
+func test_hero_outfit_is_one_mesh_per_material() -> void:
+	var model := HeroModel.new()
+	model._build()
+	var outfit := 0
+	var parts := 0
+	for mesh in model.get_meshes():
+		if mesh.get_parent() == model.skeleton and mesh.has_meta(&"parts"):
+			outfit += 1
+			parts += SkinMerger.part_names(mesh).size()
+			assert_true(mesh.skin != null and mesh.skin.get_bind_count() > 0, "la malla fundida lleva su piel")
+			assert_eq(mesh.skeleton, NodePath(".."), "y sigue colgando del esqueleto")
+	assert_true(outfit >= 1 and parts >= 4, "las prendas del mismo tinte van juntas (%d mallas, %d piezas)" % [outfit, parts])
+	var names: Array = []
+	for mesh in model.get_meshes():
+		names.append_array(SkinMerger.part_names(mesh))
+	var body := names.filter(func(n: String) -> bool: return n.ends_with("_Body"))
+	assert_eq(body.size(), 1, "el cuerpo sigue puesto")
+	assert_true(model.wears_part(body[0]), "wears_part lo encuentra dentro de la malla fundida")
+	# Volver a vestir no deja piezas huérfanas.
+	var before := model.skeleton.get_child_count()
+	model._dress()
+	assert_eq(model.skeleton.get_child_count(), before, "vestir otra vez deja el mismo número de nodos")
+	model.free()
+
+
+func test_model_merger_by_color_keeps_each_color_in_the_vertex() -> void:
+	var root := Node3D.new()
+	var red := ToonMaterials.toon(Color.RED, 0.3, true)
+	var blue := ToonMaterials.toon(Color.BLUE, 0.35, true)
+	var glow := ToonMaterials.toon(Color.YELLOW, 0.3, true, Color.YELLOW, 1.0)
+	var meshes: Array[MeshInstance3D] = []
+	for material: Material in [red, blue, glow]:
+		var part := MeshInstance3D.new()
+		part.mesh = BoxMesh.new()
+		part.material_override = material
+		root.add_child(part)
+		meshes.append(part)
+	var merged := ModelMerger.merge(meshes, [], true)
+	assert_eq(merged.size(), 2, "rojo y azul juntos; lo que brilla, aparte")
+	var fused: MeshInstance3D = merged.filter(func(m: MeshInstance3D) -> bool: return m.name == "Merged")[0]
+	var material := fused.material_override as ShaderMaterial
+	assert_true(material.get_shader_parameter(&"use_vertex_color"), "el color va en el vértice")
+	assert_true(material.next_pass != null, "con su contorno")
+	var colors: PackedColorArray = fused.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	assert_true(Color.RED in colors and Color.BLUE in colors, "cada pieza conserva su color")
+	root.free()

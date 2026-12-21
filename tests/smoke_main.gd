@@ -2151,7 +2151,7 @@ func _run() -> void:
 	var saved_style := player.progression.profile.get_style()
 	_check(player.progression.profile.sex == CharacterProfile.Sex.FEMALE and saved_style.hair == &"long" and saved_style.hair_color == &"platinum" and HeroAppearance.for_profile(player.progression.profile).display_name == "Exploradora", "se guardan sexo, peinado y color, y la clase va en femenino")
 	_check(player.progression.profile.look == "ranger", "el perfil guarda la clase elegida")
-	_check(player.model.character.find_child("Ranger_Body", true, false) != null, "lleva la ropa de su clase")
+	_check(player.model.wears_part("Ranger_Body"), "lleva la ropa de su clase")
 	_check(player.progression.profile.level == 1, "empieza en el nivel 1")
 	_check(GameSession.get_storage().has_save(), "el perfil se guarda al crearlo")
 	# Historia: un héroe nuevo empieza con lo básico; Lumo abre lo demás poco a poco.
@@ -2365,7 +2365,7 @@ func _run() -> void:
 		_check(gear.equip_selected() == "", "se pone la cota de malla")
 		await process_frame
 		_check(player.stats.get_value(Stat.DEFENSE) != defense_before or player.health.max_health != health_before, "el equipo cambia las estadísticas del jugador")
-		_check(player.model.worn_look(GearSlot.Slot.CHEST) == &"knight_mail" and player.model.skeleton.find_child("Knight_Body", false, false) != null, "la cota de malla se ve puesta en el héroe")
+		_check(player.model.worn_look(GearSlot.Slot.CHEST) == &"knight_mail" and player.model.wears_part("Knight_Body"), "la cota de malla se ve puesta en el héroe")
 	var daggers_tile := _bag_tile(gear, &"twin_daggers")
 	_check(daggers_tile != null, "las dagas están en la mochila")
 	if daggers_tile:

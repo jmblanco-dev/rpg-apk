@@ -572,6 +572,28 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.98.0 — Menos llamadas de dibujo
+
+La zona de la cascada pasaba del presupuesto de escena (≤ 150 llamadas de dibujo): unas
+181. Casi todo eran piezas sueltas, cada una con su llamada y otra para el contorno.
+
+- **Héroe**: las prendas que comparten material (capucha, capa, brazos, piernas, botas…)
+  son una malla con una piel común (`SkinMerger`). De unas 45 llamadas a 24, en todas
+  las escenas, y también en el retrato y la vista previa. Las cuatro pestañas, una malla.
+- **Enemigos**: `ModelMerger` funde también piezas toon de distinto color del mismo pivote
+  (el color va en el vértice). Ciervo de 25 mallas a 15, Sylvaryn de 46 a 28.
+- **Triángulos**: patas, hocicos y empuñaduras finas con menos lados. Lobo de 3 370 a
+  2 034 triángulos, escarabajo de 3 806 a 2 510, raíz de 3 034 a 1 738; las empuñaduras
+  del héroe de 672 a 144 cada una.
+- **Decorado**: la rueda del molino (de 21 llamadas a 3), las higueras (de 77 a 17)
+  y los núcleos de Penumbra funden sus piezas.
+- Medido (llamadas de dibujo): cascada 181 → unas 160; pelea junto a la higuera de la
+  Raíz Apagada 249 → 196; Plaza 137 → 125; Dunas 110 → 98.
+- Lo que aún pasa de 150 son peleas con 4–6 enemigos en pantalla: cada uno son unas 20
+  llamadas (patas, cola y cabeza se mueven por separado). Bajarlo más pediría enemigos
+  con esqueleto.
+- Los cambios no se notan a la vista: capturas antes y después iguales.
+
 ## v0.97.1 — Sin velo amarillo
 
 En un Galaxy S24 Ultra, a veces media pantalla del Bosque (o toda) salía de un amarillo

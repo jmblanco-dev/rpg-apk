@@ -297,6 +297,39 @@ func _dress() -> void:
 			_outfit_nodes.append(mesh)
 	_add_trinkets()
 	_add_face_features(head_look)
+	_merge_outfit()
+
+
+## Funde las prendas que comparten material (SkinMerger, v0.98.0): menos llamadas de
+## dibujo. El rostro no, porque se cambia de malla al vestir.
+func _merge_outfit() -> void:
+	var skinned: Array[MeshInstance3D] = []
+	for mesh in _meshes:
+		if mesh != _face and mesh.get_parent() == skeleton:
+			skinned.append(mesh)
+	var merged := SkinMerger.merge(skinned)
+	var kept: Array[MeshInstance3D] = []
+	for mesh in _meshes:
+		if is_instance_valid(mesh) and not mesh in skinned:
+			kept.append(mesh)
+	kept.append_array(merged)
+	_meshes = kept
+	var nodes: Array[Node] = []
+	for node in _outfit_nodes:
+		if is_instance_valid(node):
+			nodes.append(node)
+	for mesh in merged:
+		if not mesh in nodes:
+			nodes.append(mesh)
+	_outfit_nodes = nodes
+
+
+## ¿Lleva puesta esta pieza (p. ej. "Knight_Body"), suelta o fundida con otras?
+func wears_part(part_name: String) -> bool:
+	for mesh in _meshes:
+		if is_instance_valid(mesh) and part_name in SkinMerger.part_names(mesh):
+			return true
+	return false
 
 
 ## Cráneo, cejas, pelo y barba (HairKit) según lo que tape la cabeza:
@@ -340,15 +373,21 @@ func _add_face_features(head_look: StringName) -> void:
 	if appearance == null or appearance.sex != CharacterProfile.Sex.FEMALE or _face == null or not _face.visible:
 		return
 	var holder := _bone_holder("FaceFeatures", "head")
+	var lashes: Array[MeshInstance3D] = []
 	for side: float in [-1.0, 1.0]:
 		# Dos pestañas que salen del rabillo del ojo hacia arriba y afuera.
 		for k in 2:
 			var lash := _feature(holder, PropFactory.box(), LASH_COLOR, Vector3(side * (0.255 + k * 0.03), 0.39 + k * 0.025, 0.448 - k * 0.015), Vector3(0.075, 0.022, 0.02))
 			lash.rotation = Vector3(0, side * -0.35, side * (0.55 + k * 0.35))
+			lashes.append(lash)
 		if Wardrobe.head_cover(head_look) != Wardrobe.Cover.FACE:
 			var blush := _feature(holder, _sphere(1.0, 10), BLUSH_COLOR, Vector3(side * 0.29, 0.255, 0.425), Vector3(0.075, 0.04, 0.02))
 			blush.rotation = Vector3(0, side * 0.45, 0)
 			blush.transparency = 0.45
+	# Las cuatro pestañas, una malla (v0.98.0).
+	for lash in lashes:
+		_meshes.erase(lash)
+	_meshes.append_array(ModelMerger.merge(lashes))
 
 
 func _feature(parent: Node3D, mesh: Mesh, color: Color, at: Vector3, scale_: Vector3) -> MeshInstance3D:
@@ -468,8 +507,9 @@ static func _capsule(radius: float, height: float) -> CapsuleMesh:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = height
-	mesh.radial_segments = 16
-	mesh.rings = 6
+	# Empuñaduras y guardas miden 3-6 cm: 8 lados bastan (v0.98.0; eran 672 triángulos cada una).
+	mesh.radial_segments = 8 if radius < 0.08 else 16
+	mesh.rings = 2 if radius < 0.08 else 6
 	return mesh
 
 

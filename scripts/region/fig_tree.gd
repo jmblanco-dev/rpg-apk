@@ -107,6 +107,7 @@ func _build() -> void:
 		var ribbon := _part(self, PropFactory.box(), Vector3(cos(angle) * 1.7, 1.7, sin(angle) * 1.7), Vector3(0.06, 0.6, 0.16), ToonMaterials.toon(Color(0.62, 0.6, 0.64), 0.3))
 		ribbon.rotation.y = -angle
 		_ribbons.append(ribbon)
+	_merge_parts()
 	_pool = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
 	disc.top_radius = 3.0
@@ -128,3 +129,17 @@ func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_: Vector3, material: M
 	instance.scale = scale_
 	parent.add_child(instance)
 	return instance
+
+
+## Tronco, raíces, copa e higos, una malla por material (v0.98.0): eran 28 piezas y 77
+## llamadas de dibujo con contorno y sombra. Las cintas no: cambian de color una a una.
+func _merge_parts() -> void:
+	var pieces: Array[MeshInstance3D] = []
+	for holder: Node in [self, _crown, _figs]:
+		for child in holder.get_children():
+			if child is MeshInstance3D and not child in _ribbons:
+				pieces.append(child as MeshInstance3D)
+	_leaves.clear()
+	for mesh in ModelMerger.merge(pieces):
+		if mesh.material_override == _leaf_material:
+			_leaves.append(mesh)

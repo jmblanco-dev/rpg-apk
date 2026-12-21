@@ -62,7 +62,7 @@ func set_overlay(material: Material) -> void:
 func _build() -> void:
 	_build_parts()
 	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
-	_meshes = ModelMerger.merge(_meshes)
+	_meshes = ModelMerger.merge(_meshes, [], true)
 
 
 func _build_parts() -> void:
@@ -121,11 +121,11 @@ func _build_wolf() -> void:
 	body = _pivot(rig, "Body", Vector3(0, 0.62, 0))
 	_part(body, _capsule(0.27, 1.05), fur, Vector3.ZERO, Vector3(1.0, 0.95, 1.0), Vector3(PI / 2, 0, 0))
 	# Pecho más ancho y lomo con brasas.
-	_part(body, SlimeModel._sphere(0.32, 14), fur, Vector3(0, 0.04, 0.28), Vector3(1.0, 1.0, 1.0))
+	_part(body, SlimeModel._sphere(0.32, 12), fur, Vector3(0, 0.04, 0.28), Vector3(1.0, 1.0, 1.0))
 	for i in 4:
 		_part(body, SlimeModel._sphere(0.07, 8), ember, Vector3(0.05 * (1 if i % 2 == 0 else -1), 0.26, 0.25 - i * 0.18), Vector3(1.0, 0.6, 1.4))
 	head = _pivot(body, "Head", Vector3(0, 0.18, 0.55))
-	_part(head, SlimeModel._sphere(0.24, 14), fur, Vector3.ZERO, Vector3(1.0, 0.92, 1.05))
+	_part(head, SlimeModel._sphere(0.24, 12), fur, Vector3.ZERO, Vector3(1.0, 0.92, 1.05))
 	_part(head, _capsule(0.1, 0.34), dark, Vector3(0, -0.06, 0.24), Vector3(1.0, 1.0, 1.0), Vector3(PI / 2, 0, 0))
 	_part(head, SlimeModel._sphere(0.05, 8), ToonMaterials.unshaded(Color(0.08, 0.06, 0.08)), Vector3(0, -0.02, 0.41))
 	for side in [-1.0, 1.0]:
@@ -256,8 +256,10 @@ static func _capsule(radius: float, height: float) -> CapsuleMesh:
 	var mesh := CapsuleMesh.new()
 	mesh.radius = radius
 	mesh.height = maxf(height, radius * 2.0)
-	mesh.radial_segments = 12
-	mesh.rings = 4
+	# Patas, hocicos y látigos son finos: con 8 lados se ven igual desde la cámara y
+	# cuestan 144 triángulos en vez de 360 (v0.98.0, el lobo pasaba del presupuesto).
+	mesh.radial_segments = 8 if radius < 0.15 else 12
+	mesh.rings = 2
 	return mesh
 
 

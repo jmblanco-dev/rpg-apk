@@ -35,6 +35,12 @@ func _ready() -> void:
 		tip.position = Vector3(cos(angle) * 0.6, 0.7 + 0.15 * (i % 2), sin(angle) * 0.6)
 		tip.rotation = Vector3(sin(angle) * 0.8, 0, -cos(angle) * 0.8)
 		_body.add_child(tip)
+	# Las siete púas, una malla (v0.98.0).
+	var tips: Array[MeshInstance3D] = []
+	for child in _body.get_children():
+		if (child as MeshInstance3D).material_override == spike:
+			tips.append(child as MeshInstance3D)
+	ModelMerger.merge(tips)
 	var light := OmniLight3D.new()
 	light.light_color = SPIKE
 	light.light_energy = 0.8

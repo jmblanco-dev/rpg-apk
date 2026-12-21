@@ -16,7 +16,9 @@ static var _stores := 0
 
 
 ## Devuelve la nueva lista de mallas del modelo (para `get_meshes`, `flash`, `set_overlay`).
-static func merge(meshes: Array[MeshInstance3D], keep: Array = []) -> Array[MeshInstance3D]:
+## `by_color` (v0.98.0): las piezas toon lisas del mismo pivote se funden aunque tengan
+## otro color (se guarda en el vértice); sólo si nada cambia luego el color de una pieza.
+static func merge(meshes: Array[MeshInstance3D], keep: Array = [], by_color: bool = false) -> Array[MeshInstance3D]:
 	var groups: Dictionary = {}
 	var order: Array = []
 	var result: Array[MeshInstance3D] = []
@@ -25,6 +27,9 @@ static func merge(meshes: Array[MeshInstance3D], keep: Array = []) -> Array[Mesh
 			result.append(part)
 			continue
 		var key := "%d|%d|%d|%d" % [part.get_parent().get_instance_id(), part.material_override.get_instance_id(), part.cast_shadow, part.layers]
+		var plain := _plain_toon(part.material_override) if by_color else ""
+		if plain != "":
+			key = "%d|plain|%s|%d|%d" % [part.get_parent().get_instance_id(), plain, part.cast_shadow, part.layers]
 		if not groups.has(key):
 			groups[key] = []
 			order.append(key)
@@ -34,8 +39,30 @@ static func merge(meshes: Array[MeshInstance3D], keep: Array = []) -> Array[Mesh
 		if parts.size() == 1:
 			result.append(parts[0])
 			continue
-		result.append(_fuse(parts))
+		result.append(_fuse(parts, key.contains("|plain|")))
 	return result
+
+
+## Clave de un material toon liso (color de uniforme, sin textura ni brillo propio) o "".
+static func _plain_toon(material: Material) -> String:
+	var toon := material as ShaderMaterial
+	if toon == null or toon.shader != ToonMaterials.TOON_SHADER:
+		return ""
+	if toon.get_shader_parameter(&"use_texture") or toon.get_shader_parameter(&"use_vertex_color"):
+		return ""
+	if toon.get_shader_parameter(&"emission") != null:
+		return ""
+	if toon.get_shader_parameter(&"dye") != null:
+		return ""
+	var outline := "none"
+	if toon.next_pass:
+		if toon.next_pass != ToonMaterials.outline(ToonMaterials.CHARACTER_OUTLINE):
+			return ""
+		outline = "char"
+	var gloss: Variant = toon.get_shader_parameter(&"gloss")
+	# El brillo de borde, por tramos de 0,2: 0,3 y 0,35 son la misma pieza a la vista.
+	var rim_band := floori(float(toon.get_shader_parameter(&"rim")) * 5.0 + 0.001)
+	return "%d|%.2f|%s" % [rim_band, gloss if gloss != null else 0.0, outline]
 
 
 ## Quita las entradas cuya malla ya nadie usa.
@@ -54,17 +81,19 @@ static func _mergeable(part: MeshInstance3D) -> bool:
 		and part.material_override != null and part.mesh != null and part.mesh.get_surface_count() == 1 and part.visible
 
 
-static func _fuse(parts: Array) -> MeshInstance3D:
+static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 	var first: MeshInstance3D = parts[0]
-	var signature: Array = []
+	var signature: Array = [by_color]
 	for part: MeshInstance3D in parts:
 		signature.append(part.mesh.get_instance_id())
 		signature.append(part.transform)
+		if by_color:
+			signature.append(part.material_override.get_shader_parameter(&"albedo"))
 	var cache_key := hash(signature)
 	var held: WeakRef = _cache.get(cache_key)
 	var mesh: ArrayMesh = held.get_ref() if held else null
 	if mesh == null:
-		mesh = _build(parts)
+		mesh = _build(parts, by_color)
 		_cache[cache_key] = weakref(mesh)
 		_stores += 1
 		if _stores % 256 == 0:
@@ -73,6 +102,14 @@ static func _fuse(parts: Array) -> MeshInstance3D:
 	fused.name = "Merged"
 	fused.mesh = mesh
 	fused.material_override = first.material_override
+	if by_color:
+		var source := first.material_override as ShaderMaterial
+		var gloss: Variant = source.get_shader_parameter(&"gloss")
+		var rim := 0.0
+		for part: MeshInstance3D in parts:
+			rim += float((part.material_override as ShaderMaterial).get_shader_parameter(&"rim"))
+		rim = snappedf(rim / parts.size(), 0.05)
+		fused.material_override = ToonMaterials.toon_vertex(rim, source.next_pass != null, gloss if gloss != null else 0.0)
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers
 	var parent := first.get_parent()
@@ -83,13 +120,13 @@ static func _fuse(parts: Array) -> MeshInstance3D:
 	return fused
 
 
-static func _build(parts: Array) -> ArrayMesh:
+static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	var any_color := false
+	var any_color := by_color
 	for part: MeshInstance3D in parts:
 		var arrays: Array = part.mesh.surface_get_arrays(0)
 		if arrays[Mesh.ARRAY_COLOR] != null and not (arrays[Mesh.ARRAY_COLOR] as PackedColorArray).is_empty():
@@ -110,7 +147,11 @@ static func _build(parts: Array) -> ArrayMesh:
 		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
 		for i in count:
 			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
-		if any_color:
+		if by_color:
+			var albedo: Color = part.material_override.get_shader_parameter(&"albedo")
+			for i in count:
+				colors.append(albedo)
+		elif any_color:
 			var has_colors := part_colors != null and (part_colors as PackedColorArray).size() == count
 			for i in count:
 				colors.append((part_colors as PackedColorArray)[i] if has_colors else Color.WHITE)
