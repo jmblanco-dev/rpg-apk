@@ -28,6 +28,10 @@ uniform bool ripples = false;
 // Pradera (v0.90.0, bosque y claro): motas de flores en manchas sueltas, bordes de camino
 // irregulares y guijarros junto al camino. 0 = apagado (Plaza, dunas, calidad baja).
 uniform float meadow = 0.0;
+// Suelo de interiores y desierto (v0.94.0): 0 = nada; 1 = losas (templo); 2 = cantos y
+// musgo (cueva, Hondonada); 3 = cantos sueltos en la arena (dunas). `moss_color`: el musgo.
+uniform int floor_detail = 0;
+uniform vec4 moss_color : source_color = vec4(0.32, 0.42, 0.26, 1.0);
 const vec2 STROKE_WIND = vec2(0.928, 0.371);
 
 #include "res://shaders/toon_light.gdshaderinc"
@@ -75,6 +79,64 @@ float stroke_layer(vec2 p, float size, float seed, out float tone) {
 	float dist = length(d - along * t) - width;
 	float aa = max(fwidth(dist), 0.0001);
 	return 1.0 - smoothstep(-aa, aa, dist);
+}
+
+// Canto suelo: una piedra pequeña por celda con probabilidad `chance` (sin ramas: fwidth
+// dentro de un `if` por celda deja una retícula). Devuelve la cobertura y su tono.
+float pebble_layer(vec2 p, float size, float seed, float chance, out float tone) {
+	vec2 cell = floor(p / size);
+	float h1 = hash12(cell + seed);
+	float h2 = hash12(cell + seed + 7.0);
+	float h3 = hash12(cell + seed + 19.0);
+	tone = h3;
+	vec2 center = (cell + 0.5 + (vec2(h2, h3) - 0.5) * 0.5) * size;
+	float dist = length((p - center) * vec2(1.0, 1.25)) - size * (0.12 + h2 * 0.1);
+	return (1.0 - smoothstep(-0.012, 0.012, dist)) * step(h1, chance);
+}
+
+vec3 apply_floor_detail(vec3 color, vec2 p, float path) {
+	if (floor_detail == 1) {
+		// Losas a hilo (filas desplazadas media losa), junta oscura, tono propio y alguna
+		// rota. Musgo en las juntas por manchas.
+		const float TILE = 1.6;
+		vec2 q = p / TILE;
+		q.x += step(0.5, fract(floor(q.y) * 0.5)) * 0.5;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * TILE;
+		float aa = max(fwidth(edge), 0.0001);
+		float joint = 1.0 - smoothstep(0.035, 0.035 + aa * 1.5, edge);
+		float tone = hash12(cell + 3.0);
+		color *= 0.93 + tone * 0.14;
+		// Biselado: el borde de cada losa algo más claro arriba a la izquierda.
+		float bevel = (1.0 - smoothstep(0.06, 0.16, f.y * TILE)) * (1.0 - joint);
+		color *= 1.0 + bevel * 0.06;
+		// Grieta: una de cada nueve losas, una línea fina con un ángulo propio.
+		float angle = hash12(cell + 11.0) * 3.1416;
+		vec2 along = vec2(cos(angle), sin(angle));
+		vec2 d = (f - 0.5) * TILE;
+		float crack_dist = abs(dot(d, vec2(-along.y, along.x)) + sin(dot(d, along) * 6.0) * 0.04);
+		float crack = (1.0 - smoothstep(0.012, 0.03, crack_dist)) * step(hash12(cell + 23.0), 0.11) * step(abs(dot(d, along)), TILE * 0.38);
+		color = mix(color, color * 0.6, max(joint, crack * 0.8));
+		float moss = smoothstep(0.55, 0.75, value_noise(p * 0.35 + 5.0));
+		color = mix(color, moss_color.rgb, joint * moss * 0.85);
+		return color;
+	}
+	float tone;
+	float chance = floor_detail == 3 ? 0.1 : 0.22;
+	float stones = pebble_layer(p, floor_detail == 3 ? 0.9 : 0.7, 31.0, chance, tone);
+	float off_path = 1.0 - smoothstep(0.42, 0.56, path);
+	// Cantos más claros que el suelo (en la cueva oscura, si no, no se ven), con su tono.
+	vec3 stone = floor_detail == 3 ? mix(vec3(0.62, 0.56, 0.5), vec3(0.78, 0.7, 0.6), tone) : color * mix(0.85, 1.55, tone);
+	if (floor_detail == 2) {
+		// Musgo por manchas, más fuera de los caminos.
+		float moss = smoothstep(0.52, 0.72, value_noise(p * 0.22 + 13.0)) * off_path;
+		color = mix(color, moss_color.rgb, moss * 0.65);
+		float small;
+		float grit = pebble_layer(p + 0.3, 0.35, 47.0, 0.25, small);
+		color = mix(color, color * mix(0.78, 1.15, small), grit * 0.8);
+	}
+	return mix(color, stone, stones * (floor_detail == 3 ? off_path : 1.0));
 }
 
 void fragment() {
@@ -153,6 +215,9 @@ void fragment() {
 		float stone = (1.0 - smoothstep(-0.012, 0.012, dist)) * step(hash12(cell + 71.0), 0.4 * border);
 		vec3 pebble = mix(vec3(0.62, 0.6, 0.56), vec3(0.78, 0.74, 0.66), h2);
 		color = mix(color, pebble, stone * meadow);
+	}
+	if (floor_detail > 0) {
+		color = apply_floor_detail(color, p, m.r);
 	}
 	if (penumbra > 0.0) {
 		vec3 glow = vec3(0.0);

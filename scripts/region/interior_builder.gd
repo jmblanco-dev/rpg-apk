@@ -7,6 +7,10 @@ extends ArenaBuilder
 ## En interiores no hay waypoint en pantalla (decisión del prompt): el mapa sí funciona.
 
 ## Colores del suelo: [base, claro, manchas, borde, camino, centro del camino, orilla].
+## Detalle pintado del suelo (v0.94.0, ground.gdshader `floor_detail`): 1 losas, 2 cantos
+## y musgo. Y el color de ese musgo.
+var floor_detail := 2
+var moss_color := Color(0.3, 0.38, 0.28)
 var floor_colors: Array[Color] = [Color(0.36, 0.33, 0.32), Color(0.42, 0.39, 0.37), Color(0.3, 0.28, 0.28), Color(0.2, 0.19, 0.2), Color(0.55, 0.52, 0.48), Color(0.6, 0.57, 0.52), Color(0.4, 0.37, 0.34)]
 var wall_color := Color(0.42, 0.4, 0.44)
 ## Salida (al bosque o al piso de abajo).
@@ -69,6 +73,10 @@ func _ground_material() -> ShaderMaterial:
 	var names := [&"grass_base", &"grass_light", &"grass_patch", &"grass_outer", &"sand", &"sand_center", &"sand_edge"]
 	for i in names.size():
 		material.set_shader_parameter(names[i], floor_colors[i])
+	# v0.94.0: losas o cantos con musgo pintados en el suelo (no en calidad baja).
+	if GraphicsSettings.decor_scale() >= 0.75:
+		material.set_shader_parameter(&"floor_detail", floor_detail)
+		material.set_shader_parameter(&"moss_color", moss_color)
 	return material
 
 

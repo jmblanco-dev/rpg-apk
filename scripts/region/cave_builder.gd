@@ -46,6 +46,7 @@ func build() -> void:
 		_build_depths()
 		return
 	floor_colors = [Color(0.3, 0.27, 0.25), Color(0.36, 0.32, 0.29), Color(0.26, 0.23, 0.22), Color(0.16, 0.15, 0.16), Color(0.44, 0.4, 0.35), Color(0.5, 0.45, 0.4), Color(0.34, 0.3, 0.27)]
+	moss_color = Color(0.24, 0.33, 0.3)
 	wall_color = Color(0.38, 0.34, 0.36)
 	shaped = true
 	_begin(53)
@@ -312,6 +313,7 @@ const DEEP_ROOT := Color(0.42, 0.32, 0.28)
 
 func _build_depths() -> void:
 	floor_colors = [Color(0.31, 0.3, 0.26), Color(0.38, 0.37, 0.31), Color(0.27, 0.26, 0.23), Color(0.17, 0.16, 0.16), Color(0.46, 0.43, 0.36), Color(0.52, 0.49, 0.41), Color(0.36, 0.33, 0.28)]
+	moss_color = Color(0.26, 0.34, 0.28)
 	wall_color = Color(0.4, 0.37, 0.38)
 	shaped = true
 	_begin(71)

@@ -29,6 +29,7 @@ func build() -> void:
 	_place = RegionOne.LAIR
 	_floor = 0
 	floor_colors.assign(EARTH)
+	moss_color = Color(0.36, 0.46, 0.26)
 	wall_color = ROOT_DARK
 	shaped = true
 	_begin(82)

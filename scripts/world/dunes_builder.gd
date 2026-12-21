@@ -130,6 +130,9 @@ func _ground_material() -> ShaderMaterial:
 	material.set_shader_parameter(&"grass_patch", SAND.darkened(0.07))
 	material.set_shader_parameter(&"grass_outer", SAND.darkened(0.18))
 	material.set_shader_parameter(&"ripples", true)
+	# v0.94.0: algún canto suelto en la arena, fuera del camino (no en calidad baja).
+	if GraphicsSettings.decor_scale() >= 0.75:
+		material.set_shader_parameter(&"floor_detail", 3)
 	material.set_shader_parameter(&"sand", Color(0.82, 0.66, 0.46))
 	material.set_shader_parameter(&"sand_center", Color(0.86, 0.7, 0.5))
 	material.set_shader_parameter(&"sand_edge", Color(0.74, 0.58, 0.4))

@@ -65,6 +65,8 @@ func build() -> void:
 	_place = RegionOne.TEMPLE
 	_floor = clampi(temple_floor, 1, RegionOne.TEMPLE_FLOORS)
 	floor_colors = [Color(0.5, 0.52, 0.48), Color(0.56, 0.58, 0.53), Color(0.4, 0.48, 0.36), Color(0.3, 0.32, 0.3), Color(0.64, 0.64, 0.6), Color(0.7, 0.7, 0.65), Color(0.52, 0.53, 0.5)]
+	floor_detail = 1
+	moss_color = Color(0.36, 0.46, 0.3)
 	wall_color = STONE_TEMPLE
 	_begin(70 + _floor)
 	_build_halls()

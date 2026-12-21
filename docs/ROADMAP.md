@@ -572,6 +572,23 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.94.0 — Suelos con oficio
+
+Los interiores usan el mismo sombreador de suelo que el Bosque, sólo con otros colores: el
+templo y la Hondonada del Draco se veían como una superficie lisa. `ground.gdshader` tiene
+ahora `floor_detail` (todo pintado por píxel, sin texturas ni mallas: mismos triángulos y
+llamadas de dibujo; apagado en calidad baja):
+
+- **Templo (losas)**: losas de 1,6 m a hilo con junta oscura, un tono propio por losa, un
+  bisel claro, alguna rota con una grieta fina y musgo en las juntas por manchas.
+- **Cueva y Hondonada (cantos y musgo)**: manchas de musgo fuera de los caminos (de color
+  propio: verde azulado en la cueva, verde vivo en la Hondonada), gravilla y cantos más
+  claros que el suelo, para que se lean también en la cueva oscura.
+- **Dunas Doradas**: algún canto suelto en la arena, fuera del camino.
+- Las Dunas ya tenían sus ondas de arena; la luz por paraje no les hace falta (son un mapa
+  pequeño de un solo paraje) y la luz del momento (jefe, victoria) ya les llega desde la
+  v0.92.0.
+
 ## v0.93.0 — Un HUD que deja ver
 
 En el móvil, el panel de objetivo y los avisos tapaban buena parte de la esquina superior
