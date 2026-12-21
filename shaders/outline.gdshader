@@ -32,5 +32,9 @@ void vertex() {
 }
 
 void fragment() {
+	// El contorno se quita entero en la zona: tramado dejaba puntos oscuros.
+	if (cutaway.w > 0.0 && cutaway_amount(VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX) > 0.02) {
+		discard;
+	}
 	ALBEDO = color.rgb;
 }

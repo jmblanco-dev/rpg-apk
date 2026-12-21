@@ -2,15 +2,27 @@ class_name IsoCamera
 extends Camera3D
 ## Cámara isométrica ortográfica con seguimiento suave, anticipación en la
 ## dirección de movimiento y sacudida por "trauma".
+##
+## v0.96.0: se veían sólo unos 6 m por delante (los enemigos aparecían casi encima). Ahora
+## ve un poco más de mundo, se adelanta más hacia donde camina el héroe (más hacia arriba y
+## abajo de la pantalla, que es lo corto en un móvil apaisado) y en combate se corre hacia
+## el objetivo para que quepan los dos.
 
 @export var target: Node3D
 @export var pitch_degrees: float = -48.0
 @export var yaw_degrees: float = 45.0
 @export var distance: float = 30.0
 ## Altura visible en metros. En pantallas más anchas se ve más mundo en horizontal.
-@export var view_height: float = 11.5
+@export var view_height: float = 12.0
 @export var follow_sharpness: float = 6.0
-@export var look_ahead: float = 1.4
+@export var look_ahead: float = 2.0
+## Multiplica la anticipación cuando se camina hacia arriba o abajo de la pantalla.
+@export var vertical_ahead: float = 1.6
+## En combate, fracción del camino hacia el objetivo que se corre el encuadre (hasta
+## `frame_max` m) si está a menos de `frame_range` m.
+@export var frame_share: float = 0.35
+@export var frame_max: float = 2.6
+@export var frame_range: float = 11.0
 @export var max_shake_offset: float = 0.35
 
 var _focus: Vector3 = Vector3.ZERO
@@ -69,15 +81,51 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var desired_ahead := Vector3.ZERO
-	if target is CharacterBody3D:
-		var planar := (target as CharacterBody3D).velocity
-		planar.y = 0.0
-		desired_ahead = planar.limit_length(1.0) * look_ahead * minf(planar.length() / 5.0, 1.0)
-	_look_ahead_offset = _look_ahead_offset.lerp(desired_ahead, 1.0 - exp(-3.0 * delta))
+	var desired_ahead := (ahead_offset() + framing_offset()).limit_length(3.6)
+	_look_ahead_offset = _look_ahead_offset.lerp(desired_ahead, 1.0 - exp(-2.5 * delta))
 	_focus = _focus.lerp(target.global_position + _look_ahead_offset, 1.0 - exp(-follow_sharpness * delta))
 	_place()
 	_apply_shake(delta)
+
+
+## Adelanto hacia donde camina el objetivo: más si es hacia arriba o abajo de la pantalla.
+func ahead_offset() -> Vector3:
+	if not target is CharacterBody3D:
+		return Vector3.ZERO
+	var planar := (target as CharacterBody3D).velocity
+	planar.y = 0.0
+	var speed := planar.length()
+	if speed < 0.05:
+		return Vector3.ZERO
+	var direction := planar / speed
+	var vertical := absf(direction.dot(screen_up()))
+	var reach := look_ahead * lerpf(1.0, vertical_ahead, vertical * vertical)
+	return direction * reach * minf(speed / 5.0, 1.0)
+
+
+## En combate: el encuadre se corre hacia el objetivo para que quepan el héroe y él.
+func framing_offset() -> Vector3:
+	var combat: Variant = target.get("combat") if target else null
+	if combat == null or not combat.has_valid_target():
+		return Vector3.ZERO
+	var foe: Node3D = combat.target
+	var to_foe := _where(foe) - _where(target)
+	to_foe.y = 0.0
+	var distance_to := to_foe.length()
+	if distance_to < 0.01 or distance_to > frame_range:
+		return Vector3.ZERO
+	return to_foe / distance_to * minf(distance_to * frame_share, frame_max)
+
+
+## "Arriba" de la pantalla, en el suelo (sale del ángulo fijo de la cámara).
+func screen_up() -> Vector3:
+	var up := -Basis.from_euler(Vector3(deg_to_rad(pitch_degrees), deg_to_rad(yaw_degrees), 0.0)).z
+	up.y = 0.0
+	return up.normalized()
+
+
+func _where(node: Node3D) -> Vector3:
+	return node.global_position if node.is_inside_tree() else node.position
 
 
 func _place() -> void:

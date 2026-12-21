@@ -36,6 +36,9 @@ vec3 srgb_to_linear(vec3 c) {
 }
 
 void fragment() {
+	if (cutaway.w > 0.0 && cut_away(cutaway_amount(VERTEX, VIEW_MATRIX, INV_VIEW_MATRIX), FRAGCOORD.xy)) {
+		discard;
+	}
 	vec3 base = albedo.rgb;
 	if (use_vertex_color) {
 		base *= srgb_to_linear(COLOR.rgb);

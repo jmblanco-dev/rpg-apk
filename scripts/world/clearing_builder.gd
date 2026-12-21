@@ -255,6 +255,8 @@ func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 		var material := ToonMaterials.vertex_colored_sway(sway, 0.25 if shadow else 0.0, shadow).duplicate() as ShaderMaterial
 		if sway == ToonMaterials.Sway.GRASS:
 			ToonMaterials.track_push(material)
+		elif shadow:
+			ToonMaterials.track_cutaway(material)
 		_dim(material)
 		_tint_cache[key] = material
 	return _tint_cache[key]

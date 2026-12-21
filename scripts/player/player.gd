@@ -319,6 +319,8 @@ func _try_become_solid() -> void:
 func _physics_process(delta: float) -> void:
 	# La hierba de alrededor se aparta al pasar (v0.68.0).
 	ToonMaterials.set_push(global_position)
+	# Las copas y tejados que lo tapen se traman a su alrededor (v0.96.0).
+	ToonMaterials.set_cutaway(global_position)
 	if health.is_dead:
 		_move_velocity = _move_velocity.move_toward(Vector3.ZERO, 30.0 * delta)
 		velocity = _move_velocity

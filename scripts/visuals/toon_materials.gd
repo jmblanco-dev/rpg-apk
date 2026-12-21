@@ -95,7 +95,10 @@ static func vertex_colored(rim: float = 0.0, outlined: bool = false, outline_wid
 	material.set_shader_parameter(&"use_vertex_color", true)
 	material.set_shader_parameter(&"rim", rim)
 	if outlined:
-		material.next_pass = outline(outline_width)
+		# Contorno propio (no el compartido de los objetos): se trama con la pieza.
+		material.next_pass = outline(outline_width).duplicate()
+		# Decorado grande (lleva contorno): se ve a través si tapa al héroe (v0.96.0).
+		track_cutaway(material)
 	_cache[key] = material
 	return material
 
@@ -123,6 +126,33 @@ static func track_push(material: ShaderMaterial) -> void:
 	while current:
 		_pushed.append(weakref(current))
 		current = current.next_pass as ShaderMaterial
+
+
+## Decorado alto que se ve a través si tapa al héroe (v0.96.0). Débiles, como `_pushed`.
+static var _cut: Array[WeakRef] = []
+const CUTAWAY_RADIUS := 1.7
+
+
+## Apunta un material (y su contorno) para verse a través alrededor del héroe. Quien
+## duplique uno ya apuntado llama a esto con su copia.
+static func track_cutaway(material: ShaderMaterial) -> void:
+	var current := material
+	while current:
+		_cut.append(weakref(current))
+		current = current.next_pass as ShaderMaterial
+
+
+## Dónde está el héroe para ver a través del decorado que lo tape.
+static func set_cutaway(at: Vector3) -> void:
+	var value := Vector4(at.x, at.y, at.z, CUTAWAY_RADIUS)
+	var index := _cut.size() - 1
+	while index >= 0:
+		var material := _cut[index].get_ref() as ShaderMaterial
+		if material == null:
+			_cut.remove_at(index)
+		else:
+			material.set_shader_parameter(&"cutaway", value)
+		index -= 1
 
 
 ## Dónde está el héroe: la hierba cercana se aparta. Barato: unos pocos materiales.
@@ -155,6 +185,8 @@ static func vertex_colored_sway(sway: Sway, rim: float = 0.0, outlined: bool = f
 		material.next_pass = line
 	if sway == Sway.GRASS:
 		track_push(material)
+	elif outlined:
+		track_cutaway(material)
 	_cache[key] = material
 	return material
 

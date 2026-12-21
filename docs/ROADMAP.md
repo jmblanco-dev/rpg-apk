@@ -572,6 +572,21 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.96.0 — Una cámara que deja ver
+
+La cámara veía sólo unos 6 m por delante del héroe: en un móvil apaisado lo corto es
+arriba y abajo, y los enemigos que venían de ahí aparecían casi encima.
+
+- **Se adelanta hacia donde caminas** (`IsoCamera.ahead_offset`): unos 3 m al ir hacia
+  arriba o abajo de la pantalla (antes 1,4) y 2 m de lado, donde ya sobra anchura.
+- **Encuadra el combate** (`framing_offset`): con un objetivo a menos de 11 m, el encuadre
+  se corre hacia él (un 35 % del camino, hasta 2,6 m) para que se vean los dos.
+- **Un poco más de mundo**: 12 m de alto en lugar de 11,5. Con 12,5 m el rincón más
+  poblado del Bosque pasaba de 100 000 triángulos; con 12 se queda en unos 99 600.
+- **Ver a través de copas y tejados**: el héroe ya no desaparece bajo un árbol. Lo que queda
+  por encima de su cabeza y delante de la cámara se trama alrededor de él (patrón 4×4,
+  sin transparencias). Vale para el decorado grande con contorno que comparte material.
+
 ## v0.95.0 — Muertes que se ven y habilidades con cuerpo
 
 Revisión en el juego de las muertes de los enemigos y las 15 habilidades de maestría:
