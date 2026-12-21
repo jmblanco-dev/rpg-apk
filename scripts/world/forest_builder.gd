@@ -708,11 +708,44 @@ func _loose_cliff_rock(at: Vector3, size: float) -> MeshInstance3D:
 	var rock := MeshInstance3D.new()
 	rock.mesh = PropFactory.blob_lite(_rng.randi() % 4, 0.24)
 	rock.material_override = ToonMaterials.toon(_vary(CLIFF, 0.05), 0.25, true)
+	# Se ve a través si tapa al héroe (v0.97.0: la del lado de la cascada lo escondía entero).
+	ToonMaterials.track_cutaway(rock.material_override)
 	rock.position = at + Vector3(0, size * 0.9, 0)
 	rock.scale = Vector3(size, size * 2.0, size * 0.9)
 	rock.rotation.y = _rng.randf() * TAU
 	add_child(rock)
 	return rock
+
+
+## Gotas y bruma de la cascada (v0.97.0): discos suaves que miran a la cámara. Antes eran
+## esferas de cuatro caras sumando luz, que se veían como cuadrados blancos.
+static var _spray_material: StandardMaterial3D
+
+
+func _soft_spray(particles: CPUParticles3D, size: float, color: Color) -> void:
+	if _spray_material == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
+		var texture := GradientTexture2D.new()
+		texture.gradient = gradient
+		texture.fill = GradientTexture2D.FILL_RADIAL
+		texture.fill_from = Vector2(0.5, 0.5)
+		texture.fill_to = Vector2(1.0, 0.5)
+		texture.width = 32
+		texture.height = 32
+		_spray_material = StandardMaterial3D.new()
+		_spray_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_spray_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_spray_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_spray_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_spray_material.vertex_color_use_as_albedo = true
+		_spray_material.albedo_texture = texture
+	var quad := QuadMesh.new()
+	quad.size = Vector2(size, size)
+	particles.mesh = quad
+	particles.material_override = _spray_material
+	particles.color = color
 
 
 func _build_waterfall() -> void:
@@ -736,6 +769,7 @@ func _build_waterfall() -> void:
 	sheet.size = Vector3(CURTAIN_WIDTH, CURTAIN_HEIGHT, 0.3)
 	_curtain.mesh = sheet
 	_set_water_kind(_curtain, Water.FALL)
+	_curtain.set_instance_shader_parameter(&"radius", CURTAIN_HEIGHT)
 	_curtain.position = fall + Vector3(0, CURTAIN_HEIGHT * 0.5, 0.6)
 	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_curtain)
@@ -744,6 +778,7 @@ func _build_waterfall() -> void:
 	mist.emission_box_extents = Vector3(CURTAIN_WIDTH * 0.48, 0.2, 0.4)
 	mist.position = fall + Vector3(0, 0.4, 1.4)
 	mist.gravity = Vector3(0, 0.6, 0)
+	_soft_spray(mist, 1.1, Color(0.9, 0.95, 1.0, 0.32))
 	add_child(mist)
 	_water_spray.append(mist)
 	# v0.85.0: donde el agua golpea la poza: gotas que saltan y una franja de espuma.
@@ -756,6 +791,7 @@ func _build_waterfall() -> void:
 	splash.initial_velocity_min = 1.6
 	splash.initial_velocity_max = 2.8
 	splash.gravity = Vector3(0, -9.0, 0)
+	_soft_spray(splash, 0.18, Color(0.94, 0.98, 1.0, 0.9))
 	add_child(splash)
 	_water_spray.append(splash)
 	for i in 7:
@@ -773,6 +809,9 @@ func _build_waterfall() -> void:
 	_set_water_kind(_pond, Water.POOL)
 	_pond.set_instance_shader_parameter(&"origin", RegionOne.POOL)
 	_pond.set_instance_shader_parameter(&"radius", RegionOne.POOL_RADIUS)
+	# Donde cae el agua de la cascada, la poza bulle (v0.97.0).
+	_pond.set_instance_shader_parameter(&"source", RegionOne.WATERFALL + Vector3(0, 0, 1.0))
+	_pond.set_instance_shader_parameter(&"churn", 2.8)
 	_pond.position = RegionOne.POOL + Vector3(0, 0.04, 0)
 	_pond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pond)
@@ -810,6 +849,7 @@ func _build_waterfall() -> void:
 		water.mesh = strip
 		_set_water_kind(water, Water.CHANNEL)
 		water.set_instance_shader_parameter(&"flow", Vector2(b.x - a.x, b.z - a.z).normalized())
+		water.set_instance_shader_parameter(&"origin", mid)
 		water.position = mid + Vector3(0, 0.08, 0)
 		water.rotation.y = yaw - PI * 0.5
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

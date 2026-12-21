@@ -572,6 +572,28 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.97.0 — Agua que parece agua
+
+El río ya se veía bien; la poza de la cascada, el canal de piedra y la cortina, no:
+
+- **La poza parecía hielo**: un anillo de espuma blanca, grueso y quebrado, sobre agua
+  clara. Ahora es honda y azul casi hasta la orilla, con una espuma fina y a trozos, y
+  donde cae la cascada el agua **bulle**: manchas de espuma y anillos que se abren
+  (`source` y `churn` por instancia en `water.gdshader`).
+- **El canal tenía vetas blancas como grietas** (la red de celdas de la espuma). Ahora
+  lleva hebras de espuma que corren con el agua y es más hondo en medio que junto a las
+  paredes.
+- **La cortina de la cascada**: láminas y hilos que bajan a dos ritmos sobre un azul hondo
+  (antes, hilos claros sobre claro, con bordes en escalera) y un labio de luz arriba, donde
+  el agua salta.
+- **Bruma y gotas**: discos suaves que miran a la cámara; antes eran esferas de cuatro
+  caras sumando luz, que se veían como cuadrados blancos.
+- La roca del acantilado junto a la cascada tapaba al héroe entero: ahora también se ve a
+  través (v0.96.0).
+- Pendiente: junto a la cascada la escena pasa del presupuesto (unos 112 000–122 000
+  triángulos y 160–180 llamadas de dibujo). No es el agua: son el héroe, los enemigos y los
+  tres PNJ de la zona; ya pasaba con la cámara de antes (unos 107 000 y 171).
+
 ## v0.96.0 — Una cámara que deja ver
 
 La cámara veía sólo unos 6 m por delante del héroe: en un móvil apaisado lo corto es

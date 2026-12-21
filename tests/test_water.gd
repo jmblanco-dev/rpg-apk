@@ -61,3 +61,14 @@ func test_wading_only_at_fords() -> void:
 		var across := ForestLayout.river_direction(ford).orthogonal()
 		assert_false(ForestLayout.wading(ford + across * (ForestLayout.RIVER_WIDTH * 0.5 + 1.0)), "en la orilla, no")
 	assert_false(ForestLayout.wading(ForestLayout.BRIDGES[0]), "por el puente se va por encima")
+
+
+## v0.97.0: la poza bulle donde cae la cascada y la cortina conoce su alto (para el labio
+## de luz). Los ponen el constructor del bosque por instancia.
+func test_pool_churn_and_curtain_lip_exist() -> void:
+	var code := WaterFX.SHADER.code
+	assert_true(code.contains("instance uniform vec3 source"), "la poza sabe dónde cae el agua")
+	assert_true(code.contains("instance uniform float churn"), "y hasta dónde bulle")
+	var builder := FileAccess.get_file_as_string("res://scripts/world/forest_builder.gd")
+	assert_true(builder.contains("set_instance_shader_parameter(&\"churn\""), "el bosque la enciende")
+	assert_true(builder.contains("_curtain.set_instance_shader_parameter(&\"radius\", CURTAIN_HEIGHT)"), "la cortina con su alto")

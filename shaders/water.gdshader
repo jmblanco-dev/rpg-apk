@@ -14,6 +14,11 @@
 // agua (nunca franjas largas: desde arriba parecían un rayo de luz), espuma a trozos.
 // `tint` es el color base (gris con la Penumbra, azul al volver la vida); `tint.a` lo usa
 // el vaciado del estanque para apagarla. `detail` = 0 con la calidad gráfica Baja.
+// v0.97.0: la poza y el canal parecían hielo (un anillo de espuma blanca grueso y quebrado,
+// vetas como grietas). La poza es honda y oscura en medio, con la orilla fina y rota, y
+// donde cae la cascada (`source`, `churn` m) el agua bulle y abre anillos. El canal lleva
+// hebras de espuma que corren con el agua. La cortina tiene láminas y hilos con fondo
+// azul (antes, hilos claros sobre claro) y un labio de luz arriba (`radius` = su alto).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_mix;
 
@@ -24,6 +29,8 @@ instance uniform float radius = 3.6;
 instance uniform vec2 flow = vec2(1.0, 0.0);
 instance uniform int obs_from = 0;
 instance uniform int obs_count = 0;
+instance uniform vec3 source = vec3(0.0);
+instance uniform float churn = 0.0;
 
 // Espuma (tools/textures/make_water_foam.gd): rojo, red de celdas; verde, manchas suaves.
 uniform sampler2D foam_tex : hint_default_black, repeat_enable, filter_linear_mipmap;
@@ -97,12 +104,15 @@ void fragment() {
 	float t = TIME;
 	if (kind == 2) {
 		// Cascada: hilos verticales, cada columna a su ritmo; abajo, espuma.
-		float column = floor(world.x * 7.0 + world.z * 7.0);
-		float speed = 2.2 + hash(column) * 1.6;
-		float threads = smoothstep(0.55, 0.9, fract(world.y * 0.55 + t * speed * 0.35 + hash(column + 3.0)));
+		float across = world.x + world.z;
+		// Hilos y láminas: la textura de manchas estirada en vertical, bajando a dos ritmos
+		// (con columnas por celdas salían bordes en escalera).
+		float threads = smoothstep(0.58, 0.82, texture(foam_tex, vec2(across * 1.1, world.y * 0.08 + t * 0.75)).g);
+		float sheets = smoothstep(0.4, 0.7, texture(foam_tex, vec2(across * 0.28 + 0.37, world.y * 0.045 + t * 0.32)).g);
 		float foam = 1.0 - smoothstep(0.0, 0.9, world.y);
-		light = threads * 0.5 + foam * 0.7;
-		color = mix(water_color(0.4, 0.95), water_color(0.1, 1.05), threads);
+		float lip = smoothstep(radius - 0.8, radius - 0.15, world.y);
+		light = threads * 0.45 + foam * 0.7 + lip * 0.45;
+		color = mix(water_color(0.85, 0.82), water_color(0.15, 1.08), clamp(sheets * 0.55 + threads * 0.6 + lip * 0.5, 0.0, 1.0));
 	} else {
 		// Coordenadas de la corriente: x a lo ancho, y a lo largo (el agua va hacia +y).
 		vec2 dir = kind == 0 ? vec2(0.0, 1.0) : normalize(flow);
@@ -122,7 +132,8 @@ void fragment() {
 			edge = clamp(length(world.xz - origin.xz) / max(radius, 0.1), 0.0, 1.0);
 			speed = 0.12;
 		} else if (kind == 1) {
-			edge = 0.45;
+			// Media anchura del canal: 0,35 m desde su eje (`origin`).
+			edge = clamp(abs(dot(world.xz - origin.xz, side)) / 0.35, 0.0, 1.0);
 			speed = 1.8;
 		} else {
 			edge = clamp(abs(UV.x * 2.0 - 1.0), 0.0, 1.0);
@@ -143,6 +154,10 @@ void fragment() {
 		}
 		// Profundidad aparente: honda en medio, con el borde ondulado por las manchas.
 		float depth = 1.0 - edge + (a1.g - 0.5) * 0.22;
+		if (kind == 0) {
+			// La poza es honda casi hasta la orilla.
+			depth = 1.0 - smoothstep(0.55, 1.0, edge) + (a1.g - 0.5) * 0.18;
+		}
 		// Vetas largas de corriente, muy suaves (variación de brillo, no franjas).
 		float vein = texture(foam_tex, p * vec2(0.45, 0.05) - vec2(0.0, t * speed * 0.05)).g;
 		float shade = 0.9 + (a1.g * 0.6 + a2.g * 0.4) * 0.14 + (vein - 0.5) * 0.08;
@@ -153,13 +168,35 @@ void fragment() {
 		float web = a1.r * (0.35 + a2.g * 0.9);
 		float need = mix(1.15, 0.34, smoothstep(0.45, 0.98, edge));
 		if (kind == 1) {
-			need = 0.8;
+			need = 2.0;
 		} else if (kind == 0) {
-			need = mix(1.15, 0.45, smoothstep(0.78, 0.98, edge));
+			need = mix(1.2, 0.72, smoothstep(0.86, 0.99, edge));
+		}
+		// Donde cae la cascada: la poza bulle (espuma a trozos y anillos que se abren).
+		float boil = 0.0;
+		if (churn > 0.0) {
+			float from_fall = length(world.xz - source.xz);
+			boil = 1.0 - smoothstep(churn * 0.35, churn, from_fall + (a2.g - 0.5) * 0.6);
+			// Espuma en manchas (las capas suaves), no la red de celdas: ésa parecía grietas.
+			float bubbles = smoothstep(0.58, 0.72, a1.g * 0.6 + a2.g * 0.6 + boil * 0.12);
+			web = mix(web, bubbles * 1.2, boil);
+			need = mix(need, 0.6, boil);
+			light += smoothstep(0.86, 1.0, sin(from_fall * 4.5 - t * 3.2) * 0.5 + 0.5) * boil * 0.4 * detail;
+			depth -= boil * 0.25;
 		}
 		float foam = smoothstep(need - 0.05, need + 0.04, web);
-		// Línea de orilla rota.
-		foam = max(foam, smoothstep(0.9, 0.95, edge + (a2.r - 0.5) * 0.08 + a2.g * 0.05));
+		// Línea de orilla rota (en la poza, fina y a trozos: el anillo grueso parecía hielo).
+		float shore = edge + (a2.r - 0.5) * 0.08 + a2.g * 0.05;
+		if (kind == 0) {
+			foam = max(foam, smoothstep(0.965, 0.985, shore) * smoothstep(0.35, 0.6, a1.g + a2.r * 0.3) * 0.8);
+		} else {
+			foam = max(foam, smoothstep(0.9, 0.95, shore));
+		}
+		if (kind == 1) {
+			// Canal: hebras de espuma que corren con el agua (la red de celdas parecía grietas).
+			float strand = texture(foam_tex, vec2(p.x * 1.6, p.y * 0.16 - t * 0.8)).g;
+			foam = max(foam * 0.6, smoothstep(0.62, 0.76, strand) * 0.55);
+		}
 		if (kind == 0) {
 			// Anillos suaves que salen del centro del estanque.
 			float dist = length(world.xz - origin.xz);
