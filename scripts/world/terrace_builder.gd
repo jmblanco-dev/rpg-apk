@@ -41,6 +41,16 @@ const TEMPLE := {
 	"slide": Color(0.5, 0.42, 0.34),
 }
 
+## v1.0: tierra con menos adorno en el borde (piedras, matas) y arriba (hierba): para las
+## mesetas encerradas entre peñas, donde casi no se ve el talud, y las lomas de los
+## miradores. `spacing` multiplica el paso entre piezas del borde; `tufts`, matas por m².
+static func sparse_earth(spacing: float, tufts: float) -> Dictionary:
+	var style := EARTH.duplicate()
+	style["spacing"] = spacing
+	style["tufts"] = tufts
+	return style
+
+
 static var _log_mesh: CylinderMesh
 static var _spike_mesh: CylinderMesh
 
@@ -61,6 +71,8 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 		var painter := Painter.new(Vector3(center.x, terrace.height * 0.4, center.y))
 		_mound(painter, terrace, style, rng)
 		for ramp in terrace.ramps:
+			if Terrace.is_opening(ramp):
+				continue
 			if ramp["slide"]:
 				_earth_slide(painter, terrace, ramp, kit)
 			else:
@@ -93,6 +105,8 @@ static func _block(root: Node3D, terrace: Terrace, style: Dictionary) -> Array[M
 	meshes.append(_box(root, center + Vector3(0, h * 0.5, 0), Vector3(area.size.x, h, area.size.y), side_mat))
 	meshes.append(_box(root, center + Vector3(0, h + 0.04, 0), Vector3(area.size.x + 0.12, 0.1, area.size.y + 0.12), top_mat))
 	for ramp in terrace.ramps:
+		if Terrace.is_opening(ramp):
+			continue
 		if ramp["slide"]:
 			meshes.append_array(_slide(root, terrace, ramp, slide_mat, side_mat))
 		else:
@@ -332,7 +346,7 @@ static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: R
 		painter.quad(inner[k][0], points[k][0][0], points[n][0][0], inner[n][0], inner[k][1], points[k][0][1], points[n][0][1], inner[n][1], Vector3.UP)
 	# Suelo gastado donde llega cada escalera, y unas manchas de hierba más clara u oscura.
 	for ramp in terrace.ramps:
-		if ramp["slide"]:
+		if ramp["slide"] or Terrace.is_opening(ramp):
 			continue
 		var out := Terrace.outward(int(ramp["side"]))
 		var head := ramp_point(terrace, ramp, 1.0, 0.0)
@@ -509,7 +523,7 @@ static func _dress(terrace: Terrace, kit: Dictionary) -> void:
 		var sample: Array = _rounded(outline, RIM_CORNER, s)
 		var flat: Vector2 = sample[0]
 		var normal: Vector2 = sample[1]
-		s += rng.randf_range(0.42, 0.8)
+		s += rng.randf_range(0.42, 0.8) * float(style.get("spacing", 1.0))
 		var open := _open_weight(terrace, flat, normal, 0.55)
 		if open < 0.6:
 			continue
@@ -555,7 +569,7 @@ static func _dress(terrace: Terrace, kit: Dictionary) -> void:
 				(kit["rocks"] as Array).append([_spike(), Transform3D(Basis.from_scale(Vector3(1, tall, 1)), Vector3(spike.x, tall * 0.5, spike.y)), _tint(style["rocks"], 0.08)])
 	if earth:
 		# Matas sueltas arriba, lejos del centro (ahí suele haber algo que coger).
-		for i in int(terrace.rect.get_area() * 0.3):
+		for i in int(terrace.rect.get_area() * float(style.get("tufts", 0.3))):
 			var at := Vector2(rng.randf_range(terrace.rect.position.x + 0.2, terrace.rect.end.x - 0.2), rng.randf_range(terrace.rect.position.y + 0.2, terrace.rect.end.y - 0.2))
 			if at.distance_to(terrace.rect.get_center()) < 1.2:
 				continue
@@ -650,6 +664,8 @@ static func _build_colliders(root: Node3D, terrace: Terrace) -> void:
 			else:
 				_shape(walls, Vector3(line, 0, mid), Vector3(WALL_THICKNESS, tall, length + WALL_THICKNESS))
 	for ramp in terrace.ramps:
+		if Terrace.is_opening(ramp):
+			continue
 		var run: float = ramp["run"]
 		var width: float = ramp["width"]
 		var horizontal_ramp: bool = int(ramp["side"]) == Terrace.Side.SOUTH or int(ramp["side"]) == Terrace.Side.NORTH

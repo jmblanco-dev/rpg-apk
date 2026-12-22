@@ -271,6 +271,8 @@ func _grow_outdoor(bed: Seedbed) -> void:
 			text = "¡Una raíz trepa por las rocas!"
 		&"shaft":
 			text = "La raíz baja por la sima…\n¿qué habrá ahí abajo?"
+		&"fell":
+			text = "¡La raíz tumba el árbol seco!\nEl tronco cruza el barranco"
 	# Dos pasos (la reja del corazón): la raíz trepa por la pared hasta la entrada.
 	if bed.global_position.distance_to(door.global_position) > 8.0:
 		text = "La raíz trepa por la pared…\nalgo cruje junto a la entrada"

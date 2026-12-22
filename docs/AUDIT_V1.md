@@ -385,3 +385,35 @@ Sin verificar en Android.
 Medida en la cascada (40, −84), sin enemigos: 127 llamadas (+68 de sombras) y 83 513
 triángulos (antes 107 + 56 y 76 816): dentro del presupuesto de 150. Sin verificar en
 Android.
+
+## 15. Fase G (la región 1 con más que descubrir)
+
+| Cambio | Antes | Ahora | Estado |
+|---|---|---|---|
+| Abuela Rama | Tronco de varias piezas, cara pequeña | Un tronco cónico con raíces, chal y barba de musgo, cejas y sonrisa, copa con flores y un farol colgado; 7 642 triángulos (antes 8 222) | Implementado · Inspeccionado visualmente |
+| Lo alto de la cascada | Un saliente al que se trepaba (`ledge`) | Meseta a 2,4 m con escalera del molinero (sendero de losas desde detrás del molino), banco, mojón y cofre `r_millers_view` | Implementado · Probado (unitarias, smoke, flood fill) · Inspeccionado visualmente |
+| Semillero que tumba un tronco (`fell`) | — | Regado con el cántaro, el semillero de lo alto tumba un árbol seco; su tronco es un puente sobre el barranco hasta la Peña del Alba (manantial, piedra del sol, cofre `e_falls_top`). Sin regar no se llega | Implementado · Probado (unitaria; smoke: se riega, cae y se cruza andando hasta y 2,40) · Inspeccionado visualmente |
+| Valle oculto | — | Grieta en la escarpa norte tapada con matas; dentro, charca, setas que brillan, corro de piedras y cofre `r_hidden_vale` | Implementado · Probado (flood fill) · Inspeccionado visualmente |
+| Miradores | En el llano | Cinco miradores sobre lomas con escalera | Implementado · Probado (unitaria) · Inspeccionado visualmente |
+| Decorado | — | Trigal con espantapájaros, ceniza en la Cresta, campamento de leñadores, ruinas en el camino del Claro; el octógono oscuro de la Hondonada (nido de alimañas) es ahora una charca de barro con madrigueras | Implementado · Inspeccionado visualmente |
+| Agua quieta | El arroyo de la poza iba en la lista del río (obstáculos por índice) | Lista aparte `_still_water` para el arroyo y el manantial (el manantial, en la del canal, lo ocultaba el puzle de las compuertas) | Implementado · Inspeccionado visualmente |
+
+No se hizo: subir la Cresta entera a otra altura ni abrir una grieta a su cornisa. Ésta se
+saltaría el semillero `sd_crest`, y lo primero tocaba el camino del jefe. En su lugar, el
+mirador de la Cresta va en loma y hay ceniza alrededor.
+
+Coste (sin enemigos, con el héroe, que suma unos 12 600 triángulos):
+
+| Punto | Antes (0a32ed2) | Ahora |
+|---|---|---|
+| Lo alto (28, −94) | 99 llamadas · 96 462 tri | 122 · 107 051 |
+| Cascada (40, −84) | 127 · 83 513 | 144 · 90 123 |
+| Trigal (24, −80) | 109 · 101 789 | 115 · 106 971 |
+| Ceniza (88, −40) | 84 · 67 216 | 97 · 90 225 |
+
+Llamadas dentro de 150 en todos. Triángulos por encima de 100 000 en lo alto y en el
+trigal (el trigal ya estaba en 101 789 antes de esta fase). Para bajar se quitaron las
+piedras del talud de las mesetas altas (quedan tras las peñas), se aclararon las lomas de
+los miradores y las piezas nuevas van en un lote por sitio y con una sola malla de piedra.
+Sin verificar en Android.
+

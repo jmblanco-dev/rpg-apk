@@ -225,6 +225,8 @@ static func fill_pool(built: Built, animated: bool) -> void:
 
 static func _lookout(forest: ForestBuilder, built: Built, id: StringName) -> void:
 	var at: Vector3 = SideQuests.LOOKOUTS[id][1]
+	# v1.0: en lo alto de su loma (ForestLayout.hills).
+	at.y = Ground.height_at(at)
 	# Montículo de piedras planas (se sube andando: sin colisión) y un poste con cinta.
 	for k in 5:
 		var angle := TAU * k / 5.0 + 0.4

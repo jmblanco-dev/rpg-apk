@@ -96,6 +96,9 @@ var _reserved: Array[Vector3] = []
 var streamer: ChunkStreamer
 var decor: ForestDecor
 var _river_water: Array[MeshInstance3D] = []
+## v1.0: agua que sólo cambia de color con la región (el arroyo de la poza, el manantial de
+## la Peña): aparte del río, cuyos tramos reciben sus obstáculos por índice.
+var _still_water: Array[MeshInstance3D] = []
 ## Piedras y postes metidos en el río: x, z, radio (espuma y estela, v0.63.0).
 var _water_obstacles: Array[Vector3] = []
 ## ¿Estaba el héroe en el agua? Y cuánto falta para su siguiente onda.
@@ -141,7 +144,7 @@ func build() -> void:
 	_build_cave_door()
 	_build_temple_door()
 	for hill in ForestLayout.hills():
-		TerraceBuilder.build(self, hill, TerraceBuilder.EARTH)
+		TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill))
 	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
@@ -150,6 +153,7 @@ func build() -> void:
 	_build_river()
 	_build_barriers()
 	side = SideProps.build(self)
+	ForestDressing.build(self)
 	_batch.commit(self)
 	_blooms = Node3D.new()
 	_blooms.name = "Blooms"
@@ -1010,7 +1014,7 @@ func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
 
 func _set_water(live: bool) -> void:
 	var color := WATER_LIVE if live else WATER_GRAY
-	for water in _channel_water + _river_water:
+	for water in _channel_water + _river_water + _still_water:
 		water.set_instance_shader_parameter(&"tint", color)
 	_water_live = live
 	_tint_curtain()
@@ -1332,7 +1336,7 @@ func _build_fall_stream() -> void:
 	water.position = Vector3(0, 0.06, 0)
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(water)
-	_river_water.append(water)
+	_still_water.append(water)
 	for k in range(0, samples.size(), 2):
 		var sample: Array = samples[k]
 		var center: Vector2 = sample[0]
@@ -1478,11 +1482,33 @@ func _add_thorns(at: Vector3, radius: float) -> void:
 
 ## Nido de alimañas bajo la segunda higuera: tierra removida y huesos.
 func _build_vermin_nest() -> void:
+	# v1.0: era un disco marrón oscuro que se leía como un agujero. Ahora es una charca de
+	# barro con juncos donde las alimañas hacen sus madrigueras: el borde de tierra
+	# removida, un anillo de ramitas y paja, tres bocas de madriguera y huesos roídos.
 	var nest := RegionOne.VERMIN_NEST
-	_put(PropFactory.blob_lite(2, 0.3), nest + Vector3(0, 0.15, 0), Vector3(2.2, 0.35, 1.9), Color(0.42, 0.36, 0.3), 0.4, false)
-	for i in 5:
-		var angle := TAU * i / 5.0
-		_put(PropFactory.trunk(), nest + Vector3(cos(angle) * 1.3, 0.1, sin(angle) * 1.1), Vector3(0.06, 0.5, 0.06), Color(0.9, 0.88, 0.8), angle, false, Vector3(PI * 0.5, 0, 0))
+	var mud := Color(0.5, 0.4, 0.3)
+	_put(PropFactory.blob_lite(2, 0.3), nest + Vector3(0, -0.02, 0), Vector3(2.6, 0.12, 2.2), mud.lightened(0.1), 0.4, false)
+	_put(PropFactory.puddle(), nest + Vector3(0, 0.08, 0), Vector3(1.9, 1.0, 1.6), Color(0.85, 0.75, 0.62), 0.4, false)
+	for i in 11:
+		var angle := TAU * i / 11.0 + 0.2
+		var reach := 2.35 + 0.2 * sin(i * 2.3)
+		var at := nest + Vector3(cos(angle) * reach, 0.12, sin(angle) * reach * 0.85)
+		# Ramitas cruzadas y matas de paja seca.
+		_put(PropFactory.trunk(), at, Vector3(0.05, 0.9, 0.05), Color(0.48, 0.38, 0.28), angle + PI * 0.5, false, Vector3(PI * 0.5, 0, 0.3 * (i % 2 * 2 - 1)))
+		if i % 2 == 0:
+			_put(PropFactory.blob_lite(i % 4, 0.35), at + Vector3(0, 0.02, 0), Vector3(0.42, 0.18, 0.34), Color(0.78, 0.68, 0.42), angle, false)
+		if i % 3 == 1:
+			_put(PropFactory.reeds(), at + Vector3(cos(angle) * 0.4, -0.12, sin(angle) * 0.4), Vector3.ONE * 1.1, Color.WHITE, angle, false)
+	# Bocas de madriguera: tierra amontonada con un hueco oscuro de cara a la charca.
+	for burrow: Array in [[2.9, 0.4], [3.1, 2.5], [2.8, 4.4]]:
+		var angle: float = burrow[1]
+		var at: Vector3 = nest + Vector3(cos(angle), 0, sin(angle)) * float(burrow[0])
+		_put(PropFactory.blob_lite(1, 0.3), at + Vector3(0, 0.05, 0), Vector3(0.75, 0.38, 0.65), mud, angle, true)
+		_put(PropFactory.blob_lite(0, 0.05), at - Vector3(cos(angle), 0, sin(angle)) * 0.45 + Vector3(0, 0.2, 0), Vector3(0.3, 0.2, 0.12), Color(0.13, 0.1, 0.08), -angle + PI * 0.5, false)
+	# Huesos roídos.
+	for i in 4:
+		var angle := TAU * i / 4.0 + 0.8
+		_put(PropFactory.trunk(), nest + Vector3(cos(angle) * 1.5, 0.1, sin(angle) * 1.2), Vector3(0.05, 0.45, 0.05), Color(0.92, 0.9, 0.82), angle, false, Vector3(PI * 0.5, 0, 0))
 
 
 # --- Arboledas y suelo -------------------------------------------------------------

@@ -313,7 +313,12 @@ const CHESTS := {
 	&"r_river_bend": [FOREST, 0, Vector3(67.0, 0.0, 31.0), Chest.RARE, &""],
 	&"e_marsh_seal": [FOREST, 0, Vector3(-28.0, 0.0, -42.0), Chest.EPIC, &""],
 	&"r_crest_ledge": [FOREST, 0, Vector3(105.5, 0.0, -12.5), Chest.RARE, &""],
-	&"e_falls_top": [FOREST, 0, Vector3(25.0, 0.0, -95.5), Chest.EPIC, &""],
+	# v1.0: en la Peña del Alba, junto al manantial (se llega por el árbol caído, sd_falls).
+	&"e_falls_top": [FOREST, 0, Vector3(42.6, 0.0, -95.8), Chest.EPIC, &""],
+	# v1.0, rincones en alto y escondidos: el mirador de lo alto de la cascada (se sube por el
+	# sendero del molinero) y el valle escondido del escarpe norte (se entra por una grieta).
+	&"r_millers_view": [FOREST, 0, Vector3(19.6, 0.0, -96.4), Chest.RARE, &""],
+	&"r_hidden_vale": [FOREST, 0, Vector3(-37.0, 0.0, -95.0), Chest.RARE, &""],
 	# v0.60.0 (SideQuests): la alberca vieja (tras la reja que sube el agua del canal), un
 	# cofre por mirador de Sefi (aparece al llegar: condición "look_<zona>") y el de la
 	# Prueba de la Penumbra (reto "f_dusk").

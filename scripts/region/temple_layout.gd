@@ -72,7 +72,7 @@ const ROOMS := {
 ## Tipos de paso que abre el Cántaro de savia.
 const SAP_KINDS: Array[StringName] = [&"pit", &"ledge", &"stone", &"grate"]
 ## Pasos del cántaro que sólo hay fuera del templo (v0.59.0, SapSpots).
-const OUTDOOR_SAP_KINDS: Array[StringName] = [&"river", &"shaft"]
+const OUTDOOR_SAP_KINDS: Array[StringName] = [&"river", &"shaft", &"fell"]
 
 ## Semilleros (v0.56.0): id → [piso, posición]. Regado con el cántaro, crece la raíz que abre
 ## el paso cuya condición es este id. Siempre del lado por el que se llega primero.

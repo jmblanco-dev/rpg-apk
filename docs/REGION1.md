@@ -278,10 +278,19 @@ igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hue
 | `sd_bend` | Recodo del río (orilla este, cercada de raíces) | `river`: puente de raíces | `r_river_bend` (raro) |
 | `sd_marsh` | Cámara sellada de la Ciénaga (raíces) | `stone` | `e_marsh_seal` (épico) |
 | `sd_crest` | Cornisa de la Cresta (tras su cara sur) | `ledge` | `r_crest_ledge` (raro) |
-| `sd_falls` | Lo alto de la cascada | `ledge` | `e_falls_top` (épico) |
+| `sd_falls` | Lo alto de la cascada (meseta a 2,4 m; se sube por la escalera del molinero) | `fell`: tumba un árbol seco cuyo tronco cruza el barranco hasta la Peña del Alba | `e_falls_top` (épico) |
 | `sd_sink` | Sima de la cámara honda (cueva) | `shaft`: baja a las Raíces hondas | — |
 | `sd_deep_pit` | Raíces hondas, llegada → sala de las raíces | `pit` | `r_depths` (reto `c_depths`) |
 | `sd_deep_root` | Raíces hondas, sala de las raíces → reja de la llegada | `grate` (dos pasos) | `e_root_heart` (épico) |
+
+**Rincones de v1.0 (`ForestDressing`, `ForestLayout`)**: lo alto de la cascada
+(`FALLS_TOP`) con un banco y un mojón y el cofre `r_millers_view` (raro); la Peña del Alba
+(`DAWN_ROCK`), con el manantial que alimenta la cascada, a la que sólo se llega por el tronco
+de `sd_falls`; el valle oculto tras una grieta de la escarpa norte (`VALE_CRACK`, tapada con
+matas) con `r_hidden_vale` (raro); cinco miradores en loma (`LOOKOUT_HILLS`); y decorado
+sin mecánica: trigal con espantapájaros junto al molino, ceniza y tocones quemados en la
+Cresta, campamento de leñadores, ruinas en el camino del Claro y el nido de alimañas
+convertido en charca de barro.
 
 Los recintos del bosque los cierran raíces gigantes y acantilados de `ForestLayout`; el paso
 cerrado corta como los atajos (`ForestLayout.sap_blocked`). Las **Raíces hondas** son el piso

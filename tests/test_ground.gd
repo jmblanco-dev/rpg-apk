@@ -104,3 +104,64 @@ func test_natural_terrace_is_a_mound_not_a_box() -> void:
 	assert_true(node.get_node_or_null("Plants") != null, "hierba y flores")
 	holder.free()
 	Ground.reset()
+
+
+## v1.0: un hueco en el borde (para un puente) no baja ni sube: sin rampa ni pared.
+func test_an_opening_is_a_gap_in_the_edge_without_a_ramp() -> void:
+	Ground.reset()
+	var hill := Terrace.make(Rect2(0, 0, 4, 4), 2.0).add_opening(Terrace.Side.EAST, 0.0, 1.4)
+	Ground.add(hill)
+	assert_eq(Ground.height_at(Vector3(4.6, 0, 2)), 0.0, "fuera del hueco no hay escalón")
+	assert_false(hill.covers(Vector2(4.6, 2), 0.0), "el hueco no ocupa suelo")
+	var holder := Node3D.new()
+	TerraceBuilder._build_colliders(holder, hill)
+	var east_walls := 0
+	for body in holder.get_children():
+		for shape in body.get_children():
+			var at: Vector3 = (shape as CollisionShape3D).position
+			if at.x > 4.0 and absf(at.z - 2.0) < 0.6:
+				east_walls += 1
+	assert_eq(east_walls, 0, "en el hueco no hay pared")
+	holder.free()
+	Ground.reset()
+
+
+## v1.0: lo alto de la cascada y la Peña del Alba están a la misma altura; el tronco
+## caído las une y sólo entonces se anda de una a otra por arriba.
+func test_falls_top_and_dawn_rock_are_joined_by_the_fallen_tree() -> void:
+	Ground.reset()
+	var top := ForestLayout.falls_top()
+	var rock := ForestLayout.dawn_rock()
+	Ground.add(top)
+	Ground.add(rock)
+	var h := ForestLayout.FALLS_TOP_HEIGHT
+	assert_eq(top.height, rock.height, "a la misma altura")
+	var stairs: Dictionary = top.ramps[0]
+	assert_false(stairs["slide"], "lo alto se sube por una escalera")
+	var middle := Vector3((top.rect.end.x + rock.rect.position.x) * 0.5, 0, ForestLayout.DAWN_BRIDGE_Z)
+	assert_eq(Ground.height_at(middle), 0.0, "sin el árbol, el barranco está abajo")
+	Ground.add(ForestLayout.dawn_bridge())
+	for t in 11:
+		var x := lerpf(top.rect.end.x - 0.5, rock.rect.position.x + 0.5, t / 10.0)
+		assert_eq(Ground.height_at(Vector3(x, 0, ForestLayout.DAWN_BRIDGE_Z)), h, "por el tronco se anda arriba (x %.1f)" % x)
+	var chest: Vector3 = RegionOne.CHESTS[&"e_falls_top"][2]
+	assert_true(rock.rect.has_point(Vector2(chest.x, chest.z)), "el cofre épico, en la Peña")
+	chest = RegionOne.CHESTS[&"r_millers_view"][2]
+	assert_true(top.rect.has_point(Vector2(chest.x, chest.z)), "el del mirador, en lo alto")
+	var bed: Vector3 = SapSpots.SPOTS[&"sd_falls"]["bed"]
+	assert_true(top.rect.has_point(Vector2(bed.x, bed.z)) and is_equal_approx(bed.y, h), "el semillero está arriba")
+	Ground.reset()
+
+
+## v1.0: cada mirador con loma se ve desde arriba: el punto está en lo alto, y al pie de la
+## loma todavía no cuenta.
+func test_lookouts_sit_on_hills() -> void:
+	Ground.reset()
+	for hill in ForestLayout.hills():
+		Ground.add(hill)
+	for id: StringName in ForestLayout.LOOKOUT_HILLS:
+		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
+		assert_eq(Ground.height_at(at), 1.3, "%s: el mirador está en lo alto" % id)
+		var foot := at + Vector3(ForestLayout.LOOKOUT_HILL * 0.5 + 0.5, 0, ForestLayout.LOOKOUT_HILL * 0.5 + 0.5)
+		assert_true(Vector2(foot.x - at.x, foot.z - at.z).length() > SideQuests.LOOKOUT_RADIUS, "%s: desde el pie no cuenta" % id)
+	Ground.reset()

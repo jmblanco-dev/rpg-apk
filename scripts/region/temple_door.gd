@@ -90,6 +90,9 @@ func _ready() -> void:
 			size = Vector3(SapSpots.RIVER_BARRIER, 3.0, 1.2)
 		&"shaft":
 			size = Vector3(SHAFT_RADIUS * 2.0, 3.0, SHAFT_RADIUS * 2.0)
+		&"fell":
+			# Tapa la salida de lo alto hacia el barranco (arriba, donde se anda).
+			size = Vector3(FELL_GAP, 5.4, 1.6)
 		_:
 			if outdoor and kind != &"pit":
 				size.x = SapSpots.OUTDOOR_GAP
@@ -107,6 +110,9 @@ func _ready() -> void:
 	add_child(_gate)
 	if kind not in [&"open", &"river"]:
 		_add_mesh(_gate, _mesh_for(kind), material)
+	if kind == &"fell":
+		# El árbol seco de pie al borde de lo alto: el nodo gira por su pie al caer.
+		_gate.position = FELL_BASE
 	if outdoor and kind in [&"ledge", &"stone"]:
 		# Más ancho, como el hueco entre las rocas del bosque.
 		_gate.scale = Vector3(1.4, 1.15, 1.2)
@@ -192,6 +198,8 @@ static func _mesh_for(part: StringName) -> Mesh:
 				_grate(parts)
 			&"shaft":
 				_shaft(parts)
+			&"fell":
+				_fell_tree(parts)
 		_meshes[part] = PropFactory.painted(parts)
 	return _meshes[part]
 
@@ -273,6 +281,34 @@ static func _shaft(parts: Array) -> void:
 		parts.append(_at(ball, Vector3(cos(angle), 0.0, sin(angle)) * (SHAFT_RADIUS - 0.05) + Vector3(0, 0.05, 0), Vector3(0.42, 0.16, 0.3) * size, STONE.darkened(0.25 + 0.06 * (k % 2)), Vector3(0, -angle, 0)))
 	# Raíz seca que cuelga por el borde (la que la savia despierta).
 	parts.append(_at(PropFactory.trunk(), Vector3(-0.9, 0.05, -0.9), Vector3(0.16, 1.3, 0.16), ROOT.lightened(0.1), Vector3(1.1, 0.8, 0)))
+
+
+## v1.0 (&"fell"): pie del árbol seco (local: Z hacia el otro lado), cuánto mide y lo que
+## tapa de ancho la salida de lo alto mientras sigue de pie.
+const FELL_BASE := Vector3(0.0, 2.4, -1.6)
+const FELL_LENGTH := 6.2
+const FELL_GAP := 2.4
+const DEADWOOD := Color(0.5, 0.45, 0.4)
+
+
+## Árbol seco y alto, sin hojas, con dos ramas rotas y el pie de raíces (su pie en el origen).
+static func _fell_tree(parts: Array) -> void:
+	var points := [Vector3(0, 0, 0), Vector3(0.06, 2.2, 0.02), Vector3(-0.05, 4.4, -0.04), Vector3(0.04, FELL_LENGTH, 0.0)]
+	var widths := [0.36, 0.3, 0.22, 0.13]
+	for i in points.size() - 1:
+		var limb := PropFactory._limb(points[i], points[i + 1], widths[i], widths[i + 1], 7)
+		parts.append([limb[0], limb[1], DEADWOOD.darkened(0.04 * i)])
+	for branch: Array in [[Vector3(0.05, 3.1, 0), Vector3(0.95, 4.0, 0.1)], [Vector3(-0.03, 4.0, 0), Vector3(-0.8, 4.9, -0.1)], [Vector3(0.0, 5.0, 0), Vector3(0.45, 5.7, 0.05)]]:
+		var limb := PropFactory._limb(branch[0], branch[1], 0.09, 0.04, 5)
+		parts.append([limb[0], limb[1], DEADWOOD])
+	for k in 4:
+		var angle := TAU * k / 4.0 + 0.4
+		var out := Vector3(cos(angle), 0, sin(angle))
+		var limb := PropFactory._limb(out * 0.15 + Vector3(0, 0.5, 0), out * 0.75 + Vector3(0, -0.05, 0), 0.16, 0.06, 5)
+		parts.append([limb[0], limb[1], DEADWOOD.darkened(0.1)])
+	# Hongos de repisa en el tronco (se ve que está muerto y blando).
+	for shelf: Array in [[Vector3(0.28, 1.4, 0.0), 0.0], [Vector3(-0.22, 2.6, 0.12), PI], [Vector3(0.18, 3.5, -0.12), 0.3]]:
+		parts.append(_at(PropFactory.box(), shelf[0], Vector3(0.3, 0.05, 0.24), Color(0.86, 0.72, 0.5), Vector3(0, shelf[1], 0)))
 
 
 ## Muro derrumbado: bloques caídos que tapan el hueco hasta media altura de un pilar.
@@ -422,6 +458,15 @@ func grow(animated: bool) -> void:
 			parts.append_array(SapRoots.vine(SapRoots.arc(start, foot, 0.2, 4), 0.18, 0.16))
 			parts.append_array(SapRoots.vine(climb_points(side), 0.17, 0.12))
 			parts.append_array(SapRoots.vine(SapRoots.arc(Vector3(-0.4, 0.1, side * 1.3), Vector3(-0.4, 0.1, -side * 1.6), 2.3, 9, 0.12), 0.09, 0.06))
+		&"fell":
+			# La raíz corre por lo alto hasta el pie del árbol y se le enrosca: lo empuja.
+			var foot := FELL_BASE + Vector3(0.0, 0.05, -0.5)
+			parts.append_array(SapRoots.vine(SapRoots.arc(start, foot, 0.25, 6), 0.2, 0.17))
+			var spiral: Array = [foot]
+			for k in 7:
+				var angle := k * 1.1
+				spiral.append(FELL_BASE + Vector3(cos(angle) * 0.42, 0.15 + k * 0.28, sin(angle) * 0.42))
+			parts.append_array(SapRoots.vine(spiral, 0.13, 0.07, SapRoots.ROOT_LIVE, 3))
 		&"stone":
 			parts.append_array(SapRoots.vine(SapRoots.arc(start, Vector3(0, 0.45, side * 0.2), 0.3, 6), 0.24, 0.16))
 			parts.append_array(SapRoots.vine(SapRoots.arc(start + Vector3(0.4, 0, 0), Vector3(0.6, 0.2, side * 0.6), 0.5, 5), 0.11, 0.07))
@@ -445,7 +490,7 @@ func grow(animated: bool) -> void:
 	_root.position = start
 	add_child(_root)
 	_add_mesh(_root, PropFactory.painted(parts), ToonMaterials.vertex_colored(0.3, true))
-	_gate_shape.set_deferred(&"disabled", kind not in [&"ledge", &"shaft"])
+	_gate_shape.set_deferred(&"disabled", kind not in [&"ledge", &"shaft", &"fell"])
 	if kind == &"ledge" or kind == &"shaft":
 		climb = Interactable.new()
 		climb.name = "Climb"
@@ -469,6 +514,28 @@ func grow(animated: bool) -> void:
 ## Lo que hace la raíz al terminar de crecer: aparta la roca, levanta la reja.
 func _finish_growth(side: float, animated: bool) -> void:
 	match kind:
+		&"fell":
+			# Cae hacia el otro lado y queda tumbado, hundido en la roca lo justo para andar
+			# por encima (el puente lo pone Ground en cuanto toca).
+			var lying := Vector3(PI * 0.5, 0, 0)
+			var rest := FELL_BASE - Vector3(0, 0.2, 0)
+			if animated:
+				var tween := create_tween()
+				tween.tween_property(_gate, ^"rotation", Vector3(-0.08, 0, 0), 0.35).set_trans(Tween.TRANS_SINE)
+				tween.tween_property(_gate, ^"rotation", lying, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tween.parallel().tween_property(_gate, ^"position", rest, 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+				tween.tween_callback(func() -> void:
+					Sfx.play(Sfx.UI_OPEN)
+					var far := to_global(Vector3(0, FELL_BASE.y, FELL_BASE.z + FELL_LENGTH * 0.8))
+					CombatFX.shockwave(far, Color(0.85, 0.8, 0.7), 3.0, 0.5)
+					CombatFX.burst(far + Vector3(0, 0.3, 0), Color(0.8, 0.72, 0.6), 26, 4.0, 0.14, 0.8, -6.0, 90.0)
+					_lay_bridge())
+				tween.tween_property(_gate, ^"rotation", lying - Vector3(0.05, 0, 0), 0.12)
+				tween.tween_property(_gate, ^"rotation", lying, 0.18)
+			else:
+				_gate.rotation = lying
+				_gate.position = rest
+				_lay_bridge()
 		&"stone":
 			var target := Vector3(1.9, 0, -side * 2.6)
 			if animated:
@@ -484,6 +551,25 @@ func _finish_growth(side: float, animated: bool) -> void:
 				create_tween().tween_property(_gate, ^"position:y", 2.25, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			else:
 				_gate.position.y = 2.25
+
+
+## El tronco caído hace de suelo entre lo alto y la Peña (ForestLayout.dawn_bridge).
+var _bridge_laid := false
+
+
+func _lay_bridge() -> void:
+	if _bridge_laid:
+		return
+	_bridge_laid = true
+	var holder := Node3D.new()
+	holder.name = "Bridge"
+	holder.top_level = true
+	add_child(holder)
+	holder.global_transform = Transform3D.IDENTITY
+	var bridge := ForestLayout.dawn_bridge()
+	TerraceBuilder._build_colliders(holder, bridge)
+	Ground.add(bridge)
+	_gate_shape.set_deferred(&"disabled", true)
 
 
 ## Puntos (locales) de la raíz por la que se trepa el muro, desde el lado `side`.

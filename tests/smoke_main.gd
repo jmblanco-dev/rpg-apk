@@ -1580,6 +1580,27 @@ func _check_temple() -> void:
 	await _frames(3)
 	forest_main.hud.dialogue.skip_all()
 	_check(bend_gate.is_open and story.flag("r1_sd_bend", false) and forest.is_free(SapSpots.SPOTS[&"sd_bend"]["gate"] + Vector3(0, 0, 0.6), 0.3), "el cántaro tiende un puente de raíces sobre el río")
+	# v1.0: lo alto de la cascada. El semillero tumba el árbol seco del borde y su tronco
+	# cruza el barranco hasta la Peña del Alba; se pasa andando por encima.
+	var falls_bed: Seedbed = forest.sap_beds[&"sd_falls"]
+	var falls_tree: TempleDoor = forest.sap_gates[&"sd_falls"]
+	var gap := Vector3((ForestLayout.FALLS_TOP.end.x + ForestLayout.DAWN_ROCK.position.x) * 0.5, 0, ForestLayout.DAWN_BRIDGE_Z)
+	_check(not falls_tree.is_open and Ground.height_at(gap) == 0.0 and absf(falls_bed.global_position.y - ForestLayout.FALLS_TOP_HEIGHT) < 0.05, "lo alto de la cascada: el semillero arriba y el árbol seco de pie, sin puente")
+	hero.global_position = falls_bed.global_position + Vector3(-1.4, 0, 0)
+	hero.facing = Vector3(1, 0, 0)
+	forest_jug._cooldown = 0.0
+	forest_jug.use()
+	for i in 300:
+		if Ground.height_at(gap) > 0.0:
+			break
+		await process_frame
+	forest_main.hud.dialogue.skip_all()
+	_check(falls_tree.is_open and story.flag("r1_sd_falls", false) and is_equal_approx(Ground.height_at(gap), ForestLayout.FALLS_TOP_HEIGHT), "el cántaro tumba el árbol seco: su tronco cruza el barranco hasta la Peña del Alba")
+	hero.global_position = Vector3(ForestLayout.FALLS_TOP.end.x - 1.2, ForestLayout.FALLS_TOP_HEIGHT, ForestLayout.DAWN_BRIDGE_Z)
+	await _frames(2)
+	var peak := Vector3(ForestLayout.DAWN_ROCK.position.x + 1.6, 0, ForestLayout.DAWN_BRIDGE_Z)
+	var crossed := await _walk_to(forest_main, hero, peak, 6.0)
+	_check(crossed and hero.global_position.y > ForestLayout.FALLS_TOP_HEIGHT - 0.2, "por el tronco se llega andando a la Peña (y %.2f)" % hero.global_position.y)
 	# v0.60.0: el canal del molino, un mirador de Sefi y la Prueba de la Penumbra.
 	var side := forest_main.region.side_quests as SideQuests
 	var region_state := forest_main.region.state as RegionState

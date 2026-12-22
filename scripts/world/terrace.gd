@@ -37,6 +37,17 @@ func add_slide(side: int, offset: float, width: float, run: float) -> Terrace:
 	return self
 
 
+## v1.0: un hueco en el borde sin rampa (por ahí se sale a un puente: el tronco del
+## semillero de la Peña del Alba). No baja: sin escalera ni tobogán y sin pared.
+func add_opening(side: int, offset: float, width: float) -> Terrace:
+	ramps.append({"side": side, "offset": offset, "width": width, "run": 0.0, "slide": false, "opening": true})
+	return self
+
+
+static func is_opening(ramp: Dictionary) -> bool:
+	return ramp.get("opening", false)
+
+
 func steps() -> int:
 	return maxi(2, roundi(height / STEP_RISE))
 
@@ -90,7 +101,7 @@ func height_at(point: Vector2) -> float:
 	if rect.has_point(point):
 		return height
 	for ramp in ramps:
-		if not ramp_rect(ramp).has_point(point):
+		if is_opening(ramp) or not ramp_rect(ramp).has_point(point):
 			continue
 		var t := ramp_progress(ramp, point)
 		if ramp["slide"]:
@@ -114,6 +125,6 @@ func covers(point: Vector2, margin: float = 0.0) -> bool:
 	if rect.grow(margin).has_point(point):
 		return true
 	for ramp in ramps:
-		if ramp_rect(ramp).grow(margin).has_point(point):
+		if not is_opening(ramp) and ramp_rect(ramp).grow(margin).has_point(point):
 			return true
 	return false

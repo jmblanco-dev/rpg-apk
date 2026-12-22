@@ -146,6 +146,7 @@ func prepare() -> void:
 	for i in RegionOne.FALL_STREAM.size() - 1:
 		_channel.append([RegionOne.FALL_STREAM[i], RegionOne.FALL_STREAM[i + 1]])
 	_avoid.append([_flat(RegionOne.MILL_HOUSE), 4.2])
+	_avoid.append_array(ForestDressing.avoid())
 	_bloom_centers = [[_flat(village[1]), 2.0, 13.0]]
 	for fig in RegionOne.FIGS:
 		_bloom_centers.append([_flat(fig), 2.5, 9.0])

@@ -31,9 +31,12 @@ const SPOTS := {
 	&"sd_crest": {"name": "Cornisa de la Cresta", "place": RegionOne.FOREST, "floor": 0,
 		"bed": Vector3(107.0, 0.0, -2.9), "gate": Vector3(106.0, 0.0, -6.15), "yaw": 0.298, "kind": &"ledge",
 		"inside": Vector3(105.0, 0.0, -12.0), "chest": &"r_crest_ledge"},
-	&"sd_falls": {"name": "Lo alto de la cascada", "place": RegionOne.FOREST, "floor": 0,
-		"bed": Vector3(24.85, 0.0, -86.2), "gate": Vector3(25.0, 0.0, -89.6), "yaw": -0.044, "kind": &"ledge",
-		"inside": Vector3(25.0, 0.0, -95.0), "chest": &"e_falls_top"},
+	# v1.0: lo alto de la cascada se sube andando (sendero del molinero); su semillero hace
+	# crecer una raíz que tumba el árbol seco del borde sobre el barranco: el tronco es el
+	# puente a la Peña del Alba, donde nace el agua (&"fell"; el semillero está arriba).
+	&"sd_falls": {"name": "Peña del Alba", "place": RegionOne.FOREST, "floor": 0,
+		"bed": Vector3(30.2, 2.4, -93.2), "gate": Vector3(34.2, 0.0, -94.6), "yaw": PI * 0.5, "kind": &"fell",
+		"inside": Vector3(40.0, 0.0, -94.6), "chest": &"e_falls_top"},
 	# v0.60.0: la reja de la alberca vieja no la abre una raíz sino el agua del canal del
 	# molino («by»: la abre esa misión, SideQuests; no tiene semillero: «bed» es la última
 	# compuerta, desde donde se llega).

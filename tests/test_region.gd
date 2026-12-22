@@ -593,6 +593,25 @@ func test_outdoor_sap_gates_grow() -> void:
 	assert_true((gates[&"ledge"] as TempleDoor).climb != null, "por el derrumbe se trepa")
 	assert_true((gates[&"river"] as TempleDoor).climb == null, "el puente se cruza andando")
 	host.free()
+	# v1.0: el árbol seco de lo alto (&"fell") cae al regarlo y su tronco pasa a ser suelo.
+	Ground.reset()
+	var holder := Node3D.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(holder)
+	var spot: Dictionary = SapSpots.SPOTS[&"sd_falls"]
+	var tree := TempleDoor.new()
+	tree.setup(&"sd_falls", spot["kind"], spot["bed"], true)
+	tree.position = spot["gate"]
+	tree.rotation.y = spot["yaw"]
+	holder.add_child(tree)
+	if not tree.is_node_ready():
+		tree.notification(Node.NOTIFICATION_READY)
+	var middle := Vector3((ForestLayout.FALLS_TOP.end.x + ForestLayout.DAWN_ROCK.position.x) * 0.5, 0, ForestLayout.DAWN_BRIDGE_Z)
+	assert_eq(Ground.height_at(middle), 0.0, "de pie, no hay puente")
+	tree.open(false)
+	assert_true(tree.is_open and tree.climb == null, "cae y se cruza andando")
+	assert_eq(Ground.height_at(middle), ForestLayout.FALLS_TOP_HEIGHT, "el tronco caído es suelo")
+	holder.free()
+	Ground.reset()
 
 
 ## El piso de la cueva se guarda; las Raíces hondas tienen sus niveles, sus guardianes y

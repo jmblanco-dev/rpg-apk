@@ -99,17 +99,25 @@ const CLIFFS: Array = [
 	[Vector2(99, -4), Vector2(103.32, -5.33)],
 	[Vector2(-26, -48), Vector2(-6, -53)],
 	# Tras la cascada: la pared de la que cae (el hueco central lo cierran sus rocas).
-	# v0.59.0: con un derrumbe (paso sd_falls) que sube a lo alto (el resto, al final).
-	[Vector2(16, -90), Vector2(22.2, -89.72)],
+	# v1.0: lo alto ya no se sube por el derrumbe del cántaro sino por el sendero del
+	# molinero, una escalera estrecha detrás del molino (el hueco al este de este tramo).
+	[Vector2(16, -90), Vector2(28.2, -89.45)],
 	[Vector2(46, -89.2), Vector2(57.5, -90)],
 	[Vector2(12, -58), Vector2(26, -52)],
 	# v0.59.0: el resto de la cara de la Cresta y su cornisa; el resto de la pared de la
 	# cascada y los lados de lo alto.
 	[Vector2(108.68, -6.97), Vector2(112, -8)],
 	[Vector2(99, -4), Vector2(98.6, -18), Vector2(112.5, -18.5), Vector2(112, -8)],
-	[Vector2(27.8, -89.48), Vector2(34, -89.2)],
+	# v1.0: el lado este de lo alto tiene un barranco (paso sd_falls: el árbol que cae y hace
+	# de puente hasta la Peña del Alba, sobre el nacimiento de la cascada).
+	[Vector2(34, -89.2), Vector2(34.1, -91.8)],
 	[Vector2(16, -90), Vector2(15.6, -99)],
-	[Vector2(34, -89.2), Vector2(34.4, -99)],
+	[Vector2(34.3, -97.4), Vector2(34.4, -99)],
+	# v1.0: el valle escondido del escarpe norte: una hoya cerrada de roca a la que sólo se
+	# entra por una grieta estrecha del sur, tapada por un pino.
+	[Vector2(-27.0, -84.0), Vector2(-27.4, -99.5)],
+	[Vector2(-27.0, -84.0), Vector2(-34.6, -84.4)],
+	[Vector2(-40.0, -84.6), Vector2(-46.0, -84.0), Vector2(-46.4, -99.5)],
 ]
 
 ## Raíces gigantes caídas (no se pasan por encima): [inicio, fin]. Las dos que cierran
@@ -455,8 +463,15 @@ static func corner_center(point: Vector2) -> Vector2:
 
 ## ¿No se puede estar aquí (con `clearance` de holgura)? Fuera del mapa, en el río (salvo
 ## en los cruces), en un acantilado o en una raíz. No cuenta árboles ni piezas sueltas.
+## v1.0: las peñas de detrás de la cortina (ForestBuilder._build_grotto, su colisión) cierran
+## lo de detrás de la cascada: lo alto sólo se alcanza por arriba.
+const FALLS_BACK := Rect2(34.8, -89.2, 10.4, 2.4)
+
+
 static func blocked(point: Vector2, clearance: float = 0.0) -> bool:
 	if edge_distance(point) > -clearance:
+		return true
+	if FALLS_BACK.grow(clearance).has_point(point):
 		return true
 	if river_distance(point) < RIVER_WIDTH * 0.5 + clearance and not at_crossing(point):
 		return true
@@ -532,7 +547,66 @@ static func hills() -> Array[Terrace]:
 	var scarp := Terrace.make(Rect2(-19.0, -50.0, 7.0, 5.0), 1.5) \
 		.add_stairs(Terrace.Side.SOUTH, -1.6, 2.2, 3.0) \
 		.add_slide(Terrace.Side.EAST, 0.8, 1.8, 2.0)
-	return [scarp]
+	var list: Array[Terrace] = [scarp, falls_top(), dawn_rock()]
+	# v1.0: cada mirador está en una loma baja con su escalera (se sube a mirar).
+	for id: StringName in LOOKOUT_HILLS:
+		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
+		var side: int = LOOKOUT_HILLS[id]
+		list.append(Terrace.make(Rect2(at.x - LOOKOUT_HILL * 0.5, at.z - LOOKOUT_HILL * 0.5, LOOKOUT_HILL, LOOKOUT_HILL), 1.3)
+			.add_stairs(side, 0.0, 1.8, 2.4))
+	return list
+
+
+## Estilo de cada loma: las mesetas de lo alto de la cascada, entre peñas, y las lomas de
+## los miradores llevan menos adorno (presupuesto de triángulos: docs/AUDIT_V1.md §15).
+static func hill_style(hill: Terrace) -> Dictionary:
+	if hill.height >= FALLS_TOP_HEIGHT - 0.01:
+		return TerraceBuilder.sparse_earth(1000.0, 0.0)
+	if hill.rect.size.x <= LOOKOUT_HILL + 0.01:
+		return TerraceBuilder.sparse_earth(2.2, 0.1)
+	return TerraceBuilder.EARTH
+
+
+## v1.0: miradores en loma y el lado de su escalera (el de la Ciénaga está junto al camino).
+const LOOKOUT_HILLS := {
+	&"withered": Terrace.Side.SOUTH, &"waterfall": Terrace.Side.SOUTH, &"fig_glade": Terrace.Side.EAST,
+	&"hollow": Terrace.Side.NORTH, &"ridge": Terrace.Side.WEST,
+}
+const LOOKOUT_HILL := 4.6
+## Lo alto de la cascada (v1.0): una meseta de verdad, en el hueco entre las peñas de
+## detrás de la pared. Se sube por el sendero del molinero (la escalera del sur, junto al
+## lado este) y, regando el semillero, el árbol seco cae al este y hace de puente.
+const FALLS_TOP := Rect2(17.4, -98.4, 16.0, 7.6)
+const FALLS_TOP_HEIGHT := 2.4
+## Eje de la escalera del sendero del molinero.
+const MILLER_STAIR_X := 30.6
+## La Peña del Alba: donde nace la cascada, al otro lado del barranco.
+const DAWN_ROCK := Rect2(36.2, -98.2, 9.6, 7.0)
+## El puente del árbol caído (fila de z, ancho).
+const DAWN_BRIDGE_Z := -94.6
+const DAWN_BRIDGE_WIDTH := 1.4
+
+
+static func falls_top() -> Terrace:
+	var center := FALLS_TOP.get_center()
+	return Terrace.make(FALLS_TOP, FALLS_TOP_HEIGHT) \
+		.add_stairs(Terrace.Side.SOUTH, MILLER_STAIR_X - center.x, 1.6, 3.6) \
+		.add_opening(Terrace.Side.EAST, DAWN_BRIDGE_Z - center.y, DAWN_BRIDGE_WIDTH)
+
+
+static func dawn_rock() -> Terrace:
+	return Terrace.make(DAWN_ROCK, FALLS_TOP_HEIGHT) \
+		.add_opening(Terrace.Side.WEST, DAWN_BRIDGE_Z - DAWN_ROCK.get_center().y, DAWN_BRIDGE_WIDTH)
+
+
+## El tronco caído entre lo alto y la Peña (sólo existe cuando cae: Ground.add).
+static func dawn_bridge() -> Terrace:
+	var west := FALLS_TOP.end.x - 0.4
+	var east := DAWN_ROCK.position.x + 0.4
+	var area := Rect2(west, DAWN_BRIDGE_Z - DAWN_BRIDGE_WIDTH * 0.5, east - west, DAWN_BRIDGE_WIDTH)
+	return Terrace.make(area, FALLS_TOP_HEIGHT) \
+		.add_opening(Terrace.Side.WEST, 0.0, DAWN_BRIDGE_WIDTH) \
+		.add_opening(Terrace.Side.EAST, 0.0, DAWN_BRIDGE_WIDTH)
 
 
 ## Puntos que el decorado no puede tapar (lo que pone RegionDirector y los sitios fijos).
@@ -578,6 +652,7 @@ static func reserved_points() -> Array[Vector3]:
 		var angle := TAU * k / 7.0
 		list.append(SideQuests.DUSK_CENTER + Vector3(cos(angle), 0, sin(angle)) * 4.6)
 	list.append(SideQuests.DUSK_GATE)
+	list.append_array(ForestDressing.reserved())
 	return list
 
 
