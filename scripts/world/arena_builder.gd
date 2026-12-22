@@ -100,6 +100,10 @@ func _ready() -> void:
 
 
 func build() -> void:
+	# La plaza es pequeña (v1.0): partida en celdas de 10 m quedaban ~260 lotes de 1–6
+	# piezas, y cada uno dibujaba su sombra aparte (~120 llamadas sólo de sombras). Con
+	# `shadow_whole`, la sombra de cada pieza va en un único lote, como en el templo.
+	_batch.shadow_whole = true
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
 	_noise.frequency = 0.07

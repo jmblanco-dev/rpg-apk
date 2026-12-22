@@ -315,3 +315,35 @@ Sin enemigos, todos por debajo de 100 000. Con un grupo de 5, sólo la higuera 3
 
 - Comprobarlo en Android.
 - La higuera 3: el suelo de los trozos (~16 000) y el decorado fundido (~14 000).
+
+## 12. Fase D (sombras de interiores y textos)
+
+Pruebas: **414 correctas** y **Smoke: OK, 643 ✓**.
+
+**Medido el resto de la región 1** (llamadas visibles + de sombra):
+
+| Lugar | Antes | Después |
+| --- | --- | --- |
+| Plaza (0,0) | 119 + **118** | 119 + 26 |
+| Plaza (8,8) | 128 + **132** | 129 + 22 |
+| Cueva (0,0) | 100 + 54 | 98 + 39 |
+| Cueva (8,8) | 83 + 65 | 83 + 40 |
+| Guarida del Draco (0,0) | 60 + 28 | 60 + 5 |
+| Guarida del Draco (8,8) | 44 + 23 | 45 + 4 |
+| Templo | 52 + 9 | sin cambios |
+
+**Causa:** en la plaza, la cueva y la guarida el decorado se parte en celdas de 10 m. Quedaban
+cientos de lotes de 1–6 piezas, y cada uno dibujaba su sombra aparte. Ahora usan
+`MeshBatcher.shadow_whole` como el templo: una sombra por pieza para toda la sala. El bosque no
+cambia (su mapa es demasiado grande para esa sombra única).
+
+**Comprobado:** captura de la plaza antes y después, idénticas.
+
+**Textos:** quedaban tres frases en masculino dirigidas al jugador:
+- «¡Un Viajero!» (Bram) → «¡Alguien que viene de fuera!»
+- «cuando estés listo» (talentos) → «cuando llegue el momento»
+- «te veo flaco» (aldeana) → «te veo sin fuerzas»
+
+**Herramienta:** `measure_combat` termina en lugares sin campamentos (la plaza) en vez de colgarse.
+
+**Pendiente:** verificar en Android; jugar los jefes con las cifras de la fase B.

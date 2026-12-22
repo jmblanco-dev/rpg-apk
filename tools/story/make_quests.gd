@@ -79,7 +79,7 @@ func _initialize() -> void:
 		[L, "El campo de alrededor sirve para entrenar. Y ese de la forja es Bram: ¡ve a saludarle!"],
 	])
 	forge.outro = _lines([
-		[B, "¡Un Viajero! Trae lo que encuentres y lo dejo como nuevo."],
+		[B, "¡Alguien que viene de fuera! Trae lo que encuentres y lo dejo como nuevo."],
 		[B, "Con oro subo el nivel de tus piezas. Lo demás, ya lo irás viendo."],
 	])
 	forge.reward_gold = 150

@@ -25,6 +25,8 @@ var calm := false
 
 
 func build() -> void:
+	# Sala pequeña (v1.0): una sombra por pieza y no por celda (MeshBatcher.shadow_whole).
+	_batch.shadow_whole = true
 	half_size = RegionOne.LAIR_HALF
 	_place = RegionOne.LAIR
 	_floor = 0

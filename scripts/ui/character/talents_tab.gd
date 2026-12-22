@@ -89,7 +89,7 @@ func _build_locked() -> void:
 		var width := rect.size.x - x - 40.0
 		if by_story:
 			UiStyle.text(banner, Vector2(x, 62), "Los talentos llegarán más adelante", 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, width, 8)
-			UiStyle.text(banner, Vector2(x, 96), "Sigue las misiones de Lumo: te los enseñará cuando estés listo.", 17, Color(0.8, 0.8, 0.94), HORIZONTAL_ALIGNMENT_LEFT, width, 5)
+			UiStyle.text(banner, Vector2(x, 96), "Sigue las misiones de Lumo: te los enseñará cuando llegue el momento.", 17, Color(0.8, 0.8, 0.94), HORIZONTAL_ALIGNMENT_LEFT, width, 5)
 			return
 		UiStyle.text(banner, Vector2(x, 50), "Se desbloquean en el nivel %d" % unlock_level, 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, width, 8)
 		UiStyle.text(banner, Vector2(x, 78), "Derrota enemigos y completa misiones para ganar experiencia.", 16, Color(0.8, 0.8, 0.94), HORIZONTAL_ALIGNMENT_LEFT, width, 5)

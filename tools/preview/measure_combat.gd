@@ -127,6 +127,11 @@ func _run() -> void:
 		foe.queue_free()
 		for i in 10:
 			await process_frame
+	# Sin campamentos (la plaza): no hay grupo que medir.
+	if kinds.is_empty():
+		print("Sin enemigos de campamento en %s: no se mide el grupo." % place)
+		quit()
+		return
 	# Un grupo mezclado como los de los campamentos.
 	for k in group:
 		var kind: StringName = kinds[k % kinds.size()]

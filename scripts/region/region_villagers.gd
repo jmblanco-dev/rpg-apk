@@ -13,7 +13,7 @@ const FOLK := {
 		Stage.GREY: ["Mis hierbas salen grises y no huelen a nada. Ni la menta, fíjate.", "Desde que llegó el gris, guiso sin sal… porque ni la sal sabe."],
 		Stage.WAKING: ["¡Esta mañana una hoja de salvia olía! Poquito, pero olía.", "Si ves setas de luz, tráemelas. Digo, a Rama. A mí me dan miedo."],
 		Stage.FIGS: ["Tres higueras despiertas. Hoy he llorado pelando cebollas, ¡y de alegría!", "Dicen que el templo se abre con fuego, piedra y luz. Yo me quedo con las hierbas."],
-		Stage.TEMPLE: ["¿Has entrado en el templo? Mi abuela decía que allí la luz se guardaba en tarros.", "Ten cuidado ahí dentro. Y come algo, que te veo flaco."],
+		Stage.TEMPLE: ["¿Has entrado en el templo? Mi abuela decía que allí la luz se guardaba en tarros.", "Ten cuidado ahí dentro. Y come algo, que te veo sin fuerzas."],
 		Stage.RESTORED: ["¡Huele a bosque! A tierra mojada, a resina… a todo a la vez.", "Te he guardado un tarro de miel de higo. Bueno, me lo he comido. Pero te lo había guardado."],
 	}],
 	&"tilo": ["Tilo", Vector3(87.5, 0.0, 81.0), {
