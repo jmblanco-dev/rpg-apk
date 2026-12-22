@@ -1752,6 +1752,7 @@ func _check_lair(forest_main: Node, story: StoryProgress) -> Node:
 		dragon.take_hit(roundi(dragon.health.max_health * 0.08), dragon.global_position + Vector3(1, 0, 0), 0.0, false)
 		await _frames(8)
 	_check(dragon.health.get_ratio() >= SylvarynAI.FLY_RATIO and dragon.is_alive(), "una ulti no se salta el vuelo del Draco (%.0f %%)" % (dragon.health.get_ratio() * 100.0))
+	await _check_dragon_moves(lair_main, dragon, diver)
 	_unguard(dragon)
 	dragon.take_hit(999999, dragon.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(150)
@@ -1766,6 +1767,77 @@ func _check_lair(forest_main: Node, story: StoryProgress) -> Node:
 	if back:
 		_check(back.get_node("Player").global_position.distance_to(RegionOne.LAIR_DOOR) < 6.0, "al salir se vuelve a la boca de la Hondonada")
 	return back
+
+
+## v1.0: los ataques nuevos del Draco. Raíces si el héroe se queda lejos, picado por una
+## franja al acabar de planear (y aturdido al tocar tierra) y el Pulso de Penumbra.
+func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
+	var ai := dragon.brain as SylvarynAI
+	diver.health.invulnerable = true
+	var nest := RegionOne.LAIR_NEST
+	# Raíces: el héroe se queda en el borde, lejos del Draco.
+	var far_spot := nest + Vector3(9.0, 0, 7.0)
+	var rooted := false
+	var root_near := false
+	for i in 900:
+		main.hud.dialogue.skip_all()
+		if ai.state in [SylvarynAI.State.CHASE, SylvarynAI.State.RECOVER, SylvarynAI.State.ROOTS_WINDUP, SylvarynAI.State.ROOTS, SylvarynAI.State.BREATH_WINDUP, SylvarynAI.State.BREATH]:
+			diver.global_position = far_spot
+		if ai.state == SylvarynAI.State.ROOTS:
+			rooted = true
+			for seed: Dictionary in ai._seeds:
+				if seed["root"] and Vector2(seed["at"].x - far_spot.x, seed["at"].z - far_spot.z).length() < 1.0:
+					root_near = true
+		if root_near:
+			break
+		await process_frame
+	_check(rooted and root_near, "lejos del Draco brotan raíces bajo los pies del héroe")
+	# Picado: despega, planea, marca la franja, baja por ella y se queda aturdido.
+	for i in 600:
+		if ai.state == SylvarynAI.State.CHASE:
+			break
+		await process_frame
+	if ai.phase < 2:
+		ai.phase = 2
+	ai._flight_timer = 0.0
+	diver.global_position = nest + Vector3(4.0, 0, 3.0)
+	var lane_seen := false
+	var dove := false
+	var stunned := false
+	for i in 1500:
+		main.hud.dialogue.skip_all()
+		if ai.state == SylvarynAI.State.LAND_WINDUP and ai._lane.visible:
+			lane_seen = true
+		if ai.state == SylvarynAI.State.DIVE:
+			dove = true
+		if dove and ai.state == SylvarynAI.State.STUNNED:
+			stunned = not dragon.health.invulnerable and ai.flight < 0.05
+			break
+		await process_frame
+	_check(lane_seen and dove and stunned, "el Draco marca una franja, baja en picado por ella y se queda aturdido [franja %s · picado %s · aturdido %s]" % [lane_seen, dove, stunned])
+	# Pulso de Penumbra: dos anillos; el héroe quieto a 5 m se lleva el golpe del primero.
+	for i in 600:
+		if ai.state == SylvarynAI.State.CHASE:
+			break
+		await process_frame
+	ai.phase = 3
+	ai._pulse_timer = 0.0
+	ai._cooldown = 0.0
+	ai._flight_timer = 999.0
+	var rings := 0
+	var ring_hit := false
+	for i in 400:
+		main.hud.dialogue.skip_all()
+		diver.global_position = Vector3(dragon.global_position.x + 5.0, 0, dragon.global_position.z)
+		rings = maxi(rings, ai._pulses.size())
+		for ring: Dictionary in ai._pulses:
+			ring_hit = ring_hit or ring["hit"]
+		if ring_hit and ai._pulses.is_empty():
+			break
+		await process_frame
+	_check(rings == SylvarynAI.PULSE_RINGS and ring_hit, "el Pulso de Penumbra suelta %d anillos y alcanza a quien se queda quieto" % rings)
+	ai.phase = 2
+	diver.health.invulnerable = false
 
 
 ## Fase D: el altar de portales de la Plaza, el mapa del mundo y la llegada a las Dunas.

@@ -231,7 +231,7 @@ momento de golpear. Con media vida se enfurece (avisa un 20 % antes y brotan má
 | Golem Escarcha | Romper puntos débiles (rotura de guardia) |
 | Salamandra Cenicienta | Zonas del suelo que queman (como `LingeringField`) |
 | Roc de Niebla | Enemigo en el aire: atacar cuando baja |
-| Sylvaryn ✅ (semanal) | Fases: tierra, vuelo con semillas y coraza que romper |
+| Sylvaryn ✅ (semanal) | Fases: tierra (raíces si te alejas), vuelo con semillas y picado, coraza que romper y pulsos de Penumbra |
 | Noctra | Combate de equilibrio: no se gana bajando su vida, sino encendiendo altares de día y de noche |
 
 **Los Dracos guardianes** (v0.82.0, jefes semanales, `WeeklyBoss`): bajo cada cristal duerme un
@@ -241,12 +241,17 @@ Uno por región, con el tema de su región: **Sylvaryn** (Bosque, hecho), Solkha
 Glacivern (hielo), Pyrrhavel (fuego), Aerothyn (cielo) y Umbravel (sombra).
 
 **Sylvaryn, el Draco de Musgo** (`SylvarynModel` + `SylvarynAI` + `SylvarynAnimator`,
-`scenes/enemies/sylvaryn.tscn`): dragón de musgo con alas de hoja y un núcleo de savia en el
-pecho. Vive en la Hondonada del Draco (`LairBuilder`), un claro redondo de raíces. Se llega
-con «El latido bajo el templo» (Lumo, la leyenda de Rama, Sefi marca la Hondonada, el mural
-lumenari). Tres fases: en tierra muerde, barre con la cola y escupe esporas; al 60 % vuela y
-siembra semillas que estallan, y cae aturdido; al 25 % la Penumbra lo cubre con una coraza que
-hay que romper e invoca dos apagados. Al calmarlo, el musgo de la Hondonada se enciende.
+`scenes/enemies/sylvaryn.tscn`): dragón robusto de piel verde azulada con un manto de musgo
+claro, cuernos de hueso con hojas otoñales, alas de hoja de tres dedos, flores que brillan en el
+lomo y un núcleo de savia en el pecho (rediseño de v1.0). Vive en la Hondonada del Draco
+(`LairBuilder`), un claro redondo de raíces. Se llega con «El latido bajo el templo» (Lumo, la
+leyenda de Rama, Sefi marca la Hondonada, el mural lumenari). Tres fases: en tierra muerde,
+barre con la cola, escupe esporas y, si te quedas lejos, hace brotar raíces bajo tus pies una
+tras otra; al 60 % vuela y siembra semillas que estallan (sueltas o en corro), marca una franja
+y baja en picado por ella, y se queda aturdido; desde ahí encadena mordisco y coletazo; al 25 %
+la Penumbra lo cubre con una coraza que hay que romper, invoca dos apagados y suelta el Pulso
+de Penumbra, dos anillos que se esquivan rodando a través. Al calmarlo, el musgo de la
+Hondonada se enciende.
 
 Mazmorras: un santuario por región, de 3 a 5 salas cortas con un rompecabezas que usa el poder del
 farol más reciente.

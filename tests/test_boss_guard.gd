@@ -46,3 +46,37 @@ func test_only_big_bosses_get_a_guard() -> void:
 	for path in ["gel_guard", "ash_wolf", "root_wraith"]:
 		var data := load("res://resources/enemies/%s.tres" % path) as EnemyData
 		assert_false(data.rank == EnemyData.Rank.BOSS and data.max_health >= EnemyBrain.GUARD_MIN_HEALTH, "%s sin freno" % path)
+
+
+## v1.0: el Draco rediseñado cabe en lo que cuesta el Ciervo (~4 500 triángulos) y en pocas
+## llamadas; sus ojos y flores brillan con él.
+func test_dragon_model_budget() -> void:
+	var node: Node3D = load("res://scenes/enemies/sylvaryn.tscn").instantiate()
+	var model := node.get_node("Model") as SylvarynModel
+	model.apply_data(load("res://resources/enemies/sylvaryn.tres"))
+	var triangles := 0
+	var calls := 0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		for k in mesh.mesh.get_surface_count():
+			var arrays := mesh.mesh.surface_get_arrays(k)
+			var index = arrays[Mesh.ARRAY_INDEX]
+			triangles += (index.size() if index != null else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+		var material := mesh.material_override
+		calls += 2 if material and material.next_pass else 1
+	assert_true(triangles <= 4800, "%d triángulos" % triangles)
+	assert_true(calls <= 16, "%d llamadas" % calls)
+	assert_eq(model.wings.size(), 2)
+	assert_eq(model.legs.size(), 4)
+	assert_eq(model.tail.size(), 3)
+	node.free()
+
+
+## El Pulso de Penumbra crece de 0 a PULSE_RADIUS y no existe antes de salir.
+func test_dragon_pulse_grows() -> void:
+	assert_eq(SylvarynAI.pulse_radius(-0.1), -1.0, "el segundo anillo aún no ha salido")
+	assert_eq(SylvarynAI.pulse_radius(0.0), 0.0)
+	assert_true(SylvarynAI.pulse_radius(SylvarynAI.PULSE_TIME * 0.5) > SylvarynAI.PULSE_RADIUS * 0.5, "sale deprisa y frena")
+	assert_true(is_equal_approx(SylvarynAI.pulse_radius(SylvarynAI.PULSE_TIME), SylvarynAI.PULSE_RADIUS))
+

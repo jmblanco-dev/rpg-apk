@@ -4,6 +4,8 @@ extends Node
 ## alas plegadas, camina, echa la cabeza atrás y muerde, gira el cuerpo para el coletazo,
 ## alza el cuello y abre la boca para el aliento, despliega las alas y sube al despegar,
 ## planea con aleteos lentos, cae al aterrizar y se queda con la cabeza gacha aturdido.
+## v1.0: se alza y pisa para las raíces, baja en picado con las alas recogidas y se
+## agazapa con el núcleo encendido antes del Pulso de Penumbra.
 ## Al morir (calmarse) se enrosca y se tumba, con el núcleo apagado.
 
 @export var ai_path: NodePath = ^"../AI"
@@ -93,6 +95,36 @@ func _process(delta: float) -> void:
 			goal["pitch"] = -0.15 if _ai.state == S.TAKEOFF else 0.05
 			goal["neck"] = 0.15
 			goal["tail"] = sin(_time * 2.0) * 0.4
+		S.DIVE:
+			# Alas recogidas hacia atrás y morro abajo.
+			goal["wing"] = 0.55
+			goal["flap"] = -0.4
+			goal["pitch"] = 0.35
+			goal["neck"] = 0.3
+			goal["jaw"] = 0.4
+		S.ROOTS_WINDUP:
+			# Se alza sobre las patas traseras para pisar.
+			var k := clampf(t / _ai.roots_windup, 0.0, 1.0)
+			goal["pitch"] = -0.32 * k
+			goal["neck"] = -0.35 * k
+			goal["jaw"] = 0.4 * k
+			goal["wing"] = 0.35 * k
+			goal["glow"] = 1.0 + k
+		S.ROOTS:
+			# Pisotón y luego quieto, con la boca abierta (el momento de acercarse).
+			goal["pitch"] = 0.12 if t < 0.25 else 0.0
+			goal["neck"] = 0.3
+			goal["neck_up"] = 0.15
+			goal["jaw"] = 0.35
+			goal["glow"] = 1.6
+		S.PULSE_WINDUP:
+			# Se agazapa con las alas a medio abrir y el núcleo encendido.
+			var k := clampf(t / _ai.pulse_windup, 0.0, 1.0)
+			goal["pitch"] = 0.12 * k
+			goal["neck"] = 0.45 * k
+			goal["wing"] = 0.6 * k
+			goal["flap"] = -0.3 * k
+			goal["glow"] = 1.0 + 2.0 * k
 		S.LAND:
 			goal["wing"] = 0.7
 			goal["pitch"] = 0.15

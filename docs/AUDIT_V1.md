@@ -417,3 +417,20 @@ piedras del talud de las mesetas altas (quedan tras las peñas), se aclararon la
 los miradores y las piezas nuevas van en un lote por sitio y con una sola malla de piedra.
 Sin verificar en Android.
 
+## 16. Fase H (el Draco semanal: diseño y combate)
+
+Sylvaryn es el combate que más se repite de la región (premio semanal), así que se le dio
+más lectura y más que aprender en cada fase.
+
+| Cambio | Antes | Ahora | Estado |
+|---|---|---|---|
+| Modelo | Verde claro de cuello largo y patas finas; las alas plegadas en abanico | Dragón robusto: piel verde azulada oscura con manto de musgo claro, vientre de corteza, cresta de placas, cuernos de hueso con hojas otoñales, cabeza grande, patas gruesas con garras claras, alas de hoja de tres dedos plegadas sobre el lomo y flores que brillan con el núcleo. 4 466 triángulos (antes 3 278; el Ciervo, 4 345) | Implementado · Probado (unitaria de coste) · Inspeccionado visualmente |
+| Raíces que persiguen | Lejos del Draco no pasaba nada: se acercaba andando | Si el héroe pasa 1,6 s fuera de 7,5 m, pisa y brotan 4 raíces bajo sus pies, una cada 0,6 s (círculo que se llena en 0,8 s). Mientras, el Draco no se mueve | Implementado · Probado (smoke) · Inspeccionado visualmente |
+| Picado | Al acabar de planear caía sobre el héroe | Marca una franja hasta el borde del claro que sigue al héroe y se fija al 70 %; baja por ella, golpea una vez al pasar y se queda aturdido 3,5 s. Planea 7,5 s (antes 9) y las semillas salen a veces en corro de tres | Implementado · Probado (smoke) · Inspeccionado visualmente |
+| Combo | — | Desde la fase 2, si tras el mordisco el héroe está a un lado, encadena el coletazo | Implementado |
+| Pulso de Penumbra | — | En la fase 3, cada 11 s, se agazapa 1,1 s y suelta dos anillos violetas (0,75 s entre ellos) que se esquivan rodando a través | Implementado · Probado (unitaria y smoke) · Inspeccionado visualmente |
+
+Herramienta nueva: `tools/preview/capture_dragon.gd` (fotos del Draco en guardia, raíces,
+franja del picado y pulso). Sin jugar a mano: falta ajustar el daño y los tiempos jugando,
+y verificar en Android.
+
