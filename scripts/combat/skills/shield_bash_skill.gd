@@ -56,8 +56,8 @@ class Action extends SkillAction:
 			if enemy in _hit:
 				continue
 			_hit.append(enemy)
-			player.combat.deal_damage(enemy, bash.damage_multiplier, bash.knockback, player.global_position, -1, true)
-			enemy.stun(bash.stun_time * player.stats.get_value(Stat.IMPACT))
+			if player.combat.deal_damage(enemy, bash.damage_multiplier, bash.knockback, player.global_position, -1, true) > 0:
+				enemy.stun(bash.stun_time * player.stats.get_value(Stat.IMPACT))
 			var to_enemy := enemy.global_position - player.global_position
 			ShieldBashFX.impact(player.global_position + to_enemy * 0.5 + Vector3(0, 0.9, 0), bash.fx_color)
 			CombatFX.hitstop(0.06)

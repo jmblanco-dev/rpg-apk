@@ -386,7 +386,10 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	var damage := _player.stats.outgoing_damage(weapon.get_damage() * scale, critical, kind as CharacterStats.DamageKind)
 	var number := CombatFX.hit_kind(critical, kind == CharacterStats.DamageKind.ELEMENTAL, advantage)
 	# Impacto (Fuerza según el arma): más empuje.
-	enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill, number)
+	if not enemy.take_hit(damage, source_position, knockback * _player.stats.get_value(Stat.IMPACT), critical, weapon.data.family_id, from_skill, number):
+		# v1.0: golpe parado (escudo de élite, invulnerable): ni cargas, ni robo de vida, ni
+		# efectos elementales, ni maná por golpe.
+		return 0
 	if critical:
 		# Sacudida leve en los críticos (los básicos normales no sacuden: prompt de combate).
 		CombatFX.shake(0.22)

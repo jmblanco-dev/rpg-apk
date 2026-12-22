@@ -28,6 +28,13 @@ func _physics_process(delta: float) -> void:
 	if enemy == null or not enemy.is_alive() or enemy.dormant:
 		_cancel()
 		return
+	# v1.0: aturdido (escudo, savia, nova…) no golpea: el aviso en curso se corta y el
+	# reloj no corre. Antes el anillo salía igual y castigaba al que lo había aturdido.
+	if enemy.is_stunned():
+		if _windup >= 0.0:
+			_cancel()
+			_timer = maxf(_timer, 1.5)
+		return
 	if _windup >= 0.0:
 		_windup += delta
 		if _marker:

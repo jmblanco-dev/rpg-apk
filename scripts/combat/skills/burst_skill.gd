@@ -124,8 +124,8 @@ class Action extends SkillAction:
 		var hits := 0
 		if burst.damage_multiplier > 0.0:
 			for enemy in combat.enemies_in_radius(center, burst.radius):
-				combat.deal_damage(enemy, burst.damage_multiplier, burst.knockback, center, kind, true)
-				if burst.stun_time > 0.0:
+				var landed := combat.deal_damage(enemy, burst.damage_multiplier, burst.knockback, center, kind, true) > 0
+				if landed and burst.stun_time > 0.0:
 					enemy.stun(burst.stun_time * player.stats.get_value(Stat.IMPACT))
 				hits += 1
 		if burst.heal_fraction > 0.0:

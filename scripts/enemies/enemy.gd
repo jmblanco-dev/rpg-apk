@@ -111,11 +111,13 @@ func face(direction: Vector3, delta: float, sharpness: float = 10.0) -> void:
 ## `family`: arma que golpea (elige el sonido). `skill_hit`: golpe de habilidad, con
 ## un destello blanco más largo y un rebote del cuerpo para que se distinga.
 ## `number` (CombatFX.Hit): color del número; -1 = normal o crítico según `critical`.
-func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false, number: int = -1) -> void:
+## Devuelve true si el golpe entró (v1.0: false si lo paró el escudo de un élite, si era
+## invulnerable o ya estaba muerto; así los efectos al golpear no saltan con golpes parados).
+func take_hit(amount: int, source_position: Vector3, knockback_force: float, critical: bool, family: StringName = &"", skill_hit: bool = false, number: int = -1) -> bool:
 	if elite and not _dead and not health.invulnerable and elite.blocks_hit():
 		if model.has_method("flash"):
 			model.call("flash", Color(0.6, 0.85, 1.0, 1.0), 0.15)
-		return
+		return false
 	if armor > 0.0 and _armor_broken <= 0.0 and not _dead:
 		amount = maxi(1, roundi(amount * (1.0 - armor)))
 		if _armor_note <= 0.0:
@@ -125,7 +127,7 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	if not _dead and not health.invulnerable:
 		amount = brain.limit_damage(amount)
 	if _dead or not health.take_damage(amount, source_position):
-		return
+		return false
 	# v0.76.0: si el golpe mata, cuenta como baja (antes «golpe» tapaba a «muerte»).
 	PerfMonitor.mark(&"baja" if health.is_dead else &"golpe")
 	var away := global_position - source_position
@@ -147,6 +149,7 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 		_skill_pop()
 	hit_reacted.emit(away.normalized() if away.length_squared() > 0.0001 else Vector3.ZERO, critical)
 	brain.on_hit()
+	return true
 
 
 ## Rebote al recibir un golpe de habilidad: se ensancha y aplasta un instante.
@@ -178,9 +181,18 @@ func armor_active() -> bool:
 
 
 ## Aturde al enemigo `duration` segundos (si su IA lo admite en ese momento).
+## Segundos de aturdimiento que quedan (v1.0: LeaderSlam no golpea aturdido).
+var stunned_left := 0.0
+
+
+func is_stunned() -> bool:
+	return stunned_left > 0.0
+
+
 func stun(duration: float, text: String = "¡Aturdido!") -> void:
 	if _dead or not brain.stun(duration):
 		return
+	stunned_left = maxf(stunned_left, duration)
 	CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), text, Color(1.0, 0.9, 0.35))
 	CombatFX.burst(global_position + Vector3(0, data.bar_height, 0), Color(1.4, 1.25, 0.5), 8, 2.0, 0.1, 0.5, 0.0, 30.0)
 
@@ -190,6 +202,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_armor_broken = maxf(0.0, _armor_broken - delta)
 	_armor_note = maxf(0.0, _armor_note - delta)
+	stunned_left = maxf(0.0, stunned_left - delta)
 	if brain.guard:
 		brain.guard.tick(delta, health.max_health)
 	var desired := brain.physics_tick(delta)

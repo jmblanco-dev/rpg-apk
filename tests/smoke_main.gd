@@ -1018,6 +1018,21 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 			break
 		await process_frame
 	_check(hero.health.current < health_before, "el anillo del jefe de grupo golpea si no te apartas")
+	# v1.0: aturdido, el jefe de grupo no golpea: el aviso se corta.
+	hero.health.heal(hero.health.max_health)
+	health_before = hero.health.current
+	_clear_iframes(hero)
+	wolf.leader_slam.start()
+	wolf.stun(2.0)
+	await _frames(3)
+	var cut := not wolf.leader_slam.is_winding_up()
+	await _frames(60)
+	_check(cut and wolf.is_stunned() and not wolf.leader_slam.is_winding_up(), "aturdir al jefe de grupo corta su anillo y no vuelve a empezar aturdido")
+	# v1.0: cambiar de arma no reinicia los enfriamientos (ni la ulti).
+	hero.skills._cooldown_left[PlayerSkill.Slot.MAIN] = 10.0
+	hero._on_weapon_changed(hero.equipment.weapon)
+	_check(hero.skills.get_cooldown_left(PlayerSkill.Slot.MAIN) > 9.0, "cambiar de arma conserva el enfriamiento de la ulti")
+	hero.skills.reset()
 	# La savia del cántaro ata poco a un jefe de grupo y no se puede encadenar.
 	var jug := main.region.sap_jug as SapJug
 	if jug:

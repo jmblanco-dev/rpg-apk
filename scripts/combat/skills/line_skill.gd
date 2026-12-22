@@ -77,8 +77,8 @@ class Action extends SkillAction:
 		var origin := player.global_position
 		var kind := CharacterStats.DamageKind.ELEMENTAL if line.elemental else -1
 		for enemy in LineSkill.enemies_in_line(player.combat, origin, direction, line.length, line.width):
-			player.combat.deal_damage(enemy, line.damage_multiplier, line.knockback, origin, kind, true)
-			if line.stun_time > 0.0:
+			var landed := player.combat.deal_damage(enemy, line.damage_multiplier, line.knockback, origin, kind, true) > 0
+			if landed and line.stun_time > 0.0:
 				enemy.stun(line.stun_time * player.stats.get_value(Stat.IMPACT))
 		if line.ticks == 1:
 			_clear_lane()

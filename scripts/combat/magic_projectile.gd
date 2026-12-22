@@ -188,8 +188,8 @@ func _physics_process(delta: float) -> void:
 					if enemy in _pierced:
 						continue
 					_pierced.append(enemy)
-				_combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind, from_skill)
-				_stun(enemy)
+				if _combat.deal_damage(enemy, damage_multiplier, knockback, _ground() - direction, kind, from_skill) > 0:
+					_stun(enemy)
 		if _traveled >= spec.max_distance:
 			_fade()
 		return
@@ -241,8 +241,8 @@ func _explode() -> void:
 	for enemy in _combat.enemies_in_radius(center, radius):
 		# La explosión no atraviesa el obstáculo contra el que choca.
 		if WorldQuery.has_line_of_sight(self, center - direction * 0.3, enemy.global_position):
-			_combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind, from_skill)
-			_stun(enemy)
+			if _combat.deal_damage(enemy, damage_multiplier, knockback, center - direction, kind, from_skill) > 0:
+				_stun(enemy)
 	CombatFX.burst(global_position, spec.color * 1.6, 12, 4.5, 0.12, 0.35, 0.0, 180.0)
 	CombatFX.shockwave(center, Color(spec.color, 0.85), radius, 0.25)
 	# v0.67.0: destello en el punto del choque y motas que caen.

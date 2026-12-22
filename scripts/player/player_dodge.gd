@@ -17,7 +17,10 @@ signal dodge_failed
 @export var stamina_cost: float = 25.0
 @export var distance: float = 3.6
 @export var duration: float = 0.44
-@export var invulnerability_time: float = 0.44
+## v1.0: 0,44 → 0,30. Cubría toda la voltereta y, con 0,3 s de enfriamiento, el héroe era
+## invulnerable el 60 % del tiempo rodando sin parar. Ahora el final de la voltereta
+## (cuando ya frena) se puede castigar; el talento de esquiva (DODGE_GRACE) lo alarga.
+@export var invulnerability_time: float = 0.3
 @export var cooldown: float = 0.3
 
 @export_group("Parpadeo (bastón)")

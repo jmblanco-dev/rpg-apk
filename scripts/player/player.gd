@@ -177,7 +177,10 @@ func _on_weapon_changed(weapon: WeaponInstance) -> void:
 	model.set_weapon_visual(weapon)
 	if is_node_ready():
 		combat.reset_weapon_state()
-		skills.reset()
+		# v1.0: cancel(), no reset(): los enfriamientos siguen. Antes cambiar de arma (o de
+		# prenda, que vuelve a equipar el arma) los ponía a cero y se podía repetir la ulti
+		# cambiando dos veces de arma.
+		skills.cancel()
 		animator.on_weapon_changed()
 
 

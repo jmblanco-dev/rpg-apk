@@ -156,12 +156,7 @@ Están fuera de lo que se puede cambiar sin aprobación, según el brief.
 - El final de capítulo marca su bandera antes de la secuencia: si se cierra a medias, no
   se repite. Hace falta relanzarla al cargar.
 - Excluir `tools/*` de la exportación (`export_presets.cfg`).
-- P2/P3 de combate:
-  - El golpe en anillo de los jefes de grupo sale estando aturdidos.
-  - El Vampírico se cura con cualquier daño cercano.
-  - La rodada es muy generosa.
-  - Los efectos al golpear se activan con golpes bloqueados.
-  - Cambiar de arma reinicia los enfriamientos.
+- P2/P3 de combate: hechos en la fase C (§10).
 
 ## 8. Fase A (rendimiento, robustez y textos)
 
@@ -261,3 +256,17 @@ Nada de esto se ha jugado a mano todavía: las cifras salen de las pruebas autom
 
 **Pendiente:** jugar los cuatro jefes con estas cifras y ajustar, sobre todo la ola (radio
 9 m, 70 % del daño del golpe).
+
+## 10. Fase C (detalles de combate)
+
+Pruebas: **414 correctas** y **Smoke: OK, 643 ✓**.
+
+- **Anillo de los jefes de grupo:** aturdidos (escudo, savia, nova) no golpean; el aviso
+  en curso se corta (`Enemy.is_stunned`).
+- **Vampírico:** sólo se cura con sus propios golpes, no con cualquier daño a ~7 m.
+- **Voltereta:** 0,30 s invulnerable en vez de 0,44 (cubría toda la voltereta). El
+  talento de esquiva lo sigue alargando. El parpadeo del bastón no cambia.
+- **Golpes parados** (escudo de élite, invulnerable): `Enemy.take_hit` devuelve si entró;
+  si no, no hay cargas, robo de vida, efectos ni aturdimiento.
+- **Cambiar de arma** (o de prenda) ya no reinicia los enfriamientos: antes se podía
+  repetir la ulti cambiando dos veces de arma.

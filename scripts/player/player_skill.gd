@@ -127,7 +127,8 @@ func cancel() -> void:
 		skill_ended.emit()
 
 
-## Al cambiar de arma: sin habilidad en curso ni enfriamientos pendientes.
+## Sin habilidad en curso ni enfriamientos pendientes (pruebas y reaparición). Al cambiar
+## de arma sólo se cancela la habilidad: los enfriamientos se conservan (v1.0).
 func reset() -> void:
 	cancel()
 	for slot in _cooldown_left.size():

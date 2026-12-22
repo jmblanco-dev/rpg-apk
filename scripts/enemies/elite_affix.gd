@@ -221,7 +221,10 @@ func _damage() -> int:
 func _on_hero_damaged(amount: int, source: Vector3) -> void:
 	if enemy == null or not is_instance_valid(enemy) or not enemy.is_alive():
 		return
-	if TargetFinder.flat_distance(source, enemy.global_position) > enemy.data.attack_trigger_range + enemy.data.impact_radius + 0.5:
+	# v1.0: sólo sus propios golpes. Antes valía cualquier daño en un radio de ~7 m (el
+	# lobo de al lado, un charco) y se curaba sin tocar al héroe. Sus ataques salen de su
+	# cuerpo (mordisco, embestida, caída del salto): la fuente cae dentro de su radio.
+	if TargetFinder.flat_distance(source, enemy.global_position) > enemy.data.body_radius + 0.35:
 		return
 	var heal := maxi(1, roundi(amount * LIFESTEAL))
 	enemy.health.heal(heal)
