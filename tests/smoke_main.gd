@@ -1182,8 +1182,15 @@ func _check_river_crossings(main: Node, forest: ForestBuilder, player: Player) -
 		await _frames(20)
 		var reached := await _walk_to(main, player, Vector3(goal.x, 0.0, goal.y), 6.0)
 		if label.begins_with("el vado"):
-			# v0.63.0: al vadear se abren ondas (dura 1,4 s cada una: alguna sigue viva).
-			_check(WaterFX.live_ripples() > 0, "al cruzar %s el agua hace ondas" % label)
+			# v1.0: por las piedras del vado se va en seco (antes salpicaba como si se pisara
+			# el agua); al bajarse de ellas, al agua, sí hay ondas.
+			_check(WaterFX.live_ripples() == 0, "al cruzar %s por las piedras no se pisa agua" % label)
+			var beside := spot + ForestLayout.river_direction(spot) * (ForestLayout.FORD_STONES_HALF + 0.3)
+			player.global_position = Vector3(beside.x, 0.0, beside.y)
+			await _frames(3)
+			_check(WaterFX.live_ripples() > 0, "junto a las piedras de %s el agua hace ondas" % label)
+			player.global_position = Vector3(goal.x, 0.0, goal.y)
+			await _frames(2)
 		_check(reached, "se cruza el río por %s (llega a %.1f m)" % [label, Vector2(player.global_position.x, player.global_position.z).distance_to(goal)])
 	if not log_was_open:
 		# Se deja como estaba: el tronco en pie y cerrando el paso.

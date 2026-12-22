@@ -1209,7 +1209,7 @@ func _on_lever(_who: Player, index: int) -> void:
 	if sluice_puzzle.is_solved() and state.solve(&"sluice"):
 		forest.open_hollow(true)
 		Sfx.play(Sfx.LEVEL_UP)
-		hud.show_toast("El agua mueve el molino: la cascada se aparta", Color(0.6, 0.85, 1.0), 2.6)
+		hud.show_toast("El molino vuelve a moler: la poza baja y se llega a la cortina", Color(0.6, 0.85, 1.0), 2.6)
 		_claim(&"r1_sluice")
 		_refresh_chests(true)
 		GameSession.save_now()

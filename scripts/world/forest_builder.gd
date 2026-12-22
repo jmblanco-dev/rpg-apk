@@ -100,6 +100,7 @@ var _river_water: Array[MeshInstance3D] = []
 var _water_obstacles: Array[Vector3] = []
 ## ¿Estaba el héroe en el agua? Y cuánto falta para su siguiente onda.
 var _hero_wet := false
+var _mill_dust: CPUParticles3D
 ## Rocío de los vados y bruma de la cascada (se apagan con la calidad gráfica Baja).
 var _water_spray: Array[CPUParticles3D] = []
 var _wade_wait := 0.0
@@ -482,6 +483,8 @@ func open_hollow(animated: bool = true) -> void:
 		return
 	_hollow_open = true
 	_wheel_spinning = true
+	if _mill_dust:
+		_mill_dust.emitting = true
 	for lever in levers:
 		lever.enabled = false
 	_pool_shape.disabled = true
@@ -867,10 +870,10 @@ func _build_waterfall() -> void:
 	_pond.position = RegionOne.POOL + Vector3(0, 0.04, 0)
 	_pond.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pond)
-	for i in 12:
-		var angle := TAU * i / 12.0
-		_put(PropFactory.blob_lite(i % 4, 0.2), RegionOne.POOL + Vector3(cos(angle), 0, sin(angle)) * (RegionOne.POOL_RADIUS + 0.3) + Vector3(0, 0.12, 0), Vector3(0.45, 0.25, 0.4), _vary(STONE_DARK, 0.04), angle)
+	_build_pool_shore()
 	_pool_shape = _collider(RegionOne.POOL, Vector3(RegionOne.POOL_RADIUS * 1.6, 2, RegionOne.POOL_RADIUS * 1.6))
+	_build_fall_stream()
+	_build_mill_house()
 	# El hueco tras la cascada: rocas a los lados y la cortina por delante.
 	var hollow := RegionOne.FALL_HOLLOW
 	for side: float in [-1.0, 1.0]:
@@ -1250,34 +1253,133 @@ func _build_temple_body(door: Vector3) -> void:
 ## propio con el cofre del canal, la llama de Ondra y una esquirla). Antes la gruta era
 ## este hueco y su fondo no tenía colisión: se salía por detrás hasta el río. Ahora el
 ## fondo y los lados están cerrados y al fondo espera la boca oscura que lleva dentro.
+## v1.0: tras la cortina ya no hay hueco que pisar: una pared de roca con la boca de la
+## gruta (GROTTO, un interior aparte) justo detrás del agua. Antes se veía (y se andaba)
+## un rellano oscuro abierto hasta lo alto.
 func _build_grotto() -> void:
 	var area := RegionOne.FALL_GROTTO
-	var center := Vector3(area.get_center().x, 0, area.get_center().y)
-	# Suelo húmedo y oscuro, y el fondo de roca.
-	_put(PropFactory.box(), center + Vector3(0, 0.02, 0), Vector3(area.size.x, 0.04, area.size.y), Color(0.2, 0.2, 0.24), 0.0, false)
-	for i in 7:
-		var x := area.position.x + 0.6 + i * (area.size.x - 1.2) / 6.0
-		_add_cliff_rock(Vector3(x, 0, area.position.y - 0.6), 3.2)
-	# Cerrado por detrás y a los lados de la boca (antes se cruzaba hasta el río).
-	_collider(Vector3(40.0, 0, -89.2), Vector3(13.0, 3, 1.4))
-	for side: float in [-1.0, 1.0]:
-		_collider(Vector3(40.0 + side * 3.9, 0, -87.0), Vector3(4.6, 3, 3.0))
+	for i in 6:
+		var x := area.position.x + 0.4 + i * (area.size.x - 0.8) / 5.0
+		# Bien detrás de la lámina (que sale hacia delante desde z −86): si no, la tapan.
+		_add_cliff_rock(Vector3(x, 0, -88.5 - (i % 2) * 0.3), 2.6 + (i % 3) * 0.2)
+	_collider(Vector3(40.0, 0, -87.5), Vector3(10.4, 3, 2.9))
 	grotto_door = PortalArch.new()
 	grotto_door.name = "GrottoDoor"
 	grotto_door.position = RegionOne.GROTTO_DOOR
 	add_child(grotto_door)
 	grotto_door.setup("Entrar en la gruta", Color(0.6, 0.88, 1.0), &"cave")
 	grotto_door.light(false)
-	# Sólo con el agua apartada (el puzzle del canal); hasta entonces la cortina cierra.
+	# Sólo con el agua apartada (el puzzle del caz); hasta entonces la poza no deja pasar.
 	grotto_door.interactable.enabled = _hollow_open
-	# v0.85.0: sin techo. Lo tapaba todo (también el agua que cae por delante); ahora el
-	# hueco lo esconde sólo la cortina, que se aclara con el héroe dentro. Musgo y charcos
-	# en el suelo, y helechos al pie de la pared del fondo.
-	for i in 5:
-		var at := Vector3(area.position.x + 1.2 + i * (area.size.x - 2.4) / 4.0, 0.05, area.position.y + 1.0 + (i % 2) * 0.6)
-		_put(PropFactory.blob_lite(i % 4, 0.3), at, Vector3(0.9, 0.06, 0.6), _vary(MOSS.darkened(0.15), 0.05), i * 1.1, false)
+	# Losas mojadas al pie de la cortina: el paso hasta la boca.
 	for i in 3:
-		_put(PropFactory.flagstone(), center + Vector3(-2.4 + i * 2.4, 0.045, 0.9), Vector3(0.7, 0.02, 0.45), Color(0.32, 0.42, 0.52), i * 0.7, false)
+		_put(PropFactory.flagstone(), Vector3(38.6 + i * 1.4, 0.05, -85.3 + (i % 2) * 0.2), Vector3(0.7, 0.02, 0.45), Color(0.32, 0.42, 0.52), i * 0.7, false)
+
+
+## v1.0: la orilla de la poza, menos de regla: rocas grandes junto al acantilado, cantos de
+## varios tamaños, sin piedras bajo la cortina (ahí cae el agua) ni en la salida del
+## arroyo (al este), y juncos.
+func _build_pool_shore() -> void:
+	var pool := RegionOne.POOL
+	var radius := RegionOne.POOL_RADIUS
+	var outlet := atan2(RegionOne.FALL_STREAM[0].y - pool.z, RegionOne.FALL_STREAM[0].x - pool.x)
+	var count := 16
+	for i in count:
+		var angle := TAU * i / count + _rng.randf_range(-0.12, 0.12)
+		if absf(wrapf(angle - outlet, -PI, PI)) < 0.42:
+			continue
+		if absf(wrapf(angle + PI * 0.5, -PI, PI)) < 0.95:
+			continue
+		var big := absf(wrapf(angle + PI * 0.5, -PI, PI)) < 1.6
+		var size := _rng.randf_range(0.55, 0.85) if big else _rng.randf_range(0.3, 0.55)
+		var at := pool + Vector3(cos(angle), 0, sin(angle)) * (radius + size * 0.35)
+		_put(PropFactory.blob_lite(i % 4, 0.22), at + Vector3(0, size * 0.32, 0), Vector3(size, size * 0.6, size * 0.85), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
+		if i % 3 == 0:
+			var pebble := at + Vector3(cos(angle + 0.3), 0, sin(angle + 0.3)) * 0.6
+			_put(PropFactory.pebble(i % 3), pebble + Vector3(0, 0.05, 0), Vector3.ONE * 0.22, _vary(STONE, 0.05), angle, false)
+	for spot: Vector3 in [pool + Vector3(-radius - 0.6, 0, 1.4), pool + Vector3(-1.6, 0, radius + 0.5), pool + Vector3(radius + 0.3, 0, 1.9)]:
+		_put(PropFactory.reeds(), spot, Vector3.ONE * 0.9, Color(0.46, 0.62, 0.32), _rng.randf() * TAU, false)
+
+
+## v1.0: el arroyo que sale de la poza y desemboca en el río (antes la poza era un charco
+## cerrado). Cinta de agua de río (sigue su curva), lecho oscuro y cantos en las orillas.
+## Se vadea por cualquier sitio (sin colisión; ondas al pisar: `_wade`).
+func _build_fall_stream() -> void:
+	var line := RegionOne.FALL_STREAM
+	var samples: Array = []
+	var travelled := 0.0
+	var last := Vector2.INF
+	for i in line.size() - 1:
+		var p0: Vector2 = line[maxi(i - 1, 0)]
+		var p1: Vector2 = line[i]
+		var p2: Vector2 = line[i + 1]
+		var p3: Vector2 = line[mini(i + 2, line.size() - 1)]
+		var steps := maxi(2, ceili(p1.distance_to(p2) / 0.8))
+		for k in range(0 if i == 0 else 1, steps + 1):
+			var t := float(k) / steps
+			var point := ForestLayout._catmull(p0, p1, p2, p3, t)
+			var ahead := ForestLayout._catmull(p0, p1, p2, p3, minf(t + 0.02, 1.0)) - ForestLayout._catmull(p0, p1, p2, p3, maxf(t - 0.02, 0.0))
+			if last != Vector2.INF:
+				travelled += last.distance_to(point)
+			last = point
+			# Más ancho al salir de la poza y al llegar al río.
+			var half := RegionOne.FALL_STREAM_WIDTH * 0.5 + 0.12 * sin(travelled * 0.9)
+			samples.append([point, ahead.normalized(), half, 0, travelled])
+	var water := MeshInstance3D.new()
+	water.name = "FallStream"
+	water.mesh = _river_strip(samples)
+	_set_water_kind(water, Water.RIVER)
+	water.position = Vector3(0, 0.06, 0)
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(water)
+	_river_water.append(water)
+	for k in range(0, samples.size(), 2):
+		var sample: Array = samples[k]
+		var center: Vector2 = sample[0]
+		var side: Vector2 = (sample[1] as Vector2).orthogonal()
+		var half: float = sample[2]
+		_put(PropFactory.box(), Vector3(center.x, 0.012, center.y), Vector3(half * 2.0 + 0.5, 0.02, 1.7), RIVERBED, atan2(side.x, side.y) + PI * 0.5, false)
+		for s_: float in [-1.0, 1.0]:
+			if (k / 2 + int(s_ > 0.0)) % 3 == 0:
+				continue
+			var at := center + side * (half + 0.15) * s_ + Vector2(_rng.randf_range(-0.3, 0.3), _rng.randf_range(-0.3, 0.3))
+			_put(PropFactory.pebble(k % 3), Vector3(at.x, 0.06, at.y), Vector3.ONE * _rng.randf_range(0.2, 0.34), _vary(STONE_DARK, 0.06), _rng.randf() * TAU, false)
+
+
+## v1.0: casa del molino. Antes la rueda estaba suelta en la hierba; ahora gira contra la
+## pared de una casita de piedra y tablas con su tejado, sacos de grano y una muela.
+## Con el caz abierto sale polvo de harina por la puerta.
+func _build_mill_house() -> void:
+	var at := RegionOne.MILL_HOUSE
+	var size := RegionOne.MILL_SIZE
+	var wood := Color(0.56, 0.42, 0.3)
+	_contact_shadow(at, 2.6)
+	_put(PropFactory.box(), at + Vector3(0, 0.3, 0), Vector3(size.x + 0.3, 0.6, size.y + 0.3), _vary(STONE, 0.03), 0.0)
+	_put(PropFactory.box(), at + Vector3(0, 1.5, 0), Vector3(size.x, 1.9, size.y), _vary(wood, 0.03), 0.0)
+	for corner: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		_put(PropFactory.box(), at + Vector3(corner.x * size.x * 0.5, 1.5, corner.y * size.y * 0.5), Vector3(0.26, 1.95, 0.26), Color(0.36, 0.26, 0.2), 0.0, false)
+	_put(PropFactory.gable(), at + Vector3(0, 2.45, 0), Vector3(size.x + 0.6, 1.5, size.y + 0.5), _vary(HUT_ROOF, 0.03), 0.0)
+	# Puerta (al este, hacia la poza) y ventanuco al sur.
+	_put(PropFactory.box(), at + Vector3(size.x * 0.5 + 0.02, 1.15, -0.4), Vector3(0.06, 1.3, 0.85), Color(0.3, 0.21, 0.16), 0.0, false)
+	_put(PropFactory.box(), at + Vector3(-1.0, 1.75, size.y * 0.5 + 0.02), Vector3(0.6, 0.5, 0.06), Color(0.16, 0.13, 0.14), 0.0, false)
+	# El eje de la rueda entra en la casa.
+	var wheel := RegionOne.SLUICE_WHEEL
+	_put(PropFactory.box(), Vector3(wheel.x, 1.2, (wheel.z + at.z + size.y * 0.5) * 0.5), Vector3(0.18, 0.18, absf(at.z + size.y * 0.5 - wheel.z) + 0.3), Color(0.36, 0.26, 0.2), 0.0, false)
+	# Sacos de grano junto a la puerta y una muela vieja apoyada en la pared.
+	for i in 3:
+		var sack := at + Vector3(size.x * 0.5 + 0.55, 0.0, -1.5 + i * 0.55)
+		_put(PropFactory.blob_lite(i % 4, 0.1), sack + Vector3(0, 0.32, 0), Vector3(0.5, 0.64, 0.46), Color(0.86, 0.78, 0.6), i * 0.8)
+	_put(PropFactory.trunk(), at + Vector3(-size.x * 0.5 - 0.25, 0.6, 0.8), Vector3(1.1, 0.2, 1.1), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(0, 0, 1.3))
+	_collider(at, Vector3(size.x + 0.3, 3.0, size.y + 0.3))
+	_mill_dust = _make_particles(10, 1.6, Color(0.96, 0.93, 0.85), 0.08)
+	_mill_dust.position = at + Vector3(size.x * 0.5 + 0.3, 0.6, -0.4)
+	_mill_dust.direction = Vector3(1, 0.6, 0)
+	_mill_dust.spread = 30.0
+	_mill_dust.gravity = Vector3(0, 0.2, 0)
+	_mill_dust.initial_velocity_min = 0.3
+	_mill_dust.initial_velocity_max = 0.7
+	_mill_dust.emitting = false
+	add_child(_mill_dust)
 
 
 ## v0.85.0: con el héroe tras la cascada, la cortina se aclara (se ve dentro) y vuelve
@@ -1750,7 +1852,7 @@ func _in_pool(point: Vector2) -> bool:
 func _wade(body: Node3D, delta: float) -> void:
 	var at := body.global_position
 	var flat := Vector2(at.x, at.z)
-	var wet := at.y < 0.4 and (ForestLayout.wading(flat) or (_hollow_open and _in_pool(flat)))
+	var wet := at.y < 0.4 and (ForestLayout.wading(flat) or ForestLayout.in_fall_stream(flat) or (_hollow_open and _in_pool(flat)))
 	if wet != _hero_wet:
 		_hero_wet = wet
 		WaterFX.ripple(at, 1.0)

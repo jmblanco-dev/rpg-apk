@@ -81,7 +81,8 @@ const GROTTO_POOL := Vector3(-0.5, 0.0, 0.5)
 const GROTTO_POOL_RADIUS := 2.6
 const GROTTO_SHRINE := Vector3(-5.6, 0.0, -5.6)
 ## Boca de la gruta en el exterior: al fondo del hueco, tras la cortina de agua.
-const GROTTO_DOOR := Vector3(40.0, 0.0, -87.2)
+## v1.0: la boca está en la roca, justo detrás de la cortina (no hay hueco que pisar).
+const GROTTO_DOOR := Vector3(40.0, 0.0, -86.3)
 
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
@@ -125,16 +126,25 @@ const VERMIN_NEST := Vector3(-20.0, 0.0, 75.0)
 const VERMIN_COUNT := 6
 
 ## Puzzle de la cascada: compuertas que desvían el agua (SluicePuzzle).
-## En el orden en que las cruza el canal (de la fuente, al este, a la rueda, al oeste).
-const SLUICE_GATES: Array[Vector3] = [Vector3(47.0, 0.0, -80.0), Vector3(44.0, 0.0, -76.0), Vector3(38.5, 0.0, -73.5)]
+## v1.0: el agua tiene un recorrido entero: la cascada cae en la poza, de la poza sale un
+## arroyo al río (FALL_STREAM) y, del arroyo, el caz del molino toma el agua (SLUICE_SOURCE),
+## pasa por las tres compuertas y mueve la rueda; de allí sigue el canal viejo a la alberca.
+## En el orden en que las cruza el caz (del arroyo, al este, a la rueda, al oeste).
+const SLUICE_GATES: Array[Vector3] = [Vector3(46.6, 0.0, -79.0), Vector3(44.0, 0.0, -76.0), Vector3(38.5, 0.0, -73.5)]
 const WATERFALL := Vector3(40.0, 0.0, -86.0)
 const POOL := Vector3(40.0, 0.0, -81.0)
 const POOL_RADIUS := 3.6
-## Hueco tras la cascada (se abre al resolver el puzzle).
+## Pie de la cortina (se abre al resolver el puzzle: la poza baja y se llega a la gruta).
 const FALL_HOLLOW := Vector3(40.0, 0.0, -85.0)
-## Fuente del canal (al pie del acantilado, al este) y rueda del molino (al oeste).
-const SLUICE_SOURCE := Vector3(54.0, 0.0, -85.0)
+## Toma del caz en el arroyo y rueda del molino (al oeste, contra la pared de su casa).
+const SLUICE_SOURCE := Vector3(47.6, 0.0, -81.3)
 const SLUICE_WHEEL := Vector3(34.0, 0.0, -76.0)
+## Casa del molino: centro y tamaño (x, z). La rueda queda contra su pared sur.
+const MILL_HOUSE := Vector3(33.0, 0.0, -79.3)
+const MILL_SIZE := Vector2(4.0, 3.6)
+## Arroyo de la poza al río: su cauce (ancho FALL_STREAM_WIDTH) se vadea.
+const FALL_STREAM: Array[Vector2] = [Vector2(43.0, -81.2), Vector2(46.0, -81.6), Vector2(49.5, -81.5), Vector2(53.0, -80.9), Vector2(56.5, -80.5), Vector2(60.0, -80.3)]
+const FALL_STREAM_WIDTH := 1.9
 
 ## v0.73.0, «El sello de raíces» (r1_seal): las tres llamas de los guardianes que hay que
 ## encender antes de que el templo se abra. id → [lugar, piso, posición, dónde].
@@ -152,9 +162,10 @@ const FLAME_ECHOES := {
 	&"flame_cave": ["Soy Raíz Vieja, de la tierra. Si me oyes, la savia ha vuelto a correr: gracias.", "Quisimos un bosque sin sombra… y la sombra aprendió a esperar. Perdónanos."],
 }
 
-## Hueco tras la cascada en el exterior (v1.0): sólo la entrada a la gruta (GROTTO). El
-## cofre del canal, la llama de Ondra y la esquirla están dentro.
-const FALL_GROTTO := Rect2(36.0, -88.6, 8.0, 3.6)
+## Pie de la cortina en el exterior (v1.0): la franja bajo el agua, delante de la boca de
+## la gruta (GROTTO). Detrás, roca: no hay hueco. El cofre del canal, la llama de Ondra y
+## la esquirla están dentro.
+const FALL_GROTTO := Rect2(35.8, -86.0, 8.4, 1.2)
 
 ## Recinto de rocas con espinas en la entrada (zona de habilidad: se cruza rodando).
 const THORN_POCKET := Vector3(47.0, 0.0, 10.0)

@@ -360,14 +360,24 @@ static func _catmull(p0: Vector2, p1: Vector2, p2: Vector2, p3: Vector2, t: floa
 
 ## ¿Pisa agua del río? (v0.63.0) Sólo pasa en los vados: el puente, el tronco y el
 ## puente de raíces van por encima, y fuera de los cruces el río tiene colisión.
+## v1.0: sobre las piedras del vado se va en seco; sólo fuera de su franja se pisa agua.
 static func wading(point: Vector2) -> bool:
 	for spot: Vector2 in FORDS:
 		if point.distance_to(spot) > RIVER_WIDTH:
 			continue
 		var along := river_direction(spot)
-		if absf((point - spot).dot(along.orthogonal())) < RIVER_WIDTH * 0.5:
+		if absf((point - spot).dot(along.orthogonal())) < RIVER_WIDTH * 0.5 and absf((point - spot).dot(along)) > FORD_STONES_HALF:
 			return true
 	return false
+
+
+## Medio ancho de la franja de piedras de un vado (a lo largo del río).
+const FORD_STONES_HALF := 0.9
+
+
+## ¿Pisa el agua del arroyo de la cascada? (se vadea por cualquier sitio).
+static func in_fall_stream(point: Vector2) -> bool:
+	return polyline_distance(point, RegionOne.FALL_STREAM) < RegionOne.FALL_STREAM_WIDTH * 0.5
 
 
 ## Tramos de colisión del río (v0.62.1): [desde, hasta] a lo largo del cauce, cortados donde

@@ -57,10 +57,16 @@ func test_low_quality_turns_effects_off() -> void:
 
 func test_wading_only_at_fords() -> void:
 	for ford: Vector2 in ForestLayout.FORDS:
-		assert_true(ForestLayout.wading(ford), "en medio del vado se pisa agua")
+		# v1.0: sobre las piedras, en seco; a su lado, en el agua.
+		assert_false(ForestLayout.wading(ford), "sobre las piedras del vado no se pisa agua")
+		var flow := ForestLayout.river_direction(ford)
+		assert_true(ForestLayout.wading(ford + flow * (ForestLayout.FORD_STONES_HALF + 0.3)), "junto a las piedras, sí")
 		var across := ForestLayout.river_direction(ford).orthogonal()
 		assert_false(ForestLayout.wading(ford + across * (ForestLayout.RIVER_WIDTH * 0.5 + 1.0)), "en la orilla, no")
 	assert_false(ForestLayout.wading(ForestLayout.BRIDGES[0]), "por el puente se va por encima")
+	var mouth: Vector2 = RegionOne.FALL_STREAM[2]
+	assert_true(ForestLayout.in_fall_stream(mouth), "el arroyo de la cascada se vadea")
+	assert_false(ForestLayout.in_fall_stream(mouth + Vector2(0, RegionOne.FALL_STREAM_WIDTH)), "fuera de su cauce, no")
 
 
 ## v0.97.0: la poza bulle donde cae la cascada y la cortina conoce su alto (para el labio

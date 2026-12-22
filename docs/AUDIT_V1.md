@@ -371,3 +371,17 @@ La silueta no añade llamadas de dibujo al héroe (13) y dibuja su cuerpo otra v
 Pruebas: 414 unitarias y 651 comprobaciones del smoke, sin fallos. «Embestida aturde»
 falló una vez y pasó al repetir: es intermitente (el limo puede estar saltando).
 Sin verificar en Android.
+
+## 14. Fase F (el agua de la cascada con sentido)
+
+| Cambio | Antes | Ahora | Estado |
+|---|---|---|---|
+| Recorrido del agua | La poza era un charco cerrado; el canal de las compuertas nacía de una fuente suelta al este; la rueda estaba sola en la hierba; el canal viejo llegaba a una reja y la alberca era un corro de piedras aparte | Cascada → poza → arroyo que desemboca en el río (`FALL_STREAM`, se vadea) → del arroyo toma el agua el caz con las tres compuertas → rueda contra la casa del molino → canal viejo → entra bajo la reja hasta el pilón de la alberca | Implementado · Probado (unitarias y smoke) · Inspeccionado visualmente |
+| Molino | Una rueda suelta | Casa de piedra y tablas con tejado, eje que entra en la pared, sacos de grano y muela; al resolver las compuertas la rueda gira y sale polvo de harina por la puerta. Aviso: «El molino vuelve a moler: la poza baja y se llega a la cortina» | Implementado · Inspeccionado visualmente |
+| Tras la cascada | Un rellano oscuro que se veía (y se pisaba) | Roca justo detrás de la lámina, con la boca de la gruta; sólo se pisa la franja bajo el agua | Implementado · Probado (smoke: entrar y salir de la gruta) · Inspeccionado visualmente |
+| Orilla de la poza | Doce piedras iguales en círculo, también bajo la cortina | Cantos de varios tamaños, sin piedras donde cae el agua ni en la salida del arroyo, y juncos | Implementado · Inspeccionado visualmente |
+| Vados | Al andar por las piedras salían ondas y salpicaduras, como si se pisara el agua | Sobre las piedras se va en seco; fuera de su franja, en el agua, sí hay ondas | Implementado · Probado (unitaria y smoke) |
+
+Medida en la cascada (40, −84), sin enemigos: 127 llamadas (+68 de sombras) y 83 513
+triángulos (antes 107 + 56 y 76 816): dentro del presupuesto de 150. Sin verificar en
+Android.

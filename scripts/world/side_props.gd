@@ -28,6 +28,8 @@ class Built:
 	## Tramos de agua del canal: el 0 sale del molino; el i+1, tras la compuerta i.
 	var canal_water: Array[MeshInstance3D] = []
 	var pool_water: MeshInstance3D
+	## v1.0: el tramo de la reja al pilón (se llena con la poza).
+	var inlet_water: MeshInstance3D
 	var wheel: Node3D
 	var lookouts: Dictionary = {}
 	var dusk_stone: Interactable
@@ -93,23 +95,48 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 	wheel_mesh.material_override = wood
 	built.wheel.add_child(wheel_mesh)
 	forest._add_obstacle(wheel_at, 0.9)
-	# La poza de la alberca: borde de piedra; el agua sale al abrir la reja.
+	# La alberca (v1.0): un pilón redondo de piedra labrada al que llega el canal por debajo
+	# de la reja. Antes era un corro de piedras suelto, sin nada que lo uniera al canal.
 	var pool: Vector3 = SideQuests.POOL_BASIN
-	for k in 10:
-		var angle := TAU * k / 10.0
-		forest._put(PropFactory.blob_lite(k % 4, 0.2), pool + Vector3(cos(angle), 0, sin(angle)) * 2.3 + Vector3(0, 0.12, 0), Vector3(0.5, 0.26, 0.45), forest._vary(CANAL_STONE, 0.04), angle)
-	forest._put(PropFactory.box(), pool + Vector3(0, 0.02, 0), Vector3(3.8, 0.04, 3.8), CANAL_BED, 0.0, false)
+	for k in 14:
+		var angle := TAU * (k + 0.5) / 14.0
+		var rim := pool + Vector3(cos(angle), 0, sin(angle)) * 2.35
+		forest._put(PropFactory.box(), rim + Vector3(0, 0.2, 0), Vector3(1.12, 0.4, 0.34), forest._vary(CANAL_STONE, 0.03), PI * 0.5 - angle)
+	forest._put(PropFactory.box(), pool + Vector3(0, 0.02, 0), Vector3(4.4, 0.04, 4.4), CANAL_BED, PI * 0.25, false)
+	# Tramo final: de la reja al pilón, con su caño de piedra.
+	var gate_at: Vector3 = SapSpots.SPOTS[&"sd_canal"]["gate"]
+	var toward := (pool - gate_at).normalized()
+	var inlet := pool - toward * 2.2
+	var inlet_mid := (gate_at + inlet) * 0.5
+	var inlet_yaw := atan2(inlet.x - gate_at.x, inlet.z - gate_at.z)
+	forest._put(PropFactory.box(), inlet_mid + Vector3(0, 0.03, 0), Vector3(1.2, 0.06, gate_at.distance_to(inlet)), CANAL_BED, inlet_yaw, false)
+	var inlet_side := Vector3(cos(inlet_yaw), 0, -sin(inlet_yaw)) * 0.68
+	for s: float in [-1.0, 1.0]:
+		forest._put(PropFactory.box(), inlet_mid + inlet_side * s + Vector3(0, 0.1, 0), Vector3(0.22, 0.2, gate_at.distance_to(inlet)), CANAL_STONE, inlet_yaw, false)
+	forest._put(PropFactory.box(), inlet + Vector3(0, 0.32, 0), Vector3(0.9, 0.18, 0.6), CANAL_STONE.darkened(0.1), inlet_yaw)
+	built.inlet_water = MeshInstance3D.new()
+	var inlet_strip := BoxMesh.new()
+	inlet_strip.size = Vector3(gate_at.distance_to(inlet), 0.05, 0.8)
+	built.inlet_water.mesh = inlet_strip
+	forest._set_water_kind(built.inlet_water, ForestBuilder.Water.CHANNEL)
+	built.inlet_water.set_instance_shader_parameter(&"flow", Vector2(toward.x, toward.z))
+	built.inlet_water.position = inlet_mid + Vector3(0, 0.09, 0)
+	built.inlet_water.rotation.y = inlet_yaw - PI * 0.5
+	built.inlet_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	built.inlet_water.visible = false
+	forest.add_child(built.inlet_water)
+	forest._river_water.append(built.inlet_water)
 	built.pool_water = MeshInstance3D.new()
 	var disc := CylinderMesh.new()
-	disc.top_radius = 2.1
-	disc.bottom_radius = 2.1
+	disc.top_radius = 2.2
+	disc.bottom_radius = 2.2
 	disc.height = 0.05
 	disc.radial_segments = 16
 	built.pool_water.mesh = disc
 	forest._set_water_kind(built.pool_water, ForestBuilder.Water.POOL)
 	built.pool_water.set_instance_shader_parameter(&"origin", pool)
-	built.pool_water.set_instance_shader_parameter(&"radius", 2.1)
-	built.pool_water.position = pool + Vector3(0, 0.1, 0)
+	built.pool_water.set_instance_shader_parameter(&"radius", 2.2)
+	built.pool_water.position = pool + Vector3(0, 0.3, 0)
 	built.pool_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	built.pool_water.visible = false
 	forest.add_child(built.pool_water)
@@ -188,6 +215,7 @@ static func show_canal(built: Built, running: bool, open: int, animated: bool) -
 
 static func fill_pool(built: Built, animated: bool) -> void:
 	built.pool_water.visible = true
+	built.inlet_water.visible = true
 	if animated:
 		built.pool_water.scale = Vector3(0.1, 1, 0.1)
 		built.pool_water.create_tween().tween_property(built.pool_water, "scale", Vector3.ONE, 2.2).set_trans(Tween.TRANS_QUAD)
