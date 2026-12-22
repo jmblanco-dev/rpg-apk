@@ -723,8 +723,13 @@ func _add(batches: Dictionary, mesh_key: StringName, material_key: StringName, a
 
 
 func _pack(batches: Dictionary, parent: Node3D) -> void:
+	var solid: Array = []
 	for key: String in batches:
 		var batch: Dictionary = batches[key]
+		# v1.0: el decorado sólido (no se mece) va en una malla por trozo (`_merge_solid`).
+		if batch["key"] == &"solid" and materials.has(&"solid_merged"):
+			solid.append(batch)
+			continue
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.use_colors = true
@@ -737,6 +742,74 @@ func _pack(batches: Dictionary, parent: Node3D) -> void:
 		var shadow: bool = batch["key"] == &"solid" or batch["key"] == &"foliage"
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(instance)
+	if not solid.is_empty():
+		parent.add_child(_merge_solid(solid))
+
+
+## Decorado sólido de un trozo en una sola malla (v1.0). Rocas, piedras, tocones, troncos,
+## árboles secos, peñas, setas y raíces eran un MultiMesh por malla y variante: unos 8–14
+## por trozo, cada uno con su llamada, la de su contorno y la de su sombra. Con seis trozos
+## en pantalla eso era la mitad del presupuesto de una pelea. No se mecen (el viento toma
+## la fase de cada instancia, por eso la vegetación sigue en MultiMesh), así que fundirlos
+## no cambia nada a la vista: mismo color por pieza (el de la instancia por el del vértice),
+## mismo sombreado y el contorno de cada pieza desde su propio centro (en la tangente:
+## ToonMaterials.tangent_outline). Corre en el hilo del trozo.
+func _merge_solid(solid: Array) -> MeshInstance3D:
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for batch: Dictionary in solid:
+		var mesh: Mesh = batch["mesh"]
+		var buffer: PackedFloat32Array = batch["buffer"]
+		for surface in mesh.get_surface_count():
+			var arrays := mesh.surface_get_arrays(surface)
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var mesh_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var mesh_colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+			var mesh_indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var has_colors := mesh_colors.size() == vertices.size()
+			# Dirección de contorno de cada vértice en la pieza (la del sombreador de
+			# contorno de siempre: su posición desde el centro, o la normal en el centro).
+			var outward := PackedVector3Array()
+			outward.resize(vertices.size())
+			for i in vertices.size():
+				outward[i] = vertices[i] if vertices[i].length_squared() > 1e-8 else mesh_normals[i]
+			for n in int(batch["count"]):
+				var o := n * 16
+				var basis := Basis(Vector3(buffer[o], buffer[o + 4], buffer[o + 8]), Vector3(buffer[o + 1], buffer[o + 5], buffer[o + 9]), Vector3(buffer[o + 2], buffer[o + 6], buffer[o + 10]))
+				var xform := Transform3D(basis, Vector3(buffer[o + 3], buffer[o + 7], buffer[o + 11]))
+				var tint := Color(buffer[o + 12], buffer[o + 13], buffer[o + 14], buffer[o + 15])
+				var normal_basis := basis.inverse().transposed()
+				var base := positions.size()
+				for i in vertices.size():
+					positions.append(xform * vertices[i])
+					normals.append((normal_basis * mesh_normals[i]).normalized())
+					var direction := (basis * outward[i]).normalized()
+					tangents.append_array([direction.x, direction.y, direction.z, 1.0])
+					colors.append(tint * mesh_colors[i] if has_colors else tint)
+				if mesh_indices.is_empty():
+					for i in vertices.size():
+						indices.append(base + i)
+				else:
+					for index in mesh_indices:
+						indices.append(base + index)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = positions
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_TANGENT] = tangents
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var merged := ArrayMesh.new()
+	merged.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var instance := MeshInstance3D.new()
+	instance.name = "Solid"
+	instance.mesh = merged
+	instance.material_override = materials[&"solid_merged"]
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	return instance
 
 
 ## Color de instancia de una pieza pintada: sólo aclara u oscurece un poco.
@@ -854,7 +927,7 @@ func warm_up_node() -> Node3D:
 	root.name = "WarmUp"
 	for mesh_key: StringName in _meshes:
 		for material_key: StringName in materials:
-			if material_key == &"ground":
+			if material_key == &"ground" or material_key == &"solid_merged":
 				continue
 			var multimesh := MultiMesh.new()
 			multimesh.transform_format = MultiMesh.TRANSFORM_3D
@@ -867,6 +940,13 @@ func warm_up_node() -> Node3D:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if material_key == &"solid" or material_key == &"foliage" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			instance.extra_cull_margin = 16384.0
 			root.add_child(instance)
+	# El decorado sólido fundido es una malla normal (otra variante del sombreador).
+	if materials.has(&"solid_merged"):
+		var sample := MeshInstance3D.new()
+		sample.mesh = _merge_solid([{"mesh": _meshes[&"stone"], "count": 1, "buffer": PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1])}]).mesh
+		sample.material_override = materials[&"solid_merged"]
+		sample.extra_cull_margin = 16384.0
+		root.add_child(sample)
 	return root
 
 

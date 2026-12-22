@@ -40,13 +40,13 @@ const GUARD_STUN := 3.0
 @export var charge_speed: float = 15.0
 @export var charge_length: float = 17.0
 @export var charge_width: float = 2.4
-@export var charge_damage: int = 30
+@export var charge_damage: int = 42
 @export var crash_stun: float = 2.2
 @export_group("Barrido y pisotón")
 @export var sweep_reach: float = 1.9
 @export var sweep_radius: float = 2.3
 @export var stomp_radius: float = 3.6
-@export var stomp_damage: int = 22
+@export var stomp_damage: int = 30
 
 const SWEEP_RANGE := 4.2
 const ENRAGE_RATIO := 0.5
@@ -287,7 +287,9 @@ func _build_lane() -> void:
 
 func _update_lane() -> void:
 	var length := _lane_length()
-	var width := charge_width * lerpf(1.35, 1.0, aim_progress)
+	# v1.0: la franja mide lo que golpea (a body_radius + 0.6 del centro del ciervo, menos
+	# el cuerpo del héroe): antes se dibujaba de 2,4 m y golpeaba a 4 m de ancho.
+	var width := maxf(charge_width, 2.0 * (enemy.data.body_radius + 0.6) - 0.6) * lerpf(1.35, 1.0, aim_progress)
 	_lane.global_transform = Transform3D(Basis.looking_at(-aim, Vector3.UP) * Basis.from_scale(Vector3(width, 1.0, length)), _flat(enemy.global_position) + aim * length * 0.5 + Vector3(0, 0.05, 0))
 	var locked := aim_progress >= charge_lock
 	_lane_material.albedo_color = Color(1.0, 0.25, 0.2, 0.6 if locked else 0.22 + 0.25 * aim_progress)

@@ -207,7 +207,7 @@ func _tick_pools(delta: float) -> void:
 		marker.set_instance_shader_parameter(&"fill", clampf(float(pool["time"]) / POOL_TIME, 0.1, 0.85))
 		if hero and float(pool["tick"]) <= 0.0 and TargetFinder.flat_distance(pool["at"], hero.global_position) <= POOL_RADIUS:
 			pool["tick"] = POOL_TICK
-			hero.receive_hit(maxi(1, roundi(_damage() * POOL_DAMAGE)), pool["at"], 0.0)
+			hero.receive_hit(maxi(1, roundi(_damage() * POOL_DAMAGE)), pool["at"], 0.0, true)
 		still.append(pool)
 	_pools = still
 

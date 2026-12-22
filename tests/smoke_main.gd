@@ -962,6 +962,21 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 			break
 		await process_frame
 	_check(boss.boss_phase.strikes_pending() == 0 and hero.health.current < health_before, "el círculo bajo el héroe estalla y hace daño (%d → %d)" % [health_before, hero.health.current])
+	# Pulido v1: el Rey Limo no se tambalea al recibir golpes y su empujón
+	# alcanza desde el borde de su cuerpo, no desde el centro.
+	var king := boss.brain as SlimeAI
+	king.state = SlimeAI.State.CHASE
+	boss.take_hit(5, hero.global_position, 0.0, false)
+	_check(king.state != SlimeAI.State.STAGGER, "pegar al Rey Limo no lo tambalea")
+	# Un tic de daño (aliento, charco) no da invulnerabilidad al héroe.
+	hero.health.heal(hero.health.max_health)
+	_clear_iframes(hero)
+	hero.receive_hit(3, hero.global_position + Vector3(1, 0, 0), 0.0, true)
+	_check(hero.health.can_be_damaged(), "un tic de daño no da tiempo invulnerable")
+	var tick_before := hero.health.current
+	hero.receive_hit(3, hero.global_position + Vector3(1, 0, 0), 0.0, true)
+	_check(hero.health.current < tick_before, "el siguiente tic también entra")
+	_clear_iframes(hero)
 	var wolf_scene: PackedScene = main.spawner.camp_scenes.get(&"wolf")
 	var wolf: Enemy = main.spawner.spawn_special(wolf_scene, 0.0, hero.global_position + Vector3(1.5, 0, 0), false, RegionOne.LEADER_WOLF)
 	await _frames(3)
@@ -975,6 +990,15 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 			break
 		await process_frame
 	_check(hero.health.current < health_before, "el anillo del jefe de grupo golpea si no te apartas")
+	# La savia del cántaro ata poco a un jefe de grupo y no se puede encadenar.
+	var jug := main.region.sap_jug as SapJug
+	if jug:
+		wolf.set_meta(&"sap_free_at", 0)
+		jug.bind(wolf)
+		var free_at := int(wolf.get_meta(&"sap_free_at", 0))
+		_check(free_at > Time.get_ticks_msec() + 5000, "tras atarlo, el lobo queda un rato inmune a la savia")
+		jug.bind(wolf)
+		_check(int(wolf.get_meta(&"sap_free_at", 0)) == free_at, "atarlo otra vez enseguida no alarga la atadura")
 	for enemy in get_nodes_in_group("enemies"):
 		if (enemy as Node3D).global_position.distance_to(hero.global_position) < 14.0:
 			enemy.queue_free()

@@ -162,6 +162,11 @@ func _process(delta: float) -> void:
 			_loaded = 1.0
 			if _packed == null:
 				_packed = ResourceLoader.load_threaded_get(next_scene)
+				# El parche ha cargado la escena del juego entera (scripts incluidos): el
+				# arranque vale. Antes sólo se confirmaba al entrar al mundo y, si el
+				# jugador salía dos veces desde aquí, Boot descartaba un parche bueno.
+				if _packed:
+					UpdateStore.confirm_boot()
 		elif status == ResourceLoader.THREAD_LOAD_IN_PROGRESS and not progress.is_empty():
 			_loaded = maxf(_loaded, float(progress[0]))
 		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:

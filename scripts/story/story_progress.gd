@@ -66,6 +66,13 @@ func set_flag(key: String, value: Variant) -> void:
 	changed.emit()
 
 
+## Como set_flag, pero sin avisar a nadie: para contadores (tiempo, bajas) que no
+## cambian nada de lo que se ve. Sólo marca la partida para guardarla.
+func set_quiet_flag(key: String, value: Variant) -> void:
+	profile.story["flags"][key] = value
+	GameSession.mark_dirty()
+
+
 # --- Funciones e hitos ----------------------------------------------------------------
 
 func is_legacy() -> bool:

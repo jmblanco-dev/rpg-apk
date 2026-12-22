@@ -319,7 +319,10 @@ static func flower() -> Mesh:
 
 ## Une partes [malla, Transform3D, Color] en una malla con color de vértice. Si la malla ya
 ## trae color de vértice (otra pieza pintada), se multiplica por el de la parte.
-static func painted(parts: Array) -> ArrayMesh:
+## `directions` (v1.0): guarda en la tangente de cada vértice la dirección de contorno de su
+## pieza suelta (su posición local girada a donde queda), para ToonMaterials.tangent_outline:
+## así cada pieza conserva su contorno aunque la malla junta no esté centrada en ella.
+static func painted(parts: Array, directions: bool = false) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for part: Array in parts:
@@ -336,6 +339,9 @@ static func painted(parts: Array) -> ArrayMesh:
 			var i := indices[k] if indices.size() > 0 else k
 			tool.set_color(color * colors[i] if colors.size() > i else color)
 			tool.set_normal((normal_basis * normals[i]).normalized())
+			if directions:
+				var direction := xform.basis * (vertices[i] if vertices[i].length_squared() > 1e-8 else normals[i])
+				tool.set_tangent(Plane(direction.normalized() if direction.length_squared() > 1e-10 else Vector3.UP, 1.0))
 			tool.add_vertex(xform * vertices[i])
 	return tool.commit()
 

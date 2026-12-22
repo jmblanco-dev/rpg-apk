@@ -35,6 +35,24 @@ func test_first_weapon_is_kept_and_saved() -> void:
 	assert_eq(int(loaded.boss_kills.get("ash_stag", 0)), 1)
 
 
+func test_boss_weapon_arrives_at_hero_level() -> void:
+	# v1.0: a nivel 1 el trofeo del Ciervo (héroe ~10) era peor que el arma que ya llevaba.
+	var hero := _hero("knight")
+	hero.profile.level = 10
+	var reward := BossRewards.claim(hero, &"ash_stag")
+	assert_eq(reward.weapon.level, 10, "llega al nivel del héroe")
+
+
+func test_boss_weapon_follows_the_worn_style() -> void:
+	# Un pícaro que juega con mandoble recibe el mandoble avanzado, no las dagas de su clase.
+	var hero := _hero("rogue")
+	var greatsword := GearItem.create(&"greatsword")
+	hero.inventory.add(greatsword)
+	hero.equip_weapon(&"greatsword")
+	var reward := BossRewards.claim(hero, &"ash_stag")
+	assert_eq(reward.weapon.id, &"ember_cleaver", "el estilo que usa manda sobre el de su clase")
+
+
 func test_advanced_never_drops_as_loot() -> void:
 	for id in LootRoll.all_gear_ids():
 		var item := GearItem.create(id)

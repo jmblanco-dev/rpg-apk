@@ -25,7 +25,7 @@ const FOLK := {
 	}],
 	&"cano": ["Abuelo Cano", Vector3(78.5, 0.0, 70.0), {
 		Stage.GREY: ["Llevo ochenta inviernos aquí, y nunca vi el bosque tan callado.", "Mi padre hablaba de los Lumenari. Decía que guardaban la luz… y que le tenían miedo a algo."],
-		Stage.WAKING: ["La savia vuelve. Despacio, como yo. Pero vuelve.", "Antes de los guardianes había noches aquí, ¿sabes? Eso contaba mi abuelo. Noches de verdad."],
+		Stage.WAKING: ["La savia vuelve. Despacio, como yo. Pero vuelve.", "Antes de los guardianes las tardes eran más largas, ¿sabes? Eso contaba mi abuelo. Y más tranquilas."],
 		Stage.FIGS: ["Las higueras no se secan solas, joven. Algo les quitó la sombra… o algo les sobraba.", "Las llamas de los guardianes no se encienden con fuego. Se encienden con quien las busca."],
 		Stage.TEMPLE: ["Los Lumenari cerraron ese templo con miedo, no con odio. Acuérdate de eso ahí dentro.", "Si oyes una voz en la oscuridad, escúchala antes de golpearla. No toda sombra muerde."],
 		Stage.RESTORED: ["Ochenta inviernos… y por fin una primavera. Gracias.", "Ahora que hay color, ¿lo notas? El atardecer dura un poquito más. Algo está cambiando."],

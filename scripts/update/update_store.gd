@@ -47,11 +47,19 @@ static func read_state() -> Dictionary:
 
 static func write_state(state: Dictionary) -> Error:
 	DirAccess.make_dir_recursive_absolute(base_dir)
-	var file := FileAccess.open(state_path(), FileAccess.WRITE)
+	# Se escribe aparte y se renombra: si el juego se cierra a medias, el estado
+	# anterior sigue entero (un state.json a medias haría perder el parche).
+	var temp := state_path() + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
 	if file == null:
 		return FileAccess.get_open_error()
 	file.store_string(JSON.stringify(state))
-	return OK
+	file.close()
+	var err := DirAccess.rename_absolute(temp, state_path())
+	if err != OK:
+		DirAccess.remove_absolute(state_path())
+		err = DirAccess.rename_absolute(temp, state_path())
+	return err
 
 
 ## Versión del último parche que falló al arrancar (no se vuelve a ofrecer).

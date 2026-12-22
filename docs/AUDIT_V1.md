@@ -1,0 +1,164 @@
+# Auditoría de lanzamiento · Región 1 (v1.0, diciembre de 2026)
+
+Diagnóstico y pulido de la región 1 («Bosque sin color») antes del primer lanzamiento
+público. Cada punto dice en qué estado está. Las etiquetas significan:
+
+- **Implementado**: el código está escrito.
+- **Probado**: lo cubre una prueba automática que pasa.
+- **Inspeccionado**: se ha mirado en una captura del juego en escritorio.
+- **Android**: verificado en un móvil. **Nada de esta auditoría lo está todavía.**
+
+Pruebas al cerrar: `run_tests.gd` **406 correctas, 0 fallidas** (antes 403) y
+`smoke_main.gd` **Smoke: OK, 637 ✓** (antes 632). Ninguna prueba se ha quitado ni
+rebajado. Sin commits.
+
+## 1. Rendimiento: las ~157 llamadas de dibujo en combate
+
+**Medición** (`tools/preview/measure_combat.gd`, nuevo). Héroe invulnerable, cámara fija,
+campamentos retirados e IA congelada; mediana de 15 fotogramas; escritorio, no Android.
+
+**Causa.** El exceso venía sobre todo del decorado, no de los enemigos:
+
+| Elemento | Coste |
+| --- | --- |
+| Escena sin enemigos (pelea de la higuera 3) | 110 visibles + 63 de sombras |
+| Héroe | +13 llamadas y ~15 000 triángulos (el presupuesto de personaje es 3 000) |
+| Cada enemigo | entre +9 y +17 llamadas |
+| Grupo de 5 enemigos | 147–154 visibles |
+
+- El decorado sólido de cada trozo (piedras, tocones, troncos) gastaba un MultiMesh por
+  malla, más su contorno y su sombra.
+- Cada zona de espinas eran 18 mallas sueltas: unas 45 llamadas.
+- Cada fogata eran entre 11 y 15 piezas: unas 33–45 llamadas.
+
+**Solución.** No se ha apagado ningún efecto:
+
+- El decorado sólido de cada trozo es ahora una sola malla fundida, con el contorno por
+  pieza guardado en TANGENT (`ForestDecor._merge_solid`).
+- Espinas y fogatas usan `MergedParts` con `piece_outline`.
+- Lo que se mece no se funde, porque el viento toma la fase de cada instancia.
+
+**Resultado** en 8 sitios del bosque (visibles / de sombras):
+
+| Sitio (x,z) | Antes, sin enemigos | Después, sin enemigos | Antes, con 5 | Después, con 5 |
+| --- | --- | --- | --- | --- |
+| −40,−30 (higuera 3) | 110 + 63 | 110 + 55 | 147 + 64 | 152–160 + 57 |
+| 50,−70 (cascada)* | 80 + 37 | 104–105 + 51 | 105 + 37 | 141–145 + 51 |
+| 28,36 | 101 + 66 | 87–88 + 41 | 139 + 67 | 126–127 + 42 |
+| 86,−30 (cresta) | 117 + 61 | 106 + 44 | 154 + 62 | 144–148 + 45 |
+| 84,68 (aldea) | 113 + 58 | 99 + 34 | 154 + 60 | 135 + 35 |
+| −8,60 (hondonada) | 93 + 69 | 81–82 + 43 | 130 + 70 | 119–124 + 44 |
+| −54,44 (claro) | 101 + 67 | 89–90 + 49 | 138 + 68 | 127 + 50 |
+| 44,12 (espinas) | 106 + 72 | 85 + 44 | 142 + 73 | 119–121 + 44 |
+
+Los rangos «después» son dos ejecuciones con el código final: el grupo de 5 varía unas
+±8 llamadas según dónde caen los enemigos.
+
+\* Medida inestable: repetida con el árbol de antes dio 120 + 72, y el de después 105 + 51.
+
+En casi todos los sitios bajan entre 10 y 21 llamadas visibles y entre 17 y 26 de
+sombras. Los triángulos suben entre 6 000 y 14 000: las mallas fundidas son más grandes y
+el recorte por cámara descarta menos.
+
+En el sitio 50,−70 la medida varía mucho entre ejecuciones (80 y 120 en el mismo árbol
+de antes), según cuántos trozos hayan cargado a tiempo.
+
+**Estado:** Implementado · Probado (smoke y unitarias) · Inspeccionado (fogata, rocas,
+gris de Penumbra igual que antes) · **No verificado en Android.**
+
+**Pendiente:**
+
+- Los triángulos de la escena pasan de 100 000 en la pelea de la higuera 3 incluso sin
+  enemigos (~140 000–150 000).
+- El héroe, con ~15 000, es 5 veces su presupuesto. Rehacerlo es trabajo de arte y
+  necesita aprobación.
+- Otros nodos con muchas mallas (sello de raíces ~18 llamadas, higueras 7 mallas, llamas
+  de guardián 7) admiten la misma fusión.
+- El presupuesto de 150 incluye sombras y HUD; con ~45 de sombras y ~30 de HUD, una pelea
+  de 5 sigue por encima. Hay que medirlo en un móvil real.
+
+## 2. Combate
+
+| Prioridad | Problema | Solución | Estado |
+| --- | --- | --- | --- |
+| P0 | El cántaro de savia encadenaba aturdimientos (cada 1,6 s, 2,4 s atado) | Enfriamiento 3 s; élites y jefes de grupo 1 s; 5 s de inmunidad tras soltarse | Implementado · Probado (smoke) |
+| P0 | El Rey Limo era un limo escalado: su empujón no llegaba nunca (1,7 m < contacto 1,73 m) y se tambaleaba con cada golpe | Alcance desde el borde del cuerpo; los jefes no se tambalean | Implementado · Probado (smoke) |
+| P1 | Los daños continuos (aliento, charcos) daban invulnerabilidad al héroe, sacudían y vibraban | `receive_hit(…, tick=true)`: sin invulnerabilidad, sin bloqueo ni sacudida | Implementado · Probado (smoke) |
+| P1 | El aliento de Sylvaryn, sin invulnerabilidad, habría pegado demasiado | Tic de 0,22 → 0,15 × daño | Implementado |
+| P1 | Las franjas de carga del ciervo y las bestias eran más estrechas que el golpe real | El ancho usa el radio real del cuerpo | Implementado · Inspección pendiente |
+| P1 | Los jefes casi no amenazaban (5–6 % de vida por golpe) y caían en 15–30 s | Vida ×1,4 y daño ×1,4: Raíz, Rey Limo y Ciervo, incluidos los daños fijos de raíces, embestida y pisotón | Implementado · **Sin jugar** |
+| P2 | Los círculos de la fase de jefe seguían cayendo con el jefe muerto; la fase genérica se activaba en Sylvaryn | Se limpian al morir; sin configuración, la fase se apaga | Implementado · Probado (smoke) |
+| P2 | Lluvia de jefe tras la muerte | Igual que la fila anterior | Implementado |
+
+**Riesgo:** el ajuste ×1,4 es moderado, pero cambia la dificultad. Hay que jugarlo en
+móvil con un héroe de nivel 6–10 y equipo normal.
+
+## 3. Progresión y recompensas
+
+| Prioridad | Problema | Solución | Estado |
+| --- | --- | --- | --- |
+| P0 | El arma de jefe nacía a nivel 1 | Nace al nivel del héroe | Implementado · Probado (unitaria) |
+| P1 | El arma de jefe ignoraba el arma que llevas (un arquero recibía un escudo) | Prefiere el estilo del arma equipada, luego la afinidad de clase | Implementado · Probado (unitaria) |
+| P1 | El dragón semanal daba XP en cada muerte: granja de experiencia | XP sólo con la recompensa semanal | Implementado |
+
+## 4. Robustez
+
+| Prioridad | Problema | Solución | Estado |
+| --- | --- | --- | --- |
+| P1 | El arranque de un parche sólo se confirmaba al entrar al mundo: salir dos veces desde la carga descartaba un parche bueno | También se confirma al cargar la escena del juego en `LoadingScreen` | Implementado (el flujo ya lo cubría `test_update_store`) |
+| P1 | `state.json` se escribía sin protección: un cierre a medias podía corromperlo | Archivo temporal y renombrado, en `UpdateStore` y en `Boot` | Implementado · Probado (unitaria). **El cambio en `boot.gd` sólo llega con un APK nuevo** |
+| P2 | Los contadores del final de capítulo (tiempo, bajas, muertes) emitían `changed`: rehacían la región entera y guardaban en cada baja y cada 5 s | `StoryProgress.set_quiet_flag` (sin aviso; sólo marca para guardar); el tiempo se apunta cada 30 s | Implementado · Probado (smoke y unitarias) |
+
+## 5. Narrativa
+
+| Prioridad | Problema | Solución | Estado |
+| --- | --- | --- | --- |
+| P0 | `make_quests.gd` no tenía `r1_seal`: regenerar las misiones rompía la cadena del sello | Portado al generador; comprobado que regenera los mismos `.tres` | Implementado · Comprobado regenerando en un árbol aparte |
+| P1 | Las higueras 2 y 3 se situaban «junto a la cascada» y «en el bosque marchito»; están en la Hondonada húmeda y en la Ciénaga de raíces | Textos corregidos en el generador y los `.tres`; el cartel de la Raíz dice «Subjefe de la Ciénaga de raíces» | Implementado |
+| P1 | La revelación (docs/STORY.md §5) se contaba casi entera en la región 1: «Encerramos la mitad del día», «Quisimos un mundo sin noche», «había noches aquí» | Se insinúa sin decirla: «algo que no quisimos entender», «un bosque sin sombra», «las tardes eran más largas» | Implementado |
+| P1 | Trato en masculino a heroínas («¡Bienvenido!», «¿Un viajero…?», «viajero») | Frases neutras («Te doy la bienvenida», «¿Alguien de fuera…?», «caminante») | Implementado; quedan casos sin revisar |
+| P1 | «El canal del molino» podía empezar sin la compuerta resuelta, aunque su texto da el molino por girando | Rama sólo la ofrece con la compuerta resuelta | Implementado · Probado (smoke) |
+
+## 6. Propuestas que esperan decisión
+
+Están fuera de lo que se puede cambiar sin aprobación, según el brief.
+
+1. **Tienda de cofres con gemas.** Existe (`GameMenu.SHOP`, `chest_screen.gd`), aunque
+   docs/PENDING.md y el brief la dan por excluida.
+   - Opciones: ocultarla en la versión pública o dejarla.
+   - No se ha tocado porque supondría quitar contenido existente.
+2. **Rey Limo con IA propia**: más vida, salto que conecte y patrón propio. Es un cambio
+   de combate de calado.
+3. **Talentos.** El primer nodo de habilidad pide 8 puntos y en la región 1 se llega a 5–6.
+   Hay dos opciones: bajarlo a 5 o dar más puntos.
+   - Los talentos de velocidad, crítico y enfriamiento son casi invisibles.
+4. **Fragmentos salvajes demasiado frecuentes** (lobo 25 %, espectro 35 %): cubren el
+   100 % de la esencia de forja. Propuesta: 8–12 %.
+5. **Cofres raros que dan piezas comunes y cofres épicos de estilo al azar.**
+6. **Equilibrio de armas.** A nivel 10 la espada hace 101 de DPS y el mandoble 137.
+   Propuesta: mandoble con 4 cargas, espada con 1,75 ataques/s.
+7. **Maná del bastón**: el parpadeo cuesta 15 y se regenera ~2/s.
+8. **Enemigos comunes frágiles**: lobo 34 → 55, champiñón 26 → 42, espectro 58 → 75.
+9. **Partida de una versión más nueva o corrupta.** Hoy se crea una partida nueva y la
+   vieja queda en cuarentena: sus archivos se pueden recuperar, pero el jugador la pierde
+   de vista. Propuesta: una pantalla de «Actualiza el juego».
+
+## 7. Lista de pendientes
+
+- Verificar en Android: llamadas de dibujo y triángulos en una pelea de 5, tiempo de
+  fotograma, aspecto de los contornos fundidos y el gris de Penumbra.
+- Jugar los tres jefes con el ajuste ×1,4.
+- Fundir el sello de raíces, las higueras y las llamas de guardián.
+- Revisar el resto de textos en masculino y las incoherencias menores:
+  - «Cristal de Vida» y «fragmento».
+  - «Rama me lo contaba de pequeño», dicho por Lumo.
+  - La línea del mapa de Sefi antes de conocerla.
+- El final de capítulo marca su bandera antes de la secuencia: si se cierra a medias, no
+  se repite. Hace falta relanzarla al cargar.
+- Excluir `tools/*` de la exportación (`export_presets.cfg`).
+- P2/P3 de combate:
+  - El golpe en anillo de los jefes de grupo sale estando aturdidos.
+  - El Vampírico se cura con cualquier daño cercano.
+  - La rodada es muy generosa.
+  - Los efectos al golpear se activan con golpes bloqueados.
+  - Cambiar de arma reinicia los enfriamientos.

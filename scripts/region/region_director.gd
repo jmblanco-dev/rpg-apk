@@ -969,7 +969,7 @@ func _on_flame(_who: Player, id: StringName) -> void:
 	for text: String in RegionOne.FLAME_ECHOES.get(id, []):
 		lines.append(DialogueLine.make(StorySpeakers.LUMENARI, text))
 	if state.flames_lit() == RegionOne.GUARDIAN_FLAMES.size():
-		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿La mitad del día…? Rama los llamaba Lumenari: los que guardaban los cristales. Creo que no nos lo contaron todo."))
+		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿Algo que no quisieron entender…? Rama los llamaba Lumenari: los que guardaban los cristales. Creo que no nos lo contaron todo."))
 		# v0.75.0: Noctra asoma por primera vez (STORY.md §4): no amenaza, observa.
 		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Tres llamas… Hacía mucho que nadie las despertaba."))
 		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Entra en su templo, pequeña luz. Lee lo que callaron. Después, hablaremos."))
@@ -1410,7 +1410,7 @@ func _check_root() -> void:
 	CombatFX.shake(0.7)
 	CombatFX.burst(RegionOne.ROOT_LAIR + Vector3(0, 0.4, 0), Color(0.68, 0.42, 1.0), 26, 5.0, 0.14, 0.9, 0.0, 180.0)
 	GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
-	hud.banner.show_ribbon("RAÍZ APAGADA", "Subjefe del Bosque marchito", Color(0.78, 0.55, 1.0), 2.8)
+	hud.banner.show_ribbon("RAÍZ APAGADA", "Subjefe de la Ciénaga de raíces", Color(0.78, 0.55, 1.0), 2.8)
 
 
 ## Los jefes despiertan al entrar en su sala (tras resolver el puzzle del piso).

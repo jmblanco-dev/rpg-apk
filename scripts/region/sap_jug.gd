@@ -11,11 +11,17 @@ extends RefCounted
 ## abren su paso (TempleDoor fuera del templo: puente sobre el río, derrumbe para trepar,
 ## roca, la raíz que baja por la sima y la reja de las Raíces hondas).
 
-const COOLDOWN := 1.6
+## v1.0: 1,6 → 3,0 s, con BIND_IMMUNITY: antes un chorro cada 1,6 s dejaba atado para
+## siempre a todo un grupo (la atadura dura 2,4 s y se renovaba).
+const COOLDOWN := 3.0
 const WATER_REACH := 3.6
 const CONE_REACH := 4.6
 const CONE_ANGLE := 0.95
 const BIND_TIME := 2.4
+## Élites y jefes de grupo: menos tiempo atados (son el reto del grupo).
+const BIND_TIME_ELITE := 1.0
+## Tras soltarse, cada enemigo no se puede volver a atar durante este tiempo (s).
+const BIND_IMMUNITY := 5.0
 const ARMOR_BREAK := 8.0
 ## Coraza de los escarabajos del piso 3 (parte del daño que paran mientras no se rompe).
 const BEETLE_ARMOR := 0.5
@@ -279,11 +285,17 @@ func bind(enemy: Enemy) -> void:
 		if enemy.armor_active():
 			enemy.break_armor(ARMOR_BREAK)
 		return
-	enemy.stun(BIND_TIME, "¡Atado!")
 	if enemy.armor > 0.0:
 		enemy.break_armor(ARMOR_BREAK)
+	var now := Time.get_ticks_msec()
+	if now < int(enemy.get_meta(&"sap_free_at", 0)):
+		CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.get_bar_height(), 0), "Se suelta", Color(0.7, 0.9, 0.6))
+		return
+	var hold := BIND_TIME_ELITE if enemy.data.rank == EnemyData.Rank.ELITE or enemy.data.leader else BIND_TIME
+	enemy.set_meta(&"sap_free_at", now + int((hold + BIND_IMMUNITY) * 1000.0))
+	enemy.stun(hold, "¡Atado!")
 	var roots := RootBind.new()
-	roots.setup(enemy.get_radius(), BIND_TIME)
+	roots.setup(enemy.get_radius(), hold)
 	enemy.add_child(roots)
 
 

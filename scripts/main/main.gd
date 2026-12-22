@@ -336,7 +336,10 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	if enemy.data.is_important():
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
-	player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
+	# v1.0: la experiencia de los dracos guardianes va con su premio semanal (DragonLair):
+	# repetir la práctica daba 600 XP cada vez y rompía la curva de la región.
+	if not WeeklyBoss.is_dragon(enemy.data.id):
+		player.progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	hud.register_kill()
 	_kills_here += 1
 	# Por si se gana a golpes de habilidad o de un solo tajo: a la tercera baja, seguro.

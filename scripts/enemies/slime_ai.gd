@@ -28,7 +28,9 @@ signal state_changed(state: State)
 
 const PLAYER_LAYER := 2
 ## Topetazo: a qué distancia lo intenta, cuánto tarda en encogerse y en embestir.
-const BUMP_RANGE := 1.7
+# Alcance del empujón medido desde el borde del cuerpo: el Rey Limo, más
+# ancho, no llegaba nunca a 1.7 m de centro a centro.
+const BUMP_REACH := 1.1
 const BUMP_PREP := 0.22
 const BUMP_DASH := 0.16
 const BUMP_DAMAGE := 0.55
@@ -80,7 +82,7 @@ func physics_tick(delta: float) -> Vector3:
 				return Vector3.ZERO
 			var to_player := _flat(player.global_position - enemy.global_position)
 			enemy.face(to_player, delta)
-			if to_player.length() <= BUMP_RANGE and _bump_cooldown <= 0.0:
+			if to_player.length() <= data.body_radius + BUMP_REACH and _bump_cooldown <= 0.0:
 				_bump_dir = to_player.normalized()
 				_bump_hit = false
 				_set_state(State.BUMP)
@@ -143,6 +145,9 @@ func stun(duration: float) -> bool:
 func on_hit() -> void:
 	# Los golpes interrumpen la persecución, pero no un ataque ya iniciado:
 	# el jugador no puede anular la amenaza sólo atacando.
+	# Un jefe no se tambalea: si no, basta con pegarle para que nunca ataque.
+	if enemy.data.rank == EnemyData.Rank.BOSS:
+		return
 	if state == State.CHASE or state == State.IDLE:
 		_set_state(State.STAGGER)
 

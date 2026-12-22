@@ -27,11 +27,11 @@ intro = Array[ExtResource("1_s2fnk")]([SubResource("Resource_s3qh4")])
 
 [sub_resource type="Resource" id="Resource_7ya2i"]
 script = ExtResource("1_s2fnk")
-text = "¡Otra más! El agua de la cascada ya no parece tan gris."
+text = "¡Otra más! La hondonada ya no parece tan gris."
 
 [sub_resource type="Resource" id="Resource_xyef3"]
 script = ExtResource("1_s2fnk")
-text = "La última higuera está en el corazón del bosque marchito. Dicen que la Penumbra la tiene atrapada."
+text = "La última higuera está en la Ciénaga de raíces. Dicen que la Penumbra la tiene atrapada."
 
 [resource]
 script = ExtResource("3_idm0u")
@@ -39,7 +39,7 @@ id = &"r1_vermin"
 chapter = 1
 kind = 1
 title = "Alimañas en las raíces"
-summary = "Un nido de alimañas roe la segunda higuera, junto a la cascada."
+summary = "Un nido de alimañas roe la segunda higuera, en la Hondonada húmeda."
 giver = &"rama"
 objectives = Array[ExtResource("2_uay02")]([SubResource("Resource_52wrk"), SubResource("Resource_yx8yx")])
 prerequisites = Array[StringName]([&"r1_seeds"])

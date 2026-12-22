@@ -204,6 +204,10 @@ func on_quest_started(quest: QuestData) -> void:
 
 
 func on_rama_talk() -> bool:
+	# El canal parte del molino ya girando: antes de la compuerta de la cascada, la misión
+	# hablaba de un molino que aún estaba quieto.
+	if not director.state.is_solved(&"sluice"):
+		return false
 	return director.story.start(&"r1_canal")
 
 

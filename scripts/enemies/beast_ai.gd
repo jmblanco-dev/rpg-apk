@@ -609,7 +609,10 @@ func _show_circle(at: Vector3, radius: float) -> void:
 
 func _update_line(progress: float) -> void:
 	var length := float(attack["length"])
-	var width := float(attack["radius"]) * 2.0 * lerpf(1.5, 1.0, progress)
+	# v1.0: la línea mide lo que golpea la carga (body_radius + radius del centro, menos el
+	# cuerpo del héroe): el escarabajo la dibujaba de 2,2 m y golpeaba a 3,9 m de ancho.
+	var hit_width := 2.0 * (enemy.data.body_radius + float(attack["radius"])) - 0.6
+	var width := maxf(float(attack["radius"]) * 2.0, hit_width) * lerpf(1.5, 1.0, progress)
 	_line.global_transform = Transform3D(Basis.looking_at(-_aim, Vector3.UP) * Basis.from_scale(Vector3(width, 1.0, length)), _from + _aim * length * 0.5 + Vector3(0, 0.04, 0))
 
 

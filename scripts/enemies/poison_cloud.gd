@@ -85,4 +85,4 @@ func _physics_process(delta: float) -> void:
 	_next_tick = TICK
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player and not player.health.is_dead and TargetFinder.flat_distance(global_position, player.global_position) <= radius:
-		player.receive_hit(damage, global_position, 0.0)
+		player.receive_hit(damage, global_position, 0.0, true)

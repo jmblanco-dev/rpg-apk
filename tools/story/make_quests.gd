@@ -75,7 +75,7 @@ func _initialize() -> void:
 	forge.chapter = 0
 	forge.prerequisites = [&"prologue_portal"] as Array[StringName]
 	forge.intro = _lines([
-		[L, "¡Bienvenido a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."],
+		[L, "¡Te doy la bienvenida a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."],
 		[L, "El campo de alrededor sirve para entrenar. Y ese de la forja es Bram: ¡ve a saludarle!"],
 	])
 	forge.outro = _lines([
@@ -146,13 +146,13 @@ func _initialize() -> void:
 	seeds.outro = _lines([
 		[L, "¡Mira! Las hojas se abren… y el color vuelve alrededor del claro."],
 		[R, "(Desde lejos se oye a la Abuela Rama suspirar de alivio.)"],
-		[L, "La segunda higuera está junto a la cascada. Algo rasca sus raíces…"],
+		[L, "La segunda higuera está en la Hondonada húmeda. Algo rasca sus raíces…"],
 	])
 	seeds.reward_xp = 220
 	seeds.reward_gold = 90
 	quests.append(seeds)
 
-	var vermin := _quest(&"r1_vermin", "Alimañas en las raíces", "Un nido de alimañas roe la segunda higuera, junto a la cascada.", [
+	var vermin := _quest(&"r1_vermin", "Alimañas en las raíces", "Un nido de alimañas roe la segunda higuera, en la Hondonada húmeda.", [
 		_step(O.KILL, &"vermin", 6, "Ahuyenta a las alimañas del nido"),
 		_step(O.REACH, &"fig_1", 1, "Despierta la segunda higuera", [
 			[L, "¡Se han ido! Las raíces están mordidas, pero vivas. Acércate a la higuera."],
@@ -164,14 +164,14 @@ func _initialize() -> void:
 	vermin.prerequisites = [&"r1_seeds"] as Array[StringName]
 	vermin.intro = _lines([[L, "Escarabajos y lobos de ceniza han hecho un nido bajo la higuera. ¡Fuera de ahí!"]])
 	vermin.outro = _lines([
-		[L, "¡Otra más! El agua de la cascada ya no parece tan gris."],
-		[L, "La última higuera está en el corazón del bosque marchito. Dicen que la Penumbra la tiene atrapada."],
+		[L, "¡Otra más! La hondonada ya no parece tan gris."],
+		[L, "La última higuera está en la Ciénaga de raíces. Dicen que la Penumbra la tiene atrapada."],
 	])
 	vermin.reward_xp = 260
 	vermin.reward_gold = 110
 	quests.append(vermin)
 
-	var corruption := _quest(&"r1_corruption", "Savia corrupta", "Tres focos de Penumbra envenenan la tercera higuera, en el bosque marchito.", [
+	var corruption := _quest(&"r1_corruption", "Savia corrupta", "Tres focos de Penumbra envenenan la tercera higuera, en la Ciénaga de raíces.", [
 		_step(O.REACH, &"corruption", 3, "Limpia los focos de Penumbra"),
 		# Subjefe del bosque (v0.51.0): la raíz de la que salía la Penumbra.
 		_step(O.DEFEAT_BOSS, &"withered_root", 1, "Derrota a la Raíz Apagada", [
@@ -205,7 +205,7 @@ func _initialize() -> void:
 	clues.prerequisites = [&"r1_corruption"] as Array[StringName]
 	clues.outro = _lines([
 		[R, "Las siento a las tres… Mis raíces ya no tienen frío."],
-		[R, "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en el tercer piso."],
+		[R, "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."],
 		[R, "Los antiguos guardianes lo escondieron tras tres pruebas: fuego que cuenta una historia, piedra que hay que mover y luz que hay que guiar."],
 		[R, "Mirad bien las paredes. Ellos siempre dejaban dicho el camino… sin decirlo."],
 	])
@@ -213,7 +213,31 @@ func _initialize() -> void:
 	clues.reward_gold = 60
 	quests.append(clues)
 
-	# Principal: el templo (sólo tras la historia secundaria).
+	# Principal: el sello de raíces (v0.95; antes sólo estaba en su .tres y regenerar lo
+	# borraba): tres llamas de los guardianes abren el templo.
+	var seal := _quest(&"r1_seal", "El sello de raíces", "El templo está cerrado por raíces. Los tres guardianes que lo sellaron dejaron una llama dormida cada uno: con las tres encendidas, el sello cede.", [
+		_step(O.REACH, &"guardian_flame", 3, "Enciende las tres llamas de los guardianes"),
+		_step(O.REACH, &"temple_seal", 1, "Abre el sello de raíces del templo", [
+			[L, "¡Las tres arden! Algo se mueve al norte… las raíces del templo están temblando."],
+		]),
+	])
+	seal.chapter = 1
+	seal.giver = R
+	seal.prerequisites = [&"r1_clues", &"r1_sefi"] as Array[StringName]
+	seal.intro = _lines([
+		[R, "Antes de que subas al templo, escucha: sus puertas no se abren a quien llega con prisa."],
+		[R, "Los tres guardianes que lo cerraron dejaron cada uno una llama dormida: tras el agua de la cascada, en lo alto de la Cresta de ceniza y en la galería de la cueva."],
+		[L, "¡Las tres con mi farol! Si están dormidas como las higueras, mi luz las despierta."],
+	])
+	seal.outro = _lines([
+		[L, "Se apartan… Mira la puerta: es la hoja de los guardianes, la misma de la cascada y de la cueva."],
+		[L, "Dentro no habrá flecha que valga. Habrá que mirar, pensar y encontrar su mapa."],
+	])
+	seal.reward_xp = 50
+	seal.reward_gold = 90
+	quests.append(seal)
+
+	# Principal: el templo (tras el sello).
 	var temple := _quest(&"r1_temple", "El Templo del Bosque", "El fragmento del Corazón duerme en lo alto del templo, tras tres pruebas.", [
 		_step(O.REACH, &"temple", 1, "Entra en el Templo del Bosque"),
 		_step(O.REACH, &"puzzle_torches", 1, "Enciende las antorchas en orden", [
@@ -238,7 +262,7 @@ func _initialize() -> void:
 	])
 	temple.chapter = 1
 	temple.giver = R
-	temple.prerequisites = [&"r1_clues"] as Array[StringName]
+	temple.prerequisites = [&"r1_seal"] as Array[StringName]
 	temple.intro = _lines([[L, "¡El templo está abierto! Al norte, pasada la tercera higuera."]])
 	temple.outro = _lines([
 		[L, "¡Lo tienes! Late como un corazón pequeñito…"],
@@ -278,7 +302,7 @@ func _initialize() -> void:
 	sefi.auto_start = false
 	sefi.prerequisites = [&"forest_call"] as Array[StringName]
 	sefi.intro = _lines([
-		[S, "Hum… ¿Un viajero con farol? Perfecto. Soy Sefi, cartógrafa."],
+		[S, "Hum… ¿Alguien de fuera, y con farol? Perfecto. Soy Sefi, cartógrafa."],
 		[S, "La Penumbra lo cambia todo y mi mapa está en blanco. Cada fogata que enciendas me deja ver un trozo de bosque."],
 		[S, "Enciende cuatro y vuelve. Mis alas ya no están para tanto camino."],
 	])

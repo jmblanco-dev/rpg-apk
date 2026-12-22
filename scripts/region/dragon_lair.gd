@@ -135,6 +135,8 @@ func on_enemy_killed(enemy: Enemy) -> void:
 	if drop:
 		var kept := progression.collect_loot(drop)
 		director.hud.show_loot(drop, kept)
+		# La experiencia, sólo con el premio de la semana (main.gd no la da por los dracos).
+		progression.grant_xp(enemy.data.xp_reward, ExperienceSystem.SOURCE_ENEMY)
 	else:
 		var left := WeeklyBoss.countdown_text(WeeklyBoss.seconds_to_reset(WeeklyBoss.local_now()))
 		director.hud.show_toast("Práctica: las escamas vuelven en %s" % left, Color(0.7, 0.9, 0.7), 3.0)

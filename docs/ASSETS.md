@@ -149,6 +149,23 @@ junto a los recursos al incorporar un pack.
 - Decorado de los mapas (v0.68.1): `PropFactory.blob_lite`, `pebble` y `mound` en lugar de
   `blob` (396 triángulos, y el doble con contorno). Medir con
   `capture_place.gd -- <sitio> [x,z] [nombre] [--walk] [--breakdown]`.
+- Ojo al medir (v1.0): `capture_place` y el monitor cuentan sólo las llamadas **visibles**
+  (`VIEWPORT_RENDER_INFO_TYPE_VISIBLE`). Las de sombras van aparte (unas 35–70 en el
+  bosque) y el HUD también: el presupuesto de 150 las incluye. Para una pelea medida sin
+  ruido (héroe invulnerable, cámara fija, campamentos retirados, IA congelada) está
+  `measure_combat.gd`:
+
+  ```
+  godot --path . -s res://tools/preview/measure_combat.gd -- forest -40,-30 [--group N]
+      [--census] [--detail] [--parts] [--casters] [--loose]
+  ```
+
+  Da la escena sola, el héroe, cada enemigo de campamento y un grupo de N, con visibles,
+  sombras y triángulos (mediana de 15 fotogramas). `--census` agrupa el encuadre por nodo.
+- Decorado sólido de los trozos (piedras, tocones, troncos, v1.0): una sola malla fundida
+  por trozo (`ForestDecor._merge_solid`) con el contorno por pieza en TANGENT. Las espinas y
+  las fogatas, igual (`MergedParts.piece_outline`). Lo que se mece (hierba, juncos, copas)
+  no se funde: el viento toma la fase del origen de cada instancia.
 
 ## Vista previa de modelos
 

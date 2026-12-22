@@ -41,8 +41,13 @@ static func epithet(id: StringName) -> String:
 
 func setup(owner_enemy: Enemy) -> void:
 	enemy = owner_enemy
-	config = BOSSES.get(enemy.data.id, {"rain": 3, "every": 8.0})
+	config = BOSSES.get(enemy.data.id, {})
 	name = "BossPhase"
+	# v1.0: un jefe que no está en la tabla (Sylvaryn, con sus tres fases propias) no
+	# recibe la fase genérica: antes le caía la lluvia por defecto y un «¡se enfurece!» al
+	# 50 %, entre sus propios cambios de fase del 60 % y el 25 %.
+	if config.is_empty():
+		set_physics_process(false)
 
 
 func _physics_process(delta: float) -> void:
@@ -109,6 +114,14 @@ func strikes_pending() -> int:
 
 func _tick_strikes(delta: float) -> void:
 	if _strikes.is_empty():
+		return
+	# v1.0: muerto el jefe, sus círculos pendientes se apagan sin estallar (antes podían
+	# pegar durante la cámara lenta de la victoria).
+	if enemy == null or not is_instance_valid(enemy) or not enemy.is_alive():
+		for strike in _strikes:
+			if is_instance_valid(strike["marker"]):
+				(strike["marker"] as Node).queue_free()
+		_strikes.clear()
 		return
 	var still: Array[Dictionary] = []
 	for strike in _strikes:

@@ -581,7 +581,12 @@ func _regen_energy(delta: float) -> void:
 const MAX_HIT_FRACTION := 0.4
 
 
-func receive_hit(amount: int, source_position: Vector3, knockback_force: float) -> bool:
+## `tick` (v1.0): daño continuo (nubes de veneno, charcos, aliento del Draco, espinas):
+## no da los segundos de invulnerabilidad del golpe ni el respingo, la sacudida y la
+## vibración de un golpe. Antes cada tic daba 0,6 s de invulnerabilidad: plantarse en una
+## nube de 4 de daño volvía inmune a los golpes de un jefe el 60 % del tiempo, y el aliento
+## del Draco hacía 3 de sus 8 tics.
+func receive_hit(amount: int, source_position: Vector3, knockback_force: float, tick: bool = false) -> bool:
 	if health.is_dead:
 		return false
 	if not health.can_be_damaged():
@@ -589,21 +594,29 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float) 
 			CombatFX.floating_text(global_position + Vector3(0, 1.8, 0), "¡Esquivado!", Color(0.55, 0.95, 1.0))
 		return false
 	var passive := equipment.get_weapon_data().passive if equipment.get_weapon_data() else null
-	if passive and randf() < passive.block_chance_against(self, source_position):
+	if not tick and passive and randf() < passive.block_chance_against(self, source_position):
 		_show_block(source_position)
 		health.grant_iframes(0.15)
 		return false
 	# Sin golpes de una sola vez (prompt de combate): un golpe no quita más de
 	# MAX_HIT_FRACTION de la vida máxima, ni el de un jefe.
 	var final_damage := mini(stats.incoming_damage(amount), ceili(get_max_health() * MAX_HIT_FRACTION))
-	if not health.take_damage(final_damage, source_position):
+	_ticking = tick
+	var applied := health.take_damage(final_damage, source_position)
+	_ticking = false
+	if not applied:
 		return false
 	var away := global_position - source_position
 	away.y = 0.0
 	if away.length_squared() > 0.0001:
 		_knockback = away.normalized() * knockback_force
-	health.grant_iframes(hurt_invulnerability)
+	if not tick:
+		health.grant_iframes(hurt_invulnerability)
 	return true
+
+
+## El daño que se está aplicando es un tic (receive_hit con `tick`).
+var _ticking := false
 
 
 ## Feedback de Guardia (bloqueo completo): chispas doradas en el escudo.
@@ -626,6 +639,8 @@ func _on_damaged(amount: int, source_position: Vector3) -> void:
 	CombatFX.impact_flash(contact, 0.6)
 	passives.notify(GearPassive.Trigger.DAMAGED)
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
+	if _ticking:
+		return
 	CombatFX.shake(0.55)
 	GameSettings.vibrate(GameSettings.Haptic.HURT)
 	Sfx.play(Sfx.HURT)

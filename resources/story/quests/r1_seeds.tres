@@ -37,7 +37,7 @@ text = "(Desde lejos se oye a la Abuela Rama suspirar de alivio.)"
 
 [sub_resource type="Resource" id="Resource_bsudg"]
 script = ExtResource("1_1xm2t")
-text = "La segunda higuera está junto a la cascada. Algo rasca sus raíces…"
+text = "La segunda higuera está en la Hondonada húmeda. Algo rasca sus raíces…"
 
 [resource]
 script = ExtResource("3_1p54c")

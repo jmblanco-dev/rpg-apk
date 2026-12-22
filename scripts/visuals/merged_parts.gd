@@ -9,6 +9,9 @@ extends RefCounted
 ## del nodo que se mueve.
 
 var _rim: float
+## v1.0: piezas repartidas (las matas de una zona de espinas, las piedras de una fogata):
+## el contorno de cada una sale de su propio centro (tangente) y no del origen de la malla.
+var piece_outline := false
 var _outlined: Array = []
 var _plain: Array = []
 
@@ -38,8 +41,9 @@ func build(parent: Node3D) -> Array[MeshInstance3D]:
 			continue
 		var instance := MeshInstance3D.new()
 		instance.name = "Merged" if group[1] else "MergedPlain"
-		instance.mesh = PropFactory.painted(parts)
-		instance.material_override = ToonMaterials.vertex_colored(_rim, group[1], ToonMaterials.CHARACTER_OUTLINE)
+		var per_piece: bool = piece_outline and group[1]
+		instance.mesh = PropFactory.painted(parts, per_piece)
+		instance.material_override = ToonMaterials.toon_vertex(_rim, true) if per_piece else ToonMaterials.vertex_colored(_rim, group[1], ToonMaterials.CHARACTER_OUTLINE)
 		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(instance)
 		made.append(instance)

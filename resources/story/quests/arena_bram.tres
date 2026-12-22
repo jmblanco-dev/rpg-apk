@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="Resource_lpswv"]
 script = ExtResource("1_4csap")
-text = "¡Bienvenido a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."
+text = "¡Te doy la bienvenida a la Plaza del Corazón! Aquí volveremos entre aventura y aventura."
 
 [sub_resource type="Resource" id="Resource_xlmn5"]
 script = ExtResource("1_4csap")

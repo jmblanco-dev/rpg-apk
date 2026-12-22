@@ -53,6 +53,15 @@ func test_confirm_boot_resets_pending_counter() -> void:
 	assert_eq(int(UpdateStore.read_state()["pending_boots"]), 0)
 
 
+## El estado se escribe aparte y se renombra: no queda el temporal y se puede
+## sobrescribir una y otra vez.
+func test_state_is_replaced_whole() -> void:
+	UpdateStore.write_state({"version": "0.2.0", "pending_boots": 1})
+	assert_eq(UpdateStore.write_state({"version": "0.3.0", "pending_boots": 0}), OK)
+	assert_eq(str(UpdateStore.read_state()["version"]), "0.3.0")
+	assert_false(FileAccess.file_exists(UpdateStore.state_path() + ".tmp"), "sin temporal suelto")
+
+
 func test_rejected_version_survives_a_new_patch() -> void:
 	UpdateStore.write_state({"rejected": "0.2.0"})
 	assert_eq(UpdateStore.rejected_version(), "0.2.0")

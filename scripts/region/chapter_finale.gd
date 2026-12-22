@@ -35,10 +35,12 @@ static func seen(story: StoryProgress) -> bool:
 
 static func count(story: StoryProgress, key: String) -> void:
 	if story:
-		story.set_flag(key, int(story.flag(key, 0)) + 1)
+		# Sin «changed»: un contador no debe rehacer la región ni guardar en cada baja.
+		story.set_quiet_flag(key, int(story.flag(key, 0)) + 1)
 
 
-## Tiempo en la región (se guarda a saltos de 5 s para no tocar la historia cada fotograma).
+## Tiempo en la región, a saltos de 30 s: cada salto marca la partida para guardar, y a
+## 5 s el móvil escribía el guardado sin parar aunque el jugador no hiciera nada.
 static var _time_buffer := 0.0
 
 
@@ -46,8 +48,8 @@ static func tick_time(story: StoryProgress, delta: float) -> void:
 	if story == null or seen(story):
 		return
 	_time_buffer += delta
-	if _time_buffer >= 5.0:
-		story.set_flag(TIME, float(story.flag(TIME, 0.0)) + _time_buffer)
+	if _time_buffer >= 30.0:
+		story.set_quiet_flag(TIME, float(story.flag(TIME, 0.0)) + _time_buffer)
 		_time_buffer = 0.0
 
 

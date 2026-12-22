@@ -84,21 +84,24 @@ func light(animated: bool = true) -> void:
 
 
 func _build() -> void:
+	# v1.0: piedras, troncos y columnas en una sola malla (antes 11–15 piezas sueltas, cada
+	# una con su contorno y su sombra: unas 33–45 llamadas de dibujo por fogata).
+	var parts := MergedParts.new(0.25)
+	parts.piece_outline = true
 	var rocks := 8
 	for i in rocks:
 		var angle := TAU * i / rocks
 		# v0.75.0: blob_lite (piedras pequeñas vistas desde arriba): deja sitio a los vecinos.
-		_part(PropFactory.blob_lite(i % 4, 0.2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), angle)
+		parts.add_part(PropFactory.blob_lite(i % 4, 0.2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), true, Vector3(0, angle, 0))
 	for i in 3:
 		var angle := TAU * i / 3.0 + 0.4
-		var log_ := _part(PropFactory.trunk(), Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), WOOD, angle)
-		log_.rotation = Vector3(sin(angle) * 0.9, angle, -cos(angle) * 0.9)
+		parts.add_part(PropFactory.trunk(), Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), WOOD, true, Vector3(sin(angle) * 0.9, angle, -cos(angle) * 0.9))
 	if altar:
 		# Altar de portales: cuatro piedras altas con una runa cada una.
 		for i in 4:
 			var angle := TAU * i / 4.0 + PI * 0.25
 			var at := Vector3(cos(angle), 0, sin(angle)) * 1.9
-			_part(PropFactory.prism_column(i % 3), at + Vector3(0, 0.9, 0), Vector3(0.32, 1.8, 0.32), STONE.lightened(0.1), angle)
+			parts.add_part(PropFactory.prism_column(i % 3), at + Vector3(0, 0.9, 0), Vector3(0.32, 1.8, 0.32), STONE.lightened(0.1), true, Vector3(0, angle, 0))
 			var rune := MeshInstance3D.new()
 			var quad := BoxMesh.new()
 			quad.size = Vector3(0.18, 0.32, 0.04)
@@ -110,6 +113,9 @@ func _build() -> void:
 			rune.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(rune)
 			_runes.append(rune)
+	for part in parts.build(self):
+		part.name = "Stones"
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	if _flame_shader == null:
 		_flame_shader = load("res://shaders/campfire_flame.gdshader")
 		_tongue_mesh = CylinderMesh.new()
@@ -181,14 +187,3 @@ func _process(delta: float) -> void:
 	_time += delta
 	# Parpadeo: dos ondas que no se repiten a la par.
 	_light.light_energy = LIGHT_ENERGY * (0.86 + 0.09 * sin(_time * 11.0) + 0.05 * sin(_time * 23.0 + 1.3))
-
-
-func _part(mesh: Mesh, at: Vector3, scale_: Vector3, color: Color, yaw: float = 0.0) -> MeshInstance3D:
-	var instance := MeshInstance3D.new()
-	instance.mesh = mesh
-	instance.material_override = ToonMaterials.toon(color, 0.25, true)
-	instance.position = at
-	instance.scale = scale_
-	instance.rotation.y = yaw
-	add_child(instance)
-	return instance

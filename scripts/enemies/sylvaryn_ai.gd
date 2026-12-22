@@ -315,7 +315,9 @@ func _breath_tick_fn(delta: float) -> void:
 		_breath_tick = BREATH_TICK
 		var player := find_player()
 		if player and _in_cone(player.global_position):
-			player.receive_hit(maxi(1, roundi(enemy.data.attack_damage * 0.22)), enemy.global_position, 2.0)
+			# Tic (v1.0): antes cada uno daba invulnerabilidad y sólo entraban 3 de los 8.
+			# Con los 8, 0,15 por tic (1,2 × ataque si se aguanta entero, antes 0,66).
+			player.receive_hit(maxi(1, roundi(enemy.data.attack_damage * 0.15)), enemy.global_position, 2.0, true)
 	if state_time >= breath_time:
 		_cone.visible = false
 		_cooldown = enemy.data.attack_cooldown

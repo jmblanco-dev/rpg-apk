@@ -46,21 +46,18 @@ static func region_weapons(region: StringName) -> Array[WeaponData]:
 	return list
 
 
-## La que se entrega en la primera victoria: del estilo afín a la clase o, si no
-## tiene, del arma que lleva.
+## La que se entrega en la primera victoria (v1.0): del estilo del arma que lleva (es el
+## que está usando), si la región tiene avanzada de ese estilo; si no, la afín a su clase.
 static func first_weapon(progression: CharacterProgression, region: StringName) -> WeaponData:
-	var style := HeroOrigin.affinity(progression.profile.get_look())
-	if style < 0:
-		var worn := progression.inventory.get_weapon()
-		style = worn.weapon.style if worn else WeaponData.Style.SWORD_SHIELD
 	var options := region_weapons(region)
+	var worn_item := progression.inventory.get_weapon()
+	if worn_item and worn_item.weapon:
+		for weapon in options:
+			if weapon.style == worn_item.weapon.style:
+				return weapon
+	var style := HeroOrigin.affinity(progression.profile.get_look())
 	for weapon in options:
 		if weapon.style == style:
-			return weapon
-	# Sin avanzada de su estilo (el arco aún no tiene): la del arma que lleva.
-	var worn_item := progression.inventory.get_weapon()
-	for weapon in options:
-		if worn_item and worn_item.weapon and weapon.style == worn_item.weapon.style:
 			return weapon
 	return options[0] if not options.is_empty() else null
 
@@ -78,7 +75,9 @@ static func claim(progression: CharacterProgression, boss_id: StringName) -> Rew
 		var data := first_weapon(progression, info["region"])
 		if data:
 			reward.first = true
-			reward.weapon = GearItem.create(data.variant_id, WeaponQuality.Grade.EPIC)
+			# Al nivel del héroe (v1.0): a nivel 1 el trofeo del jefe era peor que el arma
+			# que ya llevaba y ponerlo al día costaba ~1 300 de oro y 54 de hierro.
+			reward.weapon = GearItem.create(data.variant_id, WeaponQuality.Grade.EPIC, "", maxi(1, progression.profile.level))
 			# Única: entra aunque la mochila esté llena.
 			progression.inventory.add(reward.weapon)
 	return reward

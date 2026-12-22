@@ -225,6 +225,17 @@ func is_free(point: Vector3, clearance: float) -> bool:
 	return not (decor and decor.hits_obstacle(point, clearance))
 
 
+## Material del decorado sólido fundido por trozo (ForestDecor._merge_solid, v1.0): el de
+## «solid» (apagable por la Penumbra, se ve a través si tapa al héroe) con el contorno por
+## la tangente, que guarda la dirección de cada pieza.
+func _merged_solid_material() -> ShaderMaterial:
+	var material := ToonMaterials.vertex_colored(0.25, false).duplicate() as ShaderMaterial
+	material.next_pass = ToonMaterials.tangent_outline(ToonMaterials.PROP_OUTLINE).duplicate()
+	ToonMaterials.track_cutaway(material)
+	_dim(material)
+	return material
+
+
 func _build_streamer() -> void:
 	decor = ForestDecor.new()
 	decor.world_seed = layout_seed
@@ -239,6 +250,7 @@ func _build_streamer() -> void:
 	_dim(ground)
 	decor.materials = {
 		&"solid": tint_material(ToonMaterials.Sway.NONE, true),
+		&"solid_merged": _merged_solid_material(),
 		&"foliage": tint_material(ToonMaterials.Sway.FOLIAGE, true),
 		&"grass": tint_material(ToonMaterials.Sway.GRASS, false),
 		&"flat": tint_material(ToonMaterials.Sway.NONE, false),
@@ -1305,24 +1317,19 @@ func _build_thorn_pocket() -> void:
 ## Espinas de Penumbra: hacen daño al andar entre ellas; rodando no (RegionDirector).
 func _add_thorns(at: Vector3, radius: float) -> void:
 	thorn_zones.append({"center": at, "radius": radius})
-	var spike := ToonMaterials.toon(Color(0.58, 0.42, 0.72), 0.4)
-	var clump := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
+	# v1.0: las nueve matas y sus púas eran 18 mallas sueltas, cada una con su sombra (y
+	# las matas con su contorno): unas 45 llamadas de dibujo por zona. Fundidas son dos
+	# mallas (matas con contorno, púas sin él) con el mismo aspecto.
+	var clumps := MergedParts.new(0.35)
+	clumps.piece_outline = true
+	var spikes := MergedParts.new(0.4)
 	for i in 9:
 		var angle := TAU * i / 9.0
 		var spot := at + Vector3(cos(angle), 0, sin(angle)) * radius * 0.6 * (0.4 + 0.6 * float(i % 3) / 2.0)
-		var base := MeshInstance3D.new()
-		base.mesh = PropFactory.blob_lite(i % 4, 0.25)
-		base.material_override = clump
-		base.scale = Vector3(0.35, 0.25, 0.35)
-		base.position = spot + Vector3(0, 0.12, 0)
-		add_child(base)
-		var tip := MeshInstance3D.new()
-		tip.mesh = PropFactory.cone(5)
-		tip.material_override = spike
-		tip.scale = Vector3(0.07, 0.5, 0.07)
-		tip.position = spot + Vector3(0, 0.4, 0)
-		tip.rotation = Vector3(sin(angle) * 0.4, 0, cos(angle) * 0.4)
-		add_child(tip)
+		clumps.add_part(PropFactory.blob_lite(i % 4, 0.25), spot + Vector3(0, 0.12, 0), Vector3(0.35, 0.25, 0.35), Color(0.36, 0.26, 0.44), true)
+		spikes.add_part(PropFactory.cone(5), spot + Vector3(0, 0.4, 0), Vector3(0.07, 0.5, 0.07), Color(0.58, 0.42, 0.72), false, Vector3(sin(angle) * 0.4, 0, cos(angle) * 0.4))
+	for part in clumps.build(self) + spikes.build(self):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Nido de alimañas bajo la segunda higuera: tierra removida y huesos.

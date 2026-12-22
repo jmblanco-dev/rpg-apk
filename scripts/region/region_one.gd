@@ -129,11 +129,12 @@ const GUARDIAN_FLAMES := {
 	&"flame_cave": [CAVE, 0, Vector3(-14.5, 0.0, 4.5), "Galería de la cueva"],
 }
 ## Lo que dice cada llama al encenderse: un guardián lumenari que dejó su voz en ella.
-## Juntas cuentan por qué cerraron el templo (y anticipan la revelación: docs/STORY.md §5).
+## Juntas cuentan por qué cerraron el templo y sólo insinúan la revelación (docs/STORY.md §5):
+## v1.0 quitó «la mitad del día» y «un mundo sin noche», que la contaban ya en la región 1.
 const FLAME_ECHOES := {
 	&"flame_falls": ["Soy Ondra, del agua. Cerramos el templo con agua, ceniza y raíz, y guardamos dentro la luz del bosque.", "Que nadie suba a su corazón con prisa: lo que se guarda con prisa se pierde igual de deprisa."],
-	&"flame_ridge": ["Soy Cendal, de la ceniza. La ceniza recuerda lo que el fuego olvida.", "No encerramos a un monstruo, viajero. Encerramos la mitad del día."],
-	&"flame_cave": ["Soy Raíz Vieja, de la tierra. Si me oyes, la savia ha vuelto a correr: gracias.", "Quisimos un mundo sin noche… y la noche aprendió a esperar. Perdónanos."],
+	&"flame_ridge": ["Soy Cendal, de la ceniza. La ceniza recuerda lo que el fuego olvida.", "No encerramos a un monstruo, caminante. Encerramos algo que no quisimos entender."],
+	&"flame_cave": ["Soy Raíz Vieja, de la tierra. Si me oyes, la savia ha vuelto a correr: gracias.", "Quisimos un bosque sin sombra… y la sombra aprendió a esperar. Perdónanos."],
 }
 
 ## Gruta tras la cascada (v0.73.0): techo de roca que la tapa desde fuera; dentro, el cofre

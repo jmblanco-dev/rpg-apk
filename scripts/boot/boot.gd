@@ -14,7 +14,7 @@ extends Node
 ##   {"version": "0.1.3", "native_build": "…", "file": "patch-0.1.3.pck",
 ##    "size": 123, "pending_boots": 0, "rejected": "0.1.2"}
 ## `pending_boots` cuenta arranques con el parche sin confirmar: el juego lo
-## pone a 0 al llegar a su escena (UpdateStore.confirm_boot). Si un parche
+## pone a 0 al cargar su escena (UpdateStore.confirm_boot, en LoadingScreen y Main). Si un parche
 ## falla MAX_PENDING_BOOTS veces seguidas se descarta y se vuelve al APK.
 
 ## La pantalla de carga sale ya del parche: se puede cambiar sin publicar un APK.
@@ -84,9 +84,16 @@ static func _read_state() -> Dictionary:
 
 static func _write_state(state: Dictionary) -> void:
 	DirAccess.make_dir_recursive_absolute(UPDATES_DIR)
-	var file := FileAccess.open(STATE_FILE, FileAccess.WRITE)
-	if file:
-		file.store_string(JSON.stringify(state))
+	# Aparte y renombrado (ver UpdateStore.write_state): nunca queda un estado a medias.
+	var temp := STATE_FILE + ".tmp"
+	var file := FileAccess.open(temp, FileAccess.WRITE)
+	if file == null:
+		return
+	file.store_string(JSON.stringify(state))
+	file.close()
+	if DirAccess.rename_absolute(temp, STATE_FILE) != OK:
+		DirAccess.remove_absolute(STATE_FILE)
+		DirAccess.rename_absolute(temp, STATE_FILE)
 
 
 ## "0.1.10" > "0.1.9". Copia mínima de UpdateChecker.is_newer (ver nota arriba).
