@@ -60,7 +60,7 @@ func process(delta: float) -> void:
 	if not _said.has(&"heart") and RegionOne.CAVE_DEPTHS_C.grow(-2.0).has_point(flat):
 		_said[&"heart"] = true
 		var lines: Array[DialogueLine] = [
-			DialogueLine.make(StorySpeakers.LUMO, "El corazón de raíz… Rama me lo contaba de pequeño: aquí abajo late la savia de todo el bosque."),
+			DialogueLine.make(StorySpeakers.LUMO, "El corazón de raíz… Rama me habló de él: aquí abajo late la savia de todo el bosque."),
 			DialogueLine.make(StorySpeakers.LUMO, "Si la Penumbra hubiera llegado hasta aquí, no quedaría ni una hoja. Lo has protegido sin saberlo."),
 		]
 		director.hud.dialogue.play(lines)

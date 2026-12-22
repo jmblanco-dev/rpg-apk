@@ -352,7 +352,9 @@ static func _cylinder(top: float, bottom: float, height: float, segments: int, j
 	mesh.bottom_radius = bottom
 	mesh.height = height
 	mesh.radial_segments = segments
-	mesh.rings = 1
+	# v1.0: sin deformar, el anillo del medio queda en línea recta y no se ve: una sola
+	# banda (la mitad de triángulos en los lados). Con jitter sí hace falta para la curva.
+	mesh.rings = 1 if jitter > 0.0 else 0
 	return smooth(mesh, jitter, jitter_seed) if jitter > 0.0 else mesh
 
 
@@ -493,8 +495,7 @@ static func reeds() -> Mesh:
 		rng.seed = 71
 		var green := Color(0.52, 0.6, 0.3)
 		var parts := []
-		var blade := PrismMesh.new()
-		blade.size = Vector3(0.09, 1.0, 0.03)
+		var blade := _blade_wedge(0.09, 1.0, 0.03)
 		for i in 8:
 			var angle := TAU * i / 8.0 + rng.randf() * 0.5
 			var height := rng.randf_range(0.9, 1.4)
@@ -505,11 +506,40 @@ static func reeds() -> Mesh:
 			var angle := TAU * i / 3.0 + 0.5
 			var foot := Vector3(cos(angle), 0, sin(angle)) * 0.08
 			var top := foot + Vector3(cos(angle) * 0.12, rng.randf_range(1.35, 1.6), sin(angle) * 0.12)
-			var stem := _limb(foot, top, 0.018, 0.014, 4)
-			parts.append([stem[0], stem[1], green.darkened(0.1)])
-			var head := _limb(top - (top - foot).normalized() * 0.3, top - (top - foot).normalized() * 0.04, 0.055, 0.05, 6)
+			# v1.0: tallo de tres caras sin tapas (con 2 cm de grosor no se ven) y espiga
+			# de cinco caras, de una sola banda: 244 → 117 triángulos por mata, y en la ciénaga hay cientos.
+			var stem := _limb(foot, top, 0.018, 0.014, 3)
+			var stem_mesh := stem[0] as CylinderMesh
+			stem_mesh.cap_top = false
+			stem_mesh.cap_bottom = false
+			stem_mesh.rings = 0
+			parts.append([stem_mesh, stem[1], green.darkened(0.1)])
+			var head := _limb(top - (top - foot).normalized() * 0.3, top - (top - foot).normalized() * 0.04, 0.055, 0.05, 5)
+			(head[0] as CylinderMesh).cap_bottom = false
+			(head[0] as CylinderMesh).rings = 0
 			parts.append([head[0], head[1], Color(0.46, 0.3, 0.2)])
 		return painted(parts))
+
+
+## Hoja de junco (v1.0): la misma cuña que un PrismMesh de ese tamaño (punta arriba,
+## centrada en el origen), pero sin la base, que queda bajo tierra: 6 triángulos.
+static func _blade_wedge(width: float, height: float, depth: float) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := width * 0.5
+	var h := height * 0.5
+	var d := depth * 0.5
+	var tip_f := Vector3(0, h, d)
+	var tip_b := Vector3(0, h, -d)
+	var left_f := Vector3(-w, -h, d)
+	var left_b := Vector3(-w, -h, -d)
+	var right_f := Vector3(w, -h, d)
+	var right_b := Vector3(w, -h, -d)
+	for tri: Array in [[left_f, right_f, tip_f], [right_b, left_b, tip_b], [left_b, left_f, tip_f], [left_b, tip_f, tip_b], [right_f, right_b, tip_b], [right_f, tip_b, tip_f]]:
+		for v: Vector3 in tri:
+			tool.add_vertex(v)
+	tool.generate_normals()
+	return tool.commit()
 
 
 ## Charco: agua oscura con un reflejo claro y orilla de barro, forma irregular. 1 m de radio.

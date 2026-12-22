@@ -123,6 +123,16 @@ func setup(main_node: Node) -> void:
 	story.changed.connect(refresh)
 	_setup_fog()
 	refresh()
+	if place == RegionOne.FOREST and story.is_done(&"r1_heart") and not ChapterFinale.seen(story):
+		_resume_finale.call_deferred()
+
+
+## El cierre del capítulo quedó a medias (se cerró el juego durante la celebración):
+## se repite al volver al bosque, cuando ya ha terminado de cargar.
+func _resume_finale() -> void:
+	await get_tree().create_timer(1.5, false).timeout
+	if is_inside_tree():
+		ChapterFinale.run(self)
 
 
 ## Dónde aparece el héroe en esta carga (fogata, puerta, escalera o el inicio).

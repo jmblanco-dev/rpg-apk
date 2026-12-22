@@ -31,6 +31,10 @@ static func is_due(now_msec: int = Time.get_ticks_msec()) -> bool:
 	return now_msec - _last_check_msec >= int(RECHECK_HOURS * 3600.0 * 1000.0)
 
 
+static func is_checking() -> bool:
+	return _checking
+
+
 ## Lanza la búsqueda si procede. Devuelve true si la ha lanzado.
 static func request(tree: SceneTree, force: bool = false) -> bool:
 	if tree == null or not is_enabled() or (not force and not is_due()):

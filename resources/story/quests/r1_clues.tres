@@ -18,7 +18,7 @@ text = "Las siento a las tres… Mis raíces ya no tienen frío."
 [sub_resource type="Resource" id="Resource_n84p1"]
 script = ExtResource("1_fhxij")
 speaker = &"rama"
-text = "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."
+text = "El templo os espera al norte, pasada la última higuera. El Cristal de Vida duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."
 
 [sub_resource type="Resource" id="Resource_kbop0"]
 script = ExtResource("1_fhxij")
@@ -35,7 +35,7 @@ script = ExtResource("3_mc73e")
 id = &"r1_clues"
 chapter = 1
 kind = 1
-title = "Pistas del fragmento"
+title = "Pistas del Cristal de Vida"
 summary = "Las tres higueras han despertado. Rama sabe algo del templo."
 giver = &"rama"
 objectives = Array[ExtResource("2_t7nwv")]([SubResource("Resource_qcxiu")])

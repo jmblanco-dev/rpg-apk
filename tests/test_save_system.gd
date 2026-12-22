@@ -209,3 +209,18 @@ func test_background_saves_write_the_latest_state() -> void:
 	assert_eq(int(reloaded.profile.wallet.get("gold", 0)), GameSession.progression.wallet.gold(), "queda el último estado")
 	assert_true(int(GameSession.get_storage().meta.get("revision", 0)) >= 3, "cada guardado sube la revisión")
 	GameSession.use_storage(DIR)
+
+
+## v1.0: con una partida más nueva se pide actualizar; crear otro héroe necesita dos
+## pulsaciones y no toca la partida.
+func test_too_new_notice_needs_two_presses_to_continue() -> void:
+	var notice := SaveTooNewNotice.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(notice)
+	var passed := [false]
+	notice.dismissed.connect(func() -> void: passed[0] = true)
+	notice._on_create()
+	assert_false(passed[0], "la primera pulsación sólo avisa")
+	notice._on_create()
+	assert_true(passed[0], "la segunda deja crear otro héroe")
+	if is_instance_valid(notice):
+		notice.free()

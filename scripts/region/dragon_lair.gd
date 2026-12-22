@@ -141,7 +141,7 @@ func on_enemy_killed(enemy: Enemy) -> void:
 		var left := WeeklyBoss.countdown_text(WeeklyBoss.seconds_to_reset(WeeklyBoss.local_now()))
 		director.hud.show_toast("Práctica: las escamas vuelven en %s" % left, Color(0.7, 0.9, 0.7), 3.0)
 	if first:
-		var title: String = GemRewards.TITLES.get(GemRewards.boss_achievement(enemy.data.id), "")
+		var title := GemRewards.title_text(GemRewards.boss_achievement(enemy.data.id), director.player.progression)
 		if title != "":
 			director.hud.show_toast("Título nuevo: %s" % title, ChestScreen.GEM_COLOR, 2.8)
 	elif drop:

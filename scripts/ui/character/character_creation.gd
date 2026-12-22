@@ -10,6 +10,8 @@ extends Control
 const GAME_SCENE := "res://scenes/main/main.tscn"
 const PANEL_WIDTH := 470.0
 
+## Aviso de partida más nueva (null si no hace falta o si ya se ha descartado).
+var too_new_notice: SaveTooNewNotice
 var _look: String = HeroAppearance.DEFAULT_ID
 var _sex: CharacterProfile.Sex = CharacterProfile.Sex.MALE
 var _style: Dictionary = HeroAppearance.default_style(HeroAppearance.DEFAULT_ID, CharacterProfile.Sex.MALE)
@@ -39,6 +41,12 @@ func _ready() -> void:
 	if GameSession.last_load and GameSession.last_load.status in [SaveSystem.Status.CORRUPT, SaveSystem.Status.TOO_NEW]:
 		_feedback.text = "No se pudo leer la partida anterior. Se conservará una copia aparte."
 		_feedback.add_theme_color_override("font_color", UiStyle.GOLD)
+	# v1.0: una partida de una versión más nueva no está rota: se pide actualizar antes de
+	# dejar crear otro héroe (SaveTooNewNotice).
+	if GameSession.last_load and GameSession.last_load.status == SaveSystem.Status.TOO_NEW:
+		_feedback.text = "Tu partida es de una versión más nueva. Se conservará aparte."
+		too_new_notice = SaveTooNewNotice.new()
+		add_child(too_new_notice)
 
 
 ## Para tests y para el botón: crea el héroe con el nombre escrito.

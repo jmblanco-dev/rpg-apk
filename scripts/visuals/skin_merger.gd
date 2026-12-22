@@ -10,6 +10,11 @@ extends RefCounted
 ## caché (débil): vestir otra vez lo mismo, o los retratos y vistas previas del héroe,
 ## reutilizan la misma malla.
 
+## Nivel de detalle de las prendas fundidas: 0,3 acepta unos 3 px de error. En el juego
+## el héroe pasa de ~15 000 a ~8 600 triángulos dibujados (con el contorno) sin cambio
+## visible a su tamaño; en retratos y vistas previas, de cerca, sigue entero.
+const LOD_BIAS := 0.3
+
 static var _cache: Dictionary = {}
 static var _stores := 0
 
@@ -90,6 +95,7 @@ static func _fuse(parts: Array) -> MeshInstance3D:
 	fused.name = "Outfit_" + names[0]
 	fused.mesh = mesh
 	fused.skin = skin
+	fused.lod_bias = LOD_BIAS
 	fused.set_surface_override_material(0, _material(first))
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers
@@ -192,9 +198,23 @@ static func _build(parts: Array) -> Array:
 	if any_color:
 		arrays[Mesh.ARRAY_COLOR] = colors
 	var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per_vertex == 8 else 0
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
-	return [mesh, skin]
+	return [_with_lods(arrays, flags), skin]
+
+
+## v1.0: las prendas KayKit se importan con niveles de detalle, pero al fundirlas con sus
+## arrays se perdían y el héroe se dibujaba siempre entero (~9 000 triángulos, el doble
+## con el contorno) aunque en pantalla mida 100 px. Se vuelven a generar sobre la malla
+## fundida: Godot elige el nivel por el error en píxeles (un píxel por defecto), así que
+## de cerca (retratos, vistas previas) se ve la malla completa y en el juego, la ligera.
+static func _with_lods(arrays: Array, flags: int) -> ArrayMesh:
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
+	importer.generate_lods(25.0, 60.0, [])
+	var mesh := importer.get_mesh()
+	if mesh == null or mesh.get_surface_count() == 0:
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, flags)
+	return mesh
 
 
 static func _prune() -> void:

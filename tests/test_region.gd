@@ -957,3 +957,13 @@ func test_temple_in_order_needs_no_rescue() -> void:
 	state.add_small_key()
 	assert_eq(state.open_temple_door(&"t1_m_b"), "", "primero la brújula, que guarda otra llave")
 	assert_false(state.temple_key_stranded(), "la llave de la brújula está al alcance")
+
+
+## v1.0: los títulos tienen forma femenina para las heroínas.
+func test_titles_follow_the_hero_sex() -> void:
+	var hero := CharacterProgression.create(CharacterProfile.create("Prueba", CharacterProfile.Sex.FEMALE, "rogue"))
+	assert_eq(GemRewards.title_text(&"r1_figs", hero), "Amiga de las higueras")
+	assert_eq(GemRewards.title_text(&"r1_explorer", hero), "Caminante del bosque", "los neutros no cambian")
+	assert_eq(GemRewards.title_text(&"r1_figs", _hero()), "Amigo de las higueras")
+	for id: StringName in GemRewards.TITLES_FEMALE:
+		assert_true(GemRewards.TITLES.has(id), "%s existe en TITLES" % id)

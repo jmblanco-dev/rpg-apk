@@ -162,3 +162,53 @@ Están fuera de lo que se puede cambiar sin aprobación, según el brief.
   - La rodada es muy generosa.
   - Los efectos al golpear se activan con golpes bloqueados.
   - Cambiar de arma reinicia los enfriamientos.
+
+## 8. Fase A (rendimiento, robustez y textos)
+
+Decisiones del usuario en el formulario del plan: fase A primero, commit al acabar cada
+fase con las pruebas en verde. Pruebas: **408 correctas** y **Smoke: OK, 637 ✓**.
+
+**Triángulos medidos** con `measure_combat.gd` (escritorio):
+
+| Sitio | Antes, sin enemigos | Después, sin enemigos | Después, con 5 |
+| --- | --- | --- | --- |
+| −40,−30 (higuera 3) | 152 243 | 115 782 | 136 086 |
+| 84,68 (aldea) | 101 018 | 90 818 | 110 878 |
+| −8,60 (hondonada) | 98 898 | 89 234 | 109 554 |
+| Héroe | 15 082 | 8 646 | — |
+
+**Cambios:**
+
+- **Juncos:** de 244 a 117 triángulos por mata.
+  - Hojas en cuña sin la base enterrada.
+  - Tallos y espigas de una banda, sin las tapas que no se ven.
+- **Cilindros sin deformar** (`PropFactory._cylinder`): una sola banda. Bajan los
+  tocones (300 → 220), los árboles muertos (462 → 308), las raíces (108 → 72) y los
+  peñascos (296 → 260).
+- **Higuera:** raíces e higos con `blob_lite`; las tres cintas en una malla.
+- **Una malla por pieza** (`MergedParts`): sello de raíces del templo, raíces de la
+  guarida y pedestal y runas de las llamas de guardián.
+- **Héroe:** `SkinMerger` regenera los niveles de detalle que se perdían al fundir las
+  prendas, con `lod_bias` 0,3. Comparado en el juego, a tamaño real y ampliado 3×: sin
+  diferencia visible.
+- **Final de capítulo:** la marca de «visto» se pone al salir el resumen, y la secuencia se
+  repite al volver al bosque si se cerró el juego a medias.
+- **Exportación:** `tools/*` queda fuera.
+- **Partida de una versión más nueva:** pantalla «Actualiza el juego» (`SaveTooNewNotice`).
+  - Puede buscar la actualización desde ahí.
+  - Crear otro héroe pide una segunda confirmación; la partida queda aparte, como antes.
+- **Textos:**
+  - «Cristal de Vida» en títulos, objetivos y resúmenes.
+  - Títulos en femenino para heroínas (`GemRewards.title_text`).
+  - Corregidas la línea del mapa antes de conocer a Sefi y la de Lumo «de pequeño».
+
+**Pendiente:**
+
+- **Escena:** la higuera 3 sigue en ~116 000 triángulos sin enemigos.
+  - Suelo de los trozos: ~16 000.
+  - Decorado sólido fundido: ~19 000.
+- **Enemigos:** cada uno, ~2 000–3 500 triángulos (el doble con el contorno).
+  - Sus mallas se funden al aparecer y no tienen caché: generarles niveles de detalle
+    costaría CPU en plena partida.
+  - Necesita una caché por modelo.
+- **Android:** sin verificar.

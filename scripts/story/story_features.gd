@@ -53,7 +53,7 @@ const INFO := {
 	SETS: ["Conjuntos", "¡Una pieza de conjunto! Desde Épica, 2, 4 y 6 piezas dan bonificaciones."],
 	SHOP: ["Tienda", "¡Gemas! Se gastan en cofres en la Tienda del menú."],
 	QUICK_SELL: ["Venta rápida", "Llevas muchas cosas: la venta rápida vacía la mochila de lo que no usas."],
-	MAP: ["Mapa", "Sefi ha dibujado la zona: toca el minimapa para ver el mapa grande."],
+	MAP: ["Mapa", "Lumo apunta lo que vais viendo: toca el minimapa para ver el mapa grande."],
 	PORTALS: ["Portales", "¡Los portales de la Plaza despiertan! Pronto llevarán a otras regiones grises."],
 }
 

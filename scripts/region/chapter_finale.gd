@@ -75,9 +75,19 @@ static func summary(story: StoryProgress, state: RegionState, progression: Chara
 ## La secuencia entera (la llama RegionDirector tras el diálogo de cierre de r1_heart).
 static func run(director: RegionDirector) -> void:
 	var story := director.story
-	if seen(story) or director.place != RegionOne.FOREST:
+	if seen(story) or director.has_meta(&"finale_running") or director.place != RegionOne.FOREST:
 		return
-	story.set_flag(FLAG, true)
+	# v1.0: la marca se pone al salir el resumen, no al empezar: si el jugador cerraba el
+	# juego a mitad de la celebración, se quedaba sin ella para siempre. Ahora se repite al
+	# volver al bosque (RegionDirector._resume_finale).
+	director.set_meta(&"finale_running", true)
+	await _sequence(director)
+	if is_instance_valid(director):
+		director.remove_meta(&"finale_running")
+
+
+static func _sequence(director: RegionDirector) -> void:
+	var story := director.story
 	var hud := director.hud
 	while hud.dialogue.is_busy():
 		await hud.dialogue.finished
@@ -104,6 +114,8 @@ static func run(director: RegionDirector) -> void:
 	await hud.play_dialogue(dark)
 	if not director.is_inside_tree():
 		return
+	story.set_flag(FLAG, true)
+	GameSession.mark_dirty()
 	var screen := ChapterScreen.new()
 	hud.add_child(screen)
 	screen.open(1, "El bosque sin color", summary(story, director.state, director.player.progression))

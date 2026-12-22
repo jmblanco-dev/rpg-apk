@@ -1070,16 +1070,12 @@ func _build_lair_door() -> void:
 	_lair_roots.name = "LairRoots"
 	_lair_roots.position = door + Vector3(0, 0, 0.6)
 	add_child(_lair_roots)
-	var bark := ToonMaterials.toon(root_wood, 0.3, true)
+	# v1.0: una sola malla (antes cinco raíces con su contorno: diez llamadas).
+	var roots := MergedParts.new(0.3)
+	roots.piece_outline = true
 	for i in 5:
-		var root := MeshInstance3D.new()
-		root.mesh = PropFactory.trunk()
-		root.material_override = bark
-		root.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.scale = Vector3(0.2, 2.6, 0.2)
-		root.position = Vector3(-1.4 + i * 0.7, 1.1, 0)
-		root.rotation.z = 0.45 if i % 2 == 0 else -0.45
-		_lair_roots.add_child(root)
+		roots.add_part(PropFactory.trunk(), Vector3(-1.4 + i * 0.7, 1.1, 0), Vector3(0.2, 2.6, 0.2), root_wood, true, Vector3(0, 0, 0.45 if i % 2 == 0 else -0.45))
+	roots.build(_lair_roots)
 	_lair_root_shape = _collider(door + Vector3(0, 0, 0.6), Vector3(3.6, 3, 0.8))
 
 
@@ -1136,15 +1132,13 @@ func _build_temple_door() -> void:
 	_temple_seal.name = "RootSeal"
 	_temple_seal.position = door + Vector3(0, 0, 1.0)
 	add_child(_temple_seal)
-	var thorn := ToonMaterials.toon(Color(0.36, 0.26, 0.44), 0.35, true)
+	# v1.0: una sola malla con su sombra (antes seis raíces: unas 18 llamadas).
+	var seal_roots := MergedParts.new(0.35)
+	seal_roots.piece_outline = true
 	for i in 6:
-		var root := MeshInstance3D.new()
-		root.mesh = PropFactory.trunk()
-		root.material_override = thorn
-		root.scale = Vector3(0.22, 3.2, 0.22)
-		root.position = Vector3(-2.0 + i * 0.8, 1.4, 0)
-		root.rotation.z = 0.5 if i % 2 == 0 else -0.5
-		_temple_seal.add_child(root)
+		seal_roots.add_part(PropFactory.trunk(), Vector3(-2.0 + i * 0.8, 1.4, 0), Vector3(0.22, 3.2, 0.22), Color(0.36, 0.26, 0.44), true, Vector3(0, 0, 0.5 if i % 2 == 0 else -0.5))
+	for part in seal_roots.build(_temple_seal):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_temple_seal_shapes.append(_collider(ground + Vector3(0, 0, 1.0), Vector3(5.0, 3 + TEMPLE_LIFT, 1.0)))
 	seal_interactable = Interactable.new()
 	seal_interactable.name = "Seal"

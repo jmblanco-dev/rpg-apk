@@ -23,14 +23,20 @@ func setup(flame_id: StringName) -> void:
 
 
 func _ready() -> void:
-	var stone := ToonMaterials.toon(STONE, 0.3, true)
-	var dark := ToonMaterials.toon(STONE.darkened(0.3), 0.3, true)
-	_part(PropFactory.prism_column(0), Vector3(0, 0.12, 0), Vector3(1.3, 0.24, 1.3), dark)
-	_part(PropFactory.prism_column(1), Vector3(0, 0.75, 0), Vector3(0.42, 1.1, 0.42), stone)
-	_part(PropFactory.cone(8), Vector3(0, 1.48, 0), Vector3(0.95, 0.5, 0.95), dark, Vector3(PI, 0, 0))
+	# v1.0: el pedestal es una malla y las tres runas otra (antes seis piezas, tres con
+	# contorno: nueve llamadas). Las runas cambian juntas de material al encenderse.
+	var base := MergedParts.new(0.3)
+	base.piece_outline = true
+	var dark := STONE.darkened(0.3)
+	base.add_part(PropFactory.prism_column(0), Vector3(0, 0.12, 0), Vector3(1.3, 0.24, 1.3), dark, true)
+	base.add_part(PropFactory.prism_column(1), Vector3(0, 0.75, 0), Vector3(0.42, 1.1, 0.42), STONE, true)
+	base.add_part(PropFactory.cone(8), Vector3(0, 1.48, 0), Vector3(0.95, 0.5, 0.95), dark, true, Vector3(PI, 0, 0))
+	base.build(self)
+	var runes := MergedParts.new(0.4)
 	for i in 3:
 		var angle := TAU * i / 3.0
-		var rune := _part(PropFactory.crystal(), Vector3(cos(angle) * 0.56, 0.3, sin(angle) * 0.56), Vector3(0.12, 0.22, 0.12), ToonMaterials.toon(STONE.darkened(0.1), 0.4, false))
+		runes.add_part(PropFactory.crystal(), Vector3(cos(angle) * 0.56, 0.3, sin(angle) * 0.56), Vector3(0.12, 0.22, 0.12), STONE.darkened(0.1), false)
+	for rune in runes.build(self):
 		_runes.append(rune)
 	_flame = _part(PropFactory.cone(6), Vector3(0, 2.05, 0), Vector3(0.55, 1.0, 0.55), ToonMaterials.toon(FLAME, 0.5, false, FLAME, 1.4))
 	_core = _part(PropFactory.cone(6), Vector3(0, 1.95, 0), Vector3(0.28, 0.6, 0.28), ToonMaterials.unshaded(CORE))

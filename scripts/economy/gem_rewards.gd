@@ -50,6 +50,22 @@ const TITLES := {
 	&"r1_diary_100": "Corazón del bosque",
 	&"boss_sylvaryn": "Domador de musgo",
 }
+## v1.0: forma femenina de los títulos que cambian (los demás valen para todos).
+const TITLES_FEMALE := {
+	&"boss_ash_stag": "Guardiana del Bosque",
+	&"r1_figs": "Amiga de las higueras",
+	&"r1_all_shards": "Buscadora de esquirlas",
+	&"r1_temple_puzzles": "Descifradora",
+	&"r1_dusk_trial": "Vencedora de la Penumbra",
+	&"boss_sylvaryn": "Domadora de musgo",
+}
+
+
+## El título de un logro con la forma que toca al héroe («» si el logro no da título).
+static func title_text(id: StringName, progression: CharacterProgression = null) -> String:
+	if progression and progression.profile.sex == CharacterProfile.Sex.FEMALE and TITLES_FEMALE.has(id):
+		return TITLES_FEMALE[id]
+	return TITLES.get(id, "")
 ## Secretos: id → [nombre, gemas].
 const SECRETS := {
 	&"arena_rocks": ["Brillo entre las rocas", 10],
@@ -121,5 +137,5 @@ static func earned_titles(progression: CharacterProgression) -> Array[String]:
 	var titles: Array[String] = []
 	for id: StringName in TITLES:
 		if has_claimed(progression, id):
-			titles.append(TITLES[id])
+			titles.append(title_text(id, progression))
 	return titles

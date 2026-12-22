@@ -336,7 +336,7 @@ func _achievements() -> Control:
 		if GemRewards.gems_of(id) > 0:
 			lines.append("[color=#%s]%d gemas[/color]" % [_hex(UiStyle.GOLD), GemRewards.gems_of(id)])
 		if GemRewards.TITLES.has(id):
-			lines.append("Título: «%s»" % GemRewards.TITLES[id])
+			lines.append("Título: «%s»" % GemRewards.title_text(id, _progression))
 		lines.append("✓ Conseguido" if done else "Pendiente")
 		grid.add_child(_entry(GemRewards.display_name(id), "", lines, Color(1.0, 0.8, 0.35) if done else Color(0.6, 0.62, 0.75), null, not done))
 	return column

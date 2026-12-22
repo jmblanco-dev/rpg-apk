@@ -196,7 +196,7 @@ func _initialize() -> void:
 	corruption.reward_gold = 160
 	quests.append(corruption)
 
-	var clues := _quest(&"r1_clues", "Pistas del fragmento", "Las tres higueras han despertado. Rama sabe algo del templo.", [
+	var clues := _quest(&"r1_clues", "Pistas del Cristal de Vida", "Las tres higueras han despertado. Rama sabe algo del templo.", [
 		_step(O.TALK, &"rama", 1, "Habla con la Abuela Rama"),
 	])
 	clues.chapter = 1
@@ -205,7 +205,7 @@ func _initialize() -> void:
 	clues.prerequisites = [&"r1_corruption"] as Array[StringName]
 	clues.outro = _lines([
 		[R, "Las siento a las tres… Mis raíces ya no tienen frío."],
-		[R, "El templo os espera al norte, pasada la última higuera. El fragmento duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."],
+		[R, "El templo os espera al norte, pasada la última higuera. El Cristal de Vida duerme arriba, en su tercer piso… pero sus raíces aún lo guardan."],
 		[R, "Los antiguos guardianes lo escondieron tras tres pruebas: fuego que cuenta una historia, piedra que hay que mover y luz que hay que guiar."],
 		[R, "Mirad bien las paredes. Ellos siempre dejaban dicho el camino… sin decirlo."],
 	])
@@ -238,7 +238,7 @@ func _initialize() -> void:
 	quests.append(seal)
 
 	# Principal: el templo (tras el sello).
-	var temple := _quest(&"r1_temple", "El Templo del Bosque", "El fragmento del Corazón duerme en lo alto del templo, tras tres pruebas.", [
+	var temple := _quest(&"r1_temple", "El Templo del Bosque", "El Cristal de Vida duerme en lo alto del templo, tras tres pruebas.", [
 		_step(O.REACH, &"temple", 1, "Entra en el Templo del Bosque"),
 		_step(O.REACH, &"puzzle_torches", 1, "Enciende las antorchas en orden", [
 			[L, "Cuatro antorchas apagadas, cada una con un dibujo… y un mural en la pared."],
@@ -253,10 +253,10 @@ func _initialize() -> void:
 			[L, "La llave del Rey abre la escalera. Arriba: un rayo de sol y discos de piedra pulida."],
 		]),
 		_step(O.DEFEAT_BOSS, &"ash_stag", 1, "Derrota al Ciervo de Ceniza", [
-			[L, "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del fragmento."],
+			[L, "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del Cristal de Vida."],
 			[L, "Embiste en línea recta: cuando veas la franja roja, ¡rueda hacia un lado! Si se estrella contra un pilar, quedará aturdido."],
 		]),
-		_step(O.REACH, &"crystal", 1, "Toma el fragmento del Corazón", [
+		_step(O.REACH, &"crystal", 1, "Toma el Cristal de Vida", [
 			[L, "Se ha deshecho en ceniza… ¡y el Cristal de Vida ha despertado en el altar!"],
 		]),
 	])

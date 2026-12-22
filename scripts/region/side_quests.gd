@@ -346,7 +346,7 @@ func _win() -> void:
 	CombatFX.burst(DUSK_CENTER + Vector3(0, 2.7, 0), Color(1.2, 0.8, 1.6), 30, 5.0, 0.12, 0.9, -2.0, 180.0)
 	director.hud.show_toast("¡Prueba superada!\nLa última sombra se deshace", Color(0.85, 0.7, 1.0), 2.8)
 	GemRewards.claim(director.player.progression, &"r1_dusk_trial")
-	director.hud.show_toast("Título nuevo: %s" % GemRewards.TITLES[&"r1_dusk_trial"], ChestScreen.GEM_COLOR, 2.6)
+	director.hud.show_toast("Título nuevo: %s" % GemRewards.title_text(&"r1_dusk_trial", director.player.progression), ChestScreen.GEM_COLOR, 2.6)
 	director.story.notify(QuestObjective.Type.REACH, &"dusk_won")
 	director._refresh_chests(true)
 	built.dusk_stone.enabled = true

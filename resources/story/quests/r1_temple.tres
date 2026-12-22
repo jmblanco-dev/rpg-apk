@@ -60,7 +60,7 @@ intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lry8e")])
 
 [sub_resource type="Resource" id="Resource_q34og"]
 script = ExtResource("1_87ax6")
-text = "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del fragmento."
+text = "¿Oyes eso? Cascos… Es el Ciervo de Ceniza, el guardián del Cristal de Vida."
 
 [sub_resource type="Resource" id="Resource_rimd5"]
 script = ExtResource("1_87ax6")
@@ -81,7 +81,7 @@ text = "Se ha deshecho en ceniza… ¡y el Cristal de Vida ha despertado en el a
 script = ExtResource("2_2sv1i")
 type = 2
 target = &"crystal"
-text = "Toma el fragmento del Corazón"
+text = "Toma el Cristal de Vida"
 intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lkjw7")])
 
 [sub_resource type="Resource" id="Resource_2c08p"]
@@ -97,7 +97,7 @@ script = ExtResource("3_k07y4")
 id = &"r1_temple"
 chapter = 1
 title = "El Templo del Bosque"
-summary = "El fragmento del Corazón duerme en lo alto del templo, tras tres pruebas."
+summary = "El Cristal de Vida duerme en lo alto del templo, tras tres pruebas."
 giver = &"rama"
 objectives = Array[ExtResource("2_2sv1i")]([SubResource("Resource_kcrao"), SubResource("Resource_6p10y"), SubResource("Resource_vyr6m"), SubResource("Resource_cc2li"), SubResource("Resource_kxik5"), SubResource("Resource_f3xvo"), SubResource("Resource_6m3wv")])
 prerequisites = Array[StringName]([&"r1_seal"])
