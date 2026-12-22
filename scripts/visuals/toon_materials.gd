@@ -120,6 +120,25 @@ static func vertex_colored(rim: float = 0.0, outlined: bool = false, outline_wid
 	return material
 
 
+## Terreno con color de vértice (taludes y rampas de las lomas, v0.99.0): contorno fino
+## de decorado y sin hueco para el héroe (se pisa por encima). `normal_outline`: para
+## piezas fundidas que no están centradas en su origen (piedras y matas de una loma).
+static func terrain(rim: float = 0.2, normal_outline: bool = false) -> ShaderMaterial:
+	var key := "terrain|%.2f|%s" % [rim, normal_outline]
+	if _cache.has(key):
+		return _cache[key]
+	var material := ShaderMaterial.new()
+	material.shader = TOON_SHADER
+	material.set_shader_parameter(&"use_vertex_color", true)
+	material.set_shader_parameter(&"rim", rim)
+	var line := outline(PROP_OUTLINE).duplicate() as ShaderMaterial
+	if normal_outline:
+		line.set_shader_parameter(&"use_normal", true)
+	material.next_pass = line
+	_cache[key] = material
+	return material
+
+
 ## Vegetación que se mece con el viento (shaders/wind.gdshaderinc): hierba y flores
 ## (`GRASS`) o copas de árbol y arbustos (`FOLIAGE`). Material y contorno propios,
 ## compartidos por todas las piezas del mismo tipo.

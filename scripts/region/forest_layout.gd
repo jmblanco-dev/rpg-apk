@@ -512,14 +512,18 @@ static func style_at(point: Vector2) -> Array:
 	return [best, weight]
 
 
-## Puntos que el decorado no puede tapar (lo que pone RegionDirector y los sitios fijos).
-## Lomas del bosque (v0.85.0): llanos de tierra más altos con escalera y tobogán. La del
-## claro del oeste guarda su cofre arriba. Sin árboles encima (ForestDecor).
+## Lomas del bosque (v0.85.0): llanos de tierra más altos con escalera y tobogán. Sin
+## árboles encima (ForestDecor). v0.99.0: la del cofre es un rellano de tierra caída al pie
+## del escarpe entre la marisma y la cascada: su fondo se apoya en la roca, se sube por la
+## escalera de troncos del sur y se baja resbalando por el tobogán del este, más corto.
 static func hills() -> Array[Terrace]:
-	var glade := Terrace.make(Rect2(-77.6, 49.6, 6.2, 5.4), 1.5) \
-		.add_stairs(Terrace.Side.SOUTH, -1.2, 2.4, 3.0) \
-		.add_slide(Terrace.Side.EAST, 0.4, 2.0, 3.6)
-	return [glade]
+	var scarp := Terrace.make(Rect2(-19.0, -50.0, 7.0, 5.0), 1.5) \
+		.add_stairs(Terrace.Side.SOUTH, -1.6, 2.2, 3.0) \
+		.add_slide(Terrace.Side.EAST, 0.8, 1.8, 2.0)
+	return [scarp]
+
+
+## Puntos que el decorado no puede tapar (lo que pone RegionDirector y los sitios fijos).
 
 
 static func reserved_points() -> Array[Vector3]:

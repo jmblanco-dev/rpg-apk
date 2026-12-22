@@ -572,6 +572,40 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.99.0 — Lomas con sentido
+
+Los elevados de la v0.85.0 eran cajas en medio de la nada. Ahora están donde tiene
+sentido que haya un repecho, y parecen terreno.
+
+- **Sitios nuevos**:
+  - **Cueva**: la cornisa del cofre sale de la pared de +Z, con el fondo metido en la roca
+    del borde. Se sube por la escalera tallada desde el centro de la caverna y se baja por
+    el tobogán hacia la fogata.
+  - **Bosque**: la loma del claro del oeste pasa a ser un rellano de tierra caída al pie
+    del escarpe entre la marisma y la cascada, con el fondo apoyado en la roca. Escalera
+    de troncos al sur y tobogán al este. Su cofre pasa de `c_glade` a `c_scarp`.
+- **Bordes naturales** (`TerraceBuilder`, estilos EARTH y CAVE):
+  - En vez del bloque, un montículo de talud irregular y más ancho abajo, con esquinas
+    redondeadas.
+  - Tiene el borde de hierba (o de roca) que vuela un poco y franjas de tierra en la cara.
+  - Lleva piedras al pie y clavadas en el talud.
+  - En el bosque, matas, hierba y flores; en la cueva, musgo, piedrecitas y estalagmitas.
+- **Suelo de arriba**: lleva manchas de color, y el suelo está gastado donde llega la
+  escalera.
+- **Escaleras**:
+  - En el bosque son peldaños de tierra sujetos con troncos; en la cueva, losas talladas
+    algo torcidas.
+  - Las flanquean piedras, en vez de pretiles de caja.
+- **Tobogán**:
+  - Es una pendiente de tierra con los bordes algo altos y faldones que bajan al suelo.
+  - Al pie tiene un derrame de tierra con piedrecitas.
+  - Es más corto y empinado que la escalera (1,8–2 m frente a 2,6–3 m): se baja de un
+    resbalón y no se sube.
+- **La grada del templo**: sigue de losas.
+- **Coste**: una loma son unas 8 llamadas de dibujo y unos 4 800 triángulos. El montículo
+  y el tobogán van en una malla, las piedras y matas en otra, la hierba en otra y los
+  peldaños en otra. Usa el material nuevo `ToonMaterials.terrain`.
+
 ## v0.98.0 — Menos llamadas de dibujo
 
 La zona de la cascada pasaba del presupuesto de escena (≤ 150 llamadas de dibujo): unas
@@ -849,7 +883,7 @@ moverse bajo tierra (`BeastAI`, `BeastAnimator`):
   - El tejado plano en triángulo pasa a ser un frontón a dos aguas, con faldones de losa,
     alero, cumbrera y un tímpano con la hoja de cristal.
 - **Loma del claro del oeste**: un llano de hierba con el cofre arriba, una escalera de
-  piedra y un tobogán de tierra.
+  piedra y un tobogán de tierra. En la v0.99.0 pasó al pie del escarpe.
 - **Repecho de la cueva**: el cofre de la entrada está ahora en lo alto de una cornisa de
   roca, con una escalera tallada y una rampa de tierra para bajar.
 - **Cascada**:

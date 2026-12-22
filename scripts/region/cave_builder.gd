@@ -56,8 +56,9 @@ func build() -> void:
 	_build_exit(RegionOne.CAVE_ENTRY, "Salir al bosque", Color(0.55, 1.0, 0.6), PI * 0.25, &"exit_cave")
 	_build_campfire(&"cave")
 	_build_sap_spots()
-	# v0.85.0: un repecho de roca con el cofre arriba: se sube por la escalera tallada y se
-	# baja por la rampa de tierra (que no se sube).
+	# Un repecho de roca pegado a la pared de +Z, con el cofre arriba: se sube por la
+	# escalera tallada desde el centro de la caverna y se baja por la rampa de tierra hacia
+	# la fogata (que no se sube). v0.85.0; v0.99.0 contra la pared y con talud de roca.
 	TerraceBuilder.build(self, ledge(), TerraceBuilder.CAVE)
 	_build_decor()
 	_shape_outline()
@@ -73,11 +74,12 @@ func build() -> void:
 	add_child(motes)
 
 
-## El repecho del cofre de la cueva (v0.85.0).
+## El repecho del cofre de la cueva (v0.85.0): sale de la pared de +Z (su fondo se mete en
+## la roca del borde). El tobogán es más corto que la escalera: se baja de un resbalón.
 static func ledge() -> Terrace:
-	return Terrace.make(Rect2(-0.6, 12.6, 4.8, 4.4), 1.3) \
-		.add_stairs(Terrace.Side.EAST, 0.4, 2.0, 2.6) \
-		.add_slide(Terrace.Side.NORTH, 0.8, 1.8, 3.4)
+	return Terrace.make(Rect2(-1.0, 13.2, 6.0, 6.8), 1.3) \
+		.add_stairs(Terrace.Side.NORTH, -1.2, 2.0, 2.6) \
+		.add_slide(Terrace.Side.EAST, 0.4, 1.8, 1.8)
 
 
 func arrival_point() -> Vector3:

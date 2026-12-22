@@ -237,7 +237,7 @@ const CHEST_COLORS: Array[Color] = [Color(0.62, 0.38, 0.2), Color(0.32, 0.6, 1.0
 const CHESTS := {
 	&"c_withered_1": [FOREST, 0, Vector3(-1.0, 0.0, 33.0), Chest.COMMON, &""],
 	&"c_withered_2": [FOREST, 0, Vector3(37.5, 0.0, 45.5), Chest.COMMON, &""],
-	&"c_glade": [FOREST, 0, Vector3(-74.5, 0.0, 52.5), Chest.COMMON, &""],
+	&"c_scarp": [FOREST, 0, Vector3(-14.6, 0.0, -48.0), Chest.COMMON, &""],
 	&"c_waterfall": [FOREST, 0, Vector3(53.0, 0.0, -78.0), Chest.COMMON, &""],
 	&"c_cave": [CAVE, 0, Vector3(2.0, 0.0, 15.0), Chest.COMMON, &""],
 	&"c_temple": [TEMPLE, 1, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],

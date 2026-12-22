@@ -1,29 +1,48 @@
 class_name TerraceBuilder
 extends RefCounted
-## Construye una loma (Terrace, v0.85.0): el bloque con su borde, los peldaños de cada
-## escalera con sus pretiles, los toboganes de tierra con sus bordes, y las colisiones:
-## el borde (capa 1, mundo) y la barrera de enemigos al pie de cada rampa (capa 6). Las piezas se funden por material (ModelMerger):
-## una loma con su escalera son unas pocas llamadas de dibujo.
+## Construye una loma (Terrace, v0.85.0) y sus colisiones: el borde (capa 1, mundo) y la
+## barrera de enemigos al pie de cada rampa (capa 6).
 ##
-## `style`: {"top", "side", "step", "slide", "rocks", "grass"} (colores; "rocks" = piedras
-## medio enterradas en el talud y "grass" = matas arriba, para las lomas de tierra).
+## v0.99.0: las lomas de tierra y las cornisas de la cueva (`natural`) ya no son una caja.
+## Son un montículo de talud irregular, más ancho abajo, con su borde de hierba o de roca,
+## piedras al pie y medio enterradas, matas y flores (o musgo y estalagmitas en la cueva) y
+## el suelo de arriba gastado donde llega la escalera. La escalera es de tierra con troncos
+## (o tallada en la roca) entre piedras, y el tobogán es una pendiente de tierra corta y
+## empinada, con su derrame de tierra al pie. La grada del templo sigue siendo de losas.
+##
+## Coste: el montículo con su tobogán es una malla, las piedras y matas con contorno otra,
+## la hierba y las flores otra, y los peldaños otra (ModelMerger por color): unas siete
+## llamadas de dibujo contando los contornos.
+##
+## `style`: colores ("top", "side", "step", "slide", "rocks"…; ver EARTH y CAVE).
 
 const WALL_THICKNESS := 0.4
 ## Lo que sube el borde por encima de la loma (no se salta).
 const WALL_EXTRA := 1.4
+## Lo que el borde de arriba sobresale del llano que se pisa.
+const RIM_GROW := 0.3
+const RIM_CORNER := 0.9
 
 const EARTH := {
-	"top": Color(0.42, 0.6, 0.34), "side": Color(0.5, 0.4, 0.3), "step": Color(0.62, 0.6, 0.55),
-	"slide": Color(0.66, 0.52, 0.36), "rocks": Color(0.5, 0.5, 0.48), "grass": Color(0.36, 0.56, 0.28),
+	"natural": true, "talud": 0.5,
+	"top": Color(0.44, 0.62, 0.34), "lip": Color(0.3, 0.47, 0.25), "side": Color(0.52, 0.4, 0.29),
+	"step": Color(0.58, 0.46, 0.33), "log": Color(0.42, 0.29, 0.2), "slide": Color(0.6, 0.46, 0.31),
+	"path": Color(0.62, 0.52, 0.37), "rocks": Color(0.56, 0.55, 0.52), "grass": Color(0.38, 0.6, 0.29),
+	"bush": Color(0.3, 0.52, 0.28), "flowers": [Color(1.0, 0.86, 0.4), Color(0.95, 0.55, 0.62), Color(0.92, 0.94, 1.0)],
 }
 const CAVE := {
-	"top": Color(0.5, 0.45, 0.39), "side": Color(0.3, 0.27, 0.27), "step": Color(0.46, 0.42, 0.38),
-	"slide": Color(0.46, 0.36, 0.28), "rocks": Color(0.34, 0.31, 0.31),
+	"natural": true, "talud": 0.32,
+	"top": Color(0.5, 0.45, 0.39), "lip": Color(0.42, 0.38, 0.34), "side": Color(0.33, 0.29, 0.28),
+	"step": Color(0.5, 0.46, 0.41), "slide": Color(0.48, 0.37, 0.28), "path": Color(0.58, 0.52, 0.45),
+	"rocks": Color(0.38, 0.35, 0.35), "moss": Color(0.33, 0.45, 0.36),
 }
 const TEMPLE := {
 	"top": Color(0.66, 0.66, 0.62), "side": Color(0.5, 0.51, 0.48), "step": Color(0.7, 0.7, 0.66),
 	"slide": Color(0.5, 0.42, 0.34),
 }
+
+static var _log_mesh: CylinderMesh
+static var _spike_mesh: CylinderMesh
 
 
 ## Monta la loma bajo `parent` (posiciones del mundo: `parent` debe estar en el origen) y la
@@ -35,6 +54,33 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed if rng_seed != 0 else hash(terrace.rect)
 	var meshes: Array[MeshInstance3D] = []
+	if style.get("natural", false):
+		var kit := {"rocks": [], "plants": [], "rng": rng, "style": style}
+		var center := terrace.rect.get_center()
+		# El montículo y sus toboganes, una sola malla (centrada en la loma: el contorno).
+		var painter := Painter.new(Vector3(center.x, terrace.height * 0.4, center.y))
+		_mound(painter, terrace, style, rng)
+		for ramp in terrace.ramps:
+			if ramp["slide"]:
+				_earth_slide(painter, terrace, ramp, kit)
+			else:
+				meshes.append_array(_natural_stairs(root, terrace, ramp, kit))
+		painter.commit(root, "Mound", ToonMaterials.terrain(0.25, false), true)
+		_dress(terrace, kit)
+		_commit(root, "Dressing", kit["rocks"], ToonMaterials.terrain(0.3, true))
+		_commit(root, "Plants", kit["plants"], ToonMaterials.vertex_colored(0.2, false))
+	else:
+		meshes.append_array(_block(root, terrace, style))
+	ModelMerger.merge(meshes, [], true)
+	_build_colliders(root, terrace)
+	Ground.add(terrace)
+	return root
+
+
+# --- Grada de losas (templo) -------------------------------------------------------------
+
+static func _block(root: Node3D, terrace: Terrace, style: Dictionary) -> Array[MeshInstance3D]:
+	var meshes: Array[MeshInstance3D] = []
 	var h := terrace.height
 	var area := terrace.rect
 	var center := Vector3(area.get_center().x, 0, area.get_center().y)
@@ -43,7 +89,7 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 	var step_mat := ToonMaterials.toon(style["step"], 0.3, true)
 	var step_dark := ToonMaterials.toon((style["step"] as Color).darkened(0.12), 0.3, true)
 	var slide_mat := ToonMaterials.toon(style["slide"], 0.25, true)
-	# El bloque y su tapa (un poco más ancha: se lee el borde de hierba o de losa).
+	# El bloque y su tapa (un poco más ancha: se lee el borde de la losa).
 	meshes.append(_box(root, center + Vector3(0, h * 0.5, 0), Vector3(area.size.x, h, area.size.y), side_mat))
 	meshes.append(_box(root, center + Vector3(0, h + 0.04, 0), Vector3(area.size.x + 0.12, 0.1, area.size.y + 0.12), top_mat))
 	for ramp in terrace.ramps:
@@ -51,43 +97,8 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 			meshes.append_array(_slide(root, terrace, ramp, slide_mat, side_mat))
 		else:
 			meshes.append_array(_stairs(root, terrace, ramp, step_mat, step_dark, side_mat))
-	if style.has("rocks"):
-		var rock_mat := ToonMaterials.toon(style["rocks"], 0.3, true)
-		for i in int((area.size.x + area.size.y) * 1.2):
-			var at := _edge_point(terrace, rng)
-			if at == Vector3.INF:
-				continue
-			var rock := MeshInstance3D.new()
-			rock.mesh = PropFactory.blob_lite(i % 4, 0.25)
-			rock.material_override = rock_mat
-			# Medio enterradas en el talud: la loma no parece una caja.
-			rock.position = at + Vector3(0, rng.randf_range(0.1, h * 0.35), 0)
-			var size := rng.randf_range(0.45, 0.85)
-			rock.scale = Vector3(size, size * rng.randf_range(0.6, 0.9), size)
-			rock.rotation.y = rng.randf() * TAU
-			rock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(rock)
-			meshes.append(rock)
-	if style.has("grass"):
-		# Matas de hierba arriba, en lote (una pieza).
-		var grass_mat := ToonMaterials.toon(style["grass"], 0.2, false)
-		for i in int(area.size.x * area.size.y * 0.35):
-			var tuft := MeshInstance3D.new()
-			tuft.mesh = PropFactory.grass_tuft()
-			tuft.material_override = grass_mat
-			tuft.position = Vector3(rng.randf_range(area.position.x + 0.3, area.end.x - 0.3), h + 0.08, rng.randf_range(area.position.y + 0.3, area.end.y - 0.3))
-			tuft.scale = Vector3.ONE * rng.randf_range(0.7, 1.1)
-			tuft.rotation.y = rng.randf() * TAU
-			tuft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(tuft)
-			meshes.append(tuft)
-	ModelMerger.merge(meshes)
-	_build_colliders(root, terrace)
-	Ground.add(terrace)
-	return root
+	return meshes
 
-
-# --- Piezas ---------------------------------------------------------------------------
 
 static func _box(parent: Node3D, at: Vector3, size: Vector3, material: Material, basis: Basis = Basis.IDENTITY) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
@@ -148,7 +159,6 @@ static func _slide(root: Node3D, terrace: Terrace, ramp: Dictionary, earth: Mate
 	var basis := _ramp_basis(ramp, pitch)
 	var mid := ramp_point(terrace, ramp, 0.5, 0.0) + Vector3(0, h * 0.5 - 0.1, 0)
 	result.append(_box(root, mid, Vector3(width, 0.24, length + 0.1), earth, basis))
-	# Relleno bajo la rampa (desde fuera no se ve hueco) y los bordes.
 	var fill := _ramp_basis(ramp)
 	for k in 3:
 		var t := (k + 0.5) / 3.0
@@ -160,24 +170,422 @@ static func _slide(root: Node3D, terrace: Terrace, ramp: Dictionary, earth: Mate
 	return result
 
 
-## Un punto al pie del borde, fuera de las rampas (o INF si cae en una).
-static func _edge_point(terrace: Terrace, rng: RandomNumberGenerator) -> Vector3:
-	var area := terrace.rect
-	var perimeter := 2.0 * (area.size.x + area.size.y)
-	var d := rng.randf() * perimeter
-	var point: Vector2
-	if d < area.size.x:
-		point = Vector2(area.position.x + d, area.end.y + 0.15)
-	elif d < area.size.x * 2.0:
-		point = Vector2(area.position.x + d - area.size.x, area.position.y - 0.15)
-	elif d < area.size.x * 2.0 + area.size.y:
-		point = Vector2(area.end.x + 0.15, area.position.y + d - area.size.x * 2.0)
-	else:
-		point = Vector2(area.position.x - 0.15, area.position.y + d - area.size.x * 2.0 - area.size.y)
+# --- Montículo natural (v0.99.0) ---------------------------------------------------------
+
+## Malla de triángulos con color por vértice y sombreado plano (cada cara su normal).
+class Painter:
+	var tool := SurfaceTool.new()
+	var origin := Vector3.ZERO
+
+	func _init(at: Vector3) -> void:
+		origin = at
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	## Un triángulo que mira hacia `facing` (el orden de los vértices se arregla solo).
+	func tri(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, facing: Vector3) -> void:
+		var normal := (b - a).cross(c - a)
+		if normal.length_squared() < 1e-10:
+			return
+		# Godot dibuja la cara delantera en sentido horario: su normal es la contraria.
+		if normal.dot(facing) > 0.0:
+			var swap := b
+			b = c
+			c = swap
+			var swap_color := cb
+			cb = cc
+			cc = swap_color
+			normal = -normal
+		normal = -normal.normalized()
+		for pair: Array in [[a, ca], [b, cb], [c, cc]]:
+			tool.set_normal(normal)
+			tool.set_color(pair[1])
+			tool.add_vertex((pair[0] as Vector3) - origin)
+
+	func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, ca: Color, cb: Color, cc: Color, cd: Color, facing: Vector3) -> void:
+		tri(a, b, c, ca, cb, cc, facing)
+		tri(a, c, d, ca, cc, cd, facing)
+
+	func commit(parent: Node3D, node_name: String, material: Material, shadow: bool) -> MeshInstance3D:
+		var mesh := MeshInstance3D.new()
+		mesh.name = node_name
+		mesh.mesh = tool.commit()
+		mesh.material_override = material
+		mesh.position = origin
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mesh)
+		return mesh
+
+
+## Punto y normal (hacia fuera) a la distancia `s` del contorno de un rectángulo con las
+## esquinas redondeadas, empezando por el lado de −Z.
+static func _rounded(area: Rect2, radius: float, s: float) -> Array:
+	var x0 := area.position.x
+	var z0 := area.position.y
+	var x1 := area.end.x
+	var z1 := area.end.y
+	var straight_x := area.size.x - radius * 2.0
+	var straight_z := area.size.y - radius * 2.0
+	var arc := PI * 0.5 * radius
+	var pieces := [
+		["line", Vector2(x0 + radius, z0), Vector2(1, 0), Vector2(0, -1), straight_x],
+		["arc", Vector2(x1 - radius, z0 + radius), -PI * 0.5],
+		["line", Vector2(x1, z0 + radius), Vector2(0, 1), Vector2(1, 0), straight_z],
+		["arc", Vector2(x1 - radius, z1 - radius), 0.0],
+		["line", Vector2(x1 - radius, z1), Vector2(-1, 0), Vector2(0, 1), straight_x],
+		["arc", Vector2(x0 + radius, z1 - radius), PI * 0.5],
+		["line", Vector2(x0, z1 - radius), Vector2(0, -1), Vector2(-1, 0), straight_z],
+		["arc", Vector2(x0 + radius, z0 + radius), PI],
+	]
+	var left := s
+	for piece: Array in pieces:
+		var length: float = piece[4] if piece[0] == "line" else arc
+		if left <= length or piece == pieces[-1]:
+			if piece[0] == "line":
+				return [(piece[1] as Vector2) + (piece[2] as Vector2) * left, piece[3]]
+			var angle: float = piece[2] + left / maxf(radius, 0.001)
+			var normal := Vector2(cos(angle), sin(angle))
+			return [(piece[1] as Vector2) + normal * radius, normal]
+		left -= length
+	return [area.position, Vector2(0, -1)]
+
+
+## 0 en la boca de una rampa (ahí el borde cae a plomo y sin piedras), 1 lejos de ellas.
+static func _open_weight(terrace: Terrace, point: Vector2, normal: Vector2, margin: float = 0.3) -> float:
+	var weight := 1.0
 	for ramp in terrace.ramps:
-		if terrace.ramp_rect(ramp).grow(0.6).has_point(point):
-			return Vector3.INF
-	return Vector3(point.x, 0, point.y)
+		var out := Terrace.outward(int(ramp["side"]))
+		if normal.dot(out) < 0.5:
+			continue
+		var across := Vector2(-out.y, out.x)
+		var along := absf((point - terrace.ramp_rect(ramp).get_center()).dot(across))
+		var d := along - (float(ramp["width"]) * 0.5 + margin)
+		weight = minf(weight, clampf(d / 0.8, 0.0, 1.0))
+	return weight
+
+
+static func _tint(color: Color, amount: float) -> Color:
+	return color.lightened(amount) if amount >= 0.0 else color.darkened(-amount)
+
+
+## El montículo: el llano de arriba con su borde, y el talud en anillos hasta el suelo.
+static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: RandomNumberGenerator) -> void:
+	var h := terrace.height
+	var area := terrace.rect
+	var center2 := area.get_center()
+	var noise := FastNoiseLite.new()
+	noise.seed = rng.randi()
+	noise.frequency = 0.45
+	var earth: bool = style.has("grass")
+	var talud: float = float(style["talud"]) * h
+	var top: Color = style["top"]
+	var lip: Color = style["lip"]
+	var side: Color = style["side"]
+	# Anillos del talud: [alto, salida, ruido, color]. El de arriba es el borde del llano.
+	var rings: Array = [
+		[h, 0.0, 0.05, top.lightened(0.05)],
+		[h - (0.14 if earth else 0.09), 0.1 if earth else 0.04, 0.05, lip],
+		[h * 0.7, talud * 0.3, 0.14, side.lightened(0.07)],
+		[h * 0.38, talud * 0.65, 0.2, side.darkened(0.04)],
+		[-0.06, talud, 0.28, side.darkened(0.2)],
+	]
+	var outline := area.grow(RIM_GROW)
+	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * RIM_CORNER + TAU * RIM_CORNER
+	var count := maxi(24, int(perimeter / 0.42))
+	var points: Array = []
+	for k in count:
+		var sample: Array = _rounded(outline, RIM_CORNER, perimeter * k / count)
+		var flat: Vector2 = sample[0]
+		var normal: Vector2 = sample[1]
+		var open := _open_weight(terrace, flat, normal)
+		# En la boca de una rampa el borde vuelve al del llano: el peldaño de arriba empieza ahí.
+		flat -= normal * RIM_GROW * (1.0 - open)
+		var ring: Array = []
+		for r in rings.size():
+			var spec: Array = rings[r]
+			var bump := (noise.get_noise_2d(flat.x * 1.3, flat.y * 1.3 + r * 17.0) * 0.5 + 0.5) * float(spec[2])
+			var push := (float(spec[1]) + bump) * open
+			var at := flat + normal * push
+			var y: float = spec[0]
+			if r > 0 and r < rings.size() - 1:
+				y += noise.get_noise_2d(flat.x * 2.1 + 40.0, flat.y * 2.1) * 0.06 * open
+			var shade := noise.get_noise_2d(flat.x * 3.0 + r * 9.0, flat.y * 3.0) * 0.07
+			ring.append([Vector3(at.x, y, at.y), _tint(spec[3], shade), normal])
+		points.append(ring)
+	# Talud: cada franja entre dos anillos.
+	for k in count:
+		var a: Array = points[k]
+		var b: Array = points[(k + 1) % count]
+		var facing := Vector3((a[0][2] as Vector2).x, 0.3, (a[0][2] as Vector2).y)
+		for r in rings.size() - 1:
+			painter.quad(a[r][0], b[r][0], b[r + 1][0], a[r + 1][0], a[r][1], b[r][1], b[r + 1][1], a[r + 1][1], facing)
+	# El llano: un anillo de dentro (manchas de color) y el centro.
+	var middle := Vector3(center2.x, h, center2.y)
+	var inner: Array = []
+	for k in count:
+		var rim_point: Vector3 = points[k][0][0]
+		var at := middle.lerp(rim_point, 0.62)
+		var shade := noise.get_noise_2d(at.x * 0.9 + 70.0, at.z * 0.9) * 0.1
+		inner.append([at, _tint(top, shade)])
+	for k in count:
+		var n := (k + 1) % count
+		painter.tri(middle, inner[k][0], inner[n][0], top, inner[k][1], inner[n][1], Vector3.UP)
+		painter.quad(inner[k][0], points[k][0][0], points[n][0][0], inner[n][0], inner[k][1], points[k][0][1], points[n][0][1], inner[n][1], Vector3.UP)
+	# Suelo gastado donde llega cada escalera, y unas manchas de hierba más clara u oscura.
+	for ramp in terrace.ramps:
+		if ramp["slide"]:
+			continue
+		var out := Terrace.outward(int(ramp["side"]))
+		var head := ramp_point(terrace, ramp, 1.0, 0.0)
+		var spot := Vector2(head.x, head.z) - out * 0.85
+		_patch(painter, Vector3(spot.x, h + 0.02, spot.y), Vector2(-out.y, out.x), float(ramp["width"]) * 0.42, 1.15, style["path"], rng)
+	for i in (3 if earth else 2):
+		var spot := Vector3(rng.randf_range(area.position.x + 1.0, area.end.x - 1.0), h + 0.015, rng.randf_range(area.position.y + 1.0, area.end.y - 1.0))
+		var color: Color = top.darkened(0.1) if i % 2 == 0 else top.lightened(0.07)
+		if not earth and style.has("moss"):
+			color = style["moss"]
+		_patch(painter, spot, Vector2(1, 0).rotated(rng.randf() * TAU), rng.randf_range(0.5, 0.8), rng.randf_range(0.6, 1.0), color, rng)
+
+
+## Mancha plana e irregular sobre el llano (`across` = su eje ancho).
+static func _patch(painter: Painter, at: Vector3, across: Vector2, half_across: float, half_along: float, color: Color, rng: RandomNumberGenerator) -> void:
+	var along := Vector2(-across.y, across.x)
+	var corners: Array[Vector3] = []
+	const SIDES := 10
+	for i in SIDES:
+		var angle := TAU * i / SIDES
+		var reach := rng.randf_range(0.8, 1.1)
+		var flat := across * cos(angle) * half_across * reach + along * sin(angle) * half_along * reach
+		corners.append(at + Vector3(flat.x, 0, flat.y))
+	var edge := color.darkened(0.04)
+	for i in SIDES:
+		painter.tri(at, corners[i], corners[(i + 1) % SIDES], color.lightened(0.05), edge, edge, Vector3.UP)
+
+
+# --- Escaleras y tobogán naturales -------------------------------------------------------
+
+## Peldaños de tierra con un tronco delante (bosque) o tallados en la roca (cueva), entre
+## piedras que hacen de pretil.
+static func _natural_stairs(root: Node3D, terrace: Terrace, ramp: Dictionary, kit: Dictionary) -> Array[MeshInstance3D]:
+	var result: Array[MeshInstance3D] = []
+	var style: Dictionary = kit["style"]
+	var rng: RandomNumberGenerator = kit["rng"]
+	var count := terrace.steps()
+	var run: float = ramp["run"]
+	var width: float = ramp["width"]
+	var h := terrace.height
+	var depth := run / count
+	var basis := _ramp_basis(ramp)
+	var logs: bool = style.has("log")
+	var step: Color = style["step"]
+	for k in range(1, count + 1):
+		var t := (k - 0.5) / count
+		var rise := h * k / count
+		var tone := 0.0 if k % 2 == 1 else -0.08
+		var jitter := Basis(Vector3.UP, rng.randf_range(-0.04, 0.04)) if not logs else Basis.IDENTITY
+		var size := Vector3(width + rng.randf_range(-0.06, 0.1), rise, depth + 0.02)
+		var at := ramp_point(terrace, ramp, t, rng.randf_range(-0.04, 0.04)) + Vector3(0, rise * 0.5, 0)
+		result.append(_box(root, at, size, ToonMaterials.toon(_tint(step, tone), 0.3, true), basis * jitter))
+		if logs:
+			# El tronco que sujeta la tierra del peldaño, en su borde de fuera.
+			var front := ramp_point(terrace, ramp, float(k - 1) / count + 0.04 / run, 0.0) + Vector3(0, rise - 0.06, 0)
+			var beam := MeshInstance3D.new()
+			beam.mesh = _log()
+			beam.material_override = ToonMaterials.toon(style["log"], 0.3, true)
+			beam.transform = Transform3D(basis * Basis(Vector3.FORWARD, PI * 0.5) * Basis.from_scale(Vector3(1, width + 0.16, 1)), front)
+			beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(beam)
+			result.append(beam)
+		# Piedras a los lados, a la altura del peldaño: no hace falta pretil.
+		for lateral: float in [-1.0, 1.0]:
+			var stone := ramp_point(terrace, ramp, t, lateral * (width * 0.5 + 0.22))
+			var size_r := rng.randf_range(0.3, 0.38) + rise * 0.12
+			stone.y = rise - size_r * 0.35
+			_rock(kit, stone, size_r, rng.randf_range(0.65, 0.85))
+	return result
+
+
+static func _log() -> CylinderMesh:
+	if _log_mesh == null:
+		_log_mesh = CylinderMesh.new()
+		_log_mesh.top_radius = 0.09
+		_log_mesh.bottom_radius = 0.09
+		_log_mesh.height = 1.0
+		_log_mesh.radial_segments = 7
+		_log_mesh.rings = 1
+	return _log_mesh
+
+
+## El tobogán: una pendiente de tierra corta con los bordes un poco altos, faldones que
+## bajan al suelo por los lados y un derrame de tierra al pie (lo que ha ido cayendo).
+static func _earth_slide(painter: Painter, terrace: Terrace, ramp: Dictionary, kit: Dictionary) -> void:
+	var style: Dictionary = kit["style"]
+	var rng: RandomNumberGenerator = kit["rng"]
+	var h := terrace.height
+	var width: float = ramp["width"]
+	var dirt: Color = style["slide"]
+	var bank: Color = style["lip"]
+	var side: Color = style["side"]
+	# A lo largo (t: <0 el derrame, 1 arriba) y de lado a lado (u en −1..1 del ancho).
+	var along := [-0.45, -0.22, 0.0, 0.18, 0.36, 0.54, 0.72, 0.88, 1.0]
+	var across := [-1.0, -0.72, -0.3, 0.0, 0.3, 0.72, 1.0]
+	var grid: Array = []
+	for t: float in along:
+		var row: Array = []
+		var spill := clampf(-t / 0.45, 0.0, 1.0)
+		var half := width * 0.5 * (1.0 + 0.18 * (1.0 - clampf(t, 0.0, 1.0)) + 0.5 * spill)
+		var base := maxf(h * t, 0.0) + 0.03 + (0.05 * (1.0 - spill) if t < 0.0 else 0.0)
+		for u: float in across:
+			var lift := 0.0
+			if absf(u) > 0.9:
+				lift = 0.12
+			elif absf(u) > 0.6:
+				lift = 0.05
+			elif absf(u) < 0.1:
+				lift = -0.03
+			lift *= 1.0 - spill
+			var at := ramp_point(terrace, ramp, t, u * half + rng.randf_range(-0.03, 0.03))
+			at.y = base + lift
+			var color: Color = dirt
+			if absf(u) > 0.9:
+				color = bank if t > 0.0 else dirt.darkened(0.1)
+			elif absf(u) < 0.5:
+				color = dirt.darkened(0.12 if absf(u) < 0.1 else 0.04)
+			color = color.lerp(dirt.darkened(0.18), spill)
+			row.append([at, color])
+		grid.append(row)
+	for i in along.size() - 1:
+		for j in across.size() - 1:
+			var a: Array = grid[i][j]
+			var b: Array = grid[i][j + 1]
+			var c: Array = grid[i + 1][j + 1]
+			var d: Array = grid[i + 1][j]
+			painter.quad(a[0], b[0], c[0], d[0], a[1], b[1], c[1], d[1], Vector3.UP)
+	# Faldones: del borde al suelo, más anchos cuanto más alto (tierra que se escurre).
+	for edge: int in [0, across.size() - 1]:
+		var sign_u := -1.0 if edge == 0 else 1.0
+		var skirt: Array = []
+		for i in along.size():
+			var t: float = along[i]
+			var top_point: Vector3 = grid[i][edge][0]
+			var spill := clampf(-t / 0.45, 0.0, 1.0)
+			var half := width * 0.5 * (1.0 + 0.18 * (1.0 - clampf(t, 0.0, 1.0)) + 0.5 * spill)
+			var foot := ramp_point(terrace, ramp, t, sign_u * (half + 0.2 + top_point.y * 0.6))
+			foot.y = -0.04
+			skirt.append([foot, side.darkened(0.15 + 0.1 * (1.0 - clampf(t, 0.0, 1.0)))])
+		for i in along.size() - 1:
+			var top_a: Array = grid[i][edge]
+			var top_b: Array = grid[i + 1][edge]
+			painter.quad(top_a[0], top_b[0], skirt[i + 1][0], skirt[i][0], (top_a[1] as Color).darkened(0.05), (top_b[1] as Color).darkened(0.05), skirt[i + 1][1], skirt[i][1], Vector3.UP)
+	# Piedrecitas en el derrame.
+	for i in 5:
+		var at := ramp_point(terrace, ramp, rng.randf_range(-0.42, 0.05), rng.randf_range(-width * 0.7, width * 0.7))
+		var size := rng.randf_range(0.07, 0.13)
+		(kit["plants"] as Array).append([PropFactory.pebble(i % 3), Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(size, size * 0.6, size)), at + Vector3(0, 0.03, 0)), (style["rocks"] as Color).lightened(0.1)])
+
+
+# --- Adorno: piedras, matas, flores, musgo -----------------------------------------------
+
+static func _rock(kit: Dictionary, at: Vector3, size: float, squash: float) -> void:
+	var rng: RandomNumberGenerator = kit["rng"]
+	var style: Dictionary = kit["style"]
+	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(size, size * squash, size * rng.randf_range(0.8, 1.1)))
+	var color := _tint(style["rocks"], rng.randf_range(-0.08, 0.08))
+	# Las pequeñas, de pocas caras (desde arriba no se nota y son muchas).
+	var mesh := PropFactory.blob_lite(rng.randi() % 4, 0.3) if size > 0.45 else PropFactory.pebble(rng.randi() % 4)
+	(kit["rocks"] as Array).append([mesh, Transform3D(basis, at), color])
+
+
+static func _dress(terrace: Terrace, kit: Dictionary) -> void:
+	var rng: RandomNumberGenerator = kit["rng"]
+	var style: Dictionary = kit["style"]
+	var h := terrace.height
+	var talud: float = float(style["talud"]) * h
+	var earth: bool = style.has("grass")
+	var outline := terrace.rect.grow(RIM_GROW)
+	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * RIM_CORNER + TAU * RIM_CORNER
+	var plants: Array = kit["plants"]
+	var s := rng.randf() * 0.5
+	while s < perimeter:
+		var sample: Array = _rounded(outline, RIM_CORNER, s)
+		var flat: Vector2 = sample[0]
+		var normal: Vector2 = sample[1]
+		s += rng.randf_range(0.42, 0.8)
+		var open := _open_weight(terrace, flat, normal, 0.55)
+		if open < 0.6:
+			continue
+		# Al pie del talud, medio enterradas; a veces dos juntas.
+		var size := rng.randf_range(0.3, 0.62)
+		var foot := flat + normal * (talud * 0.85 + 0.12 + size * 0.45 + rng.randf_range(0.0, 0.2))
+		_rock(kit, Vector3(foot.x, size * 0.12, foot.y), size, rng.randf_range(0.55, 0.8))
+		if rng.randf() < 0.3:
+			var twin := foot + normal.rotated(PI * 0.5) * size * 1.1 + normal * 0.15
+			_rock(kit, Vector3(twin.x, 0.0, twin.y), size * 0.6, 0.7)
+		# Alguna clavada en la cara del talud.
+		if rng.randf() < 0.45:
+			var lift := rng.randf_range(0.3, 0.6)
+			var face := flat + normal * (talud * (1.0 - lift) + 0.12)
+			_rock(kit, Vector3(face.x, h * lift, face.y), rng.randf_range(0.3, 0.45), 0.75)
+		if earth:
+			# Hierba al pie y colgando del borde de arriba.
+			for i in 2:
+				var grass := foot + normal * rng.randf_range(0.1, 0.4) + normal.rotated(PI * 0.5) * rng.randf_range(-0.4, 0.4)
+				plants.append(_tuft(style["grass"], Vector3(grass.x, 0.0, grass.y), rng.randf_range(0.8, 1.2), rng))
+			var rim := flat - normal * rng.randf_range(0.05, 0.3)
+			plants.append(_tuft((style["grass"] as Color).lightened(0.06), Vector3(rim.x, h, rim.y), rng.randf_range(0.7, 1.0), rng))
+			if rng.randf() < 0.22:
+				var bush := flat + normal * (talud + 0.45)
+				var size_b := rng.randf_range(0.45, 0.7)
+				(kit["rocks"] as Array).append([PropFactory.blob_lite(rng.randi() % 4, 0.2), Transform3D(Basis.from_scale(Vector3(size_b, size_b * 0.8, size_b)), Vector3(bush.x, size_b * 0.55, bush.y)), _tint(style["bush"], rng.randf_range(-0.05, 0.05))])
+			if rng.randf() < 0.3:
+				var petals: Array = style["flowers"]
+				var bloom := foot + normal * rng.randf_range(0.3, 0.7)
+				plants.append([PropFactory.flower(), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.2)), Vector3(bloom.x, 0.0, bloom.y)), petals[rng.randi() % petals.size()]])
+		else:
+			# Cueva: piedrecitas sueltas, musgo en el borde y alguna estalagmita.
+			var pebble := foot + normal * rng.randf_range(0.25, 0.6)
+			var size_p := rng.randf_range(0.08, 0.15)
+			plants.append([PropFactory.pebble(rng.randi() % 3), Transform3D(Basis.from_scale(Vector3(size_p, size_p * 0.6, size_p)), Vector3(pebble.x, 0.02, pebble.y)), (style["rocks"] as Color).lightened(0.12)])
+			if rng.randf() < 0.35:
+				var moss := flat - normal * 0.05
+				var size_m := rng.randf_range(0.3, 0.5)
+				(kit["rocks"] as Array).append([PropFactory.blob_lite(rng.randi() % 4, 0.2), Transform3D(Basis.from_scale(Vector3(size_m, 0.12, size_m)), Vector3(moss.x, h - 0.02, moss.y)), style["moss"]])
+			if rng.randf() < 0.14:
+				var spike := foot + normal * rng.randf_range(0.35, 0.6)
+				var tall := rng.randf_range(0.45, 0.85)
+				(kit["rocks"] as Array).append([_spike(), Transform3D(Basis.from_scale(Vector3(1, tall, 1)), Vector3(spike.x, tall * 0.5, spike.y)), _tint(style["rocks"], 0.08)])
+	if earth:
+		# Matas sueltas arriba, lejos del centro (ahí suele haber algo que coger).
+		for i in int(terrace.rect.get_area() * 0.3):
+			var at := Vector2(rng.randf_range(terrace.rect.position.x + 0.2, terrace.rect.end.x - 0.2), rng.randf_range(terrace.rect.position.y + 0.2, terrace.rect.end.y - 0.2))
+			if at.distance_to(terrace.rect.get_center()) < 1.2:
+				continue
+			plants.append(_tuft(style["grass"], Vector3(at.x, h, at.y), rng.randf_range(0.7, 1.0), rng))
+
+
+static func _tuft(color: Color, at: Vector3, size: float, rng: RandomNumberGenerator) -> Array:
+	return [PropFactory.grass_tuft(), Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), at), color]
+
+
+static func _spike() -> CylinderMesh:
+	if _spike_mesh == null:
+		_spike_mesh = CylinderMesh.new()
+		_spike_mesh.top_radius = 0.02
+		_spike_mesh.bottom_radius = 0.2
+		_spike_mesh.height = 1.0
+		_spike_mesh.radial_segments = 6
+		_spike_mesh.rings = 1
+	return _spike_mesh
+
+
+static func _commit(root: Node3D, node_name: String, parts: Array, material: Material) -> void:
+	if parts.is_empty():
+		return
+	var mesh := MeshInstance3D.new()
+	mesh.name = node_name
+	mesh.mesh = PropFactory.painted(parts)
+	mesh.material_override = material
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mesh)
 
 
 # --- Colisiones -----------------------------------------------------------------------

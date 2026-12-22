@@ -68,3 +68,39 @@ func test_clouds_are_painted_by_the_ground_not_a_decal() -> void:
 	clouds._apply(0.0)
 	assert_eq((ground.get_shader_parameter(&"cloud") as Vector4).z, 0.0, "sin nubes en la escena, nada")
 	clouds.free()
+
+
+func test_slides_are_shorter_than_their_stairs_and_sit_against_rock() -> void:
+	# v0.99.0: el tobogán se baja de un resbalón (más corto y empinado que la escalera) y
+	# las lomas están apoyadas en algo: la cornisa en la pared de la cueva, el rellano del
+	# bosque en el escarpe.
+	var ledge := CaveBuilder.ledge()
+	var scarp: Terrace = ForestLayout.hills()[0]
+	for hill: Terrace in [ledge, scarp]:
+		var stairs_run := 0.0
+		var slide_run := 0.0
+		for ramp in hill.ramps:
+			if ramp["slide"]:
+				slide_run = ramp["run"]
+			else:
+				stairs_run = ramp["run"]
+		assert_true(slide_run > 0.0 and slide_run < stairs_run, "tobogán %.1f < escalera %.1f" % [slide_run, stairs_run])
+	assert_true(ledge.rect.end.y >= RegionOne.CAVE_HALF - 0.5, "la cornisa llega a la pared de +Z")
+	var chest: Vector3 = RegionOne.CHESTS[&"c_cave"][2]
+	assert_true(ledge.rect.has_point(Vector2(chest.x, chest.z)), "el cofre de la cueva, arriba")
+	chest = RegionOne.CHESTS[&"c_scarp"][2]
+	assert_true(scarp.rect.has_point(Vector2(chest.x, chest.z)), "el cofre del escarpe, arriba")
+
+
+func test_natural_terrace_is_a_mound_not_a_box() -> void:
+	var holder := Node3D.new()
+	var node := TerraceBuilder.build(holder, _hill(), TerraceBuilder.EARTH)
+	var mound := node.get_node_or_null("Mound") as MeshInstance3D
+	assert_true(mound != null, "un montículo de una pieza")
+	var box := mound.get_aabb()
+	# El talud sale más allá del llano (no es un bloque de paredes rectas).
+	assert_true(box.size.x > 4.0 + 0.6 and box.size.z > 4.0 + 0.6, "el talud ensancha la base (%s)" % box.size)
+	assert_true(node.get_node_or_null("Dressing") != null, "piedras y matas en el borde")
+	assert_true(node.get_node_or_null("Plants") != null, "hierba y flores")
+	holder.free()
+	Ground.reset()
