@@ -138,6 +138,12 @@ func _prepare() -> void:
 		generator.call("prepare")
 
 
+## ¿Sin pantalla (`--headless`)? Su renderizador vacío no es seguro entre hilos: generar
+## trozos en paralelo corrompía sus RID de mallas (v0.99.1).
+static func dummy_renderer() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 func _request(center: Vector2i) -> void:
 	for coord in wanted(center, load_radius):
 		if _tasks.size() >= max_tasks and threaded:

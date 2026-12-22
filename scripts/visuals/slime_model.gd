@@ -65,6 +65,16 @@ func _part(parent: Node3D, mesh: Mesh, material: Material, at: Vector3, scale_: 
 	return instance
 
 
+## Cápsula fina (cejas y boca): la de Godot trae 64 lados y miles de triángulos.
+static func _capsule(radius: float, height: float) -> CapsuleMesh:
+	var mesh := CapsuleMesh.new()
+	mesh.radius = radius
+	mesh.height = height
+	mesh.radial_segments = 8
+	mesh.rings = 1
+	return mesh
+
+
 static func _sphere(radius: float, segments: int = 22) -> SphereMesh:
 	var mesh := SphereMesh.new()
 	mesh.radius = radius
@@ -82,8 +92,8 @@ func _build(accent: Color = Color(0.3, 0.65, 0.25)) -> void:
 	rig.name = "Rig"
 	add_child(rig)
 	var gel := ToonMaterials.toon(_body_color, 0.8, true, Color.BLACK, 1.0, 1.0)
-	body = _part(rig, _sphere(0.62, 26), gel, Vector3(0, 0.5, 0), Vector3(1.0, 0.82, 1.0))
-	_part(rig, _sphere(0.68, 22), ToonMaterials.toon(_body_color.darkened(0.12), 0.4, true), Vector3(0, 0.1, 0), Vector3(1.0, 0.2, 1.0))
+	body = _part(rig, _sphere(0.62, 18), gel, Vector3(0, 0.5, 0), Vector3(1.0, 0.82, 1.0))
+	_part(rig, _sphere(0.68, 16), ToonMaterials.toon(_body_color.darkened(0.12), 0.4, true), Vector3(0, 0.1, 0), Vector3(1.0, 0.2, 1.0))
 	# Brillos falsos (reflejo de ventana) para la sensación de gelatina.
 	var shine := ToonMaterials.unshaded(Color(1, 1, 1))
 	_part(rig, _sphere(0.11, 10), shine, Vector3(-0.26, 0.84, 0.3), Vector3(1.1, 0.6, 0.5), Vector3(0, 0, 0.55))
@@ -92,16 +102,12 @@ func _build(accent: Color = Color(0.3, 0.65, 0.25)) -> void:
 	var white := ToonMaterials.unshaded(Color(1, 1, 1))
 	var dark := ToonMaterials.unshaded(Color(0.1, 0.06, 0.12))
 	for side in [-1.0, 1.0]:
-		_part(rig, _sphere(0.15, 14), ToonMaterials.toon(Color(1, 1, 1), 0.0, true), Vector3(0.2 * side, 0.6, 0.47), Vector3(1, 1.12, 0.55))
-		_part(rig, _sphere(0.085, 12), dark, Vector3(0.19 * side, 0.58, 0.55), Vector3(1, 1.2, 0.55))
+		_part(rig, _sphere(0.15, 10), ToonMaterials.toon(Color(1, 1, 1), 0.0, true), Vector3(0.2 * side, 0.6, 0.47), Vector3(1, 1.12, 0.55))
+		_part(rig, _sphere(0.085, 8), dark, Vector3(0.19 * side, 0.58, 0.55), Vector3(1, 1.2, 0.55))
 		_part(rig, _sphere(0.03, 6), white, Vector3(0.19 * side - 0.03, 0.63, 0.6))
-		var brow := CapsuleMesh.new()
-		brow.radius = 0.03
-		brow.height = 0.22
+		var brow := _capsule(0.03, 0.22)
 		_part(rig, brow, dark, Vector3(0.2 * side, 0.8, 0.49), Vector3.ONE, Vector3(0, 0, PI * 0.5 - 0.45 * side))
-	var mouth := CapsuleMesh.new()
-	mouth.radius = 0.035
-	mouth.height = 0.18
+	var mouth := _capsule(0.035, 0.18)
 	_part(rig, mouth, dark, Vector3(0, 0.41, 0.58), Vector3.ONE, Vector3(0, 0, PI * 0.5))
 	# Brote de musgo.
 	var stem := CylinderMesh.new()
@@ -113,3 +119,5 @@ func _build(accent: Color = Color(0.3, 0.65, 0.25)) -> void:
 	var leaf := ToonMaterials.toon(accent, 0.3, true)
 	_part(rig, _sphere(0.1, 12), leaf, Vector3(0.16, 1.15, -0.02), Vector3(1.5, 0.38, 0.85), Vector3(0, 0, 0.5))
 	_part(rig, _sphere(0.09, 12), leaf, Vector3(-0.04, 1.17, 0.0), Vector3(1.4, 0.38, 0.85), Vector3(0, 0.4, -0.6))
+	# Piezas del mismo material, en una malla (v0.99.1). El cuerpo va aparte: tiene brillo.
+	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [body], true), [body])

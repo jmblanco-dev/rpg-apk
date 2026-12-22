@@ -120,3 +120,49 @@ func test_model_merger_by_color_keeps_each_color_in_the_vertex() -> void:
 	var colors: PackedColorArray = fused.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
 	assert_true(Color.RED in colors and Color.BLUE in colors, "cada pieza conserva su color")
 	root.free()
+
+
+## v0.99.1: patas y brazos de pivotes distintos van en una malla con esqueleto, y cada
+## hueso sigue a su pivote (la animación no cambia).
+func test_model_merger_rig_follows_each_pivot() -> void:
+	var model := Node3D.new()
+	var legs: Array[Node3D] = []
+	var meshes: Array[MeshInstance3D] = []
+	for i in 3:
+		var leg := Node3D.new()
+		leg.position = Vector3(i - 1.0, 0.5, 0)
+		model.add_child(leg)
+		legs.append(leg)
+		var part := MeshInstance3D.new()
+		part.mesh = BoxMesh.new()
+		part.material_override = ToonMaterials.toon(Color(0.2 * i, 0.4, 0.6), 0.3, true)
+		part.position = Vector3(0, -0.25, 0)
+		leg.add_child(part)
+		meshes.append(part)
+	var result := ModelMerger.rig(model, ModelMerger.merge(meshes, [], true))
+	assert_eq(result.size(), 1, "tres patas, una malla")
+	var rigged := result[0]
+	assert_true(rigged.skin != null and rigged.get_parent() is Skeleton3D, "con su esqueleto")
+	var material := rigged.material_override as ShaderMaterial
+	assert_true(material.next_pass and material.next_pass.get_shader_parameter(&"use_tangent"), "contorno por la tangente")
+	var skeleton := rigged.get_parent() as Skeleton3D
+	var driver := model.get_node("RigDriver")
+	legs[2].rotation = Vector3(0.6, 0, 0)
+	driver._process(0.0)
+	var bone := (driver.pivots as Array).find(legs[2])
+	assert_true(skeleton.get_bone_pose(bone).is_equal_approx(legs[2].transform), "el hueso sigue a la pata")
+	model.free()
+
+
+func test_enemies_fuse_their_limbs() -> void:
+	# Antes, cada pata o brazo era una llamada más (y otra de contorno): 19–22 por enemigo.
+	for id: String in ["ash_wolf", "armored_beetle", "hop_shroom", "root_wraith"]:
+		var node: Node3D = load("res://scenes/enemies/%s.tscn" % id).instantiate()
+		var model := node.get_node("Model")
+		model.apply_data(load("res://resources/enemies/%s.tres" % id))
+		var calls := 0
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			var material := mesh.material_override
+			calls += 2 if material and material.next_pass else 1
+		assert_true(calls <= 10, "%s: %d llamadas" % [id, calls])
+		node.free()

@@ -151,7 +151,7 @@ func _build() -> void:
 		_build_leg(leg, i < 2, -1.0 if i % 2 == 0 else 1.0)
 		legs.append(leg)
 	_build_wisps()
-	_meshes = ModelMerger.merge(_meshes, [], true)
+	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
 
 
 func _build_body() -> void:

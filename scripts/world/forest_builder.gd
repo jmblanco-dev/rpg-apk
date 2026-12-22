@@ -254,6 +254,9 @@ func _build_streamer() -> void:
 	streamer.min_coord = coords.position
 	streamer.max_coord = coords.end
 	streamer.generator = decor
+	# Sin pantalla (pruebas) el renderizador vacío de Godot no admite crear mallas desde
+	# otro hilo: salían errores de RID al azar. En el móvil (Mobile/Vulkan) sí lo admite.
+	streamer.threaded = not ChunkStreamer.dummy_renderer()
 	streamer.chunk_freed.connect(decor.forget)
 	add_child(streamer)
 

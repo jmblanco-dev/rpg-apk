@@ -572,6 +572,31 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## v0.99.1 — Enemigos más ligeros
+
+Tres arreglos de rendimiento y estabilidad que salieron al medir la v0.98.0.
+
+- **Slime**:
+  - Las cejas y la boca eran cápsulas de Godot con 64 lados (miles de triángulos en piezas
+    de 3 cm). Ahora tienen 8 lados, las esferas son más ligeras y las piezas van fundidas.
+  - Slime, slime tenue, guardia de gel y rey slime pasan de 13 162 triángulos a 2 090, y
+    de 17 mallas a 7.
+- **Ciervo de ceniza**: las piezas grandes usan la esfera media y las puntas de brasa, los
+  ojos y las pezuñas una piedrecita. Pasa de 11 117 triángulos a 4 345, con el mismo
+  aspecto.
+- **Patas y brazos en una malla** (`ModelMerger.rig`):
+  - Las piezas de pivotes distintos van a una malla con esqueleto, con un hueso por
+    pivote; la animación no cambia.
+  - El contorno guarda en la tangente la dirección de cada pieza suelta, así que no se
+    deforma.
+  - Llamadas por enemigo: lobo 19 → 7, escarabajo 22 → 7, espectro de raíz 22 → 8,
+    champiñón saltarín 15 → 7 y lanzaesporas 21 → 11.
+  - Pelea junto a la higuera (−40, −30): de 196 a 157 llamadas. Cascada: de unas 160 a 143.
+- **Errores de RID en las pruebas**: el renderizador vacío de Godot (modo sin pantalla)
+  no admite crear mallas desde otro hilo, y los trozos del bosque se generaban en hilos.
+  Sin pantalla ahora se generan en el hilo principal; en el móvil siguen en hilos. El
+  smoke sale limpio.
+
 ## v0.99.0 — Lomas con sentido
 
 Los elevados de la v0.85.0 eran cajas en medio de la nada. Ahora están donde tiene

@@ -3,6 +3,8 @@
 // normalizada (las primitivas están centradas en el origen): así las aristas
 // duras (cajas, tapas de cilindros) no abren grietas en el contorno.
 // Las mallas con esqueleto no están centradas: usan la normal (use_normal).
+// Las piezas fundidas (ModelMerger, v0.99.1) guardan en la tangente la dirección que tenía
+// cada pieza suelta (use_tangent): el esqueleto la gira con su hueso.
 shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled, depth_draw_opaque;
 
@@ -10,12 +12,13 @@ uniform vec4 color : source_color = vec4(0.13, 0.08, 0.1, 1.0);
 // Grosor en píxeles para una pantalla de 720 px de alto (escala con la resolución).
 uniform float width = 3.0;
 uniform bool use_normal = false;
+uniform bool use_tangent = false;
 
 #include "res://shaders/wind.gdshaderinc"
 
 void vertex() {
 	// La dirección del contorno se toma antes del viento (la forma no cambia, sólo se desplaza).
-	vec3 direction = (use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX);
+	vec3 direction = use_tangent ? TANGENT : ((use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX));
 	if (sway > 0.0) {
 		VERTEX += wind_offset(VERTEX, MODEL_MATRIX, TIME);
 	}

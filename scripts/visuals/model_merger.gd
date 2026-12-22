@@ -123,6 +123,7 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -147,6 +148,7 @@ static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
 		for i in count:
 			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
+		_append_outline_directions(tangents, arrays, xform.basis)
 		if by_color:
 			var albedo: Color = part.material_override.get_shader_parameter(&"albedo")
 			for i in count:
@@ -175,6 +177,7 @@ static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = vertices
 	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_TANGENT] = tangents
 	out[Mesh.ARRAY_TEX_UV] = uvs
 	if any_color:
 		out[Mesh.ARRAY_COLOR] = colors
@@ -182,3 +185,204 @@ static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return mesh
+
+
+## Dirección del contorno de cada vértice, en la tangente (ToonMaterials.tangent_outline):
+## la que usaba la pieza suelta (su posición local, o la normal en el centro), girada a donde
+## queda la pieza. Si la malla ya viene fundida, la suya.
+static func _append_outline_directions(tangents: PackedFloat32Array, arrays: Array, basis: Basis) -> void:
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+	var given: Variant = arrays[Mesh.ARRAY_TANGENT]
+	var has_given := given != null and (given as PackedFloat32Array).size() == vertices.size() * 4
+	var has_normals := normals != null and (normals as PackedVector3Array).size() == vertices.size()
+	for i in vertices.size():
+		var direction: Vector3
+		if has_given:
+			var packed: PackedFloat32Array = given
+			direction = Vector3(packed[i * 4], packed[i * 4 + 1], packed[i * 4 + 2])
+		elif vertices[i].length_squared() > 1e-8:
+			direction = vertices[i].normalized()
+		else:
+			direction = (normals as PackedVector3Array)[i] if has_normals else Vector3.UP
+		direction = basis * direction
+		if direction.length_squared() < 1e-10:
+			direction = Vector3.UP
+		direction = direction.normalized()
+		tangents.append_array([direction.x, direction.y, direction.z, 1.0])
+
+
+# --- Piezas de varios pivotes, con esqueleto (v0.99.1) -----------------------------------
+
+## Mueve cada hueso con su pivote: la animación del modelo no cambia.
+class RigDriver extends Node:
+	var skeleton: Skeleton3D
+	var model: Node3D
+	var pivots: Array[Node3D] = []
+
+	func _ready() -> void:
+		# Después de los animadores (que mueven los pivotes en su _process).
+		process_priority = 100
+
+	func _process(_delta: float) -> void:
+		for i in pivots.size():
+			var pivot := pivots[i]
+			if not is_instance_valid(pivot):
+				continue
+			var pose := ModelMerger.relative(pivot, model)
+			if not pivot.visible:
+				pose.basis = Basis.from_scale(Vector3.ONE * 0.0001)
+			skeleton.set_bone_pose(i, pose)
+
+
+## Las piezas toon lisas (o ya fundidas por color) que cuelgan de pivotes distintos se funden
+## en una malla con esqueleto: un hueso por pivote, que lo sigue en cada fotograma. Patas,
+## brazos y articulaciones dejan de ser una llamada de dibujo (y otra de contorno) cada una.
+## Llamar después de `merge(..., true)`. Lo que el modelo cambie luego por pieza (color,
+## visibilidad de una pieza suelta…) va en `keep`.
+static func rig(model: Node3D, meshes: Array[MeshInstance3D], keep: Array = []) -> Array[MeshInstance3D]:
+	var groups: Dictionary = {}
+	var order: Array = []
+	var result: Array[MeshInstance3D] = []
+	for part in meshes:
+		var key := _rig_key(part, model)
+		if key == "" or part in keep:
+			result.append(part)
+			continue
+		if not groups.has(key):
+			groups[key] = []
+			order.append(key)
+		groups[key].append(part)
+	var skeleton: Skeleton3D = null
+	var driver: RigDriver = null
+	for key: String in order:
+		var parts: Array = groups[key]
+		var pivots: Dictionary = {}
+		for part: MeshInstance3D in parts:
+			pivots[part.get_parent()] = true
+		if pivots.size() < 2:
+			for part: MeshInstance3D in parts:
+				result.append(part)
+			continue
+		if skeleton == null:
+			skeleton = Skeleton3D.new()
+			skeleton.name = "RigSkin"
+			model.add_child(skeleton)
+			driver = RigDriver.new()
+			driver.name = "RigDriver"
+			driver.skeleton = skeleton
+			driver.model = model
+			model.add_child(driver)
+		result.append(_skin(model, skeleton, driver, parts))
+	return result
+
+
+## Clave de grupo para `rig`, o "" si la pieza no vale.
+static func _rig_key(part: MeshInstance3D, model: Node3D) -> String:
+	if not _mergeable(part) or not model.is_ancestor_of(part):
+		return ""
+	var material := part.material_override as ShaderMaterial
+	if material == null or material.shader != ToonMaterials.TOON_SHADER:
+		return ""
+	var tail := "|%d|%d" % [part.cast_shadow, part.layers]
+	var plain := _plain_toon(material)
+	if plain != "":
+		return plain + tail
+	# Ya fundida por color (toon_vertex): mismo tramo de borde, brillo y contorno.
+	if not material.get_shader_parameter(&"use_vertex_color") or material.get_shader_parameter(&"emission") != null:
+		return ""
+	if material.next_pass and material.next_pass != ToonMaterials.tangent_outline(ToonMaterials.CHARACTER_OUTLINE):
+		return ""
+	var gloss: Variant = material.get_shader_parameter(&"gloss")
+	var rim_band := floori(float(material.get_shader_parameter(&"rim")) * 5.0 + 0.001)
+	return "%d|%.2f|%s" % [rim_band, gloss if gloss != null else 0.0, "char" if material.next_pass else "none"] + tail
+
+
+## Transformación de `node` en el espacio de `model` (su antepasado).
+static func relative(node: Node3D, model: Node3D) -> Transform3D:
+	var xform := Transform3D.IDENTITY
+	var current: Node = node
+	while current and current != model:
+		xform = (current as Node3D).transform * xform
+		current = current.get_parent()
+	return xform
+
+
+static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts: Array) -> MeshInstance3D:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	var indices := PackedInt32Array()
+	var rim := 0.0
+	for part: MeshInstance3D in parts:
+		var pivot := part.get_parent() as Node3D
+		var bone := driver.pivots.find(pivot)
+		if bone == -1:
+			bone = skeleton.add_bone("p%d" % driver.pivots.size())
+			driver.pivots.append(pivot)
+			skeleton.set_bone_pose(bone, relative(pivot, model))
+		var material := part.material_override as ShaderMaterial
+		rim += float(material.get_shader_parameter(&"rim"))
+		var tint := Color.WHITE
+		if not material.get_shader_parameter(&"use_vertex_color"):
+			tint = material.get_shader_parameter(&"albedo")
+		var arrays: Array = part.mesh.surface_get_arrays(0)
+		var xform := relative(part, model)
+		var normal_basis := xform.basis.inverse().transposed()
+		var flip := xform.basis.determinant() < 0.0
+		var base := vertices.size()
+		var part_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var part_normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+		var part_colors: Variant = arrays[Mesh.ARRAY_COLOR]
+		var count := part_vertices.size()
+		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
+		var has_colors := part_colors != null and (part_colors as PackedColorArray).size() == count
+		for i in count:
+			vertices.append(xform * part_vertices[i])
+			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
+			colors.append(tint * ((part_colors as PackedColorArray)[i] if has_colors else Color.WHITE))
+			bones.append_array([bone, 0, 0, 0])
+			weights.append_array([1.0, 0.0, 0.0, 0.0])
+		_append_outline_directions(tangents, arrays, xform.basis)
+		var part_indices: Variant = arrays[Mesh.ARRAY_INDEX]
+		if part_indices == null or (part_indices as PackedInt32Array).is_empty():
+			part_indices = PackedInt32Array(range(count))
+		var tris: PackedInt32Array = part_indices
+		for t in range(0, tris.size(), 3):
+			indices.append(base + tris[t])
+			indices.append(base + tris[t + (2 if flip else 1)])
+			indices.append(base + tris[t + (1 if flip else 2)])
+	# Las binds deben cubrir todos los huesos (también los de otros grupos ya creados).
+	var full := Skin.new()
+	for bone in driver.pivots.size():
+		full.add_bind(bone, relative(driver.pivots[bone], model).affine_inverse())
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = vertices
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_TANGENT] = tangents
+	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_BONES] = bones
+	out[Mesh.ARRAY_WEIGHTS] = weights
+	out[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	var first: MeshInstance3D = parts[0]
+	var source := first.material_override as ShaderMaterial
+	var gloss: Variant = source.get_shader_parameter(&"gloss")
+	var fused := MeshInstance3D.new()
+	fused.name = "Rigged"
+	fused.mesh = mesh
+	fused.skin = full
+	fused.material_override = ToonMaterials.toon_vertex(snappedf(rim / parts.size(), 0.05), source.next_pass != null, gloss if gloss != null else 0.0)
+	fused.cast_shadow = first.cast_shadow
+	fused.layers = first.layers
+	# Hija del esqueleto: su `skeleton` por defecto ("..") ya lo encuentra.
+	skeleton.add_child(fused)
+	for part: MeshInstance3D in parts:
+		part.get_parent().remove_child(part)
+		part.free()
+	return fused

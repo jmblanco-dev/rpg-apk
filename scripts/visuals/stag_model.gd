@@ -71,7 +71,7 @@ func set_glow(amount: float) -> void:
 func _build() -> void:
 	_build_parts()
 	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
-	_meshes = ModelMerger.merge(_meshes, [], true)
+	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
 
 
 func _build_parts() -> void:
@@ -91,14 +91,14 @@ func _build_parts() -> void:
 		_build_leg(leg, i < 2)
 		legs.append(leg)
 	for tip in _ember_tips:
-		_glow_part(head, PropFactory.blob(0, 0.0), tip, Vector3(0.075, 0.075, 0.075))
+		_glow_part(head, PropFactory.pebble(0), tip, Vector3(0.075, 0.075, 0.075))
 
 
 func _build_body() -> void:
-	_add(PropFactory.blob(0, 0.08), _at(Vector3(0, 1.45, 0), Vector3(0.58, 0.55, 1.05)), ASH)
-	_add(PropFactory.blob(1, 0.08), _at(Vector3(0, 1.55, 0.62), Vector3(0.52, 0.6, 0.5)), ASH)
-	_add(PropFactory.blob(2, 0.08), _at(Vector3(0, 1.5, -0.72), Vector3(0.5, 0.52, 0.48)), ASH)
-	_add(PropFactory.blob(3, 0.05), _at(Vector3(0, 1.25, 0.2), Vector3(0.42, 0.28, 0.8)), ASH_LIGHT)
+	_add(PropFactory.blob_mid(0, 0.08), _at(Vector3(0, 1.45, 0), Vector3(0.58, 0.55, 1.05)), ASH)
+	_add(PropFactory.blob_mid(1, 0.08), _at(Vector3(0, 1.55, 0.62), Vector3(0.52, 0.6, 0.5)), ASH)
+	_add(PropFactory.blob_mid(2, 0.08), _at(Vector3(0, 1.5, -0.72), Vector3(0.5, 0.52, 0.48)), ASH)
+	_add(PropFactory.blob_mid(3, 0.05), _at(Vector3(0, 1.25, 0.2), Vector3(0.42, 0.28, 0.8)), ASH_LIGHT)
 	# Cola corta y crin de ceniza a lo largo del lomo.
 	_add(PropFactory.cone(6), _at(Vector3(0, 1.7, -1.18), Vector3(0.14, 0.34, 0.12), Vector3(-2.2, 0, 0)), ASH_LIGHT)
 	for i in 5:
@@ -115,18 +115,18 @@ func _build_body() -> void:
 func _build_neck_and_head() -> void:
 	# Cuello inclinado hacia delante y crin.
 	_add(PropFactory.trunk(), _at(Vector3(0, 0.38, 0.14), Vector3(0.24, 0.85, 0.27), Vector3(0.42, 0, 0)), ASH)
-	_add(PropFactory.blob(1, 0.06), _at(Vector3(0, 0.1, 0.06), Vector3(0.34, 0.36, 0.34)), ASH_LIGHT)
+	_add(PropFactory.blob_mid(1, 0.06), _at(Vector3(0, 0.1, 0.06), Vector3(0.34, 0.36, 0.34)), ASH_LIGHT)
 	_flush(neck)
 	# Cabeza alargada con hocico, orejas y ojos de brasa.
-	_add(PropFactory.blob(0, 0.04), _at(Vector3(0, 0.0, 0.05), Vector3(0.24, 0.24, 0.36)), ASH)
-	_add(PropFactory.blob(2, 0.04), _at(Vector3(0, -0.08, 0.36), Vector3(0.15, 0.14, 0.22)), ASH_LIGHT)
-	_add(PropFactory.blob(0, 0.0), _at(Vector3(0, -0.04, 0.56), Vector3(0.07, 0.05, 0.04)), HOOF)
+	_add(PropFactory.blob_mid(0, 0.04), _at(Vector3(0, 0.0, 0.05), Vector3(0.24, 0.24, 0.36)), ASH)
+	_add(PropFactory.blob_mid(2, 0.04), _at(Vector3(0, -0.08, 0.36), Vector3(0.15, 0.14, 0.22)), ASH_LIGHT)
+	_add(PropFactory.pebble(2), _at(Vector3(0, -0.04, 0.56), Vector3(0.07, 0.05, 0.04)), HOOF)
 	for side: float in [-1.0, 1.0]:
 		_add(PropFactory.cone(6), _at(Vector3(side * 0.24, 0.16, -0.06), Vector3(0.08, 0.26, 0.05), Vector3(0, 0, side * -1.1)), ASH_DARK)
 		_build_antler(side)
 	_flush(head)
 	for side: float in [-1.0, 1.0]:
-		_glow_part(head, PropFactory.blob(0, 0.0), Vector3(side * 0.17, 0.06, 0.24), Vector3(0.06, 0.04, 0.05))
+		_glow_part(head, PropFactory.pebble(1), Vector3(side * 0.17, 0.06, 0.24), Vector3(0.06, 0.04, 0.05))
 
 
 ## Cornamenta: un tronco que sube hacia fuera y atrás, con cuatro puntas.
@@ -147,7 +147,7 @@ func _build_leg(leg: Node3D, front: bool) -> void:
 	_segment(Vector3.ZERO, knee, 0.16, 0.1, ASH)
 	_segment(knee, ankle, 0.09, 0.07, ASH)
 	_segment(ankle, foot, 0.07, 0.06, ASH_DARK)
-	_add(PropFactory.blob(3, 0.02), _at(foot + Vector3(0, 0.0, 0.03), Vector3(0.1, 0.07, 0.13)), HOOF)
+	_add(PropFactory.pebble(3), _at(foot + Vector3(0, 0.0, 0.03), Vector3(0.1, 0.07, 0.13)), HOOF)
 	_flush(leg)
 
 
