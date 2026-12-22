@@ -136,6 +136,12 @@ func _run() -> void:
 		await process_frame
 	var crowd: Vector3i = await _cost()
 	print("Grupo de %d: %d llamadas (+%d de sombras) · %d triángulos (+%d llamadas · +%d triángulos)" % [group, crowd.y, crowd.z, crowd.x, crowd.y - base.y, crowd.x - base.x])
+	# --shot <nombre>: guarda la pantalla con el grupo en .preview/combat_<nombre>.png
+	# (para comparar el aspecto de los enemigos tal como los dibuja el juego).
+	var shot_at := args.find("--shot")
+	if shot_at >= 0 and shot_at + 1 < args.size():
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("res://.preview/combat_%s.png" % args[shot_at + 1])
 	GameSession.delete_hero()
 	quit()
 
@@ -248,7 +254,9 @@ func _census(main: Node, camera: Camera3D) -> void:
 			var mesh_label := "?"
 			if mesh:
 				mesh_label = mesh.resource_name if mesh.resource_name != "" else mesh.get_class()
-			mesh_label = "%s %s [%s]" % [geo.name, mesh_label, (geo.material_override.get_instance_id() if geo.material_override else 0)]
+				var mesh_box := mesh.get_aabb().size
+				mesh_label += " %.1fx%.1fx%.1f" % [mesh_box.x, mesh_box.y, mesh_box.z]
+			mesh_label = "%s/%s %s [%s]" % [geo.get_parent().name, geo.name, mesh_label, (geo.material_override.get_instance_id() if geo.material_override else 0)]
 			var detail_key := "%s → %s ×%d" % [key, mesh_label, instances]
 			var drow: Array = details.get(detail_key, [0, 0, 0])
 			drow[0] += 1

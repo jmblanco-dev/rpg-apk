@@ -65,11 +65,38 @@ static func _plain_toon(material: Material) -> String:
 	return "%d|%.2f|%s" % [rim_band, gloss if gloss != null else 0.0, outline]
 
 
+## v1.0: clave de una malla para las cachés. Las primitivas (esferas, cápsulas…) se crean
+## nuevas en cada enemigo, así que con su id la caché no acertaba nunca y cada aparición
+## volvía a fundir (y no se podían guardar niveles de detalle). Dos primitivas con los
+## mismos parámetros dan la misma clave; cualquier otra malla, su id.
+static func mesh_key(mesh: Mesh) -> int:
+	if not mesh is PrimitiveMesh:
+		return mesh.get_instance_id()
+	var values: Array = [mesh.get_class()]
+	for property: Dictionary in mesh.get_property_list():
+		if int(property["usage"]) & PROPERTY_USAGE_STORAGE and not str(property["name"]).begins_with("resource_") and property["name"] != "script":
+			values.append(mesh.get(property["name"]))
+	return hash(values)
+
+
 ## Quita las entradas cuya malla ya nadie usa.
 static func _prune() -> void:
-	for key: int in _cache.keys():
-		if (_cache[key] as WeakRef).get_ref() == null:
-			_cache.erase(key)
+	for cache: Dictionary in [_cache, _skin_cache]:
+		for key: int in cache.keys():
+			if (cache[key] as WeakRef).get_ref() == null:
+				cache.erase(key)
+
+
+## Malla con niveles de detalle (como SkinMerger._with_lods).
+static func _with_lods(arrays: Array) -> ArrayMesh:
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	importer.generate_lods(25.0, 60.0, [])
+	var mesh := importer.get_mesh()
+	if mesh == null or mesh.get_surface_count() == 0:
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 static func cached_count() -> int:
@@ -85,7 +112,7 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 	var first: MeshInstance3D = parts[0]
 	var signature: Array = [by_color]
 	for part: MeshInstance3D in parts:
-		signature.append(part.mesh.get_instance_id())
+		signature.append(mesh_key(part.mesh))
 		signature.append(part.transform)
 		if by_color:
 			signature.append(part.material_override.get_shader_parameter(&"albedo"))
@@ -308,7 +335,30 @@ static func relative(node: Node3D, model: Node3D) -> Transform3D:
 	return xform
 
 
+## v1.0: las mallas con esqueleto también se guardan (por referencia débil) y llevan
+## niveles de detalle: la primera aparición de cada enemigo los calcula y las demás la
+## comparten. LOD_BIAS como el del héroe (SkinMerger): desde la cámara del juego no se
+## nota y dibuja bastante menos.
+const LOD_BIAS := 0.3
+static var _skin_cache: Dictionary = {}
+
+
 static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts: Array) -> MeshInstance3D:
+	# Los huesos se asignan en el mismo orden que abajo: así la firma sabe cuál toca a cada pieza.
+	var signature: Array = []
+	var planned: Array = driver.pivots.duplicate()
+	for part: MeshInstance3D in parts:
+		var pivot := part.get_parent() as Node3D
+		var bone := planned.find(pivot)
+		if bone == -1:
+			bone = planned.size()
+			planned.append(pivot)
+		var material := part.material_override as ShaderMaterial
+		signature.append_array([mesh_key(part.mesh), relative(part, model), bone, material.get_shader_parameter(&"rim"),
+			Color.WHITE if material.get_shader_parameter(&"use_vertex_color") else material.get_shader_parameter(&"albedo")])
+	var cache_key := hash(signature)
+	var held: WeakRef = _skin_cache.get(cache_key)
+	var cached: ArrayMesh = held.get_ref() if held else null
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var tangents := PackedFloat32Array()
@@ -329,6 +379,8 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 		var tint := Color.WHITE
 		if not material.get_shader_parameter(&"use_vertex_color"):
 			tint = material.get_shader_parameter(&"albedo")
+		if cached:
+			continue
 		var arrays: Array = part.mesh.surface_get_arrays(0)
 		var xform := relative(part, model)
 		var normal_basis := xform.basis.inverse().transposed()
@@ -368,8 +420,13 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 	out[Mesh.ARRAY_BONES] = bones
 	out[Mesh.ARRAY_WEIGHTS] = weights
 	out[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	var mesh := cached
+	if mesh == null:
+		mesh = _with_lods(out)
+		_skin_cache[cache_key] = weakref(mesh)
+		_stores += 1
+		if _stores % 256 == 0:
+			_prune()
 	var first: MeshInstance3D = parts[0]
 	var source := first.material_override as ShaderMaterial
 	var gloss: Variant = source.get_shader_parameter(&"gloss")
@@ -377,6 +434,7 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 	fused.name = "Rigged"
 	fused.mesh = mesh
 	fused.skin = full
+	fused.lod_bias = LOD_BIAS
 	fused.material_override = ToonMaterials.toon_vertex(snappedf(rim / parts.size(), 0.05), source.next_pass != null, gloss if gloss != null else 0.0)
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers

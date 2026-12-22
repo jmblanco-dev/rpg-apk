@@ -68,8 +68,11 @@ func _enemy_in_front(player: Player, distance: float) -> Enemy:
 				break
 	if enemy == null:
 		# Sin limos (recién vueltos a su campamento aún no están): vale cualquier enemigo despierto.
+		# Ni enterrado (el hongo se mete bajo tierra y no se le puede dar: v1.0, con más vida
+		# vive lo bastante para hacerlo a mitad de la prueba).
 		for node in enemies:
-			if (node as Enemy).is_alive() and not (node as Enemy).dormant:
+			var beast := (node as Enemy).brain as BeastAI
+			if (node as Enemy).is_alive() and not (node as Enemy).dormant and not (beast and beast.state in [BeastAI.State.BURROWED, BeastAI.State.SINKING]):
 				enemy = node as Enemy
 				break
 	if enemy == null:

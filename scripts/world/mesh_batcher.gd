@@ -54,7 +54,8 @@ func _emit(parent: Node3D, batch: Dictionary, xforms: Array, colors: Array, shad
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_colors = true
-	multimesh.mesh = batch["mesh"]
+	# v1.0: con niveles de detalle (MeshLod): desde la cámara del juego no se nota.
+	multimesh.mesh = MeshLod.of(batch["mesh"])
 	multimesh.instance_count = xforms.size()
 	for i in xforms.size():
 		multimesh.set_instance_transform(i, xforms[i])

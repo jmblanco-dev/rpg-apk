@@ -270,3 +270,48 @@ Pruebas: **414 correctas** y **Smoke: OK, 643 ✓**.
   si no, no hay cargas, robo de vida, efectos ni aturdimiento.
 - **Cambiar de arma** (o de prenda) ya no reinicia los enfriamientos: antes se podía
   repetir la ulti cambiando dos veces de arma.
+
+## 11. Fase C (triángulos)
+
+Pruebas: **414 correctas** y **Smoke: OK, 643 ✓** (dos veces seguidas).
+
+**Cambios:**
+
+- **Enemigos** (`ModelMerger`):
+  - Las cachés usan una clave por parámetros de la primitiva (`mesh_key`). Antes cada
+    aparición creaba sus esferas y cápsulas, la caché no acertaba nunca y cada enemigo
+    volvía a fundirse.
+  - La malla con esqueleto se guarda y lleva niveles de detalle (`lod_bias` 0,3).
+  - Un grupo de 5 pasa de ~20 000 a ~13 300 triángulos dibujados, sin más llamadas.
+  - La primera aparición no tarda más de forma medible.
+- **Decorado repetido** (`MeshLod`): rocas, matorrales, peñas y troncos del mapa y de
+  los trozos llevan niveles de detalle.
+  - Se calculan una vez por malla en el hilo principal; los trozos se generan en hilos.
+  - Comparado en captura del juego: sin diferencia visible.
+  - Probado y descartado: LOD sobre la malla fundida de cada trozo. Cuesta ~1 ms por
+    trozo y Godot no la reduce (la malla abarca todo el trozo).
+- **`measure_combat`**: `--shot <nombre>` guarda la pantalla con el grupo, y el desglose
+  muestra el padre y el tamaño de cada malla.
+- **Smoke:** no elige como blanco un hongo enterrado. Fallaba de vez en cuando: con más
+  vida, el hongo vive lo bastante para enterrarse a mitad de la prueba.
+
+**Medido** (llamadas visibles + de sombra · triángulos):
+
+| Sitio | Sin enemigos | Con 5 |
+| --- | --- | --- |
+| −40,−30 (higuera 3) | 108 + 52 · 98 702 | 147 + 53 · 111 986 |
+| 50,−70 | 104 + 51 · 69 145 | 142 + 52 · 82 405 |
+| 28,36 | 87 + 41 · 68 030 | 126 + 42 · 81 314 |
+| 86,−30 | 102 + 44 · 80 534 | 140 + 45 · 93 794 |
+| 84,68 (aldea) | 99 + 34 · 84 226 | 134 + 35 · 97 480 |
+| −8,60 | 81 + 40 · 77 754 | 119 + 41 · 91 014 |
+| −54,44 | 89 + 46 · 77 972 | 127 + 47 · 91 232 |
+| 44,12 | 85 + 44 · 59 075 | 121 + 44 · 71 663 |
+
+Sin enemigos, todos por debajo de 100 000. Con un grupo de 5, sólo la higuera 3 lo pasa
+(112 000).
+
+**Pendiente:**
+
+- Comprobarlo en Android.
+- La higuera 3: el suelo de los trozos (~16 000) y el decorado fundido (~14 000).

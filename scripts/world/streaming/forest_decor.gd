@@ -113,6 +113,10 @@ func prepare() -> void:
 	var contact := PlaneMesh.new()
 	contact.size = Vector2.ONE * 2.0
 	_meshes[&"contact"] = contact
+	# v1.0: con niveles de detalle (MeshLod), aquí en el hilo principal: los trozos se
+	# generan en hilos y la caché de MeshLod no se debe tocar desde ellos.
+	for key: StringName in _meshes:
+		_meshes[key] = MeshLod.of(_meshes[key])
 	ForestLayout.glades()
 	crags(world_seed)
 	_reserved.clear()
