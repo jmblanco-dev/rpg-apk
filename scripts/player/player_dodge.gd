@@ -21,7 +21,8 @@ signal dodge_failed
 @export var cooldown: float = 0.3
 
 @export_group("Parpadeo (bastón)")
-@export var blink_energy_cost: float = 15.0
+## v1.0: 15 → 10. Con ~2 de maná por segundo, el bastón no podía esquivar y lanzar.
+@export var blink_energy_cost: float = 10.0
 @export var blink_distance: float = 4.4
 @export var blink_duration: float = 0.16
 ## Segundos de enfriamiento tras el salto (la voltereta tiene 0,3).

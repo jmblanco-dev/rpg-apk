@@ -73,7 +73,7 @@ static func open(progression: CharacterProgression, chest: ChestData) -> Result:
 			result.guaranteed = true
 		# Nunca por encima del tope de la región (v0.51.0).
 		grade = mini(grade, GearForge.quality_cap(progression))
-		var pool := LootRoll.all_gear_ids()
+		var pool := gear_pool(progression)
 		result.item = GearItem.create(pool[rng.randi_range(0, pool.size() - 1)], grade, "", progression.profile.level)
 	else:
 		result.gold = rng.randi_range(chest.gold_min, chest.gold_max)
@@ -97,6 +97,20 @@ static func open(progression: CharacterProgression, chest: ChestData) -> Result:
 	state["seed"] = rng.randi()
 	progression.profile.chests = state
 	return result
+
+
+## v1.0: piezas que puede traer un cofre: toda la armadura y sólo las armas del estilo que
+## lleva el héroe (antes salía un arco a quien jugaba con mandoble, y la garantía se
+## gastaba en una pieza que no usaría).
+static func gear_pool(progression: CharacterProgression) -> Array[StringName]:
+	var pool := LootRoll.all_gear_ids()
+	var worn := progression.inventory.get_weapon()
+	if worn == null or worn.weapon == null:
+		return pool
+	var catalog := WeaponCatalog.get_default()
+	return pool.filter(func(id: StringName) -> bool:
+		var weapon := catalog.find(id)
+		return weapon == null or weapon.style == worn.weapon.style)
 
 
 static func _roll_quality(chest: ChestData, rng: RandomNumberGenerator) -> int:

@@ -12,7 +12,7 @@ materials = Array[Dictionary]([{
 "max": 2,
 "min": 1
 }, {
-"chance": 0.15,
+"chance": 0.08,
 "id": &"wild_fragment",
 "max": 1,
 "min": 1

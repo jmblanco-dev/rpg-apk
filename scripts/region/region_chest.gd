@@ -3,9 +3,11 @@ extends Node3D
 ## Cofre fijo de la región 1 (docs/REGION1.md). Cuatro tipos, cada uno con su color
 ## y su contenido (`roll`, sin nodos, también lo usan los tests):
 ##   Común: oro y materiales (exploración).
-##   Raro: una pieza de equipo de calidad común y oro (secundarias, zonas ocultas).
-##   Épico: un arma Rara (Épica sólo a veces, EPIC_GRADE_CHANCE) y fragmentos comodín
-##          (puzzles, subjefe, secretos). v0.51.0: antes la Épica salía el 35 %.
+##   Raro: una pieza de armadura de calidad Rara y oro (secundarias, zonas ocultas).
+##   Épico: un arma Rara (Épica sólo a veces, EPIC_GRADE_CHANCE) del estilo que llevas y
+##          fragmentos comodín (puzzles, subjefe, secretos). v0.51.0: antes la Épica salía
+##          el 35 %. v1.0: el raro daba una pieza común y el épico, un arma de cualquier
+##          estilo (casi siempre inútil para el héroe).
 ##   Legendario: una pieza única de calidad legendaria (el jefe final y el gran secreto).
 ## Algunos cofres dan una pieza única fija con su calidad (RegionOne.UNIQUE_ITEMS): las
 ## doce esquirlas dan su anillo en Épica dentro de un cofre épico.
@@ -82,7 +84,8 @@ func _process(_delta: float) -> void:
 
 ## Lo que da un cofre de este tipo. `legendary_item`: la pieza única (legendarios).
 ## `unique`: [id de la pieza, calidad] si el cofre tiene pieza fija (RegionOne.UNIQUE_ITEMS).
-static func roll(kind: RegionOne.Chest, hero_level: int, rng: RandomNumberGenerator, unique: Array = []) -> LootRoll.Drop:
+## `style`: estilo del arma del héroe (WeaponData.Style; -1 = cualquiera) para el épico.
+static func roll(kind: RegionOne.Chest, hero_level: int, rng: RandomNumberGenerator, unique: Array = [], style: int = -1) -> LootRoll.Drop:
 	var drop := LootRoll.Drop.new()
 	drop.gold = rng.randi_range(GOLD[kind].x, GOLD[kind].y)
 	for i in rng.randi_range(MATERIALS[kind].x, MATERIALS[kind].y):
@@ -91,16 +94,21 @@ static func roll(kind: RegionOne.Chest, hero_level: int, rng: RandomNumberGenera
 	match kind:
 		RegionOne.Chest.RARE:
 			var armor := ArmorCatalog.get_default().items.filter(func(a: ArmorData) -> bool: return not a.unique)
-			var piece := GearItem.create(armor[rng.randi_range(0, armor.size() - 1)].id, WeaponQuality.Grade.COMMON, "", hero_level)
+			var piece := GearItem.create(armor[rng.randi_range(0, armor.size() - 1)].id, WeaponQuality.Grade.RARE, "", hero_level)
 			if piece:
 				drop.gear.append(piece)
 		RegionOne.Chest.EPIC:
 			drop.materials[ChestOpening.FRAGMENT] = rng.randi_range(EPIC_FRAGMENTS.x, EPIC_FRAGMENTS.y)
 			if unique.is_empty():
 				var weapons: Array[StringName] = []
+				var any: Array[StringName] = []
 				for weapon in WeaponCatalog.get_default().weapons:
 					if not weapon.advanced:
-						weapons.append(weapon.variant_id)
+						any.append(weapon.variant_id)
+						if style < 0 or int(weapon.style) == style:
+							weapons.append(weapon.variant_id)
+				if weapons.is_empty():
+					weapons = any
 				var grade := WeaponQuality.Grade.EPIC if rng.randf() < EPIC_GRADE_CHANCE else WeaponQuality.Grade.RARE
 				var weapon_item := GearItem.create(weapons[rng.randi_range(0, weapons.size() - 1)], grade, "", hero_level)
 				if weapon_item:
@@ -126,7 +134,9 @@ func _on_interacted(player: Player) -> void:
 	is_opening = true
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	var drop := roll(tier, player.progression.profile.level, rng, RegionOne.UNIQUE_ITEMS.get(id, []))
+	var worn := player.progression.inventory.get_weapon()
+	var style := int(worn.weapon.style) if worn and worn.weapon else -1
+	var drop := roll(tier, player.progression.profile.level, rng, RegionOne.UNIQUE_ITEMS.get(id, []), style)
 	var color := RegionOne.CHEST_COLORS[tier]
 	var bright := Color(color.r * 1.5, color.g * 1.5, color.b * 1.5)
 	var wait := SUSPENSE[tier]

@@ -7,7 +7,7 @@
 script = ExtResource("1_data")
 id = &"root_wraith"
 display_name = "Espectro de raíz"
-max_health = 58
+max_health = 75
 base_level = 4
 body_radius = 0.55
 bar_height = 2.15

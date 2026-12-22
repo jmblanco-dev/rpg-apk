@@ -50,10 +50,14 @@ var _bump_hit := false
 var _bump_dir := Vector3.FORWARD
 ## Duración de la ventana de castigo en curso (salto o topetazo).
 var recover_duration: float = 0.5
+## Preparación del ataque en curso (v1.0: el Rey Limo la acorta en sus saltos encadenados).
+var windup_time: float = 1.0
 var _stun_time: float = 0.0
 var _leap_from: Vector3
 var _leap_to: Vector3
 var _telegraph: MeshInstance3D
+## Una subclase ha fijado windup_time para el siguiente ataque.
+var _custom_windup := false
 
 
 func setup(owner_enemy: Enemy) -> void:
@@ -96,9 +100,9 @@ func physics_tick(delta: float) -> Vector3:
 			return to_player.normalized() * data.move_speed * 1.6 * hop_speed
 		State.WINDUP:
 			enemy.face(_leap_to - enemy.global_position, delta, 14.0)
-			_telegraph.set_instance_shader_parameter(&"fill", clampf(state_time / data.attack_windup, 0.02, 1.0))
-			if state_time >= data.attack_windup:
-				_begin_leap()
+			_telegraph.set_instance_shader_parameter(&"fill", clampf(state_time / windup_time, 0.02, 1.0))
+			if state_time >= windup_time:
+				_windup_done()
 			return Vector3.ZERO
 		State.LEAP:
 			leap_progress = clampf(state_time / data.attack_duration, 0.0, 1.0)
@@ -165,8 +169,16 @@ func accepts_knockback() -> bool:
 	return state != State.LEAP and state != State.WINDUP
 
 
+## Fin de la preparación: salta (SlimeKingAI la usa también para su ola).
+func _windup_done() -> void:
+	_begin_leap()
+
+
 func _begin_windup(player: Player) -> void:
 	var data := enemy.data
+	if windup_time <= 0.0 or not _custom_windup:
+		windup_time = data.attack_windup
+	_custom_windup = false
 	_leap_from = enemy.global_position
 	var offset := _flat(player.global_position - _leap_from)
 	_leap_to = _leap_from + offset.limit_length(data.attack_trigger_range + leap_reach_bonus)

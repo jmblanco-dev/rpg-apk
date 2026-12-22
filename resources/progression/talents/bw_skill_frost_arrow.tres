@@ -13,4 +13,4 @@ icon = &"burst"
 max_rank = 1
 tree_column = 0
 unlocks_skill = &"bw_frost_arrow"
-required_path_points = 8
+required_path_points = 5

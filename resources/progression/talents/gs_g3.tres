@@ -18,5 +18,5 @@ icon = &"wind"
 max_rank = 2
 tree_column = 2
 general = true
-required_path_points = 8
+required_path_points = 5
 modifiers_per_rank = Array[ExtResource("1_5d8rx")]([SubResource("Resource_43tck")])

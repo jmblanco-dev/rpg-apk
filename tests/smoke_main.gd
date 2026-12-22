@@ -951,7 +951,10 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 	main.hud.boss_bar.show_boss(boss)
 	await _frames(2)
 	_check(main.hud.boss_bar.epithet != "" and main.music_here() == Sfx.MUSIC_BOSS, "la barra del jefe lleva su sobrenombre y suena la música de jefe")
+	var guard := boss.brain.guard
+	boss.brain.guard = null
 	boss.take_hit(roundi(boss.health.max_health * 0.55), hero.global_position, 0.0, false)
+	boss.brain.guard = guard
 	await _frames(4)
 	_check(boss.boss_phase.phase == 2 and get_nodes_in_group("enemies").size() >= before + 3, "a media vida el Rey Limo se enfurece y llama a dos limos")
 	hero.health.heal(hero.health.max_health)
@@ -968,6 +971,31 @@ func _check_boss_phase(main: Node, hero: Player) -> void:
 	king.state = SlimeAI.State.CHASE
 	boss.take_hit(5, hero.global_position, 0.0, false)
 	_check(king.state != SlimeAI.State.STAGGER, "pegar al Rey Limo no lo tambalea")
+	# v1.0: IA propia. Salto triple (enfurecido, cada 2 ataques) y ola de lodo a distancia.
+	var royal := boss.brain as SlimeKingAI
+	_check(royal != null, "el Rey Limo tiene IA propia")
+	if royal:
+		royal._attacks = SlimeKingAI.CHAIN_EVERY_ENRAGED - 1
+		royal._begin_windup(hero)
+		_check(royal.chain_left == SlimeKingAI.CHAIN_LEAPS, "enfurecido, encadena un salto triple")
+		royal.chain_left = 0
+		royal.state = SlimeAI.State.CHASE
+		royal._telegraph.visible = false
+		hero.health.heal(hero.health.max_health)
+		_clear_iframes(hero)
+		var away := (hero.global_position - boss.global_position)
+		away.y = 0.0
+		hero.global_position = boss.global_position + away.normalized() * 8.0
+		var wave_before := hero.health.current
+		royal._far = SlimeKingAI.FAR_TIME
+		royal._wave_cooldown = 0.0
+		var waved := false
+		for i in 240:
+			await physics_frame
+			waved = waved or royal.wave_radius() >= 0.0
+			if waved and royal.wave_radius() < 0.0:
+				break
+		_check(waved and hero.health.current < wave_before, "de lejos, la ola de lodo alcanza al héroe (%d → %d)" % [wave_before, hero.health.current])
 	# Un tic de daño (aliento, charco) no da invulnerabilidad al héroe.
 	hero.health.heal(hero.health.max_health)
 	_clear_iframes(hero)
@@ -1278,6 +1306,7 @@ func _check_temple() -> void:
 	for k in 60:
 		for enemy: Enemy in rooms.alive:
 			if is_instance_valid(enemy) and enemy.is_alive():
+				_unguard(enemy)
 				enemy.take_hit(999999, enemy.global_position + Vector3(1, 0, 0), 0.0, false)
 		await _frames(4)
 		if rooms.challenge == &"":
@@ -1330,6 +1359,7 @@ func _check_temple() -> void:
 	_check(temple.boss != null and temple.boss.data.id == &"slime_king", "el Rey Limo despierta al entrar en su sala")
 	_check((builder.doors[&"t2_a_k"] as TempleDoor).barred, "la sala del Rey se cierra mientras dura la pelea")
 	if temple.boss:
+		_unguard(temple.boss)
 		temple.boss.take_hit(999999, temple.boss.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(10)
 	temple.hud.dialogue.skip_all()
@@ -1424,6 +1454,7 @@ func _check_temple() -> void:
 		await _frames(4)
 		_check(not stag.armor_active() and not stag_brain.ember_guard and stag_brain.state == StagAI.State.STUNNED, "la savia apaga las brasas y lo deja aturdido")
 	if stag:
+		_unguard(stag)
 		stag.take_hit(999999, stag.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(10)
 	temple.hud.dialogue.skip_all()
@@ -1635,6 +1666,12 @@ func _check_lair(forest_main: Node, story: StoryProgress) -> Node:
 	if dragon == null:
 		return null
 	var scales_before := diver.progression.wallet.material(&"sylvaryn_scale")
+	# v1.0: seis meteoros de la Tormenta arcana no se saltan su vuelo (BossGuard).
+	for i in 6:
+		dragon.take_hit(roundi(dragon.health.max_health * 0.08), dragon.global_position + Vector3(1, 0, 0), 0.0, false)
+		await _frames(8)
+	_check(dragon.health.get_ratio() >= SylvarynAI.FLY_RATIO and dragon.is_alive(), "una ulti no se salta el vuelo del Draco (%.0f %%)" % (dragon.health.get_ratio() * 100.0))
+	_unguard(dragon)
 	dragon.take_hit(999999, dragon.global_position + Vector3(1, 0, 0), 0.0, false)
 	await _frames(150)
 	lair_main.hud.dialogue.skip_all()
@@ -2539,3 +2576,10 @@ func _run() -> void:
 	GameSession.get_storage().delete_all()
 	print("\nSmoke: %s" % ("OK" if _failures.is_empty() else "%d fallos" % _failures.size()))
 	quit(0 if _failures.is_empty() else 1)
+
+
+## v1.0: los jefes llevan freno de ráfagas (BossGuard). Para matarlos de un golpe en la
+## prueba se les quita.
+func _unguard(enemy: Enemy) -> void:
+	if enemy and is_instance_valid(enemy) and enemy.brain:
+		enemy.brain.guard = null

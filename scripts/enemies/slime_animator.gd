@@ -56,7 +56,7 @@ func _process(delta: float) -> void:
 				squash = Vector3(1.0 + flatten * 0.6, 1.0 - flatten, 1.0 + flatten * 0.6)
 			tilt = 0.15 * sin(air * PI)
 		SlimeAI.State.WINDUP:
-			var charge := clampf(_ai.state_time / _ai.enemy.data.attack_windup, 0.0, 1.0)
+			var charge := clampf(_ai.state_time / _ai.windup_time, 0.0, 1.0)
 			var shake := sin(_time * 60.0) * 0.03 * charge
 			squash = Vector3(1.0 + 0.3 * charge + shake, 1.0 - 0.35 * charge, 1.0 + 0.3 * charge - shake)
 			tilt = -0.25 * charge

@@ -19,9 +19,9 @@ duration_multiplier = 1.25
 [sub_resource type="Resource" id="Passive"]
 script = ExtResource("3_passive")
 display_name = "Impulso"
-description = "Cada ataque que acierta suma +8 % de daño (hasta 5). Se pierde al esquivar o tras 2,5 s sin acertar."
+description = "Cada ataque que acierta suma +8 % de daño (hasta 4). Se pierde al esquivar o tras 2,5 s sin acertar."
 damage_per_stack = 0.08
-max_stacks = 5
+max_stacks = 4
 decay_time = 2.5
 
 [sub_resource type="Resource" id="Skill"]

@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_cf7le"]
 script = ExtResource("1_fb0c6")
 stat = &"crit_chance"
-value = 0.015
+value = 0.02
 
 [resource]
 script = ExtResource("2_kkjjt")

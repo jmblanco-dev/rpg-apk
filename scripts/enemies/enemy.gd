@@ -122,6 +122,8 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 			_armor_note = 2.5
 			MechanicTips.notify(&"armor")
 			CombatFX.floating_text(global_position + Vector3(0, data.bar_height + 0.6, 0), "¡Coraza!", Color(0.8, 0.8, 0.85))
+	if not _dead and not health.invulnerable:
+		amount = brain.limit_damage(amount)
 	if _dead or not health.take_damage(amount, source_position):
 		return
 	# v0.76.0: si el golpe mata, cuenta como baja (antes «golpe» tapaba a «muerte»).
@@ -188,6 +190,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_armor_broken = maxf(0.0, _armor_broken - delta)
 	_armor_note = maxf(0.0, _armor_note - delta)
+	if brain.guard:
+		brain.guard.tick(delta, health.max_health)
 	var desired := brain.physics_tick(delta)
 	velocity = desired + _knockback
 	velocity.y = 0.0

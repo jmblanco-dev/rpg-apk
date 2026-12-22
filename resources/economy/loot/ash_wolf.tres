@@ -7,7 +7,7 @@ script = ExtResource("1_loot")
 gold_min = 3
 gold_max = 7
 materials = Array[Dictionary]([{
-"chance": 0.25,
+"chance": 0.1,
 "id": &"wild_fragment",
 "max": 1,
 "min": 1

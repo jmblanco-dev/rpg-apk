@@ -91,6 +91,9 @@ var _cone_mesh: ArrayMesh
 
 func setup(owner_enemy: Enemy) -> void:
 	super.setup(owner_enemy)
+	# v1.0: freno más estricto que el de los jefes del templo (es el reto semanal): ~2× el
+	# daño normal de un héroe a su nivel, y sin saltarse fases (phase_floor).
+	guard = BossGuard.new(0.15)
 	# El centro del claro (la Hondonada está en el origen).
 	_center = Vector3.ZERO
 	_marker = _new_marker()
@@ -204,6 +207,16 @@ func stun(duration: float) -> bool:
 
 func is_exposed() -> bool:
 	return state == State.RECOVER or state == State.STUNNED
+
+
+## v1.0: no se salta el vuelo ni la Penumbra. En tierra no baja del 60 % hasta despegar,
+## ni del 25 % hasta que la Penumbra lo cubra.
+func phase_floor() -> float:
+	if phase == 1:
+		return FLY_RATIO
+	if phase == 2:
+		return PENUMBRA_RATIO
+	return -1.0
 
 
 func accepts_knockback() -> bool:

@@ -161,3 +161,14 @@ func _describe(result: ChestOpening.Result) -> String:
 	if result.item:
 		return "%s|%d|%d" % [result.item.id, result.item.quality, result.fragments]
 	return "%d|%s|%d" % [result.gold, str(result.materials), result.fragments]
+
+
+## v1.0: las armas de los cofres de gemas son del estilo que lleva el héroe.
+func test_gem_chest_weapons_match_worn_style() -> void:
+	var hero := _hero()
+	var worn := hero.inventory.get_weapon()
+	assert_true(worn != null, "el héroe empieza con arma")
+	for id: StringName in ChestOpening.gear_pool(hero):
+		var weapon := WeaponCatalog.get_default().find(id)
+		if weapon:
+			assert_eq(weapon.style, worn.weapon.style, "%s es de otro estilo" % id)

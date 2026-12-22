@@ -82,7 +82,7 @@ func test_chest_contents_by_tier() -> void:
 		assert_true(common.gold > 0 and common.gear.is_empty(), "común: oro y materiales")
 		var rare := RegionChest.roll(RegionOne.Chest.RARE, 5, rng)
 		assert_eq(rare.gear.size(), 1, "raro: una pieza")
-		assert_eq(rare.gear[0].quality, WeaponQuality.Grade.COMMON, "de calidad común")
+		assert_eq(rare.gear[0].quality, WeaponQuality.Grade.RARE, "v1.0: al menos de calidad Rara")
 		var epic := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng)
 		assert_true(epic.gear.size() == 1 and epic.gear[0].is_weapon() and epic.gear[0].quality in [WeaponQuality.Grade.RARE, WeaponQuality.Grade.EPIC], "épico: siempre un arma Rara (o Épica)")
 		assert_true(int(epic.materials.get(ChestOpening.FRAGMENT, 0)) > 0, "y fragmentos de mejora")
@@ -967,3 +967,13 @@ func test_titles_follow_the_hero_sex() -> void:
 	assert_eq(GemRewards.title_text(&"r1_figs", _hero()), "Amigo de las higueras")
 	for id: StringName in GemRewards.TITLES_FEMALE:
 		assert_true(GemRewards.TITLES.has(id), "%s existe en TITLES" % id)
+
+
+## v1.0: el cofre épico da un arma del estilo que lleva el héroe.
+func test_epic_chest_matches_worn_style() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for style in [WeaponData.Style.GREATSWORD, WeaponData.Style.STAFF, WeaponData.Style.BOW]:
+		for i in 10:
+			var drop := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng, [], style)
+			assert_eq(int(drop.gear[0].weapon.style), int(style), "estilo %d" % style)

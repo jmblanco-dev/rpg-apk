@@ -15,5 +15,5 @@ display_name = "Golpe brutal"
 description = "Los críticos hacen más daño. Sólo con mandoble."
 path = 1
 icon = &"crit"
-required_path_points = 8
+required_path_points = 5
 modifiers_per_rank = Array[ExtResource("1_tpe6c")]([SubResource("Resource_660k3")])

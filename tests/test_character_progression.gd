@@ -258,8 +258,9 @@ func test_general_nodes_work_with_any_weapon() -> void:
 
 func test_branch_thresholds() -> void:
 	_at_level(30)
-	assert_true(progression.talents.check_invest(&"dg_skill_blade_fan").contains("8 puntos"))
-	for id in [&"dg_g1", &"dg_g1", &"dg_g1", &"dg_g2", &"dg_g2", &"dg_g2", &"dg_p1", &"dg_p1"]:
+	# v1.0: el primer umbral es 5 (antes 8): se alcanza en la región 1.
+	assert_true(progression.talents.check_invest(&"dg_skill_blade_fan").contains("5 puntos"))
+	for id in [&"dg_g1", &"dg_g1", &"dg_g1", &"dg_g2", &"dg_g2"]:
 		progression.invest_talent(id)
 	assert_eq(progression.invest_talent(&"dg_skill_blade_fan"), "")
 

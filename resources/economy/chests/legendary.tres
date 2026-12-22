@@ -19,4 +19,4 @@ materials_max = 0
 fragment_chance = 0.3
 fragments = 2
 pity_quality = 4
-pity_after = 6
+pity_after = 4

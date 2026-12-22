@@ -6,7 +6,7 @@
 [sub_resource type="Resource" id="Resource_g1spy"]
 script = ExtResource("1_16f3n")
 stat = &"crit_chance"
-value = 0.015
+value = 0.02
 
 [resource]
 script = ExtResource("2_r8jef")
@@ -15,5 +15,5 @@ display_name = "Puñalada certera"
 description = "Más probabilidad de crítico. Sólo con dagas."
 path = 2
 icon = &"crit"
-required_path_points = 8
+required_path_points = 5
 modifiers_per_rank = Array[ExtResource("1_16f3n")]([SubResource("Resource_g1spy")])

@@ -195,7 +195,7 @@ func _chest_card(chest: ChestData) -> Control:
 	var left := ChestOpening.pity_left(_progression, chest)
 	if left >= 0:
 		var grade := WeaponQuality.display_name(chest.pity_quality)
-		var pity_text := "La próxima trae una pieza %s o mejor." % grade if left == 0 else "Pieza %s o mejor, como muy tarde en %d aperturas." % [grade, left]
+		var pity_text := "La próxima trae una pieza %s o mejor." % grade if left == 0 else "Pieza %s o mejor, como muy tarde en %d aperturas." % [grade, left + 1]
 		var pity := UiStyle.make_label(pity_text, 13, Color(0.6, 1.0, 0.7), 4)
 		pity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		column.add_child(pity)

@@ -7,7 +7,7 @@
 script = ExtResource("1_data")
 id = &"hop_shroom"
 display_name = "Champiñón saltarín"
-max_health = 26
+max_health = 42
 base_level = 3
 body_radius = 0.42
 bar_height = 1.25

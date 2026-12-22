@@ -4,7 +4,7 @@
 [ext_resource type="Resource" path="res://resources/enemies/slime_king.tres" id="2_data"]
 [ext_resource type="Script" path="res://scripts/visuals/slime_model.gd" id="3_model"]
 [ext_resource type="Script" path="res://scripts/core/health_component.gd" id="4_health"]
-[ext_resource type="Script" path="res://scripts/enemies/slime_ai.gd" id="5_ai"]
+[ext_resource type="Script" path="res://scripts/enemies/slime_king_ai.gd" id="5_ai"]
 [ext_resource type="Script" path="res://scripts/enemies/slime_animator.gd" id="6_animator"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_body"]

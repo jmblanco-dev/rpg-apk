@@ -212,3 +212,52 @@ fase con las pruebas en verde. Pruebas: **408 correctas** y **Smoke: OK, 637 ✓
     costaría CPU en plena partida.
   - Necesita una caché por modelo.
 - **Android:** sin verificar.
+
+## 9. Fase B (equilibrio y jefes)
+
+Decisiones del formulario del plan. Pruebas: **414 correctas** y **Smoke: OK, 641 ✓**.
+Nada de esto se ha jugado a mano todavía: las cifras salen de las pruebas automáticas.
+
+**Progresión y botín**
+
+- **Talentos:** el primer nodo de habilidad pide 5 puntos (antes 8). Los talentos
+  pequeños se notan más:
+  - movimiento: +2 % por rango (antes +0,01 fijo, casi nada);
+  - crítico: +2 % (antes 1,5 %); el general, +1 % (antes 0,7 %);
+  - enfriamiento: −3 % y −1,5 % (antes −2 % y −1 %);
+  - «Impulso» del mandoble: +3 % de velocidad (antes +2 %).
+- **Fragmentos comodín:** lobo 25 → 10 %, espectro 35 → 12 %, escarabajo 15 → 8 %.
+- **Cofres de la región:** el raro da una armadura Rara (antes común); el épico, un arma
+  del estilo que llevas (antes de cualquier estilo).
+- **Cofres de gemas** (la región da ~300 gemas):
+
+  | Cofre | Antes | Ahora |
+  | --- | --- | --- |
+  | Aventurero (10) | 70 % pieza; Rara garantizada a la 7.ª | 80 % pieza, más Raras; garantizada a la 4.ª |
+  | Mágico (30) | 85 % pieza; Épica garantizada a la 9.ª | siempre pieza, 30 % Épica; garantizada a la 4.ª |
+  | Legendario (80) | Legendaria a la 7.ª | a la 5.ª |
+
+  Las armas que salen son del estilo que llevas. El aviso de la garantía contaba una
+  apertura de menos: corregido.
+
+**Combate**
+
+- Espada y escudo: 1,75 ataques/s (antes 1,6). Mandoble: Impulso hasta 4 cargas (el
+  Hachón de brasa mantiene 5). Parpadeo del bastón: 10 de maná (antes 15).
+- Vida de comunes: lobo 34 → 55, champiñón 26 → 42, espectro 58 → 75.
+- **Freno de ráfagas de los jefes** (`BossGuard`, en `Enemy.take_hit`):
+  - Lo que pasa del 25 % de la vida en 1,5 s cuenta sólo una cuarta parte (15 % en el
+    Draco). El daño normal de un héroe a su nivel no lo nota.
+  - Un golpe no se salta el umbral de fase: el 50 % de la fase genérica, y el 60 % y 25 %
+    del Draco.
+  - Medido en las pruebas: la Tormenta arcana entera quita al Draco ~25 % (antes ~50 %)
+    y no le salta el vuelo.
+  - Sólo jefes de 1 000 de vida o más; la Guardia de gel (480) no lo lleva.
+- **Rey Limo con IA propia** (`SlimeKingAI`):
+  - Salto triple cada 3 ataques (cada 2 enfurecido), con 1,8 s expuesto al final.
+  - Ola de lodo si el héroe se queda a distancia 2 s: un anillo que hay que atravesar
+    rodando.
+  - Un aturdimiento corta los dos.
+
+**Pendiente:** jugar los cuatro jefes con estas cifras y ajustar, sobre todo la ola (radio
+9 m, 70 % del daño del golpe).

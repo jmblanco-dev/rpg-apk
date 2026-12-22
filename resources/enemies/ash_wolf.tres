@@ -7,7 +7,7 @@
 script = ExtResource("1_data")
 id = &"ash_wolf"
 display_name = "Lobo de ceniza"
-max_health = 34
+max_health = 55
 base_level = 3
 body_radius = 0.5
 bar_height = 1.3

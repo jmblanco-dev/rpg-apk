@@ -58,6 +58,7 @@ func _initialize() -> void:
 func _make_skills() -> void:
 	# Espada y escudo: guardia y aturdimientos.
 	var wall := _burst(&"sw_shield_wall", SW, 0, "Muro de escudo", "Planta el escudo: aturde a los que tienes delante y reduces el daño que recibes unos segundos.", I.SHIELD, Color(0.55, 0.8, 1.0), 12.0)
+	wall.fx_style = &"shield"
 	wall.radius = 2.6
 	wall.forward_offset = 1.0
 	wall.damage_multiplier = 0.6
@@ -93,6 +94,7 @@ func _make_skills() -> void:
 	rising.stamina_cost = 20.0
 	_clip(rising, &"Melee_2H_Attack_Slice", 0.35, 0.65)
 	var cry := _burst(&"gs_war_cry", GS, 0, "Grito de guerra", "Un rugido que aturde a los enemigos cercanos y te da más daño y velocidad de ataque durante 6 s.", I.ROAR, Color(1.0, 0.4, 0.25), 14.0)
+	cry.fx_style = &"roar"
 	cry.radius = 4.5
 	cry.damage_multiplier = 0.3
 	cry.knockback = 4.0
@@ -140,6 +142,7 @@ func _make_skills() -> void:
 
 	# Bastón: magia, control y maná.
 	var nova := _burst(&"st_frost_nova", ST, 0, "Nova de escarcha", "Una explosión de hielo a tu alrededor que congela a los enemigos un momento.", I.NOVA, Color(0.55, 0.85, 1.0), 9.0)
+	nova.fx_style = &"frost"
 	nova.radius = 4.5
 	nova.elemental = true
 	nova.damage_multiplier = 1.0
@@ -283,7 +286,7 @@ func _make_branches() -> void:
 		"p2": ["Escudo pesado", "El escudo para más daño.", &"shield", [[Stat.DAMAGE_TAKEN, -0.02, F]]],
 		"p3": ["Golpe aturdidor", "Tus golpes empujan y aturden más.", &"burst", [[Stat.IMPACT, 0.06, F]]],
 		"p4": ["Sangre fría", "Te curas fuera de combate más deprisa.", &"drop", [[Stat.HEALTH_REGEN, 0.5, F]]],
-		"p5": ["Contraataque", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.015, F]]],
+		"p5": ["Contraataque", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.02, F]]],
 		"p6": ["Muralla viviente", "Mucha más vida con espada y escudo.", &"heart", [[Stat.MAX_HEALTH, 0.04, P]]],
 		"cap": ["Paladín", "Cumbre: más daño y menos daño recibido.", &"rune", [[Stat.PHYSICAL_DAMAGE, 0.03, F], [Stat.DAMAGE_TAKEN, -0.015, F]]],
 		"skills": [&"sw_shield_wall", &"sw_bastion", &"sw_spinning_slash"],
@@ -295,47 +298,47 @@ func _make_branches() -> void:
 		"p1": ["Filo pesado", "El mandoble pega más.", &"sword", [[Stat.PHYSICAL_DAMAGE, 0.03, F]]],
 		"p2": ["Golpe brutal", "Los críticos hacen más daño.", &"crit", [[Stat.CRIT_DAMAGE, 0.06, F]]],
 		"p3": ["Demoledor", "Mucho más empuje y aturdimiento.", &"burst", [[Stat.IMPACT, 0.08, F]]],
-		"p4": ["Impulso", "Atacas algo más rápido.", &"speed", [[Stat.ATTACK_SPEED, 0.02, F]]],
-		"p5": ["Furia", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.015, F]]],
+		"p4": ["Impulso", "Atacas algo más rápido.", &"speed", [[Stat.ATTACK_SPEED, 0.03, F]]],
+		"p5": ["Furia", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.02, F]]],
 		"p6": ["Gigante", "Más vida y defensa con el mandoble.", &"shield", [[Stat.MAX_HEALTH, 0.02, P], [Stat.DEFENSE, 1.5, F]]],
 		"cap": ["Rompemontañas", "Cumbre: tus golpes devastan.", &"rune", [[Stat.PHYSICAL_DAMAGE, 0.04, F], [Stat.CRIT_DAMAGE, 0.05, F]]],
 		"skills": [&"gs_rising_cleave", &"gs_titan_cleave", &"gs_war_cry"],
 	})
 	_branch(DG, "dg", agi, {
-		"general": [["Pies ligeros", "+velocidad de movimiento con cualquier arma.", &"wind", [[Stat.MOVE_SPEED, 0.01, F]]],
-			["Ojo atento", "+crítico con cualquier arma.", &"crit", [[Stat.CRIT_CHANCE, 0.007, F]]],
+		"general": [["Pies ligeros", "+velocidad de movimiento con cualquier arma.", &"wind", [[Stat.MOVE_SPEED, 0.02, P]]],
+			["Ojo atento", "+crítico con cualquier arma.", &"crit", [[Stat.CRIT_CHANCE, 0.01, F]]],
 			["Reflejos", "Rodar cuesta menos con cualquier arma.", &"agility", [[Stat.DODGE_COST, -0.02, F]]]],
 		"p1": ["Filo fino", "Las dagas pegan más.", &"sword", [[Stat.PHYSICAL_DAMAGE, 0.03, F]]],
-		"p2": ["Puñalada certera", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.015, F]]],
+		"p2": ["Puñalada certera", "Más probabilidad de crítico.", &"crit", [[Stat.CRIT_CHANCE, 0.02, F]]],
 		"p3": ["Frenesí", "Atacas mucho más rápido.", &"speed", [[Stat.ATTACK_SPEED, 0.03, F]]],
 		"p4": ["Sombra", "Invulnerable un poco más al rodar.", &"agility", [[Stat.DODGE_GRACE, 0.02, F]]],
 		"p5": ["Veneno de hoja", "Los críticos hacen más daño.", &"crit", [[Stat.CRIT_DAMAGE, 0.06, F]]],
-		"p6": ["Danzarín", "Te mueves más deprisa y ruedas más barato.", &"wind", [[Stat.MOVE_SPEED, 0.015, F], [Stat.DODGE_COST, -0.02, F]]],
+		"p6": ["Danzarín", "Te mueves más deprisa y ruedas más barato.", &"wind", [[Stat.MOVE_SPEED, 0.02, P], [Stat.DODGE_COST, -0.02, F]]],
 		"cap": ["Asesino", "Cumbre: críticos letales.", &"rune", [[Stat.CRIT_CHANCE, 0.015, F], [Stat.CRIT_DAMAGE, 0.06, F]]],
 		"skills": [&"dg_blade_fan", &"dg_blade_storm", &"dg_shadow_step"],
 	})
 	_branch(ST, "st", int_, {
 		"general": [["Mente clara", "+maná con cualquier arma.", &"drop", [[Stat.MAX_ENERGY, 6.0, F]]],
 			["Chispa", "+daño mágico con cualquier arma.", &"orb", [[Stat.MAGIC_DAMAGE, 0.015, F]]],
-			["Concentración", "Enfriamientos algo más cortos con cualquier arma.", &"rune", [[Stat.COOLDOWN, -0.01, F]]]],
+			["Concentración", "Enfriamientos algo más cortos con cualquier arma.", &"rune", [[Stat.COOLDOWN, -0.015, F]]]],
 		"p1": ["Afinidad arcana", "El bastón pega más.", &"orb", [[Stat.MAGIC_DAMAGE, 0.03, F]]],
 		"p2": ["Pozo de maná", "Más maná.", &"drop", [[Stat.MAX_ENERGY, 10.0, F]]],
 		"p3": ["Elementalista", "Más daño elemental y de efectos.", &"burst", [[Stat.EFFECT_POWER, 0.05, F]]],
 		"p4": ["Ahorro", "Los hechizos cuestan menos maná.", &"drop", [[Stat.SPELL_COST, -0.03, F]]],
-		"p5": ["Fluir", "Enfriamientos más cortos.", &"rune", [[Stat.COOLDOWN, -0.02, F]]],
+		"p5": ["Fluir", "Enfriamientos más cortos.", &"rune", [[Stat.COOLDOWN, -0.03, F]]],
 		"p6": ["Escudo de éter", "Más vida y menos daño recibido con el bastón.", &"shield", [[Stat.MAX_HEALTH, 0.02, P], [Stat.DAMAGE_TAKEN, -0.015, F]]],
 		"cap": ["Archimago", "Cumbre: magia devastadora.", &"rune", [[Stat.MAGIC_DAMAGE, 0.04, F], [Stat.CRIT_CHANCE, 0.01, F]]],
 		"skills": [&"st_frost_nova", &"st_arcane_beam", &"st_blink"],
 	})
 	_branch(BW, "bw", agi, {
-		"general": [["Pies ligeros", "+velocidad de movimiento con cualquier arma.", &"wind", [[Stat.MOVE_SPEED, 0.01, F]]],
+		"general": [["Pies ligeros", "+velocidad de movimiento con cualquier arma.", &"wind", [[Stat.MOVE_SPEED, 0.02, P]]],
 			["Puntería", "+daño crítico con cualquier arma.", &"crosshair", [[Stat.CRIT_DAMAGE, 0.03, F]]],
 			["Mente despierta", "+maná con cualquier arma.", &"drop", [[Stat.MAX_ENERGY, 6.0, F]]]],
 		"p1": ["Cuerda tensa", "El arco pega más.", &"sword", [[Stat.PHYSICAL_DAMAGE, 0.03, F]]],
-		"p2": ["Ojo de halcón", "Más probabilidad de crítico.", &"crosshair", [[Stat.CRIT_CHANCE, 0.015, F]]],
+		"p2": ["Ojo de halcón", "Más probabilidad de crítico.", &"crosshair", [[Stat.CRIT_CHANCE, 0.02, F]]],
 		"p3": ["Disparo rápido", "Disparas mucho más rápido.", &"speed", [[Stat.ATTACK_SPEED, 0.03, F]]],
 		"p4": ["Puntas de hielo", "Más daño elemental y de efectos.", &"burst", [[Stat.EFFECT_POWER, 0.05, F]]],
-		"p5": ["Cazador", "Te mueves más deprisa.", &"wind", [[Stat.MOVE_SPEED, 0.015, F]]],
+		"p5": ["Cazador", "Te mueves más deprisa.", &"wind", [[Stat.MOVE_SPEED, 0.02, P]]],
 		"p6": ["Flecha certera", "Los críticos hacen mucho más daño.", &"crit", [[Stat.CRIT_DAMAGE, 0.06, F]]],
 		"cap": ["Tirador de élite", "Cumbre: precisión letal.", &"rune", [[Stat.CRIT_CHANCE, 0.015, F], [Stat.PHYSICAL_DAMAGE, 0.03, F]]],
 		"skills": [&"bw_frost_arrow", &"bw_star_arrow", &"bw_retreat"],
@@ -343,16 +346,18 @@ func _make_branches() -> void:
 	var _unused := vit
 
 
-## spec.skills: [estándar del umbral 8, ulti del 22, estándar del 28].
+## spec.skills: [estándar del umbral 5, ulti del 22, estándar del 28].
+## v1.0: el primer umbral baja de 8 a 5: en la región 1 (nivel 10–12) sólo se llega a
+## 5–6 puntos, y la primera habilidad de talento no se alcanzaba nunca.
 func _branch(style: int, prefix: String, primary: StringName, spec: Dictionary) -> void:
 	var general: Array = spec["general"]
 	var skills: Array = spec["skills"]
 	_node(style, prefix, "g1", general[0], 0, 0, 3, true)
 	_node(style, prefix, "g2", general[1], 0, 2, 3, true)
 	_node(style, prefix, "p1", spec["p1"], 0, 1, 5)
-	_skill_node(style, prefix, skills[0], 8, 0)
-	_node(style, prefix, "p2", spec["p2"], 8, 1, 5)
-	_node(style, prefix, "g3", general[2], 8, 2, 2, true)
+	_skill_node(style, prefix, skills[0], 5, 0)
+	_node(style, prefix, "p2", spec["p2"], 5, 1, 5)
+	_node(style, prefix, "g3", general[2], 5, 2, 2, true)
 	_node(style, prefix, "p3", spec["p3"], 16, 0, 5, false, {primary: 30})
 	_variant_node(style, prefix, 16, 1)
 	_node(style, prefix, "p4", spec["p4"], 16, 2, 2)

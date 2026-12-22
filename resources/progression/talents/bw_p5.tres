@@ -6,7 +6,8 @@
 [sub_resource type="Resource" id="Resource_3wtm1"]
 script = ExtResource("1_gambg")
 stat = &"move_speed"
-value = 0.015
+op = 1
+value = 0.02
 
 [resource]
 script = ExtResource("2_mgvh6")

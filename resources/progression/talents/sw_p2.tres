@@ -14,5 +14,5 @@ id = &"sw_p2"
 display_name = "Escudo pesado"
 description = "El escudo para más daño. Sólo con espada y escudo."
 icon = &"shield"
-required_path_points = 8
+required_path_points = 5
 modifiers_per_rank = Array[ExtResource("1_moxls")]([SubResource("Resource_iqdwb")])

@@ -15,5 +15,5 @@ display_name = "Pozo de maná"
 description = "Más maná. Sólo con bastón."
 path = 3
 icon = &"drop"
-required_path_points = 8
+required_path_points = 5
 modifiers_per_rank = Array[ExtResource("1_i8b4d")]([SubResource("Resource_140kn")])
