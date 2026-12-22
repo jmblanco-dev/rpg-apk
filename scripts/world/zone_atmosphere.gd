@@ -68,6 +68,14 @@ const ZONES := {
 		"fog": Color(0.2, 0.25, 0.2), "fog_amount": 0.4,
 		"clouds": 0.0, "shade": Vector3(-0.02, 0.01, 0.02), "light": Vector3(-0.01, 0.02, 0.0),
 	},
+	## Región 1 · gruta de la cascada (v1.0): roca azulada y luz de agua.
+	RegionOne.GROTTO: {
+		"sun": Color(0.7, 0.82, 0.95), "sun_energy": 0.4,
+		"ambient": Color(0.5, 0.6, 0.72), "ambient_energy": 0.66,
+		"contrast": 1.07, "saturation": 1.0, "brightness": 0.96,
+		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
+		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(-0.01, 0.01, 0.02),
+	},
 	## Región 2 · Dunas Doradas (fase D): sol bajo y frío, arena apagada y polvo gris.
 	WorldRegions.DUNES_LOCATION: {
 		"sun": Color(1.0, 0.92, 0.8), "sun_energy": 0.7,

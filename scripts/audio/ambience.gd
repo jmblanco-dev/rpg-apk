@@ -82,7 +82,7 @@ func setup(location: String, listener: Node3D, water_at: Vector3 = Vector3.INF) 
 		RegionOne.FOREST:
 			_add_bed(&"forest_grey", 1.0 - life)
 			_add_bed(&"forest_alive", life)
-		RegionOne.CAVE, RegionOne.LAIR:
+		RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO:
 			_add_bed(&"cave", 1.0)
 		RegionOne.TEMPLE:
 			_add_bed(&"temple", 1.0)
@@ -174,6 +174,8 @@ func _pick_accent() -> Array:
 			return [&"caw" if _rng.randf() < 0.45 else &"creak", _rng.randf_range(6.0, 13.0)]
 		RegionOne.CAVE, RegionOne.LAIR:
 			return [&"drip", _rng.randf_range(1.2, 3.8)]
+		RegionOne.GROTTO:
+			return [&"deep_drip", _rng.randf_range(1.0, 2.6)]
 		RegionOne.TEMPLE:
 			# v0.75.0: más gotas con eco entre las campanas y las piedras.
 			var roll := _rng.randf()

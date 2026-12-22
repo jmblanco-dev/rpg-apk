@@ -105,6 +105,8 @@ func setup(main_node: Node) -> void:
 			_setup_temple()
 		RegionOne.LAIR:
 			dragon_lair.setup_lair()
+		RegionOne.GROTTO:
+			_setup_grotto()
 	sap_jug = SapJug.new(self)
 	sap_jug.setup()
 	if place == RegionOne.TEMPLE:
@@ -147,6 +149,8 @@ func arrival_point() -> Vector3:
 			return RegionOne.TEMPLE_DOOR + Vector3(0.8, 0, 1.6)
 		"door:lair":
 			return RegionOne.LAIR_DOOR + Vector3(0.6, 0, 3.2)
+		"door:grotto":
+			return RegionOne.GROTTO_DOOR + Vector3(0.0, 0, 1.2)
 		"stairs":
 			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
 		"sima":
@@ -200,6 +204,7 @@ func _setup_forest() -> void:
 	forest.cave_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_cave_floor(0)
 		_go(RegionOne.CAVE, ""))
+	forest.grotto_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.GROTTO, ""))
 	forest.temple_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_temple_floor(1)
 		_go(RegionOne.TEMPLE, ""))
@@ -230,6 +235,18 @@ func _setup_forest() -> void:
 	extras.setup()
 	side_quests = SideQuests.new(self)
 	side_quests.setup()
+
+
+## La gruta de la cascada (v1.0): salir al bosque y la estela de Ondra (opcional).
+func _setup_grotto() -> void:
+	var grotto := arena as GrottoBuilder
+	grotto.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:grotto"))
+	grotto.inscription.interacted.connect(func(_who: Player) -> void:
+		var lines: Array[DialogueLine] = [
+			DialogueLine.make(StorySpeakers.LUMO, "Olas talladas alrededor de una gota… Es la marca de Ondra, la guardiana del agua."),
+			DialogueLine.make(StorySpeakers.LUMO, "Dicen que escuchaba la cascada para saber si el bosque estaba bien."),
+		]
+		hud.dialogue.play(lines))
 
 
 func _setup_cave() -> void:
@@ -913,6 +930,8 @@ func _shard_hint() -> String:
 	var where := "el exterior"
 	if entry[0] == RegionOne.CAVE:
 		where = "la cueva de raíces"
+	elif entry[0] == RegionOne.GROTTO:
+		where = "la gruta de la cascada"
 	elif entry[0] == RegionOne.TEMPLE:
 		where = "el piso %d del templo" % int(entry[1])
 	else:
@@ -1364,7 +1383,7 @@ const VILLAGE_MUSIC_RADIUS := 17.0
 
 func music_here() -> StringName:
 	match place:
-		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR:
+		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO:
 			return Sfx.MUSIC_TEMPLE
 		RegionOne.FOREST:
 			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:
@@ -1604,6 +1623,8 @@ func _route(spot: Array) -> Vector3:
 			return TempleLayout.next_step(temple_floor, player.global_position, goal)
 		RegionOne.LAIR:
 			return at if where == RegionOne.LAIR else (arena as InteriorBuilder).exit_door.global_position
+		RegionOne.GROTTO:
+			return at if where == RegionOne.GROTTO else (arena as InteriorBuilder).exit_door.global_position
 	return Vector3.INF
 
 
@@ -1613,6 +1634,8 @@ func _door_of(where: String) -> Vector3:
 			return RegionOne.CAVE_DOOR
 		RegionOne.LAIR:
 			return RegionOne.LAIR_DOOR
+		RegionOne.GROTTO:
+			return RegionOne.GROTTO_DOOR
 	return RegionOne.TEMPLE_DOOR
 
 

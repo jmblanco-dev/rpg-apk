@@ -77,9 +77,11 @@ const PATHS: Array = [
 ]
 
 ## Río: baja del acantilado del norte y sale por el sur, entre el bosque y la aldea.
+## v1.0: los extremos siguen más allá del borde del mapa (z ±100) hasta fuera del suelo
+## exterior (±116): antes el agua se cortaba en recto a 4 m del borde, a la vista.
 const RIVER: Array = [
-	Vector2(62, -104), Vector2(60, -80), Vector2(61, -60), Vector2(64, -40), Vector2(60, -22),
-	Vector2(61, -10), Vector2(58, 10), Vector2(57, 30), Vector2(60, 50), Vector2(63, 72), Vector2(66, 104),
+	Vector2(66, -126), Vector2(62, -104), Vector2(60, -80), Vector2(61, -60), Vector2(64, -40), Vector2(60, -22),
+	Vector2(61, -10), Vector2(58, 10), Vector2(57, 30), Vector2(60, 50), Vector2(63, 72), Vector2(66, 104), Vector2(71, 126),
 ]
 const BRIDGES: Array = [Vector2(57.6, 18)]
 const FORDS: Array = [Vector2(61, -10), Vector2(61, -60)]

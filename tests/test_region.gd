@@ -431,10 +431,13 @@ func test_guardian_flames_stand_on_open_ground() -> void:
 			var at: Vector3 = entry[2]
 			# La de la cascada está en la gruta: con el agua apartada (el puzzle del canal).
 			assert_false(ForestLayout.blocked(Vector2(at.x + 1.2, at.z + 1.2), 0.3), "%s: se llega hasta ella" % id)
-	var falls: Vector3 = RegionOne.GUARDIAN_FLAMES[&"flame_falls"][2]
-	assert_true(RegionOne.FALL_GROTTO.has_point(Vector2(falls.x, falls.z)), "la llama de la cascada está dentro de la gruta")
-	var chest: Vector3 = RegionOne.CHESTS[&"e_fall"][2]
-	assert_true(RegionOne.FALL_GROTTO.has_point(Vector2(chest.x, chest.z)), "y el cofre del canal también")
+	# v1.0: la gruta de la cascada es un interior propio; la llama, el cofre del canal y la
+	# esquirla están dentro, en suelo libre (ni en la poza ni en la pared).
+	for entry: Array in [RegionOne.GUARDIAN_FLAMES[&"flame_falls"], RegionOne.CHESTS[&"e_fall"], RegionOne.SHARDS[&"shard_fall"]]:
+		assert_eq(entry[0], RegionOne.GROTTO, "%s está en la gruta" % [entry])
+		var at: Vector3 = entry[2]
+		assert_true(at.length() < RegionOne.GROTTO_RADIUS - 2.5, "%s queda lejos de la pared" % at)
+		assert_true(at.distance_to(RegionOne.GROTTO_POOL) > RegionOne.GROTTO_POOL_RADIUS + 1.0, "%s queda fuera de la poza" % at)
 
 
 func test_temple_rooms_have_doors_and_things_sit_inside_rooms() -> void:

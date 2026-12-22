@@ -4,7 +4,8 @@
 // La «profundidad» sale de lo que ya se sabe: la distancia a la orilla.
 //   kind 0 = estanque: hondo en medio, orilla con espuma en `radius` desde `origin`.
 //   kind 1 = canal: estrecho y rápido en la dirección `flow` (xz).
-//   kind 2 = cascada: hilos que caen y espuma abajo.
+//   kind 2 = cascada: una lámina curva (UV.x de lado a lado, UV.y de arriba abajo; `radius`
+//   su alto) con láminas, hilos, bandas que bajan, labio de luz y espuma abajo.
 //   kind 3 = río: una cinta que sigue la curva del cauce (v0.63.1). UV.x va de orilla a
 //   orilla, UV.y son metros a lo largo; COLOR.rg es la dirección de la corriente y
 //   COLOR.b el ancho entre 10. Espuma alrededor de sus obstáculos (`obs_from`,
@@ -103,16 +104,38 @@ void fragment() {
 	float alpha = tint.a;
 	float t = TIME;
 	if (kind == 2) {
-		// Cascada: hilos verticales, cada columna a su ritmo; abajo, espuma.
-		float across = world.x + world.z;
-		// Hilos y láminas: la textura de manchas estirada en vertical, bajando a dos ritmos
-		// (con columnas por celdas salían bordes en escalera).
-		float threads = smoothstep(0.58, 0.82, texture(foam_tex, vec2(across * 1.1, world.y * 0.08 + t * 0.75)).g);
-		float sheets = smoothstep(0.4, 0.7, texture(foam_tex, vec2(across * 0.28 + 0.37, world.y * 0.045 + t * 0.32)).g);
-		float foam = 1.0 - smoothstep(0.0, 0.9, world.y);
-		float lip = smoothstep(radius - 0.8, radius - 0.15, world.y);
-		light = threads * 0.45 + foam * 0.7 + lip * 0.45;
-		color = mix(water_color(0.85, 0.82), water_color(0.15, 1.08), clamp(sheets * 0.55 + threads * 0.6 + lip * 0.5, 0.0, 1.0));
+		// Cascada (v1.0): una lámina curva (ForestBuilder._fall_sheet). UV.x de lado a lado,
+		// UV.y de 0 arriba a 1 abajo; `radius` = su alto. Antes era una caja con rayas
+		// iguales (parecía una persiana).
+		float u = UV.x;
+		float v = UV.y;
+		float drop = v * radius;
+		// Cae cada vez más deprisa: la textura se estira abajo.
+		float fall_y = drop * 0.11 - t * 0.9;
+		float wide = texture(foam_tex, vec2(u * 2.1, fall_y * 0.55)).g;
+		float thin = texture(foam_tex, vec2(u * 5.3 + 0.31, fall_y * 1.05 - t * 0.25)).g;
+		float fine = texture(foam_tex, vec2(u * 11.0 + 0.7, fall_y * 1.7 - t * 0.4)).g;
+		// Cuerpo: azul hondo entre láminas claras de distinto ancho.
+		float sheets = smoothstep(0.42, 0.68, wide * 0.65 + thin * 0.45);
+		float threads = smoothstep(0.6, 0.8, thin * 0.6 + fine * 0.55) * (0.5 + 0.5 * sheets);
+		// Bandas que bajan (el agua llega a golpes), suaves y rotas.
+		float band = smoothstep(0.75, 0.95, sin((drop * 1.3 - t * 5.0) + wide * 4.0) * 0.5 + 0.5) * 0.35;
+		// Labio de luz arriba, ondulado; espuma blanca abajo, a trozos, que sube un poco.
+		float lip = 1.0 - smoothstep(0.03, 0.1 + (wide - 0.5) * 0.06, v);
+		// Espuma en grumos (textura sin estirar, que sube y bulle), no en picos.
+		float puff = texture(foam_tex, vec2(u * 3.2 + 0.13, drop * 0.3 + t * 0.35)).g;
+		float puff2 = texture(foam_tex, vec2(u * 6.1 + 0.52, drop * 0.55 + t * 0.6)).g;
+		float foam_h = 0.84 - (puff - 0.5) * 0.16 - (puff2 - 0.5) * 0.08;
+		float foam = smoothstep(foam_h, foam_h + 0.05, v);
+		color = mix(water_color(0.95, 0.85), water_color(0.35, 1.0), sheets);
+		color = mix(color, vec3(0.9, 0.97, 1.0) * dot(tint.rgb, vec3(0.2, 0.4, 0.4)) * 1.35, clamp(threads * 0.55 + band * sheets, 0.0, 1.0));
+		light = lip * 0.8 + foam * 0.85 + threads * 0.15;
+		// Bordes deshilachados: el agua se abre en hilos a los lados (no un canto recto).
+		float side = min(u, 1.0 - u);
+		float rag = 0.05 + (thin - 0.5) * 0.08 + (fine - 0.5) * 0.04 + v * 0.03;
+		alpha = mix(0.82, 0.96, sheets) * smoothstep(rag, rag + 0.05, side);
+		alpha = max(alpha, foam * smoothstep(0.0, 0.06, side) * 0.95);
+		alpha *= min(1.0, tint.a / 0.8 + 0.2) * (tint.a < 0.5 ? tint.a / 0.5 : 1.0);
 	} else {
 		// Coordenadas de la corriente: x a lo ancho, y a lo largo (el agua va hacia +y).
 		vec2 dir = kind == 0 ? vec2(0.0, 1.0) : normalize(flow);
@@ -169,6 +192,11 @@ void fragment() {
 		float need = mix(1.15, 0.34, smoothstep(0.45, 0.98, edge));
 		if (kind == 1) {
 			need = 2.0;
+		} else if (kind == 3) {
+			// v1.0: en el río, manchas suaves pegadas a la orilla (la red de celdas parecía
+			// grietas blancas a lo largo del cauce).
+			web = a1.g * 0.6 + a2.g * 0.55;
+			need = mix(2.0, 0.74, smoothstep(0.8, 0.97, edge));
 		} else if (kind == 0) {
 			need = mix(1.2, 0.72, smoothstep(0.86, 0.99, edge));
 		}
@@ -189,6 +217,15 @@ void fragment() {
 		float shore = edge + (a2.r - 0.5) * 0.08 + a2.g * 0.05;
 		if (kind == 0) {
 			foam = max(foam, smoothstep(0.965, 0.985, shore) * smoothstep(0.35, 0.6, a1.g + a2.r * 0.3) * 0.8);
+		} else if (kind == 3) {
+			// v1.0: orilla a trozos (la línea blanca seguida parecía hielo) y hebras de
+			// corriente que bajan por el centro: se ve hacia dónde va el agua.
+			float lip = edge + (a2.g - 0.5) * 0.05 + (a1.g - 0.5) * 0.03;
+			float lace = smoothstep(0.35, 0.6, a1.g * 0.6 + a2.g * 0.5);
+			foam = max(foam, smoothstep(0.925, 0.95, lip) * (0.3 + 0.6 * lace));
+			float strand = texture(foam_tex, vec2(p.x * 0.55 + 0.21, p.y * 0.06 - t * speed * 0.09)).g;
+			float current = smoothstep(0.7, 0.82, strand) * (1.0 - smoothstep(0.35, 0.8, edge)) * 0.3 * detail;
+			light += current;
 		} else {
 			foam = max(foam, smoothstep(0.9, 0.95, shore));
 		}

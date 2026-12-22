@@ -347,3 +347,27 @@ cambia (su mapa es demasiado grande para esa sombra única).
 **Herramienta:** `measure_combat` termina en lugares sin campamentos (la plaza) en vez de colgarse.
 
 **Pendiente:** verificar en Android; jugar los jefes con las cifras de la fase B.
+
+## 13. Fase E (silueta, gruta de la cascada y agua)
+
+| Cambio | Antes | Ahora | Estado |
+|---|---|---|---|
+| Héroe bajo copas y tejados | Un círculo recortado con tramado en todo lo que estaba cerca del héroe | Silueta azul clara del cuerpo sólo donde algo lo tapa (`shaders/hero_silhouette.gdshader`, `material_overlay` con prueba de profundidad invertida); el decorado ya no se recorta | Implementado · Probado (unitarias y smoke) · Inspeccionado visualmente |
+| Gruta de la cascada | Un hueco tras la cortina abierto hasta el río; la llama, el cofre del canal y la esquirla en la boca | Interior propio (`GrottoBuilder`, lugar `grotto`): poza con gotas, estela de Ondra que se examina, cristales y haces de luz; dentro, la llama, el cofre épico y la esquirla. La boca es una puerta tras la cortina; el hueco se cierra | Implementado · Probado (smoke: entrar, cofre, estela, salir) · Inspeccionado visualmente |
+| Cascada | Una caja plana con rayas iguales (parecía una persiana) | Lámina curva que sale del borde y cae, con láminas y hilos de distinto ancho, bandas que bajan, labio de luz, bordes deshilachados y espuma en grumos abajo | Implementado · Inspeccionado visualmente |
+| Río | Línea blanca seguida en las orillas (parecía hielo o grietas) | Espuma suave y rota en la orilla y hebras de corriente en el centro | Implementado · Inspeccionado visualmente |
+| Nacimiento y final del río | El agua se cortaba en recto a 4 m del borde del mapa, tapada por el talud | El cauce sigue 22 m más allá del borde por un valle abierto en el talud: el río sale de la vista | Implementado · Inspeccionado visualmente |
+
+Medidas (`measure_combat`, sin enemigos):
+
+| Lugar | Llamadas (+ sombras) | Triángulos |
+|---|---|---|
+| Gruta (0, 0) | 84 + 10 | 30 168 |
+| Bosque, cascada (40, −84) | 107 + 56 | 76 816 |
+| Bosque, río (60, −40) | 94 + 49 | 74 978 |
+
+La silueta no añade llamadas de dibujo al héroe (13) y dibuja su cuerpo otra vez
+(8 646 → 12 616 triángulos); casi todos sus píxeles los descarta la prueba de profundidad.
+Pruebas: 414 unitarias y 651 comprobaciones del smoke, sin fallos. «Embestida aturde»
+falló una vez y pasó al repetir: es intermitente (el limo puede estar saltando).
+Sin verificar en Android.

@@ -66,6 +66,15 @@ var _cape_last := Vector3.INF
 var _cape_time := 0.0
 
 
+## Silueta cuando algo lo tapa (v1.0): sólo el héroe del jugador, no retratos ni vistas
+## previas. Las mallas la llevan como `material_overlay`; los destellos la sustituyen un
+## momento y la devuelven al acabar (`_rest_overlay`). El arma no la lleva.
+var silhouette := false:
+	set(value):
+		silhouette = value
+		_apply_silhouette()
+
+
 func _ready() -> void:
 	if rig == null:
 		_build()
@@ -89,6 +98,18 @@ func _rebuild() -> void:
 	rig = null
 	_outfit_nodes.clear()
 	_build()
+
+
+## Lo que lleva una malla sin destello: la silueta si es del cuerpo (el arma no: pocas
+## llamadas de dibujo más y la silueta del cuerpo ya basta).
+func _rest_overlay(mesh: MeshInstance3D) -> Material:
+	return ToonMaterials.hero_silhouette() if silhouette and mesh in _meshes else null
+
+
+func _apply_silhouette() -> void:
+	for mesh in _meshes:
+		if is_instance_valid(mesh) and (mesh.material_overlay == null or mesh.material_overlay == ToonMaterials.hero_silhouette()):
+			mesh.material_overlay = _rest_overlay(mesh)
 
 
 ## Mallas del personaje y del arma.
@@ -211,7 +232,7 @@ func flash(color: Color, duration: float) -> void:
 		return
 	for mesh in get_meshes():
 		if is_instance_valid(mesh):
-			mesh.material_overlay = null
+			mesh.material_overlay = _rest_overlay(mesh)
 
 
 # --- Construcción -----------------------------------------------------------
@@ -298,6 +319,7 @@ func _dress() -> void:
 	_add_trinkets()
 	_add_face_features(head_look)
 	_merge_outfit()
+	_apply_silhouette()
 
 
 ## Funde las prendas que comparten material (SkinMerger, v0.98.0): menos llamadas de

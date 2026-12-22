@@ -17,8 +17,11 @@ const CAVE := "cave"
 const TEMPLE := "temple"
 ## v0.82.0: la Hondonada del Draco, guarida de Sylvaryn (el Draco semanal, WeeklyBoss).
 const LAIR := "lair"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR]
-const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR]
+## v1.0: la gruta tras la cascada, ahora un interior propio (GrottoBuilder). Antes era un
+## hueco de 9 × 5 m en el exterior, abierto por detrás hasta el río.
+const GROTTO := "grotto"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO]
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -67,6 +70,18 @@ const LAIR_MURAL := Vector3(-9.0, 0.0, -9.0)
 ## Dónde duerme Sylvaryn (aparece al cruzar LAIR_WAKE desde la entrada).
 const LAIR_NEST := Vector3(-2.0, 0.0, -2.0)
 const LAIR_WAKE := 9.5
+
+## La gruta de la cascada por dentro (GrottoBuilder, v1.0): una sala redonda de roca húmeda
+## con una poza en el centro. Centro en el origen; la salida al sureste (cerca de la cámara,
+## donde se ve la luz de la cascada), el altar de Ondra al noroeste.
+const GROTTO_HALF := 14.0
+const GROTTO_RADIUS := 10.5
+const GROTTO_ENTRY := Vector3(7.0, 0.0, 7.0)
+const GROTTO_POOL := Vector3(-0.5, 0.0, 0.5)
+const GROTTO_POOL_RADIUS := 2.6
+const GROTTO_SHRINE := Vector3(-5.6, 0.0, -5.6)
+## Boca de la gruta en el exterior: al fondo del hueco, tras la cortina de agua.
+const GROTTO_DOOR := Vector3(40.0, 0.0, -87.2)
 
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
@@ -124,7 +139,7 @@ const SLUICE_WHEEL := Vector3(34.0, 0.0, -76.0)
 ## v0.73.0, «El sello de raíces» (r1_seal): las tres llamas de los guardianes que hay que
 ## encender antes de que el templo se abra. id → [lugar, piso, posición, dónde].
 const GUARDIAN_FLAMES := {
-	&"flame_falls": [FOREST, 0, Vector3(40.0, 0.0, -88.0), "Gruta de la cascada"],
+	&"flame_falls": [GROTTO, 0, GROTTO_SHRINE + Vector3(0.6, 0.0, 0.6), "Gruta de la cascada"],
 	&"flame_ridge": [FOREST, 0, Vector3(93.0, 0.0, -37.0), "Cresta de ceniza"],
 	&"flame_cave": [CAVE, 0, Vector3(-14.5, 0.0, 4.5), "Galería de la cueva"],
 }
@@ -137,9 +152,9 @@ const FLAME_ECHOES := {
 	&"flame_cave": ["Soy Raíz Vieja, de la tierra. Si me oyes, la savia ha vuelto a correr: gracias.", "Quisimos un bosque sin sombra… y la sombra aprendió a esperar. Perdónanos."],
 }
 
-## Gruta tras la cascada (v0.73.0): techo de roca que la tapa desde fuera; dentro, el cofre
-## épico del puzzle del canal y una de las llamas.
-const FALL_GROTTO := Rect2(35.6, -89.6, 8.8, 5.0)
+## Hueco tras la cascada en el exterior (v1.0): sólo la entrada a la gruta (GROTTO). El
+## cofre del canal, la llama de Ondra y la esquirla están dentro.
+const FALL_GROTTO := Rect2(36.0, -88.6, 8.0, 3.6)
 
 ## Recinto de rocas con espinas en la entrada (zona de habilidad: se cruza rodando).
 const THORN_POCKET := Vector3(47.0, 0.0, 10.0)
@@ -214,7 +229,7 @@ const SHARDS := {
 	&"shard_stumps": [FOREST, 0, Vector3(15.0, 0.0, 41.0), "Corro de tocones"],
 	&"shard_thorns": [FOREST, 0, Vector3(48.0, 0.0, 9.0), "Entre espinas"],
 	&"shard_pool": [FOREST, 0, Vector3(33.5, 0.0, -83.0), "Orilla gris"],
-	&"shard_fall": [FOREST, 0, Vector3(42.0, 0.0, -85.5), "Tras la cascada"],
+	&"shard_fall": [GROTTO, 0, Vector3(-7.2, 0.0, 2.6), "Gruta de la cascada"],
 	&"shard_fig": [FOREST, 0, Vector3(-72.5, 0.0, 44.0), "Raíces de la higuera"],
 	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
 	&"shard_alcove": [CAVE, 0, Vector3(17.0, 0.0, -4.0), "Rincón de la cueva"],
@@ -247,7 +262,7 @@ const CHESTS := {
 	&"r_fig_3": [FOREST, 0, FIGS[2] + Vector3(2.6, 0, 2.6), Chest.RARE, &"fig_2"],
 	&"r_thorns": [FOREST, 0, Vector3(47.5, 0.0, 11.5), Chest.RARE, &""],
 	&"r_alcove": [CAVE, 0, Vector3(17.0, 0.0, -1.5), Chest.RARE, &""],
-	&"e_fall": [FOREST, 0, Vector3(38.0, 0.0, -85.5), Chest.EPIC, &"sluice"],
+	&"e_fall": [GROTTO, 0, Vector3(3.6, 0.0, -6.2), Chest.EPIC, &"sluice"],
 	&"e_ledge": [CAVE, 0, Vector3(-15.5, 0.0, 11.0), Chest.EPIC, &""],
 	&"e_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, -4.0), Chest.EPIC, &"torches"],
 	&"e_king": [TEMPLE, 2, Vector3(-22.0, 0.0, -5.0), Chest.EPIC, &"king"],
@@ -397,6 +412,7 @@ const LEVELS := {
 	"cave_1": Vector2i(9, 12),
 	# v0.82.0: el Draco semanal, por encima del tope del bosque (luego lo sube el nivel de mundo).
 	"lair": Vector2i(13, 14),
+	"grotto": Vector2i(2, 9),
 }
 
 

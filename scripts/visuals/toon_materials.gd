@@ -336,5 +336,18 @@ static func make_blob_shadow(radius: float) -> MeshInstance3D:
 
 
 ## Superposición blanca para el destello al recibir daño.
+## Silueta del héroe cuando algo lo tapa (v1.0, hero_silhouette.gdshader): va como
+## `material_overlay` de sus mallas. Una para todos.
+static var _silhouette: ShaderMaterial
+
+
+static func hero_silhouette() -> ShaderMaterial:
+	if _silhouette == null:
+		_silhouette = ShaderMaterial.new()
+		_silhouette.shader = preload("res://shaders/hero_silhouette.gdshader")
+		_silhouette.render_priority = 10
+	return _silhouette
+
+
 static func flash(color: Color = Color(1, 1, 1, 0.85)) -> StandardMaterial3D:
 	return unshaded(color, true)

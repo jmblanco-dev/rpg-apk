@@ -692,7 +692,10 @@ static func ground_height(x: float, z: float, noise: FastNoiseLite) -> float:
 	if outside <= 0.0:
 		return 0.0
 	var bank := smoothstep(0.0, ArenaBuilder.EDGE_RISE_WIDTH, outside) * ArenaBuilder.EDGE_RISE
-	return bank + clampf((outside - ArenaBuilder.EDGE_RISE_WIDTH) / 10.0, 0.0, 1.0) * (0.6 + noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
+	var height := bank + clampf((outside - ArenaBuilder.EDGE_RISE_WIDTH) / 10.0, 0.0, 1.0) * (0.6 + noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
+	# v1.0: el río sale del mapa por un valle (antes el talud tapaba el agua en recto).
+	var from_river := ForestLayout.river_distance(Vector2(x, z)) - ForestLayout.RIVER_WIDTH * 0.5
+	return height * smoothstep(0.3, 5.0, from_river)
 
 
 func _new_noise() -> FastNoiseLite:

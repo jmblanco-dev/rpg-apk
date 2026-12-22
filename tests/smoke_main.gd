@@ -868,19 +868,8 @@ func _check_forest() -> void:
 	forest.levers[0].interacted.emit(player)
 	forest.levers[1].interacted.emit(player)
 	await _frames(2)
-	_check(region.state.is_solved(&"sluice") and region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y aparece el cofre épico")
-	# Abrir el cofre épico: expectación, luego se abre y enseña lo mejor que trae.
-	var epic_chest := region._chests.get(&"e_fall") as RegionChest
-	if epic_chest:
-		player.global_position = epic_chest.global_position + Vector3(1.4, 0, 1.4)
-		epic_chest.interactable.interacted.emit(player)
-		await _frames(2)
-		_check(epic_chest.is_opening and not region.state.is_chest_open(&"e_fall"), "el cofre épico tiembla antes de abrirse")
-		await create_timer(0.9).timeout
-		_check(region.state.is_chest_open(&"e_fall") and int(Sfx.played.get(Sfx.FANFARE_EPIC, 0)) + int(Sfx.bank == null) > 0, "al abrirse suena su fanfarria y da su botín")
-		hud.dialogue.skip_all()
-		# v0.79.0: el cofre se queda abierto en su sitio (antes se encogía y desaparecía).
-		_check(is_instance_valid(epic_chest) and epic_chest.is_inside_tree() and epic_chest.spent and region._chests.has(&"e_fall"), "el cofre abierto se queda en el mapa, abierto")
+	# v1.0: el cofre épico del canal espera dentro de la gruta (se abre al volver de la cueva).
+	_check(region.state.is_solved(&"sluice") and forest.grotto_door.interactable.enabled and not region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y abren la gruta de la cascada")
 	# Esquirla: se revela al acercarse y da gemas.
 	var gems := player.progression.wallet.gems()
 	player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(3.0, 0, 3.0)
@@ -942,6 +931,48 @@ func _check_forest() -> void:
 	var back := await _wait_scene(func(node: Node) -> bool: return node.name == "Main" and node.get_instance_id() != cave_id, 400)
 	_check(back != null and back.get("arena") is ForestBuilder and (back.get_node("Player") as Player).global_position.distance_to(RegionOne.CAVE_DOOR) < 4.0, "al salir se aparece junto a la puerta de la cueva")
 	await _frames(5)
+	if back != null and back.get("arena") is ForestBuilder:
+		await _check_grotto(back)
+
+
+## v1.0: la gruta de la cascada es un interior propio. Dentro: el cofre épico del canal, la
+## llama de Ondra, una esquirla y la estela; al salir se vuelve tras la cortina.
+func _check_grotto(forest_main: Node) -> void:
+	var forest := forest_main.arena as ForestBuilder
+	var hero := forest_main.get_node("Player") as Player
+	hero.global_position = RegionOne.GROTTO_DOOR + Vector3(0, 0, 1.2)
+	var grotto_main := await _travel_region(forest_main, func() -> void: forest.grotto_door.interactable.interact(hero), GrottoBuilder)
+	if grotto_main == null:
+		return
+	var region := grotto_main.region as RegionDirector
+	var diver := grotto_main.get_node("Player") as Player
+	var hud := grotto_main.hud as Hud
+	_check(grotto_main.get_tree().get_nodes_in_group(&"enemies").is_empty(), "en la gruta no hay enemigos")
+	_check(region.ambience != null and region.ambience.place == RegionOne.GROTTO and region.ambience.bed_volume(&"cave") > Ambience.SILENT_DB, "la gruta tiene su sonido ambiente")
+	var flame := grotto_main.arena.get_node_or_null("GuardianFlame_flame_falls") as GuardianFlame
+	_check(flame != null, "la llama de Ondra está en la gruta")
+	_check(region._shards.has(&"shard_fall") or region.state.has_shard(&"shard_fall"), "y la esquirla de la cascada")
+	var epic_chest := region._chests.get(&"e_fall") as RegionChest
+	_check(epic_chest != null, "el cofre épico del canal está en la gruta")
+	if epic_chest:
+		diver.global_position = epic_chest.global_position + Vector3(1.4, 0, 1.4)
+		epic_chest.interactable.interacted.emit(diver)
+		await _frames(2)
+		_check(epic_chest.is_opening and not region.state.is_chest_open(&"e_fall"), "el cofre épico tiembla antes de abrirse")
+		await create_timer(0.9).timeout
+		_check(region.state.is_chest_open(&"e_fall") and int(Sfx.played.get(Sfx.FANFARE_EPIC, 0)) + int(Sfx.bank == null) > 0, "al abrirse suena su fanfarria y da su botín")
+		hud.dialogue.skip_all()
+		# v0.79.0: el cofre se queda abierto en su sitio (antes se encogía y desaparecía).
+		_check(is_instance_valid(epic_chest) and epic_chest.is_inside_tree() and epic_chest.spent and region._chests.has(&"e_fall"), "el cofre abierto se queda en su sitio, abierto")
+	var grotto := grotto_main.arena as GrottoBuilder
+	diver.global_position = grotto.inscription.global_position + Vector3(0.5, 0, 0.5)
+	grotto.inscription.interact(diver)
+	await _frames(2)
+	_check(hud.dialogue.is_talking(), "la estela de Ondra se examina")
+	hud.dialogue.skip_all()
+	diver.global_position = grotto.exit_door.global_position + Vector3(-1.2, 0, -1.2)
+	var out := await _travel_region(grotto_main, func() -> void: grotto.exit_door.interactable.interact(diver), ForestBuilder)
+	_check(out != null and (out.get_node("Player") as Player).global_position.distance_to(RegionOne.GROTTO_DOOR) < 3.0, "al salir de la gruta se aparece tras la cortina")
 
 
 ## v0.76.0: segunda fase de un jefe (aviso, séquito, círculos que estallan, música de jefe
@@ -1271,7 +1302,11 @@ func _check_temple() -> void:
 		if (enemy as Node3D).global_position.distance_to(RegionEncounters.LIST[&"seal_shadows"]["at"]) < 12.0:
 			enemy.queue_free()
 	await _frames(2)
-	for flame_id: StringName in [&"flame_falls", &"flame_ridge"]:
+	# v1.0: la de la cascada está dentro de la gruta (se prueba al entrar en ella).
+	seal_region.state.light_flame(&"flame_falls")
+	story.notify(QuestObjective.Type.REACH, &"guardian_flame")
+	main.hud.dialogue.skip_all()
+	for flame_id: StringName in [&"flame_ridge"]:
 		var flame := seal_forest.get_node_or_null("GuardianFlame_%s" % flame_id) as GuardianFlame
 		_check(flame != null and flame.interactable.enabled, "la llama %s está en el bosque y se puede encender" % flame_id)
 		if flame:
@@ -1279,7 +1314,7 @@ func _check_temple() -> void:
 			flame.interactable.interact(seal_hero)
 		await _frames(2)
 		main.hud.dialogue.skip_all()
-	_check(seal_region.state.flames_lit() == 2, "dos llamas encendidas en el bosque")
+	_check(seal_region.state.flames_lit() == 2, "dos llamas encendidas (la del bosque y la de la gruta)")
 	seal_region.state.light_flame(&"flame_cave")
 	story.notify(QuestObjective.Type.REACH, &"guardian_flame")
 	main.hud.dialogue.skip_all()

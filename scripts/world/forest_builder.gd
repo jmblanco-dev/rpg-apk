@@ -50,6 +50,8 @@ var set_stone: Interactable
 var campfires: Dictionary = {}
 var figs: Array[FigTree] = []
 var cave_door: PortalArch
+## Boca de la gruta de la cascada (v1.0): tras la cortina, lleva al interior (GROTTO).
+var grotto_door: PortalArch
 var temple_door: PortalArch
 ## v0.82.0: la boca de la Hondonada del Draco (RegionOne.LAIR_DOOR). La cierran raíces
 ## vivas hasta «El latido bajo el templo» (open_lair).
@@ -485,6 +487,8 @@ func open_hollow(animated: bool = true) -> void:
 	_pool_shape.disabled = true
 	for shape in _curtain_shapes:
 		shape.disabled = true
+	if grotto_door:
+		grotto_door.interactable.enabled = true
 	for spill in _spills:
 		spill.emitting = false
 	# v0.85.0: el estanque baja hasta una poza que se vadea (ya no se queda en arena seca)
@@ -764,6 +768,40 @@ func _soft_spray(particles: CPUParticles3D, size: float, color: Color) -> void:
 	particles.color = color
 
 
+## Lámina de la cascada (v1.0): sale del borde hacia delante y cae en curva (como un chorro
+## de verdad), algo abombada a lo ancho y con el labio redondeado arriba. Antes, una caja
+## plana. UV.x de lado a lado, UV.y de 0 arriba a 1 abajo (el shader del agua, kind 2).
+static func _fall_sheet(width: float, height: float) -> ArrayMesh:
+	const COLS := 10
+	const ROWS := 9
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in ROWS + 1:
+		var v := float(row) / ROWS
+		# El agua sale casi horizontal y luego cae: adelanto como la raíz de lo que ha bajado.
+		var forward := 0.95 * sqrt(v) - 0.12 * (1.0 - smoothstep(0.0, 0.12, v))
+		var y := height * (1.0 - v) + 0.12 * (1.0 - smoothstep(0.0, 0.12, v))
+		for col in COLS + 1:
+			var u := float(col) / COLS
+			var bulge := 0.22 * sin(PI * u) * (0.4 + 0.6 * v)
+			# Abajo se abre un poco al chocar con la poza.
+			var x := (u - 0.5) * width * (1.0 + 0.1 * v * v)
+			tool.set_uv(Vector2(u, v))
+			tool.set_normal(Vector3(0, 0.3, 1).normalized())
+			tool.add_vertex(Vector3(x, y, forward + bulge))
+	for row in ROWS:
+		for col in COLS:
+			var a := row * (COLS + 1) + col
+			var b := a + COLS + 1
+			tool.add_index(a)
+			tool.add_index(b)
+			tool.add_index(a + 1)
+			tool.add_index(a + 1)
+			tool.add_index(b)
+			tool.add_index(b + 1)
+	return tool.commit()
+
+
 func _build_waterfall() -> void:
 	var fall := RegionOne.WATERFALL
 	# Acantilado de la cascada, más alto, con el salto de agua en medio.
@@ -781,12 +819,10 @@ func _build_waterfall() -> void:
 				_add_cliff_rock(rock_at, 3.2 - k * 0.3)
 	_curtain = MeshInstance3D.new()
 	_curtain.name = "Waterfall"
-	var sheet := BoxMesh.new()
-	sheet.size = Vector3(CURTAIN_WIDTH, CURTAIN_HEIGHT, 0.3)
-	_curtain.mesh = sheet
+	_curtain.mesh = _fall_sheet(CURTAIN_WIDTH, CURTAIN_HEIGHT)
 	_set_water_kind(_curtain, Water.FALL)
 	_curtain.set_instance_shader_parameter(&"radius", CURTAIN_HEIGHT)
-	_curtain.position = fall + Vector3(0, CURTAIN_HEIGHT * 0.5, 0.6)
+	_curtain.position = fall + Vector3(0, 0, 0.15)
 	_curtain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_curtain)
 	var mist := _make_particles(int(18 * decor_density), 1.4, Color(0.85, 0.88, 0.95), 0.12)
@@ -1210,10 +1246,10 @@ func _build_temple_body(door: Vector3) -> void:
 		_put(PropFactory.flagstone(), door + Vector3(_rng.randf_range(-0.4, 0.4), 0.04, 9.4 + k * 2.0), Vector3(1.3, 0.08, 1.0), _vary(STONE, 0.04), _rng.randf() * 0.4, false)
 
 
-## Gruta tras la cascada (v0.73.0): antes, con el agua apartada, el hueco era un trozo de
-## suelo abierto y desde la cámara se veía el terreno de detrás y el cofre. Ahora es una
-## cueva: fondo y suelo oscuros, paredes de roca y un techo que la tapa desde fuera y se
-## aclara sólo cuando el héroe está dentro.
+## Hueco tras la cascada. v1.0: es sólo la boca de la gruta (RegionOne.GROTTO, un interior
+## propio con el cofre del canal, la llama de Ondra y una esquirla). Antes la gruta era
+## este hueco y su fondo no tenía colisión: se salía por detrás hasta el río. Ahora el
+## fondo y los lados están cerrados y al fondo espera la boca oscura que lleva dentro.
 func _build_grotto() -> void:
 	var area := RegionOne.FALL_GROTTO
 	var center := Vector3(area.get_center().x, 0, area.get_center().y)
@@ -1221,7 +1257,19 @@ func _build_grotto() -> void:
 	_put(PropFactory.box(), center + Vector3(0, 0.02, 0), Vector3(area.size.x, 0.04, area.size.y), Color(0.2, 0.2, 0.24), 0.0, false)
 	for i in 7:
 		var x := area.position.x + 0.6 + i * (area.size.x - 1.2) / 6.0
-		_add_cliff_rock(Vector3(x, 0, area.position.y - 0.4), 3.2)
+		_add_cliff_rock(Vector3(x, 0, area.position.y - 0.6), 3.2)
+	# Cerrado por detrás y a los lados de la boca (antes se cruzaba hasta el río).
+	_collider(Vector3(40.0, 0, -89.2), Vector3(13.0, 3, 1.4))
+	for side: float in [-1.0, 1.0]:
+		_collider(Vector3(40.0 + side * 3.9, 0, -87.0), Vector3(4.6, 3, 3.0))
+	grotto_door = PortalArch.new()
+	grotto_door.name = "GrottoDoor"
+	grotto_door.position = RegionOne.GROTTO_DOOR
+	add_child(grotto_door)
+	grotto_door.setup("Entrar en la gruta", Color(0.6, 0.88, 1.0), &"cave")
+	grotto_door.light(false)
+	# Sólo con el agua apartada (el puzzle del canal); hasta entonces la cortina cierra.
+	grotto_door.interactable.enabled = _hollow_open
 	# v0.85.0: sin techo. Lo tapaba todo (también el agua que cae por delante); ahora el
 	# hueco lo esconde sólo la cortina, que se aclara con el héroe dentro. Musgo y charcos
 	# en el suelo, y helechos al pie de la pared del fondo.
