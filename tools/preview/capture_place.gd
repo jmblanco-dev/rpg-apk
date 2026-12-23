@@ -12,6 +12,8 @@ extends SceneTree
 
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
+## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
+const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin"]
 
 
 func _initialize() -> void:
@@ -22,8 +24,14 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	# --wide: pantalla de móvil alargada (unos 19,5:9) en vez de 16:9.
-	if args.has("--wide"):
-		DisplayServer.window_set_size(Vector2i(1540, 720))
+	# --size AxB: otra pantalla (p. ej. 1600x720 para 20:9 o 960x720 para una tableta 4:3).
+	var size_at := args.find("--size")
+	var window_size := Vector2i(1540, 720) if args.has("--wide") else Vector2i.ZERO
+	if size_at >= 0 and size_at + 1 < args.size():
+		var dims := args[size_at + 1].split("x")
+		window_size = Vector2i(int(dims[0]), int(dims[1]))
+	if window_size != Vector2i.ZERO:
+		DisplayServer.window_set_size(window_size)
 		for i in 3:
 			await process_frame
 	var place := args[0] if args.size() > 0 else "plaza"
@@ -32,10 +40,18 @@ func _run() -> void:
 		var parts := args[1].split(",")
 		at = Vector3(float(parts[0]), 0.0, float(parts[1]))
 	var label := place
-	for arg in args.slice(1):
-		if not arg.contains(",") and not arg.begins_with("--") and not arg.begins_with("r1_"):
+	# El nombre es el último argumento suelto: no cuentan los valores de las opciones.
+	for k in range(1, args.size()):
+		var arg := args[k]
+		var is_value := args[k - 1].begins_with("--") and args[k - 1] in VALUE_OPTIONS
+		if not arg.contains(",") and not arg.begins_with("--") and not arg.begins_with("r1_") and not is_value:
 			label = arg
 	var world := args.has("--world")
+	# --quality low|medium|high: la calidad gráfica de Ajustes (se aplica al montar la escena).
+	var quality_at := args.find("--quality")
+	if quality_at >= 0 and quality_at + 1 < args.size():
+		GameSettings.ensure_loaded()
+		GameSettings.quality = {"low": GameSettings.Quality.LOW, "medium": GameSettings.Quality.MEDIUM, "high": GameSettings.Quality.HIGH}[args[quality_at + 1]]
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.delete_hero()
 	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
@@ -284,12 +300,16 @@ func _run() -> void:
 		var vp := root.get_viewport().get_viewport_rid()
 		var triangles: Array[int] = []
 		var calls: Array[int] = []
+		var shadow_calls: Array[int] = []
 		for i in (1 if args.has("--confirm") else 15):  # --confirm: la foto, sin esperar
 			await process_frame
+			shadow_calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 			triangles.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME))
 			calls.append(RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
 		triangles.sort()
 		calls.sort()
+		shadow_calls.sort()
+		print("Sombras: %d llamadas de dibujo más (pasada de sombras, mediana)" % shadow_calls[shadow_calls.size() / 2])
 		print("Coste: %d triángulos · %d llamadas de dibujo (mediana; %d–%d triángulos)" % [triangles[triangles.size() / 2], calls[calls.size() / 2], triangles[0], triangles[-1]])
 		var image := root.get_viewport().get_texture().get_image()
 		var name_ := label if shots == 1 else "%s_%d" % [label, shot]

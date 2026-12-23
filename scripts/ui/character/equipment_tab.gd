@@ -9,6 +9,9 @@ const BAG_TILE := Vector2(82, 82)
 const BAG_COLUMNS := 7
 ## Ancho de la columna de la pieza elegida (v0.75.0).
 const DETAIL_WIDTH := 340.0
+## Ancho de la tarjeta del héroe; en pantallas estrechas baja hasta DOLL_MIN_WIDTH.
+const DOLL_WIDTH := 450.0
+const DOLL_MIN_WIDTH := 300.0
 const LEFT_SLOTS := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.LEGS, GearSlot.Slot.FEET]
 const RIGHT_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HANDS, GearSlot.Slot.NECK, GearSlot.Slot.RING]
 const UP := Color(0.45, 0.92, 0.45)
@@ -195,8 +198,12 @@ func _build() -> void:
 	var doll := UiCard.new()
 	doll.color = Color(0.17, 0.14, 0.29)
 	doll.padding = 14
-	doll.custom_minimum_size.x = 450
+	doll.custom_minimum_size.x = DOLL_WIDTH
 	add_child(doll)
+	# v1.0: en pantallas estrechas (tableta 4:3) el héroe cede sitio a la mochila: los
+	# filtros caben en una fila y la mochila no se queda en tres columnas.
+	resized.connect(func() -> void:
+		doll.custom_minimum_size.x = clampf(size.x - DETAIL_WIDTH - 500.0, DOLL_MIN_WIDTH, DOLL_WIDTH))
 	var doll_column := VBoxContainer.new()
 	doll_column.add_theme_constant_override("separation", 8)
 	doll.add_child(doll_column)
@@ -272,10 +279,10 @@ func _build() -> void:
 	# Filtros por ranura: si no caben en una fila (pantallas 16:9), bajan a la siguiente.
 	var tools := HFlowContainer.new()
 	_tools = tools
-	tools.add_theme_constant_override("h_separation", 5)
+	tools.add_theme_constant_override("h_separation", 3)
 	tools.add_theme_constant_override("v_separation", 5)
 	right.add_child(tools)
-	_all_filter = UiStyle.make_button("Todo", Color(0.4, 0.75, 1.0), Vector2(62, 44), 15)
+	_all_filter = UiStyle.make_button("Todo", Color(0.4, 0.75, 1.0), Vector2(56, 44), 15)
 	UiStyle.tighten_button(_all_filter)
 	_all_filter.name = "Filter_all"
 	_all_filter.pressed.connect(set_filter.bind(-1))
@@ -284,7 +291,7 @@ func _build() -> void:
 		var chip := ItemTile.new()
 		chip.name = "Filter_%s" % GearSlot.key(slot)
 		chip.slot = slot
-		chip.custom_minimum_size = Vector2(40, 44)
+		chip.custom_minimum_size = Vector2(37, 44)
 		chip.silhouette_alpha = 0.8
 		chip.tooltip_text = GearSlot.display_name(slot)
 		chip.pressed.connect(set_filter.bind(slot))

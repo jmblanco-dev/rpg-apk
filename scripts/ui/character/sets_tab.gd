@@ -195,14 +195,20 @@ func _contents(data: Dictionary) -> Control:
 	box.draw.connect(func() -> void:
 		var width := box.size.x
 		var weapon: WeaponData = info.weapon
-		var plate := Rect2(0, 0, width, 64)
+		# v1.0: si las habilidades no caben en una línea (pantallas estrechas), una por línea.
+		var skill_lines: PackedStringArray = [info.skills]
+		if UiStyle.font().get_string_size(info.skills, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > width - 68:
+			skill_lines = (info.skills as String).split(" / ")
+		var extra := 13.0 * (skill_lines.size() - 1)
+		var plate := Rect2(0, 0, width, 64 + extra)
 		HudArt.plate(box, plate, 12, 0.9)
 		if weapon:
-			UiIcons.weapon_glyph(box, weapon.style, Vector2(34, 32), 0.62, Color.WHITE)
+			UiIcons.weapon_glyph(box, weapon.style, Vector2(34, 32 + extra * 0.5), 0.62, Color.WHITE)
 		UiStyle.text(box, Vector2(62, 28), weapon.display_name if weapon else "Arma: ya no está", 14, Color.WHITE if weapon else Color(1.0, 0.6, 0.55), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 5)
-		UiStyle.text(box, Vector2(62, 48), info.skills, 11, Color(0.75, 0.74, 0.88), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 3)
+		for k in skill_lines.size():
+			UiStyle.text(box, Vector2(62, 48 + 13.0 * k), skill_lines[k], 11, Color(0.75, 0.74, 0.88), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 3)
 		# Atributos: dos por fila, icono y puntos.
-		var y := 80.0
+		var y := 80.0 + extra
 		var cell := (width - 6.0) / 2.0
 		var attributes: Array = info.attributes
 		for i in attributes.size():
