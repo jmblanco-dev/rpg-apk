@@ -365,7 +365,7 @@ func _refresh() -> void:
 	_name.text = selected.display_name()
 	_name.add_theme_color_override("font_color", selected.color().lightened(0.25))
 	var worn := inventory.get_equipped(selected.slot()) == selected
-	_kind.text = "%s · %s · Nv. %d%s" % ["Arma avanzada" if GearForge.is_advanced(selected) else GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·  Puesto" if worn else ""]
+	_kind.text = "%s · %s · Nv.\u00a0%d%s" % ["Arma avanzada" if GearForge.is_advanced(selected) else GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·\u00a0Puesto" if worn else ""]
 	match mode:
 		Mode.LEVEL:
 			_build_level()

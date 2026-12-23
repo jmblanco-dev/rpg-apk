@@ -9,6 +9,8 @@ const ICON_RADIUS := 13.0
 var _wallet: Wallet
 ## false: sólo oro y gemas (los materiales tienen su sección en la mochila).
 var show_materials: bool = true
+## false: sin las gemas (la ficha ya las muestra en su cabecera, en «Equipo»).
+var show_gems: bool = true
 
 
 func setup(wallet: Wallet) -> void:
@@ -22,7 +24,7 @@ func setup(wallet: Wallet) -> void:
 ## [icono, color, cantidad, nombre] de lo que se muestra.
 func entries() -> Array:
 	var list: Array = [[&"coin", LootFeed.GOLD, _wallet.gold(), "Oro"]]
-	if _wallet.gems() > 0:
+	if show_gems and _wallet.gems() > 0:
 		list.append([&"gem", ChestScreen.GEM_COLOR, _wallet.gems(), "Gemas"])
 	if not show_materials:
 		return list

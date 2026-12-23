@@ -331,7 +331,7 @@ static func draw_stairs(canvas, at: Vector2, s: float) -> void:
 
 static func place_name(arena: ArenaBuilder) -> String:
 	if arena is ForestBuilder:
-		return "Región 1 · Bosque sin color"
+		return "Región 1 · Bosque Esmeralda"
 	if arena is CaveBuilder:
 		return "Región 1 · Cueva de raíces"
 	if arena is TempleBuilder:
@@ -418,14 +418,6 @@ func _draw_map() -> void:
 		# puertas por tipo, la escalera y el jefe con la brújula.
 		var temple := _arena as TempleBuilder
 		draw_temple(_map, func(point: Vector3) -> Vector2: return c + world_to_map(point), temple.temple_floor, temple.map_state, temple.doors, PackedVector2Array(), 1.0, false)
-	if _arena is ForestBuilder:
-		# Nombres de las subzonas sobre el mapa (sólo las descubiertas).
-		for id: StringName in RegionOne.ZONES:
-			var entry: Array = RegionOne.ZONES[id]
-			if fogged(_arena, entry[1]):
-				continue
-			var at := c + world_to_map(entry[1])
-			UiStyle.text(_map, at + Vector2(-90, -14), entry[0], 15, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	_draw_done(c)
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
@@ -447,5 +439,14 @@ func _draw_map() -> void:
 			var caption := marker.get_caption()
 			if caption != "":
 				UiStyle.text(_map, at + Vector2(-90, half + 4.0), caption, 15, MinimapMarker.KIND_COLORS.get(marker.kind, Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
+	if _arena is ForestBuilder:
+		# Nombres de las subzonas (sólo las descubiertas). v1.0: encima de las marcas y un
+		# poco por encima del centro: en la aldea, los personajes y la fogata los tapaban.
+		for id: StringName in RegionOne.ZONES:
+			var entry: Array = RegionOne.ZONES[id]
+			if fogged(_arena, entry[1]):
+				continue
+			var at := c + world_to_map(entry[1])
+			UiStyle.text(_map, at + Vector2(-90, -34), entry[0], 15, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

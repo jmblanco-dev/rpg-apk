@@ -325,6 +325,7 @@ func _build() -> void:
 	wallet_bar.custom_minimum_size.y = 42
 	side.add_child(wallet_bar)
 	wallet_bar.show_materials = false
+	wallet_bar.show_gems = false
 	wallet_bar.setup(_progression.wallet)
 	var detail := UiCard.new()
 	detail.name = "Detail"
@@ -636,7 +637,7 @@ func _refresh_detail() -> void:
 	var kind := GearSlot.display_name(item.slot())
 	if item.weapon:
 		kind = WeaponsTab.style_name(item.weapon.style) + (" avanzada" if item.weapon.advanced else "")
-	_detail_kind.text = "%s · %s · Nv. %d%s" % [kind, item.quality_name(), item.level, "  ·  Puesto" if _selected_slot >= 0 else ""]
+	_detail_kind.text = "%s · %s · Nv.\u00a0%d%s" % [kind, item.quality_name(), item.level, "  ·\u00a0Puesto" if _selected_slot >= 0 else ""]
 	var current: GearItem = null if _selected_slot >= 0 else _progression.inventory.get_equipped(item.slot())
 	_detail_stats.text = _stats_text(item, current)
 	_detail_note.text = item.description()

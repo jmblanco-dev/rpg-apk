@@ -353,7 +353,7 @@ func _diary() -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 16)
 	column.add_child(head)
-	var title := UiStyle.make_label("Bosque de Rama", 26, DIARY_COLOR, 7)
+	var title := UiStyle.make_label("Bosque Esmeralda", 26, DIARY_COLOR, 7)
 	head.add_child(title)
 	var bar := Control.new()
 	bar.name = "Percent"

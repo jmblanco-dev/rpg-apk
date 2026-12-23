@@ -214,7 +214,8 @@ func _on_tabs_input(event: InputEvent) -> void:
 func _draw_pill() -> void:
 	var rect := Rect2(Vector2(0, 2), _pill.size - Vector2(0, 6))
 	if _tab == Tab.EQUIPMENT:
-		UiStyle.counter_pill(_pill, rect, &"coin", "Oro", _progression.wallet.gold(), UiStyle.GOLD)
+		# v1.0: las gemas (el oro ya sale en la fila de la mochila, junto a la venta).
+		UiStyle.counter_pill(_pill, rect, &"gem", "Gemas", _progression.wallet.gems(), ChestScreen.GEM_COLOR)
 	elif _tab == Tab.SETS:
 		UiStyle.counter_pill(_pill, rect, &"rune", "Sets guardados", _progression.sets.count(), Color(0.45, 0.75, 1.0))
 	elif _tab == Tab.HERO:

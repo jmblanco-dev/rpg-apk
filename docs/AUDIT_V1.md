@@ -629,3 +629,24 @@ del juego). Sin verificar en Android.
 **Observación:** los contornos por tangente que ya existían (enemigos con esqueleto,
 `ModelMerger.rig`, y el decorado sólido por trozo, `ForestBuilder._merged_solid_material`)
 tienen la misma limitación. En las capturas se ven bien; no se han tocado.
+
+## 27. Repaso de pantallas a tamaño de móvil
+
+Capturas de 15 pantallas a 1540 × 720 (`capture_place --wide`, héroe de nivel 12 con oro,
+gemas y materiales): HUD, ficha (Héroe, Equipo, Talentos, Sets), Códice (Diario,
+Enemigos, Logros), forja, botica, tienda, menú, mapa, misiones y ajustes.
+
+Corregido:
+- **Nombre de la región:** el mapa decía «Bosque sin color» (el capítulo) y el Diario
+  «Bosque de Rama». Los dos dicen ahora «Bosque Esmeralda», como `STORY.md` y la carga.
+- **Mapa:** los nombres de subzona se dibujaban debajo de las marcas; en la aldea, los
+  personajes y la fogata tapaban «Aldea de Rama». Ahora van encima y más arriba.
+- **Equipo:** el oro salía dos veces (cabecera y fila de la mochila). La cabecera muestra
+  las gemas y la fila, el oro.
+- **Detalle de pieza (Equipo y forja):** «Nv.» y su número se partían en dos líneas;
+  espacio sin corte.
+
+Bien: textos dentro de sus cajas, contraste y tamaño de botones correctos en todas.
+La versión de Ajustes («v0.1.0») es la del editor: el APK pone la suya al arrancar.
+
+Probado (unitaria y prueba del juego). Inspeccionado visualmente. Sin verificar en Android.
