@@ -15,7 +15,9 @@ var _built := false
 
 
 func _ready() -> void:
-	if not _built:
+	# v1.0: dentro de un enemigo no se monta aquí: Enemy._ready llama a apply_data justo
+	# después con sus colores, y se montaba dos veces (la mitad del coste de cada enemigo).
+	if not _built and not get_parent() is Enemy:
 		_build()
 
 

@@ -269,3 +269,30 @@ func _skinned_triangles(model: HeroModel) -> int:
 			var indices: Variant = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
 			total += (indices as PackedInt32Array).size() / 3 if indices != null else 0
 	return total
+
+
+## v1.0: en Baja y Media los modelos pasan antes a sus versiones ligeras.
+func test_lower_quality_uses_lighter_models_sooner() -> void:
+	var saved := GameSettings.quality
+	var thresholds: Array[float] = []
+	for quality in [GameSettings.Quality.HIGH, GameSettings.Quality.MEDIUM, GameSettings.Quality.LOW]:
+		GameSettings.quality = quality
+		thresholds.append(GraphicsSettings.lod_threshold())
+	GameSettings.quality = saved
+	assert_true(thresholds[0] < thresholds[1] and thresholds[1] < thresholds[2], "Alta < Media < Baja (%s)" % [thresholds])
+
+
+## v1.0: un modelo dentro de un enemigo no se monta en su _ready (Enemy._ready llama a
+## apply_data justo después, con sus colores): antes se montaba dos veces.
+func test_enemy_model_builds_once() -> void:
+	var wolf: Enemy = load("res://scenes/enemies/ash_wolf.tscn").instantiate()
+	var model := wolf.get_node("Model") as BeastModel
+	model._ready()
+	assert_eq(model.get_child_count(), 0, "dentro de un enemigo, _ready no monta el modelo")
+	model.apply_data(wolf.data if wolf.data else EnemyData.new())
+	assert_true(model.get_child_count() > 0, "apply_data lo monta")
+	var loose := BeastModel.new()
+	loose._ready()
+	assert_true(loose.get_child_count() > 0, "suelto (vistas previas), se monta en _ready")
+	loose.free()
+	wolf.free()
