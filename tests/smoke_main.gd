@@ -807,6 +807,13 @@ func _check_forest() -> void:
 	var hud := forest_main.hud as Hud
 	_check(forest.exit_portal.lit and forest.campfires.size() == 7 and forest.figs.size() == 3, "exterior: portal, siete fogatas y tres higueras")
 	_check(forest.streamer.loaded_count() >= 9 and forest.extents() == RegionOne.HALF_EXTENTS, "exterior grande, cargado por trozos alrededor del héroe")
+	# v1.0: ningún campamento cae dentro de una casa o un muro (el del molino salía dentro y
+	# pegaba a través de la pared sin que se le pudiera golpear).
+	var buried: Array = []
+	for camp: Dictionary in RegionOne.CAMPS["forest"]:
+		if forest._in_solid_box(camp["at"], 1.0):
+			buried.append(camp["at"])
+	_check(buried.is_empty() and not forest.is_free(RegionOne.MILL_HOUSE, 0.5), "ningún campamento dentro de algo sólido y la casa del molino cuenta como obstáculo %s" % [buried])
 	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
 	_check(not forest.temple_door.lit, "el templo sigue sellado")
 	await _check_river_crossings(forest_main, forest, player)

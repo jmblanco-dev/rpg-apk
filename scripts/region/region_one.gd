@@ -378,7 +378,8 @@ const CAMPS := {
 		{"at": Vector3(-52.0, 0, 54.0), "members": [&"wolf", &"wolf"]},
 		{"at": Vector3(-69.0, 0, 24.5), "members": [&"shroom", &"beetle"]},
 		{"at": Vector3(48.0, 0, -79.0), "members": [&"beetle", &"wolf"]},
-		{"at": Vector3(31.0, 0, -80.0), "members": [&"wraith", &"wraith", &"shroom"], "leader": LEADER_WRAITH},
+		# v1.0: 8 m al norte. En (31, −80) caía dentro de la casa del molino (fase F).
+		{"at": Vector3(31.0, 0, -72.0), "members": [&"wraith", &"wraith", &"shroom"], "leader": LEADER_WRAITH},
 		{"at": Vector3(-70.0, 0, -74.0), "members": [&"beetle", &"shroom", &"wolf"]},
 		{"at": Vector3(-100.0, 0, -26.0), "members": [&"wolf", &"wraith", &"shroom"], "leader": LEADER_WOLF},
 		# v0.52.0: las subzonas nuevas.

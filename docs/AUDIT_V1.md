@@ -821,3 +821,46 @@ Probado y descartado: generar los 25 trozos de alrededor a la vez en hilos al en
 principal para crear sus mallas. Tampoco se retrasan los campamentos lejanos: tras el
 §35 todos juntos cuestan 0,28 s, y retrasarlos cambiaría dónde están los enemigos al
 llegar. Queda construir el mapa (~1 s); sin tocar.
+
+## 37. Bot contra campamentos y élites
+
+`tools/balance/camp_bot.gd`: el bot de §30 contra cada campamento, uno a uno, con el nivel
+del medio de su zona (bosque y gruta 5, cueva 7, templo 9), equipo poco común o común
+(`--common`) y sin esquivar. No puede morir: cuenta las «caídas». Con `--elites`, el
+mismo enemigo normal, de jefe de grupo y con cada rasgo de élite, tres veces cada uno.
+
+**Fallo encontrado y arreglado.** El campamento de (31, −80) caía dentro de la casa del
+molino (añadida en la fase F, v0.99.6, sobre un campamento que ya estaba). Dos espectros y
+una seta salían dentro de su caja sólida: pegaban a través de la pared y el héroe no podía
+golpearlos. El bot perdía el 135–199 % de la vida en 90 s sin acabarlo. Ahora:
+- El campamento está 8 m al norte, en (31, −72).
+- `ForestBuilder.is_free` también tiene en cuenta las cajas sólidas de `_collider`
+  (casas, muros). Antes sólo los obstáculos redondos, así que ningún enemigo puede volver
+  a salir dentro de una.
+- La prueba del juego comprueba que ningún campamento del bosque cae dentro de algo sólido.
+
+**Campamentos (después del arreglo).** Todos caen en 1–10 s. El bot pierde un 0–35 % de
+la vida y nunca gasta una poción, ni con equipo común:
+
+| Zona (nivel) | Campamentos | Tiempo | Vida perdida |
+|---|---|---|---|
+| Bosque (5) | 19 | 1–10 s | 0–35 % |
+| Cueva (7) | 4 | 1–4 s | 0–10 % |
+| Templo, piso 1 (9) | 2 | 1–2 s | 0–3 % |
+
+La gruta no tiene campamentos. No hay muros: el más duro (3 enemigos con un jefe de grupo)
+cuesta un 20–35 %. Tampoco hay curva: el último campamento del bosque es igual de fácil
+que el primero, porque los enemigos escalan con el nivel del héroe.
+
+**Élites (bosque, nivel 5, equipo común).** Tardan entre 1,5 y 2 veces más en caer (su
+vida es ×1,7), pero apenas pegan más:
+
+| Enemigo | Normal | Jefe de grupo | Con rasgo |
+|---|---|---|---|
+| Lobo | 1,3–1,5 s · 0–2 % | 3,4–5,5 s · 7–14 % | 2,1–9,2 s · 1–12 % |
+| Espectro | 1,0–1,2 s · 1 % | 2,4–2,7 s · 4–7 % | 0,8–3,8 s · 0–7 % |
+| Escarabajo | 2,7–3,3 s · 4–5 % | 5,7–6,2 s · 13–26 % | 4,2–6,7 s · 4–11 % |
+
+Sólo se notan los jefes de grupo y la coraza (con dagas, el lobo acorazado tarda 9 s).
+Veloz, venenoso y vampírico apenas cambian la pelea. **Sin aplicar:** subir el daño de los
+campamentos o dar más peso a los rasgos es un cambio de equilibrio y lo decide el usuario.

@@ -95,6 +95,8 @@ var _reserved: Array[Vector3] = []
 ## Trozos del mapa (se enganchan alrededor del héroe) y su generador.
 var streamer: ChunkStreamer
 var decor: ForestDecor
+## Cajas sólidas de `_collider` (casas, muros…): también cuentan para `is_free`.
+var _solid_boxes: Array[CollisionShape3D] = []
 var _river_water: Array[MeshInstance3D] = []
 ## v1.0: agua que sólo cambia de color con la región (el arroyo de la poza, el manantial de
 ## la Peña): aparte del río, cuyos tramos reciben sus obstáculos por índice.
@@ -231,6 +233,8 @@ func is_free(point: Vector3, clearance: float) -> bool:
 	if not super.is_free(point, clearance):
 		return false
 	if ForestLayout.blocked(Vector2(point.x, point.z), clearance):
+		return false
+	if _in_solid_box(point, clearance):
 		return false
 	if ForestLayout.gate_blocked(Vector2(point.x, point.z), open_shortcuts(), clearance):
 		return false
@@ -1016,7 +1020,22 @@ func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
 	shape.shape = box
 	shape.position = center + Vector3(0, size.y * 0.5, 0)
 	_body.add_child(shape)
+	_solid_boxes.append(shape)
 	return shape
+
+
+## ¿Cae `point` (con `clearance` de margen) dentro de una caja sólida de `_collider`?
+## v1.0: antes `is_free` no las veía y el campamento junto al molino salía dentro de la
+## casa: pegaba a través de la pared y no se le podía golpear.
+func _in_solid_box(point: Vector3, clearance: float) -> bool:
+	for shape: CollisionShape3D in _solid_boxes:
+		if not is_instance_valid(shape) or shape.disabled or not shape.is_inside_tree():
+			continue
+		var half: Vector3 = (shape.shape as BoxShape3D).size * 0.5
+		var local := shape.global_transform.affine_inverse() * Vector3(point.x, shape.global_position.y, point.z)
+		if absf(local.x) < half.x + clearance and absf(local.z) < half.z + clearance:
+			return true
+	return false
 
 
 func _set_water(live: bool) -> void:
