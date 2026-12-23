@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_t7nwv"]
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_mc73e"]
 
+[sub_resource type="Resource" id="Resource_vjecfa"]
+script = ExtResource("1_fhxij")
+speaker = &"rama"
+text = "Los guardianes me plantaron aquí para vigilar ese templo. Nunca me dijeron qué guardaban de verdad… y yo nunca pregunté."
+
 [sub_resource type="Resource" id="Resource_qcxiu"]
 script = ExtResource("2_t7nwv")
 type = 3
@@ -40,6 +45,6 @@ summary = "Las tres higueras han despertado. Rama sabe algo del templo."
 giver = &"rama"
 objectives = Array[ExtResource("2_t7nwv")]([SubResource("Resource_qcxiu")])
 prerequisites = Array[StringName]([&"r1_corruption"])
-outro = Array[ExtResource("1_fhxij")]([SubResource("Resource_udjqs"), SubResource("Resource_n84p1"), SubResource("Resource_kbop0"), SubResource("Resource_pojv5")])
+outro = Array[ExtResource("1_fhxij")]([SubResource("Resource_udjqs"), SubResource("Resource_vjecfa"), SubResource("Resource_n84p1"), SubResource("Resource_kbop0"), SubResource("Resource_pojv5")])
 reward_xp = 120
 reward_gold = 60

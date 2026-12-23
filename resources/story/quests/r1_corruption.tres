@@ -4,6 +4,15 @@
 [ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_ccuxx"]
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_t7mkc"]
 
+[sub_resource type="Resource" id="Resource_v3aeke"]
+script = ExtResource("1_c1fj5")
+speaker = &"noctra"
+text = "Arrancas mis raíces con mucho cuidado, pequeña luz. Casi como si te dolieran."
+
+[sub_resource type="Resource" id="Resource_vmr8zd"]
+script = ExtResource("1_c1fj5")
+text = "Otra vez esa voz… Esta vez la he oído seguro."
+
 [sub_resource type="Resource" id="Resource_dobty"]
 script = ExtResource("1_c1fj5")
 text = "Esos bultos violetas que laten son focos de Penumbra. Tu farol los quema… pero algo saldrá de ellos."
@@ -43,7 +52,7 @@ script = ExtResource("2_ccuxx")
 type = 2
 target = &"fig_2"
 text = "Despierta la tercera higuera"
-intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_8me1m")])
+intro = Array[ExtResource("1_c1fj5")]([SubResource("Resource_v3aeke"), SubResource("Resource_vmr8zd"), SubResource("Resource_8me1m")])
 
 [sub_resource type="Resource" id="Resource_b6n7g"]
 script = ExtResource("1_c1fj5")

@@ -4,6 +4,15 @@
 [ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_2sv1i"]
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_k07y4"]
 
+[sub_resource type="Resource" id="Resource_v7ugjg"]
+script = ExtResource("1_87ax6")
+speaker = &"noctra"
+text = "Él guardaba vuestra luz. Nadie le preguntó si quería."
+
+[sub_resource type="Resource" id="Resource_vpnpvb"]
+script = ExtResource("1_87ax6")
+text = "No le hagas caso. ¡El cristal, rápido!"
+
 [sub_resource type="Resource" id="Resource_iae4p"]
 script = ExtResource("1_87ax6")
 text = "¡El templo está abierto! Al norte, pasada la tercera higuera."
@@ -82,7 +91,7 @@ script = ExtResource("2_2sv1i")
 type = 2
 target = &"crystal"
 text = "Toma el Cristal de Vida"
-intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lkjw7")])
+intro = Array[ExtResource("1_87ax6")]([SubResource("Resource_lkjw7"), SubResource("Resource_v7ugjg"), SubResource("Resource_vpnpvb")])
 
 [sub_resource type="Resource" id="Resource_2c08p"]
 script = ExtResource("1_87ax6")

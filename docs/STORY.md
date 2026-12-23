@@ -176,6 +176,25 @@ tres higueras sagradas: cada una despierta con una misión secundaria y las tres
 | _El mapa de Sefi_ | Secundaria | Encender fogatas | Pistas de esquirlas + oro |
 | _El Templo del Bosque_ | Principal | Tres enigmas, Rey Limo y Ciervo de Ceniza | Cristal de Vida |
 
+### 8.4 Las voces de la región 1 (v1.0)
+
+Para que Noctra no aparezca de golpe al final y Rama no sea sólo quien encarga recados:
+
+| Momento | Quién | Qué deja |
+|---|---|---|
+| Al conocerla (`forest_call`) | Rama | Los guardianes cantaban bajo sus ramas cuando era un brote |
+| 1.ª higuera (`r1_seeds`) | Noctra | Un susurro («Verde otra vez»); Lumo cree que es el viento |
+| Con una y dos higueras (al hablarle) | Rama | Recuerda su nombre entero; la tercera higuera es su hermana |
+| Tras la Raíz Apagada (`r1_corruption`) | Noctra | «Arrancas mis raíces… casi como si te dolieran» |
+| Tras las tres higueras (`r1_clues`) | Rama | La plantaron para vigilar el templo y nunca preguntó qué guardaba |
+| Templo abierto (al hablarle) | Rama | Conoció a Ondra, Cendal y Raíz Vieja; creía que se fueron contentos |
+| Tras el Ciervo (`r1_temple`) | Noctra | «Él guardaba vuestra luz. Nadie le preguntó si quería» |
+| Al entregar el cristal (`r1_heart`) | Rama | Si oyes la voz gris, escúchala un momento: los guardianes no lo hicieron |
+| Tras la Prueba (`r1_dusk`) | Noctra | Algo bajo el templo también la escucha: «pregúntale a la vieja» (lleva al Draco) |
+| Tras el capítulo (al hablarle) | Rama | Alterna frases; con el Draco calmado, se apiada de Sylvaryn |
+
+Nadie dice qué es Noctra: sólo se insinúa que alguien la dejó sin sitio (§5 no avanza).
+
 ### 8.3 Formato de datos (data-driven)
 
 Las misiones serán recursos `.tres` editables, sin código nuevo por misión:

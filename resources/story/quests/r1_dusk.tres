@@ -4,6 +4,20 @@
 [ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_qew4h"]
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_r5uda"]
 
+[sub_resource type="Resource" id="Resource_vxz4xn"]
+script = ExtResource("1_ysvbw")
+speaker = &"noctra"
+text = "Cinco veces me has apartado. Y aun así sigues viniendo a buscarme."
+
+[sub_resource type="Resource" id="Resource_vfg8xm"]
+script = ExtResource("1_ysvbw")
+speaker = &"noctra"
+text = "Bajo el templo late algo que también me escucha. Pregúntale a la vieja por qué."
+
+[sub_resource type="Resource" id="Resource_v6i2po"]
+script = ExtResource("1_ysvbw")
+text = "¿«La vieja»…? ¿Habla de la Abuela Rama?"
+
 [sub_resource type="Resource" id="Resource_7anri"]
 script = ExtResource("1_ysvbw")
 text = "El bosque ha vuelto a brillar… pero noto un frío al suroeste del Claro, donde nadie va."
@@ -44,6 +58,6 @@ objectives = Array[ExtResource("2_qew4h")]([SubResource("Resource_0e7mh"), SubRe
 prerequisites = Array[StringName]([&"r1_heart"])
 auto_start = false
 intro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_7anri"), SubResource("Resource_t6x12")])
-outro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_edbxd")])
+outro = Array[ExtResource("1_ysvbw")]([SubResource("Resource_edbxd"), SubResource("Resource_vxz4xn"), SubResource("Resource_vfg8xm"), SubResource("Resource_v6i2po")])
 reward_xp = 300
 reward_gold = 220

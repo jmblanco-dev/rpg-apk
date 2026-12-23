@@ -275,3 +275,45 @@ func test_guides_open_when_the_action_happens() -> void:
 	assert_eq(story.reach(&"first_level"), [StoryFeatures.ATTRIBUTES] as Array[StringName], "los atributos se abren al subir de nivel")
 	assert_eq(story.reach(&"first_loot"), [StoryFeatures.EQUIPMENT] as Array[StringName], "el inventario, con la primera pieza")
 	assert_eq(story.reach(&"prologue_boss"), [StoryFeatures.TALENTS] as Array[StringName], "el jefe del prólogo sólo abre los talentos")
+
+
+## v1.0: Noctra asoma antes del templo y Rama tiene algo en juego (docs/STORY.md §8.4).
+func test_region_one_voices_are_placed() -> void:
+	var speaks := func(lines: Array, who: StringName, fragment: String) -> bool:
+		for line: DialogueLine in lines:
+			if line.speaker == who and line.text.contains(fragment):
+				return true
+		return false
+	var quest := func(id: String) -> QuestData: return load("res://resources/story/quests/%s.tres" % id)
+	var step := func(q: QuestData, target: StringName) -> Array:
+		for objective in q.objectives:
+			if objective.target == target:
+				return objective.intro
+		return []
+	assert_true(speaks.call(quest.call("r1_seeds").outro, StorySpeakers.NOCTRA, "Verde otra vez"), "Noctra susurra con la 1.ª higuera")
+	assert_true(speaks.call(step.call(quest.call("r1_corruption"), &"fig_2"), StorySpeakers.NOCTRA, "Arrancas mis raíces"), "Noctra habla tras la Raíz Apagada")
+	assert_true(speaks.call(step.call(quest.call("r1_temple"), &"crystal"), StorySpeakers.NOCTRA, "Nadie le preguntó"), "Noctra habla tras el Ciervo")
+	assert_true(speaks.call(quest.call("r1_dusk").outro, StorySpeakers.NOCTRA, "Pregúntale a la vieja"), "Noctra lleva de la Prueba al Draco")
+	assert_true(speaks.call(quest.call("forest_call").outro, StorySpeakers.RAMA, "cantaban bajo mis ramas"), "Rama recuerda a los guardianes")
+	assert_true(speaks.call(quest.call("r1_clues").outro, StorySpeakers.RAMA, "nunca pregunté"), "Rama no sabía qué guardaban")
+	assert_true(speaks.call(quest.call("r1_heart").outro, StorySpeakers.RAMA, "escúchala un momento"), "Rama pide escuchar a la voz")
+
+
+func test_rama_idle_lines_follow_the_story() -> void:
+	var story := StoryProgress.new(_profile())
+	var done := func(ids: Array) -> void:
+		for id: String in ids:
+			story.profile.story["done"][id] = true
+	assert_true(RegionDirector.rama_idle_lines(story, 1, 0, 0)[0].contains("mi nombre entero"), "una higuera: recuerda su nombre")
+	assert_true(RegionDirector.rama_idle_lines(story, 2, 0, 0)[0].contains("Es mi hermana"), "dos higueras: la tercera es su hermana")
+	done.call(["r1_seal"])
+	var open := RegionDirector.rama_idle_lines(story, 3, 3, 0)
+	assert_eq(open.size(), 2, "con el templo abierto, dos frases")
+	assert_true(open[0].contains("Ondra, Cendal y Raíz Vieja"), "habla de los guardianes de las llamas")
+	done.call(["r1_temple", "r1_heart"])
+	var after: Array[String] = []
+	for turn in 2:
+		after.append(RegionDirector.rama_idle_lines(story, 3, 3, turn)[0])
+	assert_true(after[1].contains("higos"), "tras el capítulo alterna frases")
+	done.call(["r1_dragon"])
+	assert_true(RegionDirector.rama_idle_lines(story, 3, 3, 2)[0].contains("Sylvaryn"), "con el Draco calmado habla de él")

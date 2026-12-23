@@ -24,6 +24,8 @@ const ZONE_POLL := 0.25
 const ACHIEVEMENT_COLOR := Color(1.0, 0.86, 0.45)
 const WAYPOINT_HIDE := 4.0
 
+## Veces que se ha hablado con Rama sin misión (alterna sus frases tras el capítulo).
+var _rama_idle := 0
 var main: Node
 var arena: ArenaBuilder
 var player: Player
@@ -836,20 +838,44 @@ func _on_rama_talk(_who: Player) -> void:
 		return
 	if extras.on_rama_talk() or side_quests.on_rama_talk():
 		return
+	var lines := rama_idle_lines(story, state.figs_restored(), state.flames_lit(), _rama_idle)
+	_rama_idle += 1
+	var said: Array[DialogueLine] = []
+	for text: String in lines:
+		said.append(DialogueLine.make(StorySpeakers.RAMA, text))
+	hud.play_dialogue(said)
+
+
+## Lo que dice Rama cuando se le habla sin misión que avisar (v1.0: con más de ella misma).
+## `turn` cuenta las veces que se le ha hablado, para alternar frases tras el capítulo.
+static func rama_idle_lines(story: StoryProgress, figs: int, flames: int, turn: int) -> Array[String]:
 	var line := "Tres higueras sagradas sostienen este bosque. Mientras duerman, el gris seguirá avanzando."
 	if story.is_done(&"r1_heart"):
-		line = "Mira cómo brilla todo, pequeño farol. Este bosque te debe la vida."
+		var pool: Array[String] = [
+			"Mira cómo brilla todo, pequeño farol. Este bosque te debe la vida.",
+			"Los higos de este año saldrán dulces. Guárdame uno cuando vuelvas.",
+		]
+		if story.is_done(&"r1_dragon"):
+			pool.append("¿Sylvaryn sueña gris otra vez? Pobre criatura… sueña por todos nosotros.")
+		line = pool[turn % pool.size()]
 	elif story.is_done(&"r1_temple"):
 		line = "¿Lo has traído? Acércate, que lo sienta entre las raíces."
-	elif _temple_open():
-		line = "Fuego, piedra y luz: así se abren las puertas del templo. Lee lo que dejaron en sus muros."
+	elif story.is_done(&"r1_seal"):
+		return [
+			"¿Te han hablado Ondra, Cendal y Raíz Vieja? Yo era un brote cuando se fueron. Siempre creí que se habían ido contentos.",
+			"Fuego, piedra y luz: así se abren las puertas del templo. Lee lo que dejaron en sus muros.",
+		]
 	elif story.is_active(&"r1_seal"):
-		line = "Llevas %d de las tres llamas. Tras el agua, en lo alto de la ceniza y bajo la tierra: ahí duermen." % state.flames_lit()
+		line = "Llevas %d de las tres llamas. Tras el agua, en lo alto de la ceniza y bajo la tierra: ahí duermen." % flames
 	elif story.is_done(&"r1_clues") and not story.is_done(&"r1_sefi"):
 		line = "Antes del templo, busca a Sefi. Sin su mapa no darías con las llamas de los guardianes."
-	elif state.figs_restored() > 0:
-		line = "Ya noto la savia en %d de las higueras. Sigue, que el templo escucha." % state.figs_restored()
-	hud.play_dialogue([DialogueLine.make(StorySpeakers.RAMA, line)] as Array[DialogueLine])
+	elif figs == 1:
+		line = "Una despierta… y me he acordado de mi nombre entero. Hacía años que se me escapaba."
+	elif figs == 2:
+		line = "Dos. Ya oigo a los pájaros del sur. Falta la de la ciénaga, la más vieja. Es mi hermana: tráemela de vuelta."
+	elif figs >= 3:
+		line = "Ya noto la savia en las tres higueras. Sigue, que el templo escucha."
+	return [line]
 
 
 func _on_sefi_talk(_who: Player) -> void:
@@ -1002,7 +1028,7 @@ func _on_flame(_who: Player, id: StringName) -> void:
 		# v0.75.0: Noctra asoma por primera vez (STORY.md §4): no amenaza, observa.
 		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Tres llamas… Hacía mucho que nadie las despertaba."))
 		lines.append(DialogueLine.make(StorySpeakers.NOCTRA, "Entra en su templo, pequeña luz. Lee lo que callaron. Después, hablaremos."))
-		lines.append(DialogueLine.make(StorySpeakers.LUMO, "¿Has oído eso? Esa voz… venía de la sombra de la llama. ¡No me gusta nada!"))
+		lines.append(DialogueLine.make(StorySpeakers.LUMO, "Esa voz otra vez… y ahora venía de la sombra de la llama. ¡No me gusta nada!"))
 		_noctra_shadow(flame.global_position)
 	hud.play_dialogue(lines)
 	story.notify(QuestObjective.Type.REACH, &"guardian_flame")

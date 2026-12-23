@@ -434,3 +434,17 @@ Herramienta nueva: `tools/preview/capture_dragon.gd` (fotos del Draco en guardia
 franja del picado y pulso). Sin jugar a mano: falta ajustar el daño y los tiempos jugando,
 y verificar en Android.
 
+## 17. Fase I (las voces de Noctra y Rama)
+
+Tras el resumen de la historia, lo más flojo era que Noctra sólo hablaba en los jefes y que
+Rama casi sólo encargaba recados. Se añadieron unas 20 frases en diez momentos
+(tabla en `docs/STORY.md` §8.4), sin tocar misiones, recompensas ni estructura.
+
+| Cambio | Estado |
+|---|---|
+| Noctra en la 1.ª higuera, tras la Raíz Apagada, tras el Ciervo y tras la Prueba | Implementado · Probado (unitaria) |
+| Rama: recuerdo de los guardianes, su nombre, su hermana (3.ª higuera), los guardianes de las llamas, «escúchala», frases tras el capítulo | Implementado · Probado (unitaria) |
+| Lumo reacciona a la voz que ya ha oído antes (llamas) | Implementado |
+
+Sin jugar a mano: falta leerlas en su momento en el móvil.
+

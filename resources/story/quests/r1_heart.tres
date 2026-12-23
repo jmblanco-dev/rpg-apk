@@ -4,6 +4,11 @@
 [ext_resource type="Script" path="res://scripts/story/quest_objective.gd" id="2_j1vd8"]
 [ext_resource type="Script" path="res://scripts/story/quest_data.gd" id="3_anuel"]
 
+[sub_resource type="Resource" id="Resource_vf8t1l"]
+script = ExtResource("1_qcw4t")
+speaker = &"rama"
+text = "Una cosa, pequeño farol. Si vuelves a oír esa voz gris… escúchala un momento. Los guardianes nunca lo hicieron."
+
 [sub_resource type="Resource" id="Resource_31df5"]
 script = ExtResource("2_j1vd8")
 type = 3
@@ -38,7 +43,7 @@ summary = "El Cristal de Vida debe volver a la Abuela Rama."
 giver = &"rama"
 objectives = Array[ExtResource("2_j1vd8")]([SubResource("Resource_31df5")])
 prerequisites = Array[StringName]([&"r1_temple"])
-outro = Array[ExtResource("1_qcw4t")]([SubResource("Resource_cyryy"), SubResource("Resource_5r4w5"), SubResource("Resource_nrm2w"), SubResource("Resource_5xsr3")])
+outro = Array[ExtResource("1_qcw4t")]([SubResource("Resource_cyryy"), SubResource("Resource_5r4w5"), SubResource("Resource_nrm2w"), SubResource("Resource_vf8t1l"), SubResource("Resource_5xsr3")])
 reward_xp = 300
 reward_gold = 150
 milestones = Array[StringName]([&"chapter1_done"])
