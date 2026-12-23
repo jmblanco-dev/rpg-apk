@@ -1,7 +1,7 @@
 extends SceneTree
 ## Fotos del combate de Sylvaryn (v1.0) en la Hondonada, con el héroe delante del nido y
 ## cada ataque forzado: en guardia, raíces que persiguen, franja del picado y Pulso de
-## Penumbra (con la Marea gris encima).
+## Penumbra (con la Marea gris encima); y en la Penumbra, las raíces y el coletazo.
 ##
 ##   Godot --path . -s res://tools/preview/capture_dragon.gd
 ##
@@ -68,7 +68,7 @@ func _run() -> void:
 	# Espera a una raíz a punto de brotar (las puntas ya asoman).
 	for i in 240:
 		hud.dialogue.skip_all()
-		if not ai._seeds.is_empty() and float(ai._seeds[0]["time"]) >= ai.root_fuse * 0.75:
+		if not ai._seeds.is_empty() and float(ai._seeds[0]["time"]) >= ai.windup(ai.root_fuse) * 0.75:
 			break
 		await process_frame
 	await _shot("dragon_roots_warn")
@@ -92,7 +92,7 @@ func _run() -> void:
 	hero.global_position = Vector3(dragon.global_position.x, 0, dragon.global_position.z) + Vector3(0, 0, 6.0)
 	for i in 200:
 		hud.dialogue.skip_all()
-		if ai.state == SylvarynAI.State.LAND_WINDUP and ai.state_time >= ai.land_windup * 0.8:
+		if ai.state == SylvarynAI.State.LAND_WINDUP and ai.state_time >= ai.windup(ai.land_windup) * 0.8:
 			break
 		await process_frame
 	await _shot("dragon_dive")
@@ -103,12 +103,43 @@ func _run() -> void:
 		await process_frame
 	ai.phase = 3
 	(dragon.model as SylvarynModel).set_penumbra(true)
+	# En el centro del nido: si se ha ido al borde, las rocas tapan al héroe.
+	dragon.global_position = Vector3(nest.x, dragon.global_position.y, nest.z)
 	hero.global_position = dragon.global_position + Vector3(0, 0, 6.0)
 	ai._begin_pulse()
-	await _hold(hud, roundi(ai.pulse_windup * 30.0))
+	await _hold(hud, roundi(ai.windup(ai.pulse_windup) * 30.0))
 	await _shot("dragon_pulse_windup")
-	await _hold(hud, roundi(ai.pulse_windup * 30.0) + 24)
+	await _hold(hud, roundi(ai.windup(ai.pulse_windup) * 30.0) + 24)
 	await _shot("dragon_pulse")
+	await _hold(hud, 30)
+	await _shot("dragon_pulse_third")
+	# Penumbra (v1.0): raíces más amplias y seguidas, y el coletazo con su alcance mayor.
+	for i in 400:
+		if ai.state == SylvarynAI.State.CHASE or ai.state == SylvarynAI.State.RECOVER:
+			break
+		await process_frame
+	ai._pulse_timer = 99.0
+	hero.global_position = dragon.global_position + Vector3(1.5, 0, 8.5)
+	ai._begin_roots()
+	for i in 300:
+		hud.dialogue.skip_all()
+		hero.global_position += Vector3(0.05, 0, 0)
+		if ai._seeds.size() >= 3:
+			break
+		await process_frame
+	await _shot("dragon_roots_penumbra")
+	for i in 400:
+		if ai.state == SylvarynAI.State.CHASE or ai.state == SylvarynAI.State.RECOVER:
+			break
+		await process_frame
+	dragon.global_position = Vector3(nest.x, dragon.global_position.y, nest.z)
+	hero.global_position = dragon.global_position + Vector3(0, 0, 5.0)
+	# La cámara tarda en llegar tras mover al héroe de golpe.
+	ai._cooldown = 99.0
+	await _hold(hud, 45)
+	ai._begin_tail()
+	await _hold(hud, roundi(ai.windup(ai.tail_windup) * 30.0 * 0.7))
+	await _shot("dragon_tail_penumbra")
 	GameSession.delete_hero()
 	quit()
 

@@ -951,3 +951,23 @@ Ningún campamento pide aún una poción por sí solo; encadenados sin descansar
 Los números de las élites son sin el ×1,3 de campamento (el bot las saca sueltas).
 Pruebas: la unitaria de élites comprueba que pegan más y que salen en torno a `CHANCE`; el
 smoke comprueba el daño de un enemigo de campamento. Sin probar a mano ni en Android.
+
+## 41. Ritmo de la región con la dificultad nueva y avisos del Draco en pantalla
+
+**Ritmo y economía (sin cambios).** `time_budget` y `xp_budget` siguen igual: la
+experiencia de los enemigos no ha cambiado (sólo hay algo más de élites). La región dura
+unas 2 h 49 min y se llega a los jefes a los niveles 7, 9, 10 y 12, como en los duelos de
+§29–33. El daño extra no obliga a comprar más:
+- Un campamento de tres da unos 15 de oro más el botín. Ahora quita hasta un 44 % de la
+  vida, pero entre campamentos se recupera sola y las hogueras curan gratis.
+- Una poción cuesta 20 de oro y cura un 35 %.
+- Un jefe sin esquivar gasta 1–3 pociones (20–60 de oro); el jefe da 20–60 de oro por su
+  bonificación de jefe.
+
+**Avisos del Draco** (`capture_dragon.gd`, ahora con los tiempos de `windup()` y tres tomas
+nuevas: tercer anillo del pulso, raíces y coletazo en la Penumbra):
+- la franja del picado, el pulso de tres anillos y el coletazo de 5,75 m se leen bien;
+- las marcas crecen con el golpe;
+- nada queda tapado por el HUD.
+
+Inspeccionado visualmente; sin probar en Android.
