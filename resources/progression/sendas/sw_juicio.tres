@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_2150r"]
+
+[resource]
+script = ExtResource("1_2150r")
+id = &"sw_juicio"
+display_name = "Juicio"
+motto = "Castiga cada error"
+description = "Aprovechas cada bloqueo y cada aturdimiento para dar un golpe que duele."
+color = Color(1, 0.85, 0.4, 1)
+icon = &"judgment"
+lane = 2
+rule_talent = &"sw_juicio_rule"
+upcoming = PackedStringArray("Embestida → Embestida del juez", "Salto del Juicio → Martillo del juicio", "Cumbre: Última palabra")

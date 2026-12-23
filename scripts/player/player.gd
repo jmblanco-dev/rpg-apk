@@ -30,6 +30,8 @@ signal died
 var progression: CharacterProgression
 ## Pasivas del equipo puesto (Arma, Guantes, Collar, Anillo).
 var passives := GearPassiveRunner.new()
+## v1.0: la regla de la senda de talentos que sigue con el arma puesta (docs/TALENTS.md).
+var sendas := SendaRules.new()
 var stats: CharacterStats
 var stamina: float = 0.0
 ## Energía: la gastan las habilidades mágicas. Máximo por Espíritu.
@@ -81,6 +83,7 @@ func _ready() -> void:
 	passives.setup(stats, _passive_heal, _passive_energy, health.get_ratio)
 	passives.rebuild(progression.inventory)
 	passives.triggered.connect(_on_passive_triggered)
+	sendas.setup(self)
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	progression.leveled_up.connect(_on_leveled_up)
@@ -96,8 +99,12 @@ func _ready() -> void:
 	animator.setup(self)
 	combat.enemy_hit.connect(_on_enemy_hit)
 	combat.hit_dealt.connect(_on_hit_dealt)
-	dodge.dodge_started.connect(func(_direction: Vector3) -> void: passives.notify(GearPassive.Trigger.DODGE))
-	skills.skill_started.connect(func(_skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void: passives.notify(GearPassive.Trigger.SKILL))
+	dodge.dodge_started.connect(func(_direction: Vector3) -> void:
+		passives.notify(GearPassive.Trigger.DODGE)
+		sendas.on_dodge())
+	skills.skill_started.connect(func(skill: WeaponSkill, _slot: PlayerSkill.Slot) -> void:
+		passives.notify(GearPassive.Trigger.SKILL)
+		sendas.on_skill_started(skill))
 	combat.attack_started.connect(func(_target: Enemy, _duration: float, finisher: bool, _combo: int) -> void:
 		Sfx.play_weapon(Sfx.SWING, weapon_family(), 2.0 if finisher else 0.0))
 	skills.skill_started.connect(func(skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
@@ -338,6 +345,7 @@ func _physics_process(delta: float) -> void:
 		_update_facing(delta)
 		return
 	passives.tick(delta)
+	sendas.tick(delta)
 	move_input = _read_move_input()
 	if _skill_requested >= 0:
 		var slot := _skill_requested as PlayerSkill.Slot
@@ -597,10 +605,13 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float, 
 			CombatFX.floating_text(global_position + Vector3(0, 1.8, 0), "¡Esquivado!", Color(0.55, 0.95, 1.0))
 		return false
 	var passive := equipment.get_weapon_data().passive if equipment.get_weapon_data() else null
-	if not tick and passive and randf() < passive.block_chance_against(self, source_position):
+	# v1.0: el Baluarte suma bloqueo, pero sólo donde la Guardia ya cubre (de frente).
+	var block_chance := passive.block_chance_against(self, source_position) if passive and not tick else 0.0
+	if block_chance > 0.0 and randf() < block_chance + sendas.block_bonus():
 		_show_block(source_position)
 		health.grant_iframes(0.15)
 		passives.notify(GearPassive.Trigger.BLOCK)
+		sendas.on_block(source_position)
 		return false
 	# Sin golpes de una sola vez (prompt de combate): un golpe no quita más de
 	# MAX_HIT_FRACTION de la vida máxima, ni el de un jefe.
@@ -645,6 +656,7 @@ func _on_damaged(amount: int, source_position: Vector3) -> void:
 	CombatFX.damage_number(global_position + Vector3(0, 1.7, 0), amount, false, Color(1.0, 0.35, 0.3))
 	if _ticking:
 		return
+	sendas.on_damaged(source_position)
 	CombatFX.shake(0.55)
 	GameSettings.vibrate(GameSettings.Haptic.HURT)
 	Sfx.play(Sfx.HURT)

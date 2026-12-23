@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_d2wmm"]
+
+[resource]
+script = ExtResource("1_d2wmm")
+id = &"st_ascua"
+path = 3
+display_name = "Ascua"
+motto = "Quema y arrasa"
+description = "Todo lo que tocas arde. Daño constante que se reparte por todo el grupo de enemigos."
+color = Color(1, 0.52, 0.18, 1)
+icon = &"flame"
+status = 0
+rule_talent = &"st_ascua_rule"
+upcoming = PackedStringArray("Esfera de Éter → Esfera de ascuas", "Rayo arcano → Rayo solar", "Cumbre: Combustión")

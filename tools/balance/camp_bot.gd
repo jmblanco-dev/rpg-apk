@@ -9,9 +9,17 @@ extends SceneTree
 ## a 1, cuenta una «caída» y se cura del todo (así se ve cuántas veces habría muerto).
 ## Antes de cada campamento se cura y rellena las pociones.
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites] [--sendas [--horde]]
 ##
 ## Sin --elites sólo los campamentos; con --elites sólo los élites (en el bosque).
+##
+## Con --sendas (v1.0, docs/TALENTS.md): cada clase, con su arma básica y su conjunto
+## estándar Poco común, tres veces: sin senda y con cada una de sus dos sendas. A nivel 10
+## (cinco puntos de talento: tres pasivos y la habilidad del árbol, más un pasivo o la regla
+## de la senda). Aquí los estados valen enteros: contra los jefes, la mitad (boss_duel.gd).
+## Los campamentos del templo caen en uno o dos segundos y no separan nada: con --horde, en
+## vez de campamentos, un grupo de ocho enemigos del nivel del héroe (12: con la forma de
+## la habilidad), uno de ellos jefe de grupo, tres veces por equipo.
 
 const SAVE_DIR := "user://tests/camp_bot"
 const LIMIT_SECONDS := 90.0
@@ -21,6 +29,29 @@ const BUILDS := {
 	"dagas": {"weapon": &"twin_daggers", "armor": [&"rogue_hood", &"rogue_jerkin", &"rogue_gloves", &"rogue_breeches", &"rogue_boots"], "split": {&"agility": 0.6, &"vitality": 0.4}},
 	"espada": {"weapon": &"knight_sword", "armor": [&"squire_helm", &"squire_plate", &"squire_gauntlets", &"squire_greaves", &"squire_sabatons"], "split": {&"strength": 0.5, &"vitality": 0.5}},
 }
+## Sendas (--sendas): [prefijo de la rama, arma, conjunto, reparto de atributos, senda o ""].
+const SENDA_LEVEL := 10
+const SENDA_BUILDS := {
+	"caballero": ["sw", &"knight_sword", &"stone_guardian", {&"strength": 0.5, &"vitality": 0.5}, &""],
+	"baluarte": ["sw", &"knight_sword", &"stone_guardian", {&"strength": 0.5, &"vitality": 0.5}, &"sw_baluarte"],
+	"juicio": ["sw", &"knight_sword", &"stone_guardian", {&"strength": 0.5, &"vitality": 0.5}, &"sw_juicio"],
+	"bárbaro": ["gs", &"greatsword", &"berserker_fury", {&"strength": 0.6, &"vitality": 0.4}, &""],
+	"furia": ["gs", &"greatsword", &"berserker_fury", {&"strength": 0.6, &"vitality": 0.4}, &"gs_furia"],
+	"coloso": ["gs", &"greatsword", &"berserker_fury", {&"strength": 0.6, &"vitality": 0.4}, &"gs_coloso"],
+	"pícaro": ["dg", &"twin_daggers", &"duelist_edge", {&"agility": 0.6, &"vitality": 0.4}, &""],
+	"veneno": ["dg", &"twin_daggers", &"duelist_edge", {&"agility": 0.6, &"vitality": 0.4}, &"dg_veneno"],
+	"sombra": ["dg", &"twin_daggers", &"duelist_edge", {&"agility": 0.6, &"vitality": 0.4}, &"dg_sombra"],
+	"mago": ["st", &"arcane_staff", &"ether_mantle", {&"intellect": 0.6, &"vitality": 0.4}, &""],
+	"ascua": ["st", &"arcane_staff", &"ether_mantle", {&"intellect": 0.6, &"vitality": 0.4}, &"st_ascua"],
+	"escarcha": ["st", &"arcane_staff", &"ether_mantle", {&"intellect": 0.6, &"vitality": 0.4}, &"st_escarcha"],
+	"arquero": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &""],
+	"halcón": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_halcon"],
+	"zarza": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_zarza"],
+}
+## Horda (--sendas --horde): quiénes salen (el primero, de jefe de grupo) y a qué nivel.
+const HORDE := [&"beetle", &"wolf", &"wolf", &"wolf", &"beetle", &"wraith", &"wolf", &"wraith"]
+const HORDE_LEVEL := 12
+const HORDE_RUNS := 3
 ## Variantes de un mismo enemigo para comparar élites: "" normal, "leader" jefe de grupo.
 const ELITE_KINDS := [&"", &"leader", EliteAffix.SWIFT, EliteAffix.ARMORED, EliteAffix.VENOM, EliteAffix.SPLITTER, EliteAffix.VAMPIRIC]
 
@@ -36,7 +67,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[0] if args.size() > 0 and not args[0].begins_with("--") else ""
-	var builds: Array = BUILDS.keys()
+	var builds: Array = SENDA_BUILDS.keys() if args.has("--sendas") else BUILDS.keys()
 	if args.has("--build"):
 		builds = [args[args.find("--build") + 1]]
 	# Campamentos siempre iguales: los élites al azar se miden aparte.
@@ -45,11 +76,17 @@ func _run() -> void:
 		await _elites(builds)
 		quit()
 		return
+	if args.has("--horde"):
+		await _horde(builds)
+		quit()
+		return
 	print("Lugar | nivel | equipo | campamento | miembros | resultado | tiempo | vida perdida (golpe más fuerte) | pociones | caídas")
 	for entry: Array in PLACES:
 		if only != "" and entry[0] != only:
 			continue
 		for build: String in builds:
+			if SENDA_BUILDS.has(build):
+				entry = [entry[0], SENDA_LEVEL]
 			await _load(entry[0], entry[1], build)
 			for i in _spawner.camps.size():
 				if args.has("--camp") and i != int(args[args.find("--camp") + 1]):
@@ -60,8 +97,33 @@ func _run() -> void:
 	quit()
 
 
+## Un equipo de SENDA_BUILDS con la forma de los de BUILDS.
+func _senda_build(build_name: String) -> Dictionary:
+	var entry: Array = SENDA_BUILDS[build_name]
+	return {"weapon": entry[1], "armor": Array(GearSetCatalog.get_default().find(entry[2]).pieces), "split": entry[3]}
+
+
+## Los puntos de talento del nivel en la rama del arma: tres pasivos, la primera habilidad
+## (puesta en su ranura) y, con lo que quede, la regla de la senda o un pasivo más.
+func _learn_senda(progression: CharacterProgression, prefix: String, senda: StringName) -> void:
+	var passive := StringName("%s_p1" % prefix)
+	var skill_node: TalentData = null
+	for talent in progression.catalog.talents:
+		if talent.is_skill_node() and String(talent.id).begins_with(prefix + "_") and talent.required_path_points == 3:
+			skill_node = talent
+	var ids: Array[StringName] = [passive, passive, passive, skill_node.id]
+	ids.append_array([passive, passive] if senda == &"" else [StringName("%s_rule" % senda), StringName("%s_form1" % senda)])
+	for id in ids:
+		if progression.talents.points_available() <= 0:
+			break
+		var problem := progression.invest_talent(id)
+		if problem != "":
+			push_error("camp_bot --sendas: %s → %s" % [id, problem])
+	progression.select_skill(skill_node.path, 0, skill_node.unlocks_skill)
+
+
 func _load(place: String, level: int, build_name: String) -> void:
-	var build: Dictionary = BUILDS[build_name]
+	var build: Dictionary = BUILDS[build_name] if BUILDS.has(build_name) else _senda_build(build_name)
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.delete_hero()
 	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
@@ -97,6 +159,8 @@ func _load(place: String, level: int, build_name: String) -> void:
 		left -= changes[attribute]
 	changes[build.split.keys()[0]] += left
 	progression.attributes.apply(changes)
+	if SENDA_BUILDS.has(build_name):
+		_learn_senda(progression, SENDA_BUILDS[build_name][0], SENDA_BUILDS[build_name][4])
 	_hero.health.min_health = 1
 	_spawner.set_process(false)
 	_spawner.set_physics_process(false)
@@ -208,6 +272,36 @@ func _elites(builds: Array) -> void:
 						total += float(row[key])
 					return total / rows.size()
 				print("%s | %s | %s | %.1f s | %.0f %% (%.0f %%) | %.1f | %.1f" % [build, id, kind if kind != &"" else "normal", avg.call("time"), avg.call("lost"), avg.call("biggest"), avg.call("potions"), avg.call("falls")])
+
+
+## Horda: cada equipo contra el mismo grupo grande, HORDE_RUNS veces.
+func _horde(builds: Array) -> void:
+	print("Equipo | resultado | tiempo | vida perdida | pociones | caídas   (cada pelea)")
+	for build: String in builds:
+		await _load("forest", HORDE_LEVEL, build)
+		EnemyScaling.zone_levels = Vector2i(HORDE_LEVEL, HORDE_LEVEL)
+		var rows: Array[Dictionary] = []
+		for run in HORDE_RUNS:
+			rows.append(await _fight_horde())
+		var column := func(key: String, format: String) -> String:
+			var parts: PackedStringArray = []
+			for row in rows:
+				parts.append(format % row[key])
+			return " · ".join(parts)
+		print("%s | %s | %s s | %s %% | %s | %s" % [build, column.call("result", "%s"), column.call("time", "%.0f"), column.call("lost", "%d"), column.call("potions", "%d"), column.call("falls", "%d")])
+
+
+func _fight_horde() -> Dictionary:
+	await _clear_enemies()
+	var center := _spawner._free_near(Vector3(_hero.global_position.x + 7.0, 0, _hero.global_position.z))
+	for k in HORDE.size():
+		var scene: PackedScene = _spawner.camp_scenes.get(HORDE[k])
+		var enemy := scene.instantiate() as Enemy
+		if k == 0:
+			enemy.data = enemy.data.as_leader("Jefe de prueba")
+		var angle := TAU * k / HORDE.size()
+		_spawner.add_extra(enemy, center + Vector3(cos(angle), 0, sin(angle)) * 2.6)
+	return await _fight(func() -> bool: return _alive_near(center, 40.0) == 0)
 
 
 func _fight_one(scene: PackedScene, kind: StringName) -> Dictionary:

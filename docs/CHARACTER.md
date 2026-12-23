@@ -114,23 +114,35 @@ Al tocar una se abre su árbol: cada fila es un umbral de puntos en esa rama (`r
 y la columna la da `tree_column`. Entre filas, una «puerta» muestra los puntos que faltan. El detalle
 del talento elegido tiene el efecto actual y el siguiente, y el botón «Aprender».
 
-## 4. Talentos, habilidades y sets (sistema de personaje, v0.46.0)
+## 4. Talentos, habilidades y sets (sistema de personaje, v0.46.0; sendas, v1.0)
 
 Sin clases: la clase sólo da el equipo inicial y la afinidad (+25 % de maestría con su arma).
 
 **Ramas.** Una por arma (espada y escudo, mandoble, dagas, bastón y arco), todas de **42 puntos**:
 justo los que hay al nivel 80 (1 punto cada nivel par + 1 extra en el 40 y en el 80). Se pueden
 repartir entre ramas, pero **sólo se puede completar una** (`TalentTree.check_invest` lo impide).
-Las genera `tools/progression/make_talents.gd`. Forma de todas (umbral = puntos en la rama):
+Las genera `tools/progression/make_talents.gd`.
 
-| Umbral | Nodos |
-|---|---|
-| 0 | 2 **generales** (3 + 3) y un pasivo (5) |
-| 8 | **habilidad estándar**, pasivo (5) y un general (2) |
-| 16 | pasivo que pide **30 del atributo principal** (5) y pasivo (3) |
-| 22 | **ulti** y pasivo (3) |
-| 28 | tercera **habilidad estándar** y pasivo (5) |
-| 34 | pasivo cumbre que pide **60 del atributo principal** (5) |
+**Sendas (v1.0).** Cada rama se bifurca en **dos sendas** y se sigue una: Baluarte o Juicio,
+Furia o Coloso, Veneno o Sombra, Ascua o Escarcha, Halcón o Zarza. Una senda da una **regla** que
+cambia el golpe básico y **formas** que transforman las habilidades del arma. El diseño completo,
+los estados de los enemigos y lo que queda para la fase 2 están en **[TALENTS.md](TALENTS.md)**.
+
+Forma de todas las ramas (umbral = puntos en la rama; la fila de arriba y la de abajo son los
+carriles de las dos sendas):
+
+| Umbral | Arriba | Centro | Abajo |
+|---|---|---|---|
+| 0 | **general** (3) | pasivo (5) | **general** (3) |
+| 3 | **regla** de la senda A (1) | primera **habilidad estándar** (1) | **regla** de la senda B (1) |
+| 5 | **forma** de esa habilidad en A (1) | pasivo (5) | **forma** en B (1) |
+| 16 | pasivo que pide **30 del atributo principal** (5) | variante de la inicial (1) | pasivo (2) |
+| 22 | pasivo (3) | **ulti** (1) | **general** (2) |
+| 28 | pasivo (3) | tercera **habilidad estándar** (1) | |
+| 34 | | pasivo cumbre que pide **60 del atributo principal** (5) | |
+
+El primer umbral es **3** (v1.0; antes 5 y, antes, 8): con los seis puntos del nivel 12 se llega a
+la habilidad, a la regla de la senda y a su forma.
 
 - Los pasivos de una rama **sólo valen con su arma** puesta; los **generales**, con cualquiera (para
   híbridos: así los puntos fuera de tu rama aportan algo). `TalentTree.build_modifiers(style)`.
@@ -138,6 +150,8 @@ Las genera `tools/progression/make_talents.gd`. Forma de todas (umbral = puntos 
   tenerlos).
 - Gastar puntos nuevos, en cualquier sitio; **reiniciar** talentos o atributos (gratis), **sólo en la
   Plaza del Corazón** (`CharacterProgression.at_base`).
+- **Una senda por rama**: con un nodo de una, los de la otra no se pueden aprender. Para cambiar de
+  senda se reinician los talentos (gratis, en la Plaza).
 
 **Habilidades.** Cada arma tiene 3 estándar y 2 ultis: la estándar y la ulti iniciales del arma y tres
 más en su rama (`SkillCatalog`, `resources/progression/skills/`). Dos ranuras fijas: **estándar** y
@@ -153,6 +167,9 @@ continua) y `LineSkill` (franja o rayo).
 | Dagas | Abanico de cuchillas · Paso sombrío | Tormenta de cuchillas |
 | Bastón | Nova de escarcha · Destello | Rayo arcano |
 | Arco | Flecha helada · Retirada | Flecha estelar |
+
+La primera estándar de cada rama tiene **dos formas**, una por senda (p. ej. Nova de escarcha →
+Nova ígnea o Nova glacial): se aplican solas mientras su nodo esté activo (`PlayerSkill.get_skill`).
 
 **Maestría (prompt 5: mejora, no desbloquea).** Cada nivel de maestría da **+5 % de daño y −3 % de
 recarga a todas las habilidades** de esa arma (`CharacterProgression.skill_power` / `skill_cooldown`).

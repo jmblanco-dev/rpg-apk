@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_qt34t"]
+
+[resource]
+script = ExtResource("1_qt34t")
+id = &"bw_halcon"
+path = 4
+display_name = "Halcón"
+motto = "Un blanco, un disparo"
+description = "Te centras en un enemigo y cada flecha le duele más que la anterior. Para jefes y élites."
+color = Color(1, 0.88, 0.45, 1)
+icon = &"crosshair"
+rule_talent = &"bw_halcon_rule"
+upcoming = PackedStringArray("Disparo perforante → Disparo certero", "Flecha estelar → Flecha del cénit", "Cumbre: Presa marcada")

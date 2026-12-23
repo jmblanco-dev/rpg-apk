@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_ovmi6"]
+
+[resource]
+script = ExtResource("1_ovmi6")
+id = &"dg_veneno_form1"
+style = 2
+display_name = "Abanico ponzoñoso"
+description = "Abanico de cuchillas detona el Veneno y deja tres cargas nuevas en cada enemigo que atraviesa."
+overrides = {
+"color": Color(0.6, 0.95, 0.3, 1),
+"projectile:color": Color(0.6, 0.95, 0.3, 1),
+"projectile:status": 2,
+"projectile:status_stacks": 3
+}
+senda = &"dg_veneno"
+base_skill = &"dg_blade_fan"

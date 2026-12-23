@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_wmdg2"]
+
+[resource]
+script = ExtResource("1_wmdg2")
+id = &"gs_furia_form1"
+style = 1
+display_name = "Tajo sangriento"
+description = "Tajo ascendente ya no aturde: pega un 30 % más y te cura un 5 % de la vida por cada enemigo que alcanza (hasta tres)."
+overrides = {
+"color": Color(1, 0.36, 0.26, 1),
+"damage_multiplier": 2.6,
+"fx_color": Color(1, 0.36, 0.26, 1),
+"heal_per_hit": 0.05,
+"stun_time": 0.0
+}
+senda = &"gs_furia"
+base_skill = &"gs_rising_cleave"

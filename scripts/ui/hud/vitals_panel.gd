@@ -27,6 +27,9 @@ var _energy: float = 1.0
 var _energy_target: float = 1.0
 var _uses_energy: bool = false
 var _stacks: int = 0
+## v1.0: la senda activa y las cargas de su regla (SendaRules.charge), para su fila.
+var _senda: SendaData
+var _senda_charge := Vector2i.ZERO
 var _time: float = 0.0
 
 
@@ -74,6 +77,12 @@ func poll() -> void:
 	var stacks := passive.get_display_stacks(_player.combat) if passive else 0
 	if stacks != _stacks:
 		_stacks = stacks
+		queue_redraw()
+	var senda := _player.sendas.current()
+	var charge := _player.sendas.charge()
+	if senda != _senda or charge != _senda_charge:
+		_senda = senda
+		_senda_charge = charge
 		queue_redraw()
 	# La energía se sigue a mano en algunos sitios (tests, efectos): se resincroniza.
 	var energy := _player.energy / _player.get_max_energy()
@@ -245,10 +254,28 @@ func _draw_energy(rect: Rect2) -> void:
 ## Cargas de la pasiva del arma (Impulso, Sobrecarga…), debajo de las barras.
 func _draw_passive(below: float) -> void:
 	var passive := _passive()
+	var y := below + 13.0
+	var x := HP_RECT.position.x
 	if passive:
-		var y := below + 13.0
 		var label := passive.display_name.to_upper()
-		UiStyle.text(_batch, Vector2(HP_RECT.position.x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
-		var pip_x := HP_RECT.position.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
+		UiStyle.text(_batch, Vector2(x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		x += UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
 		for i in passive.get_max_stacks():
-			HudArt.diamond(_batch, Vector2(pip_x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))
+			HudArt.diamond(_batch, Vector2(x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))
+		x += passive.get_max_stacks() * 17.0 + 6.0
+	_draw_senda(Vector2(x, y))
+
+
+## La senda que sigue con este arma (v1.0), en su color, y las cargas de su regla si las
+## tiene: la Sentencia o el Golpe desde la sombra listos, las flechas del Ojo de halcón,
+## las que faltan para la de zarza. En la misma fila que la pasiva del arma, a su derecha:
+## debajo no cabe en la placa.
+func _draw_senda(at: Vector2) -> void:
+	if _senda == null:
+		return
+	var label := _senda.display_name.to_upper()
+	var color := _senda.color.lightened(0.15)
+	UiStyle.text(_batch, Vector2(at.x, at.y + 5), label, 12, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	var pip_x := at.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
+	for i in _senda_charge.y:
+		HudArt.diamond(_batch, Vector2(pip_x + i * 17.0, at.y), 4.5, color if i < _senda_charge.x else Color(0.3, 0.27, 0.38))

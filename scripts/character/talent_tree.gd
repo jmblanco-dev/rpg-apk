@@ -14,6 +14,8 @@ extends RefCounted
 ##     generales (TalentData.general). Ver build_modifiers().
 ##   - Los nodos que piden atributos quedan inactivos si ya no se cumplen.
 ##   - Desbloquear (habilidades y variantes) es SÓLO del árbol; la maestría mejora (prompt 5).
+##   - v1.0: cada rama se bifurca en dos SENDAS (SendaData). Se sigue una: con un nodo de
+##     una senda, los de la otra no se pueden aprender. Llenar la rama = tronco + una senda.
 ## TODO(prompt 5, pendiente — no implementar sin que lo pida el usuario): nodos mixtos que piden puntos en DOS
 ## atributos a la vez, para builds híbridas (docs/PENDING.md).
 
@@ -102,6 +104,12 @@ func check_invest(id: StringName, ignore_points: bool = false) -> String:
 			return "Requiere «%s»." % (other.display_name if other else String(required))
 	if not meets_attributes(talent):
 		return talent.describe_requirements() + "."
+	# v1.0: una senda por rama. Con un nodo de una, los de la otra quedan cerrados.
+	if talent.senda != &"":
+		var followed := chosen_senda(talent.path)
+		if followed != &"" and followed != talent.senda:
+			var other_senda := catalog.senda(followed)
+			return "Ya sigues la otra senda (%s). Para cambiar, reinicia los talentos en la Plaza." % (other_senda.display_name if other_senda else String(followed))
 	# Sólo una rama completa: el punto que llenaría una segunda no se puede poner.
 	var done := completed_path()
 	if done >= 0 and done != int(talent.path) and path_points(talent.path) + talent.cost >= catalog.path_max_ranks(talent.path):
@@ -136,6 +144,37 @@ func reset() -> int:
 	profile.talents.clear()
 	changed.emit()
 	return refunded
+
+
+# --- Sendas (v1.0, docs/TALENTS.md) --------------------------------------------------
+
+## La senda que el héroe sigue en esa rama: la de cualquier nodo de senda con puntos.
+## Vacío si aún no ha elegido.
+func chosen_senda(path: int) -> StringName:
+	for talent in catalog.in_path(path):
+		if talent.senda != &"" and rank(talent.id) > 0:
+			return talent.senda
+	return &""
+
+
+## La senda cuya regla está aprendida y activa para ese tipo de arma (o null).
+func active_senda(style: int) -> SendaData:
+	var data := catalog.senda(chosen_senda(style))
+	if data == null or not is_active(catalog.find(data.rule_talent)):
+		return null
+	return data
+
+
+## La forma que una senda da a esa habilidad del catálogo (`skill_id` vacío: la inicial
+## del arma en esa ranura), si su nodo está aprendido y activo. null si no hay.
+func active_form(style: int, skill_id: StringName, slot: int = 0) -> SkillVariant:
+	for talent: TalentData in catalog.form_nodes(style):
+		if not is_active(talent):
+			continue
+		var form := catalog.form(talent.unlocks_form)
+		if form and form.base_skill == skill_id and form.slot == slot:
+			return form
+	return null
 
 
 ## ¿Hay un nodo aprendido y activo que abra esa variante de habilidad?
@@ -189,10 +228,23 @@ func sanitize() -> bool:
 	for path in TalentCatalog.PATHS:
 		if is_path_complete(path):
 			complete += 1
-	if points_available() < 0 or complete > 1:
+	if points_available() < 0 or complete > 1 or _has_two_sendas():
 		profile.talents.clear()
 		changed_any = true
 	return changed_any
+
+
+## Puntos en las dos sendas de una misma rama (datos de antes de un cambio de reglas).
+func _has_two_sendas() -> bool:
+	for path in TalentCatalog.PATHS:
+		var seen: StringName = &""
+		for talent in catalog.in_path(path):
+			if talent.senda == &"" or rank(talent.id) <= 0:
+				continue
+			if seen != &"" and seen != talent.senda:
+				return true
+			seen = talent.senda
+	return false
 
 
 func _attribute(attribute: StringName) -> int:

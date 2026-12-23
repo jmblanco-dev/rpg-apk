@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_iu4yk"]
+
+[resource]
+script = ExtResource("1_iu4yk")
+id = &"bw_zarza"
+path = 4
+display_name = "Zarza"
+motto = "Domina el terreno"
+description = "Flechas que estallan en espinas y enraízan. Para grupos de enemigos."
+color = Color(0.72, 0.9, 0.38, 1)
+icon = &"leaf"
+lane = 2
+rule_talent = &"bw_zarza_rule"
+upcoming = PackedStringArray("Lluvia de flechas → Lluvia de espinas", "Retirada → Trampa de zarza", "Cumbre: Bosque vivo")

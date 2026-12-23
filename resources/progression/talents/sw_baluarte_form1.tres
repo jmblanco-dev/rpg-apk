@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5v2f7"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_lpg2x"]
+
+[resource]
+script = ExtResource("2_lpg2x")
+id = &"sw_baluarte_form1"
+display_name = "Muro de espinas"
+description = "Muro de escudo dura 7 s y, mientras dura, cada golpe que recibes cuerpo a cuerpo vuelve contra quien lo dio."
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+senda = &"sw_baluarte"
+unlocks_form = &"sw_baluarte_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"sw_baluarte_rule", &"sw_skill_shield_wall"])

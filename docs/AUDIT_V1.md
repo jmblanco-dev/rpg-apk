@@ -1100,3 +1100,143 @@ comprobaciones de humo, todas en verde (18 pruebas en `test_advanced_sets.gd`).
 Validado funcionalmente con el bot contra Sylvaryn y el Ciervo. Inspeccionado visualmente:
 los diez conjuntos en `render_preview` y las pantallas de equipo, Códice y forja
 (`capture_place --set / --slot / --craft / --scroll`). Sin verificar en Android.
+
+## 44. Sendas de talentos, fase 1 (pedido del usuario)
+
+El usuario preguntó cómo dar más sentido y protagonismo al árbol de talentos y, vista la
+propuesta, pidió construirla y dejar escrito el diseño de las habilidades por clase. Diseño
+completo, números y lo que queda para la fase 2 en `docs/TALENTS.md`.
+
+**Qué hay ahora:**
+- **Dos sendas por rama** y se sigue una: Baluarte o Juicio, Furia o Coloso, Veneno o Sombra,
+  Ascua o Escarcha, Halcón o Zarza. Cambiar es el reinicio de talentos de la Plaza.
+- Cada senda da una **regla** que cambia el golpe básico (1 punto) y una **forma** que
+  transforma la primera habilidad del árbol (1 punto). Diez reglas y diez formas.
+- **Estados en los enemigos** (Quemadura, Escarcha con congelación, Veneno y Brecha), con sus
+  marcas bajo la barra de vida y resistencia a medias en los jefes.
+- **Pantalla de elección** con las dos sendas enfrentadas, carriles de color en el árbol y la
+  senda y sus cargas bajo las barras del héroe.
+- El primer umbral de la rama baja **de 5 a 3 puntos**: a nivel 12 se llega a la habilidad, a
+  la regla y a la forma. El árbol pasa de 14 a 18 nodos por rama y sigue costando 42 puntos.
+
+**Decisiones tomadas por el camino** (ninguna toca vida ni daño de enemigos):
+- El pasivo p6 pasa de 5 a 3 rangos, el general g3 sube al umbral 22 y la tercera habilidad
+  va por el centro, para que tronco más una senda sigan sumando 42.
+- «Nova de escarcha» y «Flecha helada» congelan con el sistema de estados en vez de aturdir
+  con otro nombre. Duran lo mismo y siguen congelando siempre.
+- Una baja por Quemadura o Veneno da experiencia y botín, pero no dispara los efectos «al
+  matar» del equipo.
+
+**Equilibrio con el bot.** Mismo equipo en las tres filas de cada clase y los mismos puntos
+de talento: sin senda van a pasivos; con senda, a la regla y a la forma. La habilidad del
+árbol va puesta en los tres casos.
+
+Sylvaryn, nivel 12, conjunto estándar Épico y arma avanzada (seis puntos: habilidad, regla y
+forma). `boss_duel.gd -- sylvaryn --sendas --runs 2`:
+
+| Equipo | Esquivando: gana · tiempo · vida perdida | Sin esquivar: gana · tiempo · vida perdida · pociones |
+|---|---|---|
+| Caballero, sin senda | 2/2 · 66–67 s · 11–13 % | 2/2 · 40–41 s · 32–39 % · 0 |
+| · Baluarte | 2/2 · 49–67 s · 7–8 % | 2/2 · 40–41 s · 23–29 % · 0 |
+| · Juicio | 2/2 · 54–55 s · 7–18 % | 2/2 · 39–40 s · 34–37 % · 0 |
+| Bárbaro, sin senda | 2/2 · 29–30 s · 17–25 % | 2/2 · 26–29 s · 47–52 % · 0 |
+| · Furia | 2/2 · 29–30 s · 20–21 % | 2/2 · 25–29 s · 37–52 % · 0 |
+| · Coloso | 2/2 · 26–27 s · 10–20 % | 2/2 · 28–30 s · 41–54 % · 0 |
+| Pícaro, sin senda | 2/2 · 30–32 s · 0–6 % | 2/2 · 26 s · 58–65 % · 1 |
+| · Veneno | 2/2 · 28–30 s · 0–6 % | 2/2 · 24–26 s · 58–66 % · 1 |
+| · Sombra | 2/2 · 25–30 s · 0–6 % | 2/2 · 25–26 s · 65–66 % · 1 |
+| Mago, sin senda | 2/2 · 25–28 s · 22–37 % | 2/2 · 25–26 s · 66–88 % · 1 |
+| · Ascua | 2/2 · 22–25 s · 22–26 % | 2/2 · 22–24 s · 80–81 % · 1 |
+| · Escarcha | 2/2 · 22–25 s · 16–18 % | 2/2 · 21–22 s · 65–72 % · 1 |
+| Explorador, sin senda | 2/2 · 41–47 s · 43–49 % | 2/2 · 33–35 s · 84–102 % · 1–2 |
+| · Halcón | 2/2 · 28–32 s · 17–39 % | 2/2 · 25–31 s · 79–86 % · 1 |
+| · Zarza | 2/2 · 30–94 s · 23–60 % | 2/2 · 26–28 s · 70–79 % · 1 |
+
+Ciervo de Ceniza, nivel 10, como la primera vez: conjunto Poco común y arma básica (cinco
+puntos: habilidad y regla, sin la forma). Sólo el bot que no esquiva; el que esquiva se pasa
+la pelea rodando (115–206 s con el caballero) y no separa nada.
+`boss_duel.gd -- ash_stag --sendas --first --stand --runs 2` (el caballero, cuatro peleas):
+
+| Equipo | Gana | Tiempo | Vida perdida | Pociones |
+|---|---|---|---|---|
+| Caballero, sin senda | 4/4 | 55–60 s | 102–111 % | 1–2 |
+| · Baluarte | 4/4 | 39–56 s | 71–111 % | 0–1 |
+| · Juicio | 4/4 | 42–61 s | 62–108 % | 0–2 |
+| Bárbaro, sin senda | 4/4 | 8–10 s | 17–26 % | 0 |
+| · Furia | 2/2 | 9–10 s | 17–24 % | 0 |
+| · Coloso | 2/2 | 9–10 s | 24 % | 0 |
+| Pícaro, sin senda | 2/2 | 29–33 s | 129–138 % | 2–3 |
+| · Veneno | 2/2 | 21–26 s | 96–117 % | 1–2 |
+| · Sombra | 2/2 | 37–39 s | 173–180 % | 3 |
+| Mago, sin senda | 2/2 | 13–14 s | 48–62 % | 0–1 |
+| · Ascua | 2/2 | 9–18 s | 26–62 % | 0–1 |
+| · Escarcha | 2/2 | 19–27 s | 70–91 % | 1 |
+| Explorador, sin senda | 1/2 | 51–53 s | 197–212 % | 3 |
+| · Halcón | 2/2 | 27–29 s | 107–110 % | 2 |
+| · Zarza | 2/2 | 54–58 s | 167–193 % | 3 |
+
+Enemigos normales. Los dos campamentos del templo caen en 1–3 s con los quince equipos
+(`camp_bot.gd -- temple --sendas`). Un grupo de ocho enemigos del nivel del héroe, uno de
+ellos jefe de grupo (`camp_bot.gd -- --sendas --horde`, nivel 12, tres peleas por equipo),
+cae en 3–12 s perdiendo entre un 0 y un 30 % de la vida, sin pociones, con senda y sin ella.
+
+Lectura:
+- **Sylvaryn.** Las 60 peleas ganadas. Ninguna senda acorta la pelea más de un 20 % ni la
+  empeora. Sin esquivar: caballero 40–41 s → 40–41 con Baluarte (pierde un 23–29 % de vida
+  en vez de un 32–39 %) y 39–40 con Juicio; bárbaro 26–29 → 25–29 y 28–30; pícaro 26 → 24–26
+  y 25–26; mago 25–26 → 22–24 y 21–22; explorador 33–35 → 25–31 y 26–28.
+- **Ciervo** (sólo la regla). El Ciervo levanta a los 15 s una coraza de brasas (85 %) que el
+  bot nunca apaga, porque no usa la savia: una pelea que pasa de 15 s se alarga el doble y la
+  tabla exagera diferencias pequeñas. Con eso en cuenta:
+  - Caballero: las dos sendas acortan (55–60 s → 39–61 s) y se parecen entre sí.
+  - Bárbaro: la pelea dura 8–10 s y no da tiempo a que la senda cuente.
+  - Pícaro: Veneno acorta (29–33 → 21–26 s). Sombra sale peor (37–39 s) porque este bot no
+    rueda nunca: su regla no hace nada y lleva un rango de pasivo menos.
+  - Mago: Ascua como sin senda (9–18 s frente a 13–14). Escarcha tarda más (19–27 s): frena
+    al Ciervo lejos del mago, la Nova y la Sobrecarga del bot (que las lanza en cuanto puede,
+    aunque no alcancen) fallan, y la pelea cruza los 15 s de la coraza.
+  - Explorador: Halcón la reduce a la mitad (51–53 s y una muerte → 27–29 s). Zarza, como
+    sin senda contra un solo jefe.
+- **Halcón** es, con diferencia, la mejor contra un jefe solo. Es justo lo que promete («un
+  blanco, un disparo») y se pierde al cambiar de enemigo: no se ha tocado. A vigilar en la
+  región 2.
+- **Zarza, Sombra y Escarcha** dan área, control o piden esquivar: un bot quieto contra un
+  jefe solo no lo mide. Contra grupos tampoco se ha podido medir, porque los enemigos
+  normales de la región 1 caen antes de que los estados actúen.
+
+**Ajustes hechos tras medir:**
+- **Veneno.** El Abanico ponzoñoso detonaba con cada cuchilla las cargas que acababa de dejar
+  la anterior (hasta 16 cargas detonadas en un lanzamiento a quemarropa). Ahora hay como
+  mucho una detonación por segundo y enemigo (`SendaRules.DETONATION_INTERVAL`).
+- **Hielo.** La pausa tras descongelarse (5 s; 10 s un jefe) bloqueaba también a las
+  habilidades: contra un jefe, la Nova (9 s de recarga) congelaba una vez sí y otra no. La
+  pausa sólo frena ya la congelación por cargas; las habilidades congelan siempre.
+- **Escarcha.** Contra los dos jefes no aportaba nada (un jefe casi no se congela). Ahora las
+  cargas siguen frenando durante la pausa (hasta dos) y la regla da un 10 % más de daño a
+  enemigos enfriados, además del 30 % a congelados.
+
+**Fallos encontrados por el camino:**
+- La prueba de la rama esperaba el umbral antiguo de 5 puntos; se actualizó al nuevo.
+- El icono de escarcha con barbas finas era una mancha al tamaño de un nodo; ahora son tres
+  trazos gruesos.
+- Con un arma que ya enseña su pasiva (Sobrecarga, Impulso), el nombre de la senda caía
+  fuera de la placa del héroe. Va en la misma fila, a la derecha.
+- El HUD pregunta por la habilidad de cada ranura en cada fotograma y la forma recorría los
+  90 talentos cada vez. Los nodos de forma de cada rama se guardan (`TalentCatalog.form_nodes`).
+
+**Visto de paso, sin tocar** (no es de las sendas):
+- Contra el Ciervo con equipo de primera vez, el bárbaro acaba en 8–10 s y el caballero en
+  55–60 s, los dos sin esquivar. La diferencia entre clases ya estaba (§37: dagas 20 s,
+  espada 64 s); el mandoble no se había medido.
+- Los enemigos normales no aguantan a un héroe de su nivel con el conjunto entero: los
+  estados y el control casi no llegan a actuar contra ellos en la región 1.
+
+**Estado:** implementado y compilado. Probado automáticamente: 462 pruebas unitarias
+(10 nuevas en `test_sendas.gd`) y 778 comprobaciones de humo, todas en verde (111 nuevas
+en `_check_sendas`: los cuatro estados, las diez reglas con golpes reales y las diez formas
+lanzadas). Validado funcionalmente con el bot contra Sylvaryn, el Ciervo y grupos de enemigos
+normales. Inspeccionado visualmente: resumen, árbol con y sin senda elegida, pantalla de
+elección (bastón y dagas) y, en combate, el HUD, las marcas de estado, la corona de hielo y
+cinco formas (Nova ígnea, Nova glacial, Tajo del coloso, Flecha de zarza y Abanico ponzoñoso)
+con `capture_place --senda`. Las otras cinco formas sólo están comprobadas por la prueba de
+humo, no vistas. Sin jugar a mano. Sin verificar en Android.

@@ -198,8 +198,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _stun(enemy: Enemy) -> void:
-	if spec.stun_time > 0.0 and is_instance_valid(enemy) and enemy.is_alive():
-		enemy.stun(spec.stun_time * _combat.get_player().stats.get_value(Stat.IMPACT))
+	if not is_instance_valid(enemy) or not enemy.is_alive():
+		return
+	if spec.stun_time > 0.0:
+		var time := spec.stun_time * _combat.get_player().stats.get_value(Stat.IMPACT)
+		if spec.stun_text != "":
+			enemy.stun(time, spec.stun_text)
+		else:
+			enemy.stun(time)
+	# v1.0: estados de las sendas y congelación de verdad.
+	_combat.afflict(enemy, spec.status, spec.status_stacks, spec.freeze_time)
 
 
 func _ground() -> Vector3:
@@ -249,6 +257,8 @@ func _explode() -> void:
 	CombatFX.impact_flash(global_position, clampf(spec.size * 3.0, 0.6, 1.3))
 	if not spec.elongated:
 		CombatFX.burst(global_position, spec.color.lightened(0.4) * 1.3, 8, 2.0, 0.08, 0.55, -3.0, 180.0)
+	if spec.field_duration > 0.0:
+		LingeringField.spawn(_combat, center, spec.field_radius, spec.field_duration, spec.field_interval, spec.field_multiplier, spec.color)
 	ended.emit(center, direction)
 	queue_free()
 

@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_fw1ow"]
+
+[resource]
+script = ExtResource("1_fw1ow")
+id = &"bw_halcon_form1"
+style = 4
+display_name = "Flecha de halcón"
+description = "Flecha helada se vuelve una flecha pesada: no estalla ni congela, atraviesa en línea, pega mucho más y pone el Ojo de halcón al máximo sobre tu objetivo."
+overrides = {
+"color": Color(1, 0.88, 0.45, 1),
+"damage_multiplier": 2.4,
+"elemental": false,
+"projectile:color": Color(1, 0.88, 0.45, 1),
+"projectile:explosion_radius": 0.0,
+"projectile:freeze_time": 0.0,
+"projectile:hit_once": true,
+"projectile:max_distance": 16.0,
+"projectile:pierce": true,
+"projectile:size": 0.34,
+"projectile:speed": 32.0,
+"rule_charge": true
+}
+senda = &"bw_halcon"
+base_skill = &"bw_frost_arrow"

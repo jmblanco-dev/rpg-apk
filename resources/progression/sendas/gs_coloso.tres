@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_lvsmt"]
+
+[resource]
+script = ExtResource("1_lvsmt")
+id = &"gs_coloso"
+path = 1
+display_name = "Coloso"
+motto = "Rompe la armadura"
+description = "Abres Brecha en la armadura del enemigo: todo lo que le pegue después le hace más daño."
+color = Color(0.98, 0.72, 0.34, 1)
+icon = &"breach"
+status = 3
+lane = 2
+rule_talent = &"gs_coloso_rule"
+upcoming = PackedStringArray("Golpe sísmico → Terremoto", "Hendidura del titán → Hendidura del mundo", "Cumbre: Demoledor")

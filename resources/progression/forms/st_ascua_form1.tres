@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_2sj6q"]
+
+[resource]
+script = ExtResource("1_2sj6q")
+id = &"st_ascua_form1"
+style = 3
+display_name = "Nova ígnea"
+description = "Nova de escarcha se vuelve de fuego: ya no congela, pega un 40 % más y deja brasas en el suelo durante 4 s."
+overrides = {
+"color": Color(1, 0.52, 0.18, 1),
+"damage_multiplier": 1.4,
+"field_duration": 4.0,
+"field_interval": 0.5,
+"field_multiplier": 0.25,
+"freeze_time": 0.0,
+"fx_color": Color(1, 0.52, 0.18, 1),
+"fx_style": &"fire"
+}
+senda = &"st_ascua"
+base_skill = &"st_frost_nova"

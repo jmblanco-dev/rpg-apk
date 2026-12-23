@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_o5pn4"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_vcbuk"]
+
+[resource]
+script = ExtResource("2_vcbuk")
+id = &"st_ascua_form1"
+display_name = "Nova ígnea"
+description = "Nova de escarcha se vuelve de fuego: ya no congela, pega un 40 % más y deja brasas en el suelo durante 4 s."
+path = 3
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+senda = &"st_ascua"
+unlocks_form = &"st_ascua_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"st_ascua_rule", &"st_skill_frost_nova"])

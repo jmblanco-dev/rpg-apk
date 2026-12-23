@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_pjx26"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_mi185"]
+
+[resource]
+script = ExtResource("2_mi185")
+id = &"st_ascua_rule"
+display_name = "Ascua viva"
+description = "Tus golpes de bastón, básicos y de habilidad, dejan Quemadura: daño cada medio segundo durante 4 s."
+path = 3
+icon = &"flame"
+max_rank = 1
+tree_column = 0
+senda = &"st_ascua"
+required_path_points = 3

@@ -8,11 +8,19 @@ extends SceneTree
 ## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
 ## los atributos repartidos; sin talentos (cota prudente).
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets | --sendas [--first]] [--stand]
 ##
 ## Con --sets, en vez de los dos equipos de referencia, el héroe lleva cada conjunto entero
 ## (Épica, con el arma avanzada de su clase): compara el conjunto estándar y el avanzado de
 ## cada clase con la misma arma, para ver cuánto cambia la pelea el uno respecto al otro.
+##
+## Con --sendas (v1.0, docs/TALENTS.md), cada clase pelea tres veces con el mismo equipo
+## (su conjunto estándar Épico y su arma avanzada) y los mismos seis puntos de talento del
+## nivel 12: sin senda (tres pasivos, la primera habilidad y dos pasivos más) y con cada
+## una de sus dos sendas (tres pasivos, la habilidad, la regla y la forma). La habilidad
+## del árbol va puesta en los tres casos: la diferencia es sólo de la senda. Con --first,
+## el conjunto es Poco común y el arma, la básica (la primera vez ante el jefe). Con menos
+## nivel hay menos puntos y se aprende hasta donde llegan (en el 10, sin la forma).
 ##
 ## Con --reaction, el bot que esquiva tarda S segundos en reaccionar a cada aviso (una
 ## persona atenta, unos 0,3–0,5 s); sin ella, reacciona en el mismo fotograma.
@@ -41,8 +49,46 @@ const SET_BUILDS := {
 }
 
 
+## Sendas (--sendas): [equipo de SET_BUILDS, prefijo de su rama, senda o "" sin senda].
+const SENDA_BUILDS := {
+	"caballero": ["piedra", "sw", &""], "baluarte": ["piedra", "sw", &"sw_baluarte"], "juicio": ["piedra", "sw", &"sw_juicio"],
+	"bárbaro": ["berserker", "gs", &""], "furia": ["berserker", "gs", &"gs_furia"], "coloso": ["berserker", "gs", &"gs_coloso"],
+	"pícaro": ["duelista", "dg", &""], "veneno": ["duelista", "dg", &"dg_veneno"], "sombra": ["duelista", "dg", &"dg_sombra"],
+	"mago": ["eterista", "st", &""], "ascua": ["eterista", "st", &"st_ascua"], "escarcha": ["eterista", "st", &"st_escarcha"],
+	"arquero": ["montaraz", "bw", &""], "halcón": ["montaraz", "bw", &"bw_halcon"], "zarza": ["montaraz", "bw", &"bw_zarza"],
+}
+
+
+## Arma básica de cada rama (--sendas --first).
+const FIRST_WEAPONS := {"sw": &"knight_sword", "gs": &"greatsword", "dg": &"twin_daggers", "st": &"arcane_staff", "bw": &"hunter_bow"}
+
+
 func _initialize() -> void:
 	_run.call_deferred()
+
+
+## Los seis puntos del nivel 12 en la rama del arma, con o sin senda, y su primera
+## habilidad puesta en la ranura.
+func _learn_senda(progression: CharacterProgression, prefix: String, senda: StringName) -> void:
+	var passive := StringName("%s_p1" % prefix)
+	var skill_node: TalentData = null
+	for talent in progression.catalog.talents:
+		if talent.is_skill_node() and String(talent.id).begins_with(prefix + "_") and talent.required_path_points == 3:
+			skill_node = talent
+	var ids: Array[StringName] = [passive, passive, passive, skill_node.id]
+	if senda == &"":
+		ids.append_array([passive, passive])
+	else:
+		ids.append_array([StringName("%s_rule" % senda), StringName("%s_form1" % senda)])
+	# Por debajo del nivel 12 no hay seis puntos: se aprende hasta donde llegan (en el
+	# nivel 10, la habilidad y la regla, sin la forma).
+	for id in ids:
+		if progression.talents.points_available() <= 0:
+			break
+		var problem := progression.invest_talent(id)
+		if problem != "":
+			push_error("boss_duel --sendas: %s → %s" % [id, problem])
+	progression.select_skill(skill_node.path, 0, skill_node.unlocks_skill)
 
 
 func _run() -> void:
@@ -56,10 +102,12 @@ func _run() -> void:
 	for fight: Array in FIGHTS:
 		if only != "" and String(fight[0]) != only:
 			continue
-		for build: String in (SET_BUILDS if args.has("--sets") else BUILDS):
+		for build: String in (SENDA_BUILDS if args.has("--sendas") else SET_BUILDS if args.has("--sets") else BUILDS):
 			if args.has("--build") and args[args.find("--build") + 1] != build:
 				continue
-			for dodging in [true, false]:
+			# --stand: sólo el bot que no esquiva (la mitad de duelos; contra el Ciervo el que
+			# esquiva se pasa la pelea rodando y dice poco del equipo).
+			for dodging in ([false] if args.has("--stand") else [true, false]):
 				for run in runs:
 					var r: Dictionary = await _duel(fight[0], fight[1], build, dodging)
 					print("%s | %d | %s | %s | %s | %.0f s | %d %% (%d %%) | %d | %d %% | %d · %d | %d · %d | %s" % [fight[0], fight[1], build, "sí" if dodging else "no",
@@ -68,7 +116,13 @@ func _run() -> void:
 
 
 func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -> Dictionary:
-	var build: Dictionary = BUILDS[build_name] if BUILDS.has(build_name) else _set_build(build_name)
+	var senda_build: Array = SENDA_BUILDS.get(build_name, [])
+	var build: Dictionary = BUILDS[build_name] if BUILDS.has(build_name) else _set_build(senda_build[0] if not senda_build.is_empty() else build_name)
+	# --first: como la primera vez que se llega al jefe. El mismo conjunto en Poco común y
+	# el arma básica de la clase, en vez del equipo del final de la región.
+	if OS.get_cmdline_user_args().has("--first") and not senda_build.is_empty():
+		build["quality"] = WeaponQuality.Grade.UNCOMMON
+		build["weapon"] = FIRST_WEAPONS[senda_build[1]]
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.delete_hero()
 	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
@@ -105,6 +159,8 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 		left -= changes[attribute]
 	changes[build.split.keys()[0]] += left
 	progression.attributes.apply(changes)
+	if not senda_build.is_empty():
+		_learn_senda(progression, senda_build[1], senda_build[2])
 	for i in 20:
 		await process_frame
 		hud.dialogue.skip_all()

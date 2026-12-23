@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_cyys8"]
+
+[resource]
+script = ExtResource("1_cyys8")
+id = &"bw_zarza_form1"
+style = 4
+display_name = "Flecha de zarza"
+description = "Flecha helada ya no congela: enraíza 1,2 s y deja un zarzal durante 4 s que daña a quien lo pisa."
+overrides = {
+"color": Color(0.72, 0.9, 0.38, 1),
+"elemental": false,
+"projectile:color": Color(0.72, 0.9, 0.38, 1),
+"projectile:field_duration": 4.0,
+"projectile:field_interval": 0.5,
+"projectile:field_multiplier": 0.3,
+"projectile:field_radius": 2.6,
+"projectile:freeze_time": 0.0,
+"projectile:stun_text": "¡Enraizado!",
+"projectile:stun_time": 1.2
+}
+senda = &"bw_zarza"
+base_skill = &"bw_frost_arrow"

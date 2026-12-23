@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_1q3b2"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_hvc4q"]
+
+[resource]
+script = ExtResource("2_hvc4q")
+id = &"st_escarcha_rule"
+display_name = "Toque gélido"
+description = "Tus golpes de bastón enfrían: cada carga de Escarcha frena al enemigo y, con la tercera, se congela 1,5 s. Haces un 10 % más de daño a los enemigos enfriados y un 30 % más a los congelados."
+path = 3
+icon = &"frost"
+max_rank = 1
+tree_column = 2
+senda = &"st_escarcha"
+required_path_points = 3

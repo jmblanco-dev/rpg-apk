@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_dmfef"]
+
+[resource]
+script = ExtResource("1_dmfef")
+id = &"st_escarcha_form1"
+style = 3
+display_name = "Nova glacial"
+description = "Nova de escarcha crece (5,5 m) y congela 2,5 s en vez de 1,5."
+overrides = {
+"color": Color(0.55, 0.88, 1, 1),
+"freeze_time": 2.5,
+"fx_color": Color(0.55, 0.88, 1, 1),
+"radius": 5.5
+}
+senda = &"st_escarcha"
+base_skill = &"st_frost_nova"

@@ -11,6 +11,5 @@ description = "Habilidad estándar: Lanzas cinco cuchillas en abanico que atravi
 path = 2
 icon = &"burst"
 max_rank = 1
-tree_column = 0
 unlocks_skill = &"dg_blade_fan"
-required_path_points = 5
+required_path_points = 3

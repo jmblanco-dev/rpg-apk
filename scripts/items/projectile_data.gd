@@ -21,5 +21,20 @@ extends Resource
 @export var arrow_model: bool = false
 ## Al atravesar, golpea una sola vez a cada enemigo (flechas) en lugar de cada `tick_interval`.
 @export var hit_once: bool = false
-## Aturde a los enemigos que daña (flecha helada).
+## Aturde a los enemigos que daña.
 @export var stun_time: float = 0.0
+## Texto de ese aturdimiento («¡Enraizado!»); vacío: «¡Aturdido!».
+@export var stun_text: String = ""
+
+@export_group("Estados y zona")
+## v1.0 (docs/TALENTS.md). Estado que deja en los enemigos que daña (EnemyStatus.Kind; -1:
+## ninguno) y cuántas cargas.
+@export var status: int = -1
+@export var status_stacks: int = 1
+## Congela de verdad a los que daña estos segundos (flecha helada).
+@export var freeze_time: float = 0.0
+## Al estallar deja una zona en el suelo que daña a intervalos (LingeringField). 0: no.
+@export var field_duration: float = 0.0
+@export var field_radius: float = 2.0
+@export var field_interval: float = 0.5
+@export var field_multiplier: float = 0.3

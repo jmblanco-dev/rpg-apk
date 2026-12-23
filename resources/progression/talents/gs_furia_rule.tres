@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_viwi7"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_3t7rd"]
+
+[resource]
+script = ExtResource("2_3t7rd")
+id = &"gs_furia_rule"
+display_name = "Sed de sangre"
+description = "Haces más daño cuanta menos vida tienes: hasta un 30 % más con la mitad de la vida. Por debajo de la mitad, tus golpes básicos te curan un 5 % del daño que hacen."
+path = 1
+icon = &"heart"
+max_rank = 1
+tree_column = 0
+senda = &"gs_furia"
+required_path_points = 3

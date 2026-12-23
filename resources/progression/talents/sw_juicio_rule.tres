@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_swv3c"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_mwclm"]
+
+[resource]
+script = ExtResource("2_mwclm")
+id = &"sw_juicio_rule"
+display_name = "Sentencia"
+description = "Cada golpe que bloqueas carga tu siguiente golpe básico: hace el doble de daño. Haces un 25 % más de daño a los enemigos aturdidos."
+icon = &"judgment"
+max_rank = 1
+tree_column = 2
+senda = &"sw_juicio"
+required_path_points = 3

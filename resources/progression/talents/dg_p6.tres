@@ -21,6 +21,7 @@ display_name = "Danzarín"
 description = "Te mueves más deprisa y ruedas más barato. Sólo con dagas."
 path = 2
 icon = &"wind"
+max_rank = 3
 tree_column = 0
 required_path_points = 28
 modifiers_per_rank = Array[ExtResource("1_h0q1a")]([SubResource("Resource_py4h0"), SubResource("Resource_fgb11")])

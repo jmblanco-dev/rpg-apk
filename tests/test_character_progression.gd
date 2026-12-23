@@ -258,11 +258,13 @@ func test_general_nodes_work_with_any_weapon() -> void:
 
 func test_branch_thresholds() -> void:
 	_at_level(30)
-	# v1.0: el primer umbral es 5 (antes 8): se alcanza en la región 1.
-	assert_true(progression.talents.check_invest(&"dg_skill_blade_fan").contains("5 puntos"))
-	for id in [&"dg_g1", &"dg_g1", &"dg_g1", &"dg_g2", &"dg_g2"]:
+	# v1.0: el primer umbral es 3 (antes 5 y, antes, 8): en la región 1 da tiempo a la
+	# habilidad, a la regla de la senda y a su forma (tests/test_sendas.gd).
+	assert_true(progression.talents.check_invest(&"dg_skill_blade_fan").contains("3 puntos"))
+	for id in [&"dg_g1", &"dg_g1", &"dg_g1"]:
 		progression.invest_talent(id)
 	assert_eq(progression.invest_talent(&"dg_skill_blade_fan"), "")
+	assert_true(progression.talents.check_invest(&"dg_p2").contains("5 puntos"))
 
 
 func test_attribute_requirement() -> void:

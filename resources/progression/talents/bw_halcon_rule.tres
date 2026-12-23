@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_iwn81"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_kcihk"]
+
+[resource]
+script = ExtResource("2_kcihk")
+id = &"bw_halcon_rule"
+display_name = "Ojo de halcón"
+description = "Cada flecha básica seguida al mismo enemigo sube un 8 % tu daño contra él (hasta un 40 % con cinco). Cambiar de enemigo, o pasar 4 s sin disparar, lo reinicia."
+path = 4
+icon = &"crosshair"
+max_rank = 1
+tree_column = 0
+senda = &"bw_halcon"
+required_path_points = 3

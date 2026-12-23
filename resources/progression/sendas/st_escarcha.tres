@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_8m832"]
+
+[resource]
+script = ExtResource("1_8m832")
+id = &"st_escarcha"
+path = 3
+display_name = "Escarcha"
+motto = "Frena y remata"
+description = "Enfrías a los enemigos hasta congelarlos y los rematas mientras no pueden moverse."
+color = Color(0.55, 0.88, 1, 1)
+icon = &"frost"
+status = 1
+lane = 2
+rule_talent = &"st_escarcha_rule"
+upcoming = PackedStringArray("Esfera de Éter → Esfera de hielo", "Tormenta arcana → Ventisca", "Cumbre: Cero absoluto")

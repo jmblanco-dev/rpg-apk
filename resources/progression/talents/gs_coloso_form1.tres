@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_h00f4"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_w5hak"]
+
+[resource]
+script = ExtResource("2_w5hak")
+id = &"gs_coloso_form1"
+display_name = "Tajo del coloso"
+description = "Tajo ascendente abre una franja más larga y ancha y deja tres Brechas de golpe a todo lo que alcanza. Tarda un poco más en caer."
+path = 1
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+senda = &"gs_coloso"
+unlocks_form = &"gs_coloso_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"gs_coloso_rule", &"gs_skill_rising_cleave"])

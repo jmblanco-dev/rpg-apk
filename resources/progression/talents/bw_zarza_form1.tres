@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_cn2dp"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_2mpd7"]
+
+[resource]
+script = ExtResource("2_2mpd7")
+id = &"bw_zarza_form1"
+display_name = "Flecha de zarza"
+description = "Flecha helada ya no congela: enraíza 1,2 s y deja un zarzal durante 4 s que daña a quien lo pisa."
+path = 4
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+senda = &"bw_zarza"
+unlocks_form = &"bw_zarza_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"bw_zarza_rule", &"bw_skill_frost_arrow"])

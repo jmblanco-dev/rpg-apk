@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_qut13"]
+
+[resource]
+script = ExtResource("1_qut13")
+id = &"gs_coloso_form1"
+style = 1
+display_name = "Tajo del coloso"
+description = "Tajo ascendente abre una franja más larga y ancha y deja tres Brechas de golpe a todo lo que alcanza. Tarda un poco más en caer."
+overrides = {
+"clip_contact": 0.5,
+"clip_total": 0.8,
+"color": Color(0.98, 0.72, 0.34, 1),
+"fx_color": Color(0.98, 0.72, 0.34, 1),
+"length": 6.5,
+"status": 3,
+"status_stacks": 3,
+"width": 3.4,
+"windup": 0.5
+}
+senda = &"gs_coloso"
+base_skill = &"gs_rising_cleave"

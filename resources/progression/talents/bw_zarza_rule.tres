@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_1q0e8"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_nvr8a"]
+
+[resource]
+script = ExtResource("2_nvr8a")
+id = &"bw_zarza_rule"
+display_name = "Flechas de zarza"
+description = "Cada cuarta flecha básica estalla en espinas: daña a los enemigos de alrededor y enraíza al que alcanzó."
+path = 4
+icon = &"leaf"
+max_rank = 1
+tree_column = 2
+senda = &"bw_zarza"
+required_path_points = 3

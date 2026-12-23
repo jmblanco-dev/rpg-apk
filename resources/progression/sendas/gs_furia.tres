@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_be45p"]
+
+[resource]
+script = ExtResource("1_be45p")
+id = &"gs_furia"
+path = 1
+display_name = "Furia"
+motto = "Cuanto peor, más fuerte"
+description = "Peleas al límite: la vida que te falta es daño, y tus golpes te la devuelven."
+color = Color(1, 0.36, 0.26, 1)
+icon = &"heart"
+rule_talent = &"gs_furia_rule"
+upcoming = PackedStringArray("Golpe sísmico → Golpe sangriento", "Grito de guerra → Grito de sangre", "Cumbre: Sin dolor")

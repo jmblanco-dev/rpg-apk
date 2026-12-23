@@ -15,6 +15,7 @@ id = &"sw_p6"
 display_name = "Muralla viviente"
 description = "Mucha más vida con espada y escudo. Sólo con espada y escudo."
 icon = &"heart"
+max_rank = 3
 tree_column = 0
 required_path_points = 28
 modifiers_per_rank = Array[ExtResource("1_28xqb")]([SubResource("Resource_bubee")])

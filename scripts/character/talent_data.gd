@@ -11,6 +11,9 @@ extends Resource
 ##   - de variante (`unlocks_variant`, prompt 5): abre la variante de la habilidad inicial
 ##     del arma (MasteryConfig.variants). Antes la abría la maestría 3; ahora la maestría
 ##     sólo mejora (daño y recarga) y desbloquear es cosa del árbol de talentos.
+##   - de senda (`senda`, v1.0, docs/TALENTS.md): cada rama se bifurca en dos sendas. Su
+##     primer nodo es la «regla» (SendaData.rule_talent: cambia el golpe básico, SendaRules);
+##     los de forma (`unlocks_form`) transforman una habilidad.
 ## Algunos pasivos piden puntos de atributo (`required_attributes`): sin ellos no
 ## se pueden aprender y, si se reinician los atributos, quedan inactivos.
 
@@ -36,6 +39,12 @@ enum Path { SWORD_SHIELD, GREATSWORD, DAGGERS, STAFF, BOW }
 @export var unlocks_skill: StringName = &""
 ## Variante de habilidad que abre (id de SkillVariant); vacío si no abre ninguna.
 @export var unlocks_variant: StringName = &""
+## Senda a la que pertenece (SendaData.id, v1.0); vacío: tronco de la rama, vale con las dos.
+## Aprender un nodo de una senda cierra la otra senda de esa rama (TalentTree.check_invest).
+@export var senda: StringName = &""
+## Forma de habilidad que da (id de un SkillVariant de TalentCatalog.forms): mientras el
+## nodo está activo, esa habilidad se lanza transformada, sin elegir nada.
+@export var unlocks_form: StringName = &""
 
 @export_group("Requisitos")
 @export var required_level: int = 1
@@ -67,6 +76,14 @@ func is_skill_node() -> bool:
 
 func is_variant_node() -> bool:
 	return unlocks_variant != &""
+
+
+func is_senda_node() -> bool:
+	return senda != &""
+
+
+func is_form_node() -> bool:
+	return unlocks_form != &""
 
 
 ## Vale con un arma de este tipo (WeaponData.Style) equipada.

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_rwxqj"]
+
+[resource]
+script = ExtResource("1_rwxqj")
+id = &"dg_veneno"
+path = 2
+display_name = "Veneno"
+motto = "Acumula y detona"
+description = "Cargas de veneno con golpes rápidos y las revientas con una habilidad."
+color = Color(0.6, 0.95, 0.3, 1)
+icon = &"venom"
+status = 2
+rule_talent = &"dg_veneno_rule"
+upcoming = PackedStringArray("Danza de sombras → Danza ponzoñosa", "Ejecución → Golpe de gracia", "Cumbre: Epidemia")

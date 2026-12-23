@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_cooyt"]
+
+[resource]
+script = ExtResource("1_cooyt")
+id = &"dg_sombra_form1"
+style = 2
+display_name = "Abanico de sombras"
+description = "Abanico de cuchillas lanza tres cuchillas juntas que pegan más y deja listo el Golpe desde la sombra, sin rodar."
+overrides = {
+"color": Color(0.7, 0.52, 1, 1),
+"count": 3,
+"damage_multiplier": 1.1,
+"projectile:color": Color(0.7, 0.52, 1, 1),
+"rule_charge": true,
+"spread_degrees": 22.0
+}
+senda = &"dg_sombra"
+base_skill = &"dg_blade_fan"

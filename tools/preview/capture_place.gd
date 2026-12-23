@@ -11,14 +11,96 @@ extends SceneTree
 ## Conjuntos (v1.0): `--set ID` viste ese conjunto entero (Épico, con su arma avanzada);
 ## `--bag equipment --slot N` abre la ficha con la pieza de esa ranura elegida;
 ## `--codex SETS --scroll PX` baja la lista; `--hud open_forge --craft ID|armas` abre «Fabricar».
+## Sendas (v1.0): `--senda ID` pone el arma de esa senda con su habilidad, su regla y su forma,
+## dos muñecos delante con el estado de la senda y la forma recién lanzada (con `--still`,
+## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Sale en .preview/place_<nombre>.png. Sin --headless (no dibujaría).
 
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll"]
+const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
 ## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
 const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
+
+
+## Arma básica de cada rama, para --senda.
+const SENDA_WEAPONS := {"sw": &"knight_sword", "gs": &"greatsword", "dg": &"twin_daggers", "st": &"arcane_staff", "bw": &"hunter_bow"}
+
+
+## --senda: el héroe con esa senda en combate contra dos muñecos de práctica.
+func _stage_senda(main: Node, senda_id: StringName, still: bool) -> void:
+	var hero := main.get_node("Player") as Player
+	var progression := hero.progression
+	var senda := progression.catalog.senda(senda_id)
+	var prefix := String(senda_id).get_slice("_", 0)
+	var weapon: StringName = SENDA_WEAPONS[prefix]
+	if progression.inventory.find_in_bag(weapon) == null and progression.profile.equipped_weapon != String(weapon):
+		progression.inventory.add(GearItem.create(weapon))
+	progression.equip_weapon(weapon)
+	var skill_node: TalentData = null
+	for talent in progression.catalog.talents:
+		if talent.is_skill_node() and talent.path == senda.path and talent.required_path_points == 3:
+			skill_node = talent
+	progression.profile.talents.clear()
+	for id: StringName in [skill_node.id, StringName("%s_rule" % senda_id), StringName("%s_form1" % senda_id)]:
+		progression.profile.talents[String(id)] = 1
+	progression.talents.changed.emit()
+	progression.select_skill(senda.path, 0, skill_node.unlocks_skill)
+	for node in get_nodes_in_group(&"enemies"):
+		node.queue_free()
+	main.get("spawner").set_process(false)
+	main.get("spawner").set_physics_process(false)
+	hero.facing = Vector3(0.7, 0, 0.7).normalized()
+	var front := hero.global_position + hero.facing * 3.0
+	var dummies: Array[Enemy] = []
+	for offset: Vector3 in [Vector3.ZERO, Vector3(1.6, 0, -1.4)]:
+		var dummy := (load("res://scenes/enemies/training_dummy.tscn") as PackedScene).instantiate() as Enemy
+		main.add_child(dummy)
+		dummy.global_position = front + offset
+		dummies.append(dummy)
+	for i in 10:
+		await physics_frame
+	hero.combat.target = dummies[0]
+	# Sin el cartel de «¡Nivel N!» de --level tapando la escena.
+	(main.get_node("HUD").get("banner") as CanvasItem).visible = false
+	# El estado de la senda y las cargas de su regla, como en mitad de una pelea.
+	var rules := hero.sendas
+	match senda_id:
+		SendaRules.JUICIO:
+			rules.on_block(dummies[0].global_position)
+		SendaRules.SOMBRA:
+			rules.on_dodge()
+		SendaRules.HALCON:
+			for i in 3:
+				hero.combat.deal_damage(dummies[0], 1.0, 0.0, hero.global_position)
+		SendaRules.ZARZA, SendaRules.COLOSO, SendaRules.ASCUA:
+			for i in 2:
+				hero.combat.deal_damage(dummies[0], 1.0, 0.0, hero.global_position)
+			hero.combat.deal_damage(dummies[1], 1.0, 0.0, hero.global_position)
+		SendaRules.VENENO:
+			for i in 4:
+				hero.combat.deal_damage(dummies[0], 1.0, 0.0, hero.global_position)
+				for k in 12:
+					await physics_frame
+			hero.combat.deal_damage(dummies[1], 1.0, 0.0, hero.global_position)
+		SendaRules.ESCARCHA:
+			hero.combat.apply_status(dummies[0], EnemyStatus.Kind.CHILL, 3)
+			hero.combat.apply_status(dummies[1], EnemyStatus.Kind.CHILL, 2)
+		SendaRules.FURIA:
+			hero.health.take_damage(roundi(hero.health.max_health * 0.55))
+	if not still:
+		hero.energy = hero.get_max_energy()
+		hero.request_skill(PlayerSkill.Slot.SECONDARY)
+		# La foto, con el efecto de la forma en pantalla.
+		for i in 34:
+			await physics_frame
+	else:
+		for i in 20:
+			await physics_frame
+	for i in 3:
+		await process_frame
+		RenderingServer.force_draw(false, 0.0)
 
 
 func _initialize() -> void:
@@ -194,6 +276,24 @@ func _run() -> void:
 			var slot_at := args.find("--slot")
 			if sheet and slot_at >= 0 and slot_at + 1 < args.size():
 				sheet.equipment_tab.select_slot(int(args[slot_at + 1]))
+			# --branch N [--talent ID] (v1.0): con la ficha en Talentos, abre la rama de ese
+			# estilo de arma (0 espada … 4 arco) y, si se da, elige un talento.
+			var branch_at := args.find("--branch")
+			if sheet and branch_at >= 0 and branch_at + 1 < args.size():
+				sheet.talents_tab.open_path(int(args[branch_at + 1]))
+				# --invest id,id… aprende antes esos talentos (con puntos de sobra).
+				var invest_at := args.find("--invest")
+				if invest_at >= 0 and invest_at + 1 < args.size():
+					player.progression.profile.bonus_talent_points += 40
+					for id in args[invest_at + 1].split(","):
+						var problem: String = player.progression.invest_talent(StringName(id))
+						if problem != "":
+							print("--invest %s: %s" % [id, problem])
+				var talent_at := args.find("--talent")
+				if talent_at >= 0 and talent_at + 1 < args.size():
+					sheet.talents_tab.select_talent(StringName(args[talent_at + 1]))
+				if args.has("--sendas"):
+					sheet.talents_tab.open_senda_choice(int(args[branch_at + 1]))
 			await create_timer(0.8, true, false, true).timeout
 			# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
 			for i in 4:
@@ -226,6 +326,9 @@ func _run() -> void:
 			await process_frame
 			RenderingServer.force_draw(false, 0.0)
 	# --boss ID (v0.76.0): ese jefe delante, a media vida y en su segunda fase.
+	var senda_at := args.find("--senda")
+	if senda_at >= 0 and senda_at + 1 < args.size():
+		await _stage_senda(main, StringName(args[senda_at + 1]), args.has("--still"))
 	var boss_at := args.find("--boss")
 	if boss_at >= 0 and boss_at + 1 < args.size():
 		var hero := main.get_node("Player") as Player

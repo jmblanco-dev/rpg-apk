@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_baqe2"]
+
+[resource]
+script = ExtResource("1_baqe2")
+id = &"dg_sombra"
+path = 2
+display_name = "Sombra"
+motto = "Esquiva y remata"
+description = "Entras y sales: cada esquiva prepara un golpe crítico."
+color = Color(0.7, 0.52, 1, 1)
+icon = &"agility"
+lane = 2
+rule_talent = &"dg_sombra_rule"
+upcoming = PackedStringArray("Danza de sombras → Danza del acecho", "Ejecución → Ejecución furtiva", "Cumbre: Sin rastro")

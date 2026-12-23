@@ -14,7 +14,7 @@ size = 0.26
 color = Color(0.6, 0.9, 1, 1)
 elongated = true
 arrow_model = true
-stun_time = 1.4
+freeze_time = 1.4
 
 [resource]
 script = ExtResource("2_sjrgn")

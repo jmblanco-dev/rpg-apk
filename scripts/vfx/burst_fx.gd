@@ -58,6 +58,29 @@ static func frost(center: Vector3, radius: float, color: Color) -> void:
 	CombatFX.burst(center + Vector3(0, 0.6, 0), Color(0.85, 0.95, 1.0), 16, radius, 0.1, 0.7, -1.5, 180.0)
 
 
+## Nova ígnea (v1.0, senda del Ascua): un disco de brasa que se llena, una onda naranja y
+## lenguas de fuego que suben en corro. Sin mallas nuevas: marcador de suelo y partículas.
+static func fire(center: Vector3, radius: float, color: Color) -> void:
+	var ember := Color(1.0, 0.45, 0.12)
+	var disc := CombatFX.create_ground_marker(radius, Color(ember, 0.75))
+	if not _spawn(disc, center + Vector3(0, 0.04, 0)):
+		return
+	disc.set_instance_shader_parameter(&"fill", 0.0)
+	var tween := disc.create_tween()
+	tween.tween_method(func(fill: float) -> void: disc.set_instance_shader_parameter(&"fill", fill), 0.05, 1.0, 0.16)
+	tween.tween_method(func(alpha: float) -> void:
+		disc.set_instance_shader_parameter(&"tint", Color(ember, alpha)), 0.75, 0.0, 0.45)
+	tween.tween_callback(disc.queue_free)
+	CombatFX.shockwave(center, Color(1.0, 0.6, 0.2, 0.95), radius, 0.28)
+	var tongues := 9
+	for i in tongues:
+		var angle := TAU * i / tongues
+		var at := center + Vector3(cos(angle), 0, sin(angle)) * radius * 0.7
+		CombatFX.burst(at + Vector3(0, 0.2, 0), color * 1.3, 5, 3.2, 0.16, 0.5, 4.0, 22.0)
+	CombatFX.burst(center + Vector3(0, 0.5, 0), Color(1.0, 0.85, 0.4) * 1.4, 14, radius * 1.2, 0.12, 0.45, 2.0, 180.0)
+	CombatFX.scorch(center, radius * 0.8, 3.0)
+
+
 ## Muro de escudo: una cúpula translúcida delante del héroe que se planta y se apaga.
 static func shield(center: Vector3, direction: Vector3, radius: float, color: Color) -> void:
 	if _dome_mesh == null:

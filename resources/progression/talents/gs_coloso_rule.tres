@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_dbfmj"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_4gi5v"]
+
+[resource]
+script = ExtResource("2_4gi5v")
+id = &"gs_coloso_rule"
+display_name = "Rompecorazas"
+description = "Cada golpe básico del mandoble abre una Brecha (hasta tres, 5 s): el enemigo recibe un 8 % más de daño por cada una."
+path = 1
+icon = &"breach"
+max_rank = 1
+tree_column = 2
+senda = &"gs_coloso"
+required_path_points = 3

@@ -34,8 +34,21 @@ enum Icon { SHIELD, QUAKE, DAGGERS, ORB, LEAP, STORM, EXECUTE, METEOR, NOVA, DAS
 ## > 0: repite el tramo del impacto cada `clip_period` segundos (habilidades largas).
 @export var clip_period: float = 0.0
 
+@export_group("Estados y senda")
+## v1.0 (docs/TALENTS.md). Estado que deja en los enemigos que golpea (EnemyStatus.Kind;
+## -1: ninguno) y cuántas cargas de golpe.
+@export var status: int = -1
+@export var status_stacks: int = 1
+## Congela de verdad a los que golpea estos segundos (EnemyStatus.freeze), en vez de aturdir.
+@export var freeze_time: float = 0.0
+## Al lanzarla carga la regla de la senda del héroe (SendaRules.on_skill_charge): la
+## Sentencia del Juicio, el Golpe desde la sombra, las espinas del Baluarte…
+@export var rule_charge: bool = false
+
 ## Si es una variante de maestría (SkillVariant), su id; vacío en la original.
 var variant_id: StringName = &""
+## Si es la forma de una senda, la senda (SendaData.id); vacío si no. Lo pone SkillVariant.
+var form_senda: StringName = &""
 
 
 ## "" si se puede empezar ahora; si no, el motivo (p. ej. "Sin objetivo").

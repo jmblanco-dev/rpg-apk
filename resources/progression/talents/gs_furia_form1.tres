@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_rnexo"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_jurif"]
+
+[resource]
+script = ExtResource("2_jurif")
+id = &"gs_furia_form1"
+display_name = "Tajo sangriento"
+description = "Tajo ascendente ya no aturde: pega un 30 % más y te cura un 5 % de la vida por cada enemigo que alcanza (hasta tres)."
+path = 1
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+senda = &"gs_furia"
+unlocks_form = &"gs_furia_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"gs_furia_rule", &"gs_skill_rising_cleave"])

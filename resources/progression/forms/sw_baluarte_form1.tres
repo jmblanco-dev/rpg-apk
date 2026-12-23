@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillVariant" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/skill_variant.gd" id="1_ym7i1"]
+
+[resource]
+script = ExtResource("1_ym7i1")
+id = &"sw_baluarte_form1"
+display_name = "Muro de espinas"
+description = "Muro de escudo dura 7 s y, mientras dura, cada golpe que recibes cuerpo a cuerpo vuelve contra quien lo dio."
+overrides = {
+"buff_duration": 7.0,
+"color": Color(0.45, 0.78, 1, 1),
+"fx_color": Color(0.45, 0.78, 1, 1),
+"rule_charge": true
+}
+senda = &"sw_baluarte"
+base_skill = &"sw_shield_wall"

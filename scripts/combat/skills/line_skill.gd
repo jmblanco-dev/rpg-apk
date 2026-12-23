@@ -18,6 +18,11 @@ extends WeaponSkill
 @export var elemental: bool = false
 @export var stun_time: float = 0.0
 @export var fx_color: Color = Color(1.0, 0.6, 0.25)
+## v1.0: fracción de la vida máxima que cura por cada enemigo alcanzado (hasta
+## HEAL_TARGETS enemigos por golpe).
+@export var heal_per_hit: float = 0.0
+
+const HEAL_TARGETS := 3
 
 
 func start(player: Player) -> SkillAction:
@@ -76,10 +81,16 @@ class Action extends SkillAction:
 	func _strike(line: LineSkill) -> void:
 		var origin := player.global_position
 		var kind := CharacterStats.DamageKind.ELEMENTAL if line.elemental else -1
+		var landed_count := 0
 		for enemy in LineSkill.enemies_in_line(player.combat, origin, direction, line.length, line.width):
 			var landed := player.combat.deal_damage(enemy, line.damage_multiplier, line.knockback, origin, kind, true) > 0
 			if landed and line.stun_time > 0.0:
 				enemy.stun(line.stun_time * player.stats.get_value(Stat.IMPACT))
+			if landed:
+				landed_count += 1
+				player.combat.afflict(enemy, line.status, line.status_stacks, line.freeze_time)
+		if line.heal_per_hit > 0.0 and landed_count > 0:
+			player.health.heal(roundi(player.health.max_health * line.heal_per_hit * mini(landed_count, HEAL_TARGETS)))
 		if line.ticks == 1:
 			_clear_lane()
 			LineFX.rupture(player, origin, direction, line.length, line.width, line.fx_color)

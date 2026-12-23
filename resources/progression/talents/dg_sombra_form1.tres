@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0yoay"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_lt0y4"]
+
+[resource]
+script = ExtResource("2_lt0y4")
+id = &"dg_sombra_form1"
+display_name = "Abanico de sombras"
+description = "Abanico de cuchillas lanza tres cuchillas juntas que pegan más y deja listo el Golpe desde la sombra, sin rodar."
+path = 2
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+senda = &"dg_sombra"
+unlocks_form = &"dg_sombra_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"dg_sombra_rule", &"dg_skill_blade_fan"])

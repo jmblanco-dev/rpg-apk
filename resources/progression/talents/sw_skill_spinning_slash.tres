@@ -10,6 +10,5 @@ display_name = "Tajo giratorio"
 description = "Habilidad estándar: Un giro completo con la espada que golpea a todos los que te rodean."
 icon = &"burst"
 max_rank = 1
-tree_column = 2
 unlocks_skill = &"sw_spinning_slash"
 required_path_points = 28

@@ -29,6 +29,11 @@ extends WeaponSkill
 ## escarcha y cristales de hielo), &"shield" (muro: cúpula delante). Vacío: la onda común.
 ## Antes todas eran una onda fina y chispas sobrebrillantes que se perdían en la hierba.
 @export var fx_style: StringName = &""
+## v1.0: deja una zona en el suelo que daña a intervalos (LingeringField), del tamaño del
+## estallido. 0: no deja nada.
+@export var field_duration: float = 0.0
+@export var field_interval: float = 0.5
+@export var field_multiplier: float = 0.3
 
 
 func start(player: Player) -> SkillAction:
@@ -127,7 +132,11 @@ class Action extends SkillAction:
 				var landed := combat.deal_damage(enemy, burst.damage_multiplier, burst.knockback, center, kind, true) > 0
 				if landed and burst.stun_time > 0.0:
 					enemy.stun(burst.stun_time * player.stats.get_value(Stat.IMPACT))
+				if landed:
+					combat.afflict(enemy, burst.status, burst.status_stacks, burst.freeze_time)
 				hits += 1
+		if burst.field_duration > 0.0:
+			LingeringField.spawn(combat, center, burst.radius * 0.8, burst.field_duration, burst.field_interval, burst.field_multiplier, burst.fx_color)
 		if burst.heal_fraction > 0.0:
 			player.health.heal(roundi(player.health.max_health * burst.heal_fraction))
 		if burst.buff_duration > 0.0:
@@ -137,6 +146,8 @@ class Action extends SkillAction:
 				BurstFX.roar(player, center, burst.radius, burst.fx_color)
 			&"frost":
 				BurstFX.frost(center, burst.radius, burst.fx_color)
+			&"fire":
+				BurstFX.fire(center, burst.radius, burst.fx_color)
 			&"shield":
 				BurstFX.shield(center, direction, burst.radius, burst.fx_color)
 			_:

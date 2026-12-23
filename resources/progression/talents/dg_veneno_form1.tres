@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_w8upq"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_36kae"]
+
+[resource]
+script = ExtResource("2_36kae")
+id = &"dg_veneno_form1"
+display_name = "Abanico ponzoñoso"
+description = "Abanico de cuchillas detona el Veneno y deja tres cargas nuevas en cada enemigo que atraviesa."
+path = 2
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+senda = &"dg_veneno"
+unlocks_form = &"dg_veneno_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"dg_veneno_rule", &"dg_skill_blade_fan"])

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_yy8cw"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_mk85e"]
+
+[resource]
+script = ExtResource("2_mk85e")
+id = &"dg_veneno_rule"
+display_name = "Hoja envenenada"
+description = "Cada golpe básico de las dagas da una carga de Veneno (hasta cinco): daño cada medio segundo durante 5 s. Tus habilidades detonan las cargas en un golpe de daño."
+path = 2
+icon = &"venom"
+max_rank = 1
+tree_column = 0
+senda = &"dg_veneno"
+required_path_points = 3

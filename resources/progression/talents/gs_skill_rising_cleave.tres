@@ -11,6 +11,5 @@ description = "Habilidad estándar: Un tajo de abajo arriba que abre una franja 
 path = 1
 icon = &"burst"
 max_rank = 1
-tree_column = 0
 unlocks_skill = &"gs_rising_cleave"
-required_path_points = 5
+required_path_points = 3

@@ -21,6 +21,7 @@ display_name = "Escudo de éter"
 description = "Más vida y menos daño recibido con el bastón. Sólo con bastón."
 path = 3
 icon = &"shield"
+max_rank = 3
 tree_column = 0
 required_path_points = 28
 modifiers_per_rank = Array[ExtResource("1_xxvkp")]([SubResource("Resource_3yo0y"), SubResource("Resource_fsqv8")])

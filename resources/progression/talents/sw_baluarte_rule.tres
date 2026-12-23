@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_6ii1k"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_ed8w2"]
+
+[resource]
+script = ExtResource("2_ed8w2")
+id = &"sw_baluarte_rule"
+display_name = "Escudo espinoso"
+description = "Bloqueas un 10 % más de golpes. Cada golpe que bloqueas te cura un 4 % de la vida y devuelve un golpe a quien te atacó."
+icon = &"shield"
+max_rank = 1
+tree_column = 0
+senda = &"sw_baluarte"
+required_path_points = 3

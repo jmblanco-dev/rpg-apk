@@ -18,5 +18,5 @@ icon = &"rune"
 max_rank = 2
 tree_column = 2
 general = true
-required_path_points = 5
+required_path_points = 22
 modifiers_per_rank = Array[ExtResource("1_x6uyd")]([SubResource("Resource_ho0ny")])

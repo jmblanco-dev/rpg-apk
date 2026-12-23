@@ -11,6 +11,5 @@ description = "Habilidad estándar: Un rugido que aturde a los enemigos cercanos
 path = 1
 icon = &"burst"
 max_rank = 1
-tree_column = 2
 unlocks_skill = &"gs_war_cry"
 required_path_points = 28

@@ -2292,6 +2292,325 @@ func _check_guides(main: Node, player: Player) -> void:
 	Guides.enabled = false
 
 
+## Un muñeco de práctica delante del héroe (no muere y siempre admite aturdimientos).
+func _dummy_at(main: Node, at: Vector3) -> Enemy:
+	var dummy := (load("res://scenes/enemies/training_dummy.tscn") as PackedScene).instantiate() as Enemy
+	main.add_child(dummy)
+	dummy.global_position = at
+	return dummy
+
+
+## Pone al héroe ese arma y exactamente esos talentos (a rango 1).
+func _senda_setup(player: Player, weapon_id: StringName, talents: Array) -> void:
+	var progression := player.progression
+	if progression.profile.equipped_weapon != String(weapon_id) and progression.inventory.find_in_bag(weapon_id) == null:
+		progression.inventory.add(GearItem.create(weapon_id))
+	progression.equip_weapon(weapon_id)
+	progression.profile.talents.clear()
+	for id: StringName in talents:
+		progression.profile.talents[String(id)] = 1
+	progression.talents.changed.emit()
+	player.skills.reset()
+	player.clear_buffs()
+	player.health.heal(99999)
+	player.energy = player.get_max_energy()
+	player.stamina = player.get_max_stamina()
+	await _frames(2)
+
+
+## Sendas de talentos (docs/TALENTS.md): los cuatro estados sobre un enemigo de verdad,
+## la regla de cada senda golpeando y la forma de cada primera habilidad lanzada.
+func _check_sendas(main: Node, player: Player) -> void:
+	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_DISABLED
+	for node in get_nodes_in_group(&"enemies"):
+		node.queue_free()
+	await _frames(2)
+	var progression := player.progression
+	var saved_talents := progression.profile.talents.duplicate()
+	var saved_weapon := StringName(progression.profile.equipped_weapon)
+	var saved_skills := progression.loadout.snapshot()
+	progression.profile.bonus_talent_points += 100
+	player.global_position = Vector3(0, player.global_position.y, -2.0)
+	player.facing = Vector3(0, 0, 1)
+	var origin := player.global_position
+	var dummy := _dummy_at(main, origin + Vector3(0, 0, 2.0))
+	var other := _dummy_at(main, origin + Vector3(2.2, 0, 2.0))
+	await _frames(4)
+	var combat := player.combat
+	const K := EnemyStatus.Kind
+
+	# --- Estados ---
+	await _senda_setup(player, &"arcane_staff", [])
+	_check(player.sendas.current() == null, "sendas: sin talentos no hay senda")
+	_check(dummy.status == null, "estados: un enemigo sin estados no lleva nodo")
+	var life := dummy.health.current
+	_check(combat.apply_status(dummy, K.BURN), "estados: se pone la Quemadura")
+	await _frames(75)
+	_check(dummy.health.current < life, "estados: la Quemadura quita vida sola (%d → %d)" % [life, dummy.health.current])
+	_check(dummy.status.stacks(K.BURN) == 1 and not combat.apply_status(dummy, K.BURN, 3) == false and dummy.status.stacks(K.BURN) == 1, "estados: la Quemadura no acumula")
+	for i in 7:
+		combat.apply_status(dummy, K.POISON)
+	_check(dummy.status.stacks(K.POISON) == 5, "estados: el Veneno acumula hasta cinco (%d)" % dummy.status.stacks(K.POISON))
+	combat.apply_status(dummy, K.BREACH, 3)
+	_check(is_equal_approx(dummy.status.damage_taken_multiplier(), 1.0 + EnemyStatus.BREACH_BONUS * 3.0), "estados: tres Brechas suben el daño recibido")
+	dummy.status.clear_all()
+	dummy.health.heal(99999)
+	life = dummy.health.current
+	dummy.take_hit(100, origin, 0.0, false)
+	var plain := life - dummy.health.current
+	combat.apply_status(dummy, K.BREACH, 3)
+	life = dummy.health.current
+	dummy.take_hit(100, origin, 0.0, false)
+	_check(life - dummy.health.current > plain, "estados: con Brecha un golpe quita más (%d frente a %d)" % [life - dummy.health.current, plain])
+	dummy.status.clear_all()
+	combat.apply_status(dummy, K.CHILL, 2)
+	_check(dummy.status.speed_multiplier() < 0.8 and not dummy.status.is_frozen(), "estados: dos cargas de Escarcha frenan sin congelar")
+	combat.apply_status(dummy, K.CHILL)
+	_check(dummy.status.is_frozen() and dummy.is_stunned() and dummy.has_node(^"FrostShell"), "estados: la tercera carga congela, con su corona de hielo")
+	_check(dummy.status.stacks(K.CHILL) == 0 and not combat.apply_status(dummy, K.CHILL), "estados: congelado no se le puede enfriar más")
+	await _frames(100)
+	_check(not dummy.status.is_frozen() and not dummy.has_node(^"FrostShell"), "estados: el hielo se va solo")
+	combat.apply_status(dummy, K.CHILL, 3)
+	_check(dummy.status.stacks(K.CHILL) == 2 and not dummy.status.is_frozen() and not dummy.is_stunned(), "estados: recién descongelado se le puede frenar, pero no congelar otra vez (%d cargas)" % dummy.status.stacks(K.CHILL))
+	combat.afflict(dummy, -1, 0, 1.0)
+	_check(dummy.status.is_frozen(), "estados: una habilidad que congela lo hace también en esa pausa")
+	# Un jefe los resiste a medias.
+	var boss_data := other.data.duplicate() as EnemyData
+	boss_data.rank = EnemyData.Rank.BOSS
+	var normal_data := other.data
+	other.data = boss_data
+	combat.apply_status(other, K.BREACH, 3)
+	_check(is_equal_approx(other.status.damage_taken_multiplier(), 1.0 + EnemyStatus.BREACH_BONUS * 3.0 * EnemyStatus.BOSS_RESIST), "estados: un jefe resiste la Brecha a medias")
+	other.data = normal_data
+	other.status.clear_all()
+	dummy.status.clear_all()
+	# Dos estados, un hielo y lo que dura la pausa de la Escarcha: se espera a que no quede nada.
+	await _frames(450)
+
+	# --- Reglas (golpes del héroe de verdad, por PlayerCombat.deal_damage) ---
+	var basic := func(target: Enemy) -> int: return combat.deal_damage(target, 1.0, 0.0, player.global_position)
+	var skill_hit := func(target: Enemy) -> int: return combat.deal_damage(target, 1.0, 0.0, player.global_position, -1, true)
+	var rules := player.sendas
+
+	await _senda_setup(player, &"arcane_staff", [&"st_ascua_rule"])
+	_check(rules.current_id() == SendaRules.ASCUA, "Ascua: activa con el bastón")
+	basic.call(dummy)
+	_check(dummy.status != null and dummy.status.has(K.BURN), "Ascua: el golpe básico quema")
+	dummy.status.clear_all()
+	skill_hit.call(dummy)
+	_check(dummy.status.has(K.BURN), "Ascua: las habilidades también queman")
+	dummy.status.clear_all()
+
+	await _senda_setup(player, &"arcane_staff", [&"st_escarcha_rule"])
+	_check(rules.current_id() == SendaRules.ESCARCHA, "Escarcha: activa con el bastón")
+	basic.call(dummy)
+	basic.call(dummy)
+	_check(dummy.status.stacks(K.CHILL) == 1, "Escarcha: dos golpes seguidos dan una sola carga (%d)" % dummy.status.stacks(K.CHILL))
+	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.CHILLED_BONUS), "Escarcha: algo más de daño a un enfriado")
+	for i in 2:
+		await _frames(34)
+		basic.call(dummy)
+	_check(dummy.status.is_frozen(), "Escarcha: con la tercera carga el enemigo se congela")
+	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.FROZEN_BONUS), "Escarcha: más daño a un congelado")
+	_check(is_equal_approx(rules.damage_multiplier(other, false), 1.0), "Escarcha: sin congelar, daño normal")
+	await _senda_setup(player, &"hunter_bow", [&"st_escarcha_rule"])
+	_check(rules.current() == null, "sendas: la del bastón no vale con el arco")
+	dummy.status.clear_all()
+	# El muñeco sigue aturdido por el hielo: se espera, o contaría como «aturdido» en el Juicio.
+	await _frames(110)
+
+	await _senda_setup(player, &"knight_sword", [&"sw_baluarte_rule"])
+	_check(rules.current_id() == SendaRules.BALUARTE and rules.block_bonus() > 0.0, "Baluarte: activa, con más bloqueo")
+	player.health.take_damage(player.health.max_health / 2)
+	_clear_iframes(player)
+	var hero_life := player.health.current
+	dummy.health.heal(99999)
+	life = dummy.health.current
+	rules.on_block(dummy.global_position)
+	_check(player.health.current > hero_life, "Baluarte: bloquear cura")
+	_check(dummy.health.current < life, "Baluarte: bloquear devuelve el golpe")
+
+	await _senda_setup(player, &"knight_sword", [&"sw_juicio_rule"])
+	_check(rules.current_id() == SendaRules.JUICIO and not rules.sentence_ready(), "Juicio: activa, sin Sentencia")
+	rules.on_block(dummy.global_position)
+	_check(rules.sentence_ready() and rules.charge() == Vector2i(1, 1), "Juicio: bloquear carga la Sentencia")
+	_check(is_equal_approx(rules.damage_multiplier(dummy, true), 1.0), "Juicio: la Sentencia no vale para habilidades")
+	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.SENTENCE_BONUS), "Juicio: el golpe cargado pega el doble")
+	basic.call(dummy)
+	_check(not rules.sentence_ready(), "Juicio: el golpe gasta la Sentencia")
+	dummy.stun(1.0)
+	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.STUNNED_BONUS), "Juicio: más daño a un aturdido")
+	await _frames(70)
+
+	await _senda_setup(player, &"greatsword", [&"gs_furia_rule"])
+	_check(rules.current_id() == SendaRules.FURIA and is_equal_approx(rules.damage_multiplier(dummy, false), 1.0), "Furia: con la vida entera, daño normal")
+	player.health.take_damage(roundi(player.health.max_health * 0.6))
+	_clear_iframes(player)
+	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.FURY_MAX), "Furia: con poca vida, el tope de daño")
+	hero_life = player.health.current
+	basic.call(dummy)
+	_check(player.health.current > hero_life, "Furia: bajo la mitad de la vida, el básico cura")
+
+	await _senda_setup(player, &"greatsword", [&"gs_coloso_rule"])
+	_check(rules.current_id() == SendaRules.COLOSO, "Coloso: activa con el mandoble")
+	basic.call(dummy)
+	_check(dummy.status.stacks(K.BREACH) == 1, "Coloso: el básico abre una Brecha")
+	skill_hit.call(dummy)
+	_check(dummy.status.stacks(K.BREACH) == 1, "Coloso: las habilidades no abren Brecha por sí solas")
+	dummy.status.clear_all()
+
+	await _senda_setup(player, &"twin_daggers", [&"dg_veneno_rule"])
+	_check(rules.current_id() == SendaRules.VENENO, "Veneno: activa con las dagas")
+	for i in 3:
+		basic.call(dummy)
+	_check(dummy.status.stacks(K.POISON) == 3, "Veneno: cada básico da una carga (%d)" % dummy.status.stacks(K.POISON))
+	dummy.health.heal(99999)
+	life = dummy.health.current
+	var dealt: int = skill_hit.call(dummy)
+	_check(dummy.status.stacks(K.POISON) == 0, "Veneno: una habilidad gasta las cargas")
+	_check(life - dummy.health.current > dealt, "Veneno: la detonación hace daño aparte (%d con un golpe de %d)" % [life - dummy.health.current, dealt])
+	# Un segundo golpe de la misma habilidad no vuelve a detonar lo que se acaba de poner.
+	combat.apply_status(dummy, K.POISON, 3)
+	skill_hit.call(dummy)
+	_check(dummy.status.stacks(K.POISON) == 3, "Veneno: no se detona dos veces seguidas al mismo enemigo")
+	await _frames(70)
+	skill_hit.call(dummy)
+	_check(dummy.status.stacks(K.POISON) == 0, "Veneno: pasado un segundo, vuelve a detonar")
+	dummy.status.clear_all()
+
+	await _senda_setup(player, &"twin_daggers", [&"dg_sombra_rule"])
+	_check(rules.current_id() == SendaRules.SOMBRA and not rules.shadow_ready(), "Sombra: activa, sin golpe preparado")
+	rules.on_dodge()
+	_check(rules.shadow_ready() and is_equal_approx(rules.crit_bonus(dummy, false), 1.0), "Sombra: rodar prepara un crítico seguro")
+	_check(is_equal_approx(rules.crit_bonus(dummy, true), 0.0), "Sombra: no vale para habilidades")
+	var crits := [0]
+	var count_crit := func(_enemy: Enemy, critical: bool, _killed: bool) -> void: crits[0] += 1 if critical else 0
+	combat.hit_dealt.connect(count_crit)
+	basic.call(dummy)
+	combat.hit_dealt.disconnect(count_crit)
+	_check(crits[0] == 1 and not rules.shadow_ready(), "Sombra: el golpe es crítico y gasta la carga")
+
+	await _senda_setup(player, &"hunter_bow", [&"bw_halcon_rule"])
+	_check(rules.current_id() == SendaRules.HALCON, "Halcón: activa con el arco")
+	for i in 7:
+		basic.call(dummy)
+	_check(rules.focus_stacks() == SendaRules.FOCUS_MAX, "Halcón: cinco flechas seguidas llenan el Ojo (%d)" % rules.focus_stacks())
+	_check(is_equal_approx(rules.damage_multiplier(dummy, true), 1.0 + SendaRules.FOCUS_PER_STACK * SendaRules.FOCUS_MAX), "Halcón: todo tu daño a ese enemigo sube")
+	_check(is_equal_approx(rules.damage_multiplier(other, false), 1.0), "Halcón: a otro enemigo, daño normal")
+	basic.call(other)
+	_check(rules.focus_stacks() == 1, "Halcón: cambiar de enemigo lo reinicia")
+
+	await _senda_setup(player, &"hunter_bow", [&"bw_zarza_rule"])
+	_check(rules.current_id() == SendaRules.ZARZA, "Zarza: activa con el arco")
+	other.health.heal(99999)
+	life = other.health.current
+	for i in SendaRules.THORN_EVERY - 1:
+		basic.call(dummy)
+	_check(not dummy.is_stunned() and other.health.current == life, "Zarza: las tres primeras flechas son normales (aturdido %s · vida del otro %d → %d · cargas %s)" % [dummy.is_stunned(), life, other.health.current, rules.charge()])
+	basic.call(dummy)
+	_check(dummy.is_stunned(), "Zarza: la cuarta flecha enraíza")
+	_check(other.health.current < life, "Zarza: y daña a los de alrededor")
+	await _frames(70)
+
+	# --- Formas: la habilidad cambia sola y se puede lanzar ---
+	var forms := [
+		[&"knight_sword", &"sw_shield_wall", &"sw_baluarte", "Muro de espinas"], [&"knight_sword", &"sw_shield_wall", &"sw_juicio", "Veredicto"],
+		[&"greatsword", &"gs_rising_cleave", &"gs_furia", "Tajo sangriento"], [&"greatsword", &"gs_rising_cleave", &"gs_coloso", "Tajo del coloso"],
+		[&"twin_daggers", &"dg_blade_fan", &"dg_veneno", "Abanico ponzoñoso"], [&"twin_daggers", &"dg_blade_fan", &"dg_sombra", "Abanico de sombras"],
+		[&"arcane_staff", &"st_frost_nova", &"st_ascua", "Nova ígnea"], [&"arcane_staff", &"st_frost_nova", &"st_escarcha", "Nova glacial"],
+		[&"hunter_bow", &"bw_frost_arrow", &"bw_halcon", "Flecha de halcón"], [&"hunter_bow", &"bw_frost_arrow", &"bw_zarza", "Flecha de zarza"],
+	]
+	for entry: Array in forms:
+		var senda_id: StringName = entry[2]
+		var skill_node := StringName("%s_skill_%s" % [String(senda_id).get_slice("_", 0), String(entry[1]).substr(3)])
+		await _senda_setup(player, entry[0], [skill_node, StringName("%s_rule" % senda_id), StringName("%s_form1" % senda_id)])
+		var data := player.equipment.get_weapon_data()
+		_check(progression.select_skill(data.style, 0, entry[1]) == "", "%s: se pone su habilidad" % entry[3])
+		var shaped := player.skills.get_skill(PlayerSkill.Slot.SECONDARY)
+		var senda := progression.catalog.senda(senda_id)
+		_check(shaped.display_name == entry[3] and shaped.form_senda == senda_id and shaped.color == senda.color, "%s: la habilidad cambia sola, con el color de su senda" % entry[3])
+		for target: Enemy in [dummy, other]:
+			target.health.heal(99999)
+			if target.status:
+				target.status.clear_all()
+		dummy.global_position = origin + Vector3(0, 0, 2.0)
+		other.global_position = origin + Vector3(1.2, 0, 2.4)
+		player.global_position = origin
+		player.facing = Vector3(0, 0, 1)
+		player.combat.target = dummy
+		life = dummy.health.current
+		hero_life = player.health.current
+		if senda_id == &"gs_furia":
+			player.health.take_damage(player.health.max_health / 2)
+			_clear_iframes(player)
+			hero_life = player.health.current
+		player.request_skill(PlayerSkill.Slot.SECONDARY)
+		var fields := 0
+		var froze := false
+		var rooted := false
+		for i in 110:
+			fields = maxi(fields, current_scene.get_children().filter(func(node: Node) -> bool: return node is LingeringField).size())
+			froze = froze or (dummy.status != null and dummy.status.is_frozen())
+			rooted = rooted or dummy.is_stunned()
+			await physics_frame
+		_check(player.skills.get_cooldown_left(PlayerSkill.Slot.SECONDARY) > 0.0, "%s: se lanza" % entry[3])
+		_check(dummy.health.current < life, "%s: golpea" % entry[3])
+		match senda_id:
+			&"sw_baluarte":
+				_check(rules.thorns_active(), "Muro de espinas: las espinas duran con el muro")
+				dummy.health.heal(99999)
+				_clear_iframes(dummy)
+				_clear_iframes(player)
+				var thorn_life := dummy.health.current
+				player.receive_hit(5, dummy.global_position, 0.0)
+				_check(dummy.health.current < thorn_life, "Muro de espinas: el golpe recibido vuelve contra quien lo dio (%d → %d)" % [thorn_life, dummy.health.current])
+			&"sw_juicio":
+				_check(rules.sentence_ready(), "Veredicto: deja la Sentencia cargada")
+			&"gs_furia":
+				_check(player.health.current > hero_life, "Tajo sangriento: cura al golpear")
+			&"gs_coloso":
+				_check(dummy.status != null and dummy.status.stacks(K.BREACH) == 3, "Tajo del coloso: deja tres Brechas")
+			&"dg_veneno":
+				_check(dummy.status != null and dummy.status.stacks(K.POISON) >= 3, "Abanico ponzoñoso: deja al menos tres cargas de Veneno (%d)" % (dummy.status.stacks(K.POISON) if dummy.status else 0))
+			&"dg_sombra":
+				_check(rules.shadow_ready(), "Abanico de sombras: deja listo el golpe desde la sombra")
+			&"st_ascua":
+				_check(fields >= 1 and not froze and dummy.status != null and dummy.status.has(K.BURN), "Nova ígnea: brasas en el suelo, quema y no congela")
+			&"st_escarcha":
+				_check(froze, "Nova glacial: congela")
+			&"bw_halcon":
+				_check(rules.focus_stacks() == SendaRules.FOCUS_MAX and not froze, "Flecha de halcón: llena el Ojo y no congela")
+			&"bw_zarza":
+				_check(fields >= 1 and rooted and not froze, "Flecha de zarza: enraíza y deja un zarzal")
+		for i in 300:
+			if not player.skills.is_active():
+				break
+			await physics_frame
+	# Sin el nodo de forma, la habilidad es la de siempre.
+	await _senda_setup(player, &"arcane_staff", [&"st_skill_frost_nova", &"st_ascua_rule"])
+	progression.select_skill(WeaponData.Style.STAFF, 0, &"st_frost_nova")
+	_check(player.skills.get_skill(PlayerSkill.Slot.SECONDARY).display_name == "Nova de escarcha", "formas: sin su nodo, la habilidad no cambia")
+
+	# Se deja todo como estaba.
+	for i in 320:
+		if current_scene.get_children().filter(func(node: Node) -> bool: return node is LingeringField).is_empty():
+			break
+		await physics_frame
+	dummy.queue_free()
+	other.queue_free()
+	progression.loadout.restore(saved_skills)
+	progression.profile.talents = saved_talents
+	progression.profile.bonus_talent_points -= 100
+	progression.talents.changed.emit()
+	if saved_weapon != &"":
+		progression.equip_weapon(saved_weapon)
+	player.clear_buffs()
+	player.skills.reset()
+	player.health.heal(99999)
+	await _frames(4)
+	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_INHERIT
+
+
 func _check_ranged(main: Node, player: Player) -> void:
 	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	for node in get_nodes_in_group(&"enemies"):
@@ -2698,6 +3017,9 @@ func _run() -> void:
 
 	# 4c. Hongo lanzaesporas y disparos frenados por obstáculos.
 	await _check_ranged(main, player)
+
+	# 4c1. Sendas de talentos (v1.0): estados, reglas del golpe básico y formas de habilidad.
+	await _check_sendas(main, player)
 
 	# 4c2. Jefe: aparece, ocupa la barra grande y su primera derrota da el arma avanzada.
 	await _check_boss(main, player)

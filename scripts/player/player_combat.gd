@@ -371,8 +371,12 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 		kind = _kind(weapon.data)
 	var passive := _passive()
 	var bonus_crit := passive.crit_bonus(self, enemy, _player.global_position) if passive else 0.0
+	# v1.0: la regla de la senda (SendaRules) puede dar crítico y daño a este golpe.
+	var rules := _player.sendas
+	bonus_crit += rules.crit_bonus(enemy, from_skill)
 	var critical := _player.stats.roll_critical(randf(), bonus_crit)
 	var scale := multiplier * (passive.damage_multiplier(self) * passive.damage_against(self, enemy) if passive else 1.0)
+	scale *= rules.damage_multiplier(enemy, from_skill)
 	# Maestría: cada nivel del arma refuerza todas sus habilidades (CharacterProgression.skill_power).
 	if from_skill and _player.progression:
 		scale *= _player.progression.skill_power(weapon.data.style)
@@ -393,9 +397,48 @@ func deal_damage(enemy: Enemy, multiplier: float, knockback: float, source_posit
 	if critical:
 		# Sacudida leve en los críticos (los básicos normales no sacuden: prompt de combate).
 		CombatFX.shake(0.22)
+	rules.on_hit(enemy, damage, from_skill)
 	enemy_hit.emit(enemy, enemy.health.is_dead)
 	hit_dealt.emit(enemy, critical, enemy.health.is_dead)
 	return damage
+
+
+# --- Estados de las sendas (v1.0, docs/TALENTS.md) ---------------------------------
+
+## Quemadura: fracción del daño del arma por segundo. Veneno: lo mismo, por carga.
+const BURN_DPS := 0.25
+const POISON_DPS := 0.07
+
+
+## Pone un estado al enemigo con el daño por segundo que le toca al héroe ahora (la
+## Quemadura escala como daño elemental; el Veneno, como el del arma).
+func apply_status(enemy: Enemy, kind: int, stacks: int = 1) -> bool:
+	if kind < 0 or stacks <= 0 or not _is_valid(enemy):
+		return false
+	var status := EnemyStatus.of(enemy)
+	var weapon := _player.equipment.weapon
+	if status == null or weapon == null:
+		return false
+	var dps := 0.0
+	match kind:
+		EnemyStatus.Kind.BURN:
+			dps = _player.stats.outgoing_damage(weapon.get_damage() * BURN_DPS, false, CharacterStats.DamageKind.ELEMENTAL)
+		EnemyStatus.Kind.POISON:
+			dps = _player.stats.outgoing_damage(weapon.get_damage() * POISON_DPS, false, _kind(weapon.data))
+	return status.apply(kind as EnemyStatus.Kind, stacks, dps)
+
+
+## Lo que una habilidad deja en un enemigo al que acaba de dañar: su estado y, si congela,
+## el hielo. Las habilidades lo llaman tras un golpe que entró.
+func afflict(enemy: Enemy, kind: int, stacks: int, freeze_time: float = 0.0) -> void:
+	if not _is_valid(enemy):
+		return
+	if kind >= 0:
+		apply_status(enemy, kind, stacks)
+	if freeze_time > 0.0:
+		var status := EnemyStatus.of(enemy)
+		if status:
+			status.freeze(freeze_time, true)
 
 
 ## v0.83.0: sólo los que se ven desde `center`: ningún golpe ni habilidad atraviesa un muro

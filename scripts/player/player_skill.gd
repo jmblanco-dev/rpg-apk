@@ -34,9 +34,14 @@ func get_skill(slot: Slot = Slot.SECONDARY) -> WeaponSkill:
 	# La elegida en esa ranura para este arma (SkillLoadout). Las variantes sólo
 	# existen para las iniciales del arma.
 	var chosen := _player.progression.loadout.resolve(data, slot)
-	if chosen != data.get_skill(slot):
-		return chosen
-	return _player.progression.mastery.resolve_skill(data.style, slot, chosen)
+	if chosen == data.get_skill(slot):
+		chosen = _player.progression.mastery.resolve_skill(data.style, slot, chosen)
+	if chosen == null:
+		return null
+	# v1.0: la forma de su senda (docs/TALENTS.md), si el nodo que la da está activo. No se
+	# elige: mientras sigas la senda, la habilidad se lanza transformada.
+	var form := _player.progression.talents.active_form(data.style, chosen.id, slot)
+	return form.apply(chosen) if form else chosen
 
 
 func is_active() -> bool:

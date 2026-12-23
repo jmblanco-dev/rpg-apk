@@ -11,6 +11,5 @@ description = "Habilidad estándar: Te teletransportas hacia delante: dañas a l
 path = 3
 icon = &"burst"
 max_rank = 1
-tree_column = 2
 unlocks_skill = &"st_blink"
 required_path_points = 28

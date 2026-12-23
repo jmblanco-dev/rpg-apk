@@ -201,6 +201,29 @@ static func draw(canvas, icon: StringName, c: Vector2, s: float, color: Color) -
 		&"flame", &"campfire":
 			_poly(canvas, [Vector2(0, -1.0), Vector2(0.45, -0.35), Vector2(0.65, 0.25), Vector2(0.4, 0.8), Vector2(-0.4, 0.8), Vector2(-0.65, 0.25), Vector2(-0.3, -0.2), Vector2(-0.15, 0.1)], c, s, color)
 			_poly(canvas, [Vector2(0, -0.2), Vector2(0.3, 0.3), Vector2(0.2, 0.7), Vector2(-0.2, 0.7), Vector2(-0.3, 0.3)], c, s, color.lightened(0.5))
+		# v1.0, sendas de talentos: copo (Escarcha), calavera de gota (Veneno), mazo (Coloso)
+		# y balanza (Juicio).
+		&"frost":
+			# Un copo: tres trazos gruesos en estrella y un rombo en el centro (con barbas
+			# finas, a 26 px, el contorno de tinta se comía el dibujo).
+			for i in 3:
+				var arm := Vector2.UP.rotated(PI * i / 3.0)
+				UiStyle.icon_line(canvas, PackedVector2Array([c - arm * s * 0.95, c + arm * s * 0.95]), color, w)
+			_poly(canvas, [Vector2(0, -0.34), Vector2(0.34, 0), Vector2(0, 0.34), Vector2(-0.34, 0)], c, s, color.lightened(0.4))
+		&"venom":
+			_poly(canvas, [Vector2(0, -1.0), Vector2(0.62, 0.1), Vector2(0.5, 0.62), Vector2(0, 0.9), Vector2(-0.5, 0.62), Vector2(-0.62, 0.1)], c, s, color)
+			canvas.draw_circle(c + Vector2(-0.22, 0.18) * s, s * 0.15, UiStyle.INK)
+			canvas.draw_circle(c + Vector2(0.22, 0.18) * s, s * 0.15, UiStyle.INK)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.16, 0.55) * s, c + Vector2(0.16, 0.55) * s]), UiStyle.INK, maxf(2.0, w * 0.5))
+		&"breach":
+			_poly(canvas, [Vector2(-0.85, -0.75), Vector2(-0.1, -0.85), Vector2(0.15, -0.2), Vector2(-0.25, 0.1), Vector2(0.1, 0.85), Vector2(-0.8, 0.75)], c, s, color)
+			_poly(canvas, [Vector2(0.3, -0.85), Vector2(0.85, -0.7), Vector2(0.85, 0.8), Vector2(0.45, 0.85), Vector2(0.1, 0.15), Vector2(0.5, -0.2)], c, s, color.darkened(0.2))
+		&"judgment":
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(0, -0.9) * s, c + Vector2(0, 0.85) * s]), color, w)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.85, -0.55) * s, c + Vector2(0.85, -0.55) * s]), color, w)
+			UiStyle.icon_line(canvas, PackedVector2Array([c + Vector2(-0.45, 0.85) * s, c + Vector2(0.45, 0.85) * s]), color, w)
+			for side: float in [-1.0, 1.0]:
+				_poly(canvas, [Vector2(side * 0.85 - 0.36, -0.1), Vector2(side * 0.85 + 0.36, -0.1), Vector2(side * 0.85, 0.3)], c, s, color)
 		&"chest":
 			_poly(canvas, [Vector2(-0.9, -0.2), Vector2(0.9, -0.2), Vector2(0.9, 0.8), Vector2(-0.9, 0.8)], c, s, color)
 			_poly(canvas, [Vector2(-0.9, -0.25), Vector2(-0.6, -0.8), Vector2(0.6, -0.8), Vector2(0.9, -0.25)], c, s, color.lightened(0.25))

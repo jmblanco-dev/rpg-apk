@@ -18,6 +18,14 @@ guardián de cada región; está hecho el del Bosque, Sylvaryn) y los **conjunto
 avanzados** (v1.0: uno por clase y región, por zonas, con efecto, ascenso y fabricación con
 la esencia de la región; hechos los cinco del Bosque, `docs/EQUIPMENT.md` §7c).
 
+**Sendas de talentos, fase 2** (pedidas y aprobadas; la fase 1 está hecha, v1.0). Queda, para
+la región 2: las formas de las otras cuatro habilidades de cada arma (inicial, ulti inicial, ulti
+del árbol y tercera del árbol) y la cumbre de cada senda, que sustituyen a los pasivos de los
+carriles en los umbrales 16–34. Están diseñadas, con nombre y efecto, en `docs/TALENTS.md` §4
+(marcadas con ○). Sitio: `tools/progression/make_talents.gd` (`_senda`), `SendaRules` y un campo
+nuevo en el tipo de habilidad cuando la forma lo pida. Los **nodos mixtos** de la tabla de arriba
+siguen sin hacerse: las sendas no piden dos atributos.
+
 Reglas que ya siguen y no cambian: nivel máximo 80, la región 1 lleva al nivel ~10–12, gemas sólo
 de fuentes raras y en cantidades moderadas, una sola misión seguida para el waypoint y maestría
 que mejora sin desbloquear (docs/ROADMAP.md, v0.50.0).

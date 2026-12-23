@@ -55,6 +55,7 @@ El juego avisa de nuevas versiones al arrancar. Cómo publicar una versión: [do
 
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): estructura, componentes, sistema de armas y decisiones técnicas.
 - [docs/CHARACTER.md](docs/CHARACTER.md): creación del héroe, nivel, atributos, talentos y guardado.
+- [docs/TALENTS.md](docs/TALENTS.md): sendas de talentos, estados de los enemigos y diseño de las habilidades por clase.
 - [docs/WEAPONS.md](docs/WEAPONS.md): las armas, sus pasivas y habilidades, y la fórmula de daño.
 - [docs/HUD.md](docs/HUD.md): el HUD de exploración y combate, sus componentes y cómo ampliarlo.
 - [docs/ROADMAP.md](docs/ROADMAP.md): etapas del MVP y siguientes pasos.

@@ -10,6 +10,5 @@ display_name = "Muro de escudo"
 description = "Habilidad estándar: Planta el escudo: aturde a los que tienes delante y reduces el daño que recibes unos segundos."
 icon = &"burst"
 max_rank = 1
-tree_column = 0
 unlocks_skill = &"sw_shield_wall"
-required_path_points = 5
+required_path_points = 3

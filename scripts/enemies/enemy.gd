@@ -57,6 +57,9 @@ func _ready() -> void:
 
 
 var boss_phase: BossPhase
+## v1.0: estados de las sendas (Quemadura, Escarcha, Veneno, Brecha). Se crea al ponerle
+## el primero (EnemyStatus.of): un enemigo sin estados no tiene nodo.
+var status: EnemyStatus
 ## v0.76.0: el golpe en anillo de los jefes de grupo.
 var leader_slam: LeaderSlam
 ## v0.77.0: el rasgo de un élite (Veloz, Acorazado…).
@@ -118,6 +121,9 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 		if model.has_method("flash"):
 			model.call("flash", Color(0.6, 0.85, 1.0, 1.0), 0.15)
 		return false
+	# v1.0: la Brecha (senda del Coloso) le hace recibir más de cada golpe del héroe.
+	if status and not _dead:
+		amount = roundi(amount * status.damage_taken_multiplier())
 	if armor > 0.0 and _armor_broken <= 0.0 and not _dead:
 		amount = maxi(1, roundi(amount * (1.0 - armor)))
 		if _armor_note <= 0.0:
@@ -165,6 +171,19 @@ func _skill_pop() -> void:
 	_pop_tween.tween_property(model, "scale", base, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
+## Daño de un estado (Quemadura, Veneno) o de una detonación: entra sin coraza, sin
+## empuje y sin interrumpirle; sólo un número pequeño del color del estado. Los jefes lo
+## limitan igual que un golpe (BossGuard, suelo de fase). Devuelve el daño que entró.
+func take_status_damage(amount: int, color: Color) -> int:
+	if _dead or dormant or amount <= 0 or health.invulnerable:
+		return 0
+	amount = brain.limit_damage(amount)
+	if amount <= 0 or not health.take_damage(amount, global_position):
+		return 0
+	CombatFX.damage_number(global_position + Vector3(randf_range(-0.35, 0.35), data.bar_height + 0.05, 0), amount, false, color)
+	return amount
+
+
 ## La savia ablanda la coraza `duration` segundos.
 func break_armor(duration: float) -> void:
 	if _dead or armor <= 0.0:
@@ -206,6 +225,9 @@ func _physics_process(delta: float) -> void:
 	if brain.guard:
 		brain.guard.tick(delta, health.max_health)
 	var desired := brain.physics_tick(delta)
+	# v1.0: la Escarcha le frena (no al empuje que recibe).
+	if status:
+		desired *= status.speed_multiplier()
 	velocity = desired + _knockback
 	velocity.y = 0.0
 	_knockback *= exp(-9.0 * delta)

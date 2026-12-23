@@ -11,6 +11,5 @@ description = "Habilidad estándar: Saltas hacia atrás y dejas una trampa de es
 path = 4
 icon = &"burst"
 max_rank = 1
-tree_column = 2
 unlocks_skill = &"bw_retreat"
 required_path_points = 28

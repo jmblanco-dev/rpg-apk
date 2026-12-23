@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_a5iki"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_chfq4"]
+
+[resource]
+script = ExtResource("2_chfq4")
+id = &"st_escarcha_form1"
+display_name = "Nova glacial"
+description = "Nova de escarcha crece (5,5 m) y congela 2,5 s en vez de 1,5."
+path = 3
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+senda = &"st_escarcha"
+unlocks_form = &"st_escarcha_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"st_escarcha_rule", &"st_skill_frost_nova"])

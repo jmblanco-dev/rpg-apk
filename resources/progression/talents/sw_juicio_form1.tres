@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_thtnv"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_hvae8"]
+
+[resource]
+script = ExtResource("2_hvae8")
+id = &"sw_juicio_form1"
+display_name = "Veredicto"
+description = "Muro de escudo se vuelve un golpe de escudo: pega el doble, aturde 1,8 s y deja la Sentencia cargada. La guardia dura 3 s."
+icon = &"burst"
+max_rank = 1
+tree_column = 2
+senda = &"sw_juicio"
+unlocks_form = &"sw_juicio_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"sw_juicio_rule", &"sw_skill_shield_wall"])

@@ -15,6 +15,7 @@ display_name = "Flecha certera"
 description = "Los críticos hacen mucho más daño. Sólo con arco."
 path = 4
 icon = &"crit"
+max_rank = 3
 tree_column = 0
 required_path_points = 28
 modifiers_per_rank = Array[ExtResource("1_7brtu")]([SubResource("Resource_kiapb")])

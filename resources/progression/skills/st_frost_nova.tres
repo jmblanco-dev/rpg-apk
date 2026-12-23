@@ -7,7 +7,6 @@
 script = ExtResource("2_bug18")
 cast_time = 0.35
 radius = 4.5
-stun_time = 1.5
 elemental = true
 fx_color = Color(0.55, 0.85, 1, 1)
 fx_style = &"frost"
@@ -24,3 +23,4 @@ knockback = 3.0
 clip = &"Ranged_Magic_Spellcasting"
 clip_contact = 0.35
 clip_total = 0.65
+freeze_time = 1.5

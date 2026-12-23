@@ -21,6 +21,7 @@ display_name = "Gigante"
 description = "Más vida y defensa con el mandoble. Sólo con mandoble."
 path = 1
 icon = &"shield"
+max_rank = 3
 tree_column = 0
 required_path_points = 28
 modifiers_per_rank = Array[ExtResource("1_uwmtt")]([SubResource("Resource_h5hea"), SubResource("Resource_4e3yw")])

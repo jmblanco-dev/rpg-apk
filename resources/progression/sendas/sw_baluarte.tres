@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SendaData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/senda_data.gd" id="1_3r1gg"]
+
+[resource]
+script = ExtResource("1_3r1gg")
+id = &"sw_baluarte"
+display_name = "Baluarte"
+motto = "Aguanta y devuelve"
+description = "Cuanto más te pegan, más daño haces. Para quedarte en medio de la pelea."
+color = Color(0.45, 0.78, 1, 1)
+icon = &"shield"
+rule_talent = &"sw_baluarte_rule"
+upcoming = PackedStringArray("Embestida → Embestida de púas", "Bastión → Bastión de espinas", "Cumbre: Inquebrantable")

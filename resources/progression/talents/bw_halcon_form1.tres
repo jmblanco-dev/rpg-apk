@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TalentData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_o00ny"]
+[ext_resource type="Script" path="res://scripts/character/talent_data.gd" id="2_c6ryn"]
+
+[resource]
+script = ExtResource("2_c6ryn")
+id = &"bw_halcon_form1"
+display_name = "Flecha de halcón"
+description = "Flecha helada se vuelve una flecha pesada: no estalla ni congela, atraviesa en línea, pega mucho más y pone el Ojo de halcón al máximo sobre tu objetivo."
+path = 4
+icon = &"burst"
+max_rank = 1
+tree_column = 0
+senda = &"bw_halcon"
+unlocks_form = &"bw_halcon_form1"
+required_path_points = 5
+required_talents = Array[StringName]([&"bw_halcon_rule", &"bw_skill_frost_arrow"])

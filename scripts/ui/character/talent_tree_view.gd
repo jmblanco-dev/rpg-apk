@@ -5,12 +5,16 @@ extends Control
 ## Entre columnas, una «puerta» indica cuántos puntos hacen falta para pasar.
 ## Marcas: los nodos generales (valen con cualquier arma) llevan un anillo verde y
 ## los de habilidad, un rombo dorado.
+## v1.0, sendas (docs/TALENTS.md): la fila de arriba y la de abajo son los carriles de las
+## dos sendas de la rama. Cada carril lleva una banda del color de su senda con su nombre;
+## sus nodos se pintan de ese color. Al elegir una, la otra se apaga.
 
 signal talent_selected(id: StringName)
 
 const ROW_Y := [0.2, 0.5, 0.8]
-const NODE_RADIUS := 28.0
-## Ancho del nombre bajo el nodo (los nodos van a ~130 px unos de otros).
+const NODE_RADIUS := 26.0
+## Ancho máximo del nombre bajo el nodo (con siete columnas van a ~108 px unos de otros;
+## el ancho real lo da la separación, `_name_width`).
 const NAME_WIDTH := 124.0
 const GENERAL_COLOR := Color(0.5, 1.0, 0.55)
 
@@ -19,6 +23,7 @@ var _path: int
 var _selected: StringName
 var _tiers: Array[int] = []
 var _talents: Array[TalentData] = []
+var _sendas: Array[SendaData] = []
 var _time: float = 0.0
 
 
@@ -28,6 +33,7 @@ func setup(progression: CharacterProgression, path: int, selected: StringName) -
 	_selected = selected
 	_tiers = progression.catalog.path_tiers(path)
 	_talents = progression.catalog.in_path(path)
+	_sendas = progression.catalog.sendas_of(path)
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -46,9 +52,56 @@ func _column_x(tier_index: int) -> float:
 	return lerpf(left, right, float(tier_index) / (_tiers.size() - 1))
 
 
+func _row_y(row: int) -> float:
+	return lerpf(40.0, size.y - 56.0, ROW_Y[clampi(row, 0, 2)] * 1.25 - 0.125)
+
+
 func node_position(talent: TalentData) -> Vector2:
-	var row := clampi(talent.tree_column, 0, 2)
-	return Vector2(_column_x(_tiers.find(talent.required_path_points)), lerpf(40.0, size.y - 56.0, ROW_Y[row] * 1.25 - 0.125))
+	return Vector2(_column_x(_tiers.find(talent.required_path_points)), _row_y(talent.tree_column))
+
+
+func _name_width() -> float:
+	if _tiers.size() <= 1:
+		return NAME_WIDTH
+	return minf(NAME_WIDTH, _column_x(1) - _column_x(0) - 6.0)
+
+
+## El color de un nodo: el de su senda, o el de la rama si es del tronco.
+func _node_color(talent: TalentData, branch_color: Color) -> Color:
+	if talent.senda == &"":
+		return branch_color
+	var senda := _progression.catalog.senda(talent.senda)
+	return senda.color if senda else branch_color
+
+
+## ¿Ese nodo es de la senda que el héroe NO sigue en esta rama?
+func _is_closed(talent: TalentData) -> bool:
+	if talent.senda == &"":
+		return false
+	var followed := _progression.talents.chosen_senda(_path)
+	return followed != &"" and followed != talent.senda
+
+
+## Banda de un carril de senda: del primer al último de sus nodos, con su nombre arriba.
+func _draw_lane(senda: SendaData) -> void:
+	var left := INF
+	var right := -INF
+	for talent in _talents:
+		if talent.senda == senda.id:
+			var x := node_position(talent).x
+			left = minf(left, x)
+			right = maxf(right, x)
+	if left > right:
+		return
+	var followed := _progression.talents.chosen_senda(_path)
+	var mine := followed == senda.id
+	var closed := followed != &"" and not mine
+	var y := _row_y(senda.lane)
+	var rect := Rect2(Vector2(left - 54.0, y - 56.0), Vector2(right - left + 108.0, 128.0))
+	var tint := senda.color if not closed else Color(0.45, 0.43, 0.55)
+	draw_style_box(UiStyle.box(Color(tint, 0.2 if mine else 0.1), 20, Color(tint, 0.85 if mine else 0.4), 3 if mine else 2), rect)
+	var label := senda.display_name.to_upper() + ("  ✓" if mine else "")
+	UiStyle.text(self, Vector2(rect.position.x + 12.0, rect.position.y + 17.0), label, 12, tint.lightened(0.25) if not closed else Color(0.6, 0.58, 0.7), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 4)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -69,24 +122,26 @@ func _draw() -> void:
 	var color := UiIcons.path_color(_path)
 	var tree := _progression.talents
 	var invested := tree.path_points(_path)
+	for senda in _sendas:
+		_draw_lane(senda)
 
 	# Conexiones: cada fila baja a una puerta y de ella salen las ramas a la siguiente.
 	for i in range(_tiers.size() - 1):
 		var gate := Vector2((_column_x(i) + _column_x(i + 1)) * 0.5, size.y * 0.5)
 		var reached := invested >= _tiers[i + 1]
-		var line_color := color if reached else Color(0.36, 0.33, 0.47)
 		for talent in _talents:
 			var tier := _tiers.find(talent.required_path_points)
 			if tier == i or tier == i + 1:
 				var point := node_position(talent)
 				var joint := Vector2(gate.x, point.y)
 				var bend := PackedVector2Array([point, joint, gate])
+				var line_color := _node_color(talent, color) if reached and not _is_closed(talent) else Color(0.36, 0.33, 0.47)
 				draw_polyline(bend, UiStyle.INK, 12.0, true)
 				draw_polyline(bend, line_color.darkened(0.15), 6.0, true)
 		_draw_gate(gate, _tiers[i + 1], invested, color)
 
 	for talent in _talents:
-		_draw_node(talent, color, tree)
+		_draw_node(talent, _node_color(talent, color), tree)
 
 
 func _draw_gate(center: Vector2, required: int, invested: int, color: Color) -> void:
@@ -102,7 +157,7 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 	var center := node_position(talent)
 	var rank := tree.rank(talent.id)
 	var can_invest := tree.can_invest(talent.id)
-	var lit := rank > 0 or tree.is_reachable(talent.id)
+	var lit := (rank > 0 or tree.is_reachable(talent.id)) and not _is_closed(talent)
 	if can_invest:
 		var pulse := 0.5 + 0.5 * sin(_time * 4.0)
 		draw_circle(center, NODE_RADIUS + 12.0 + pulse * 4.0, Color(color, 0.16 + pulse * 0.12))
@@ -113,7 +168,7 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 		draw_arc(center, NODE_RADIUS + 4.0, 0.0, TAU, 40, Color(GENERAL_COLOR, 0.9 if lit else 0.45), 3.0, true)
 	UiIcons.medallion(self, talent.icon, center, NODE_RADIUS, color, lit)
 	# Rombo dorado: el nodo desbloquea algo (habilidad o variante).
-	if talent.is_skill_node() or talent.is_variant_node():
+	if talent.is_skill_node() or talent.is_variant_node() or talent.is_senda_node():
 		var tip := center + Vector2(NODE_RADIUS * 0.75, -NODE_RADIUS * 0.75)
 		var diamond := PackedVector2Array([tip + Vector2(0, -9), tip + Vector2(9, 0), tip + Vector2(0, 9), tip + Vector2(-9, 0)])
 		draw_colored_polygon(diamond, UiStyle.INK)
@@ -128,14 +183,15 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 	var name_color := Color.WHITE if lit else Color(0.68, 0.66, 0.78)
 	var font := UiStyle.font()
 	var name_size := 13
-	while name_size > 11 and font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > NAME_WIDTH:
+	var name_width := _name_width()
+	while name_size > 11 and font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_width:
 		name_size -= 1
 	var name_y := center.y + NODE_RADIUS + 32
-	if font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x <= NAME_WIDTH or not " " in talent.display_name:
-		UiStyle.text(self, Vector2(center.x - NAME_WIDTH * 0.5, name_y), talent.display_name, name_size, name_color, HORIZONTAL_ALIGNMENT_CENTER, NAME_WIDTH, 5)
+	if font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x <= name_width or not " " in talent.display_name:
+		UiStyle.text(self, Vector2(center.x - name_width * 0.5, name_y), talent.display_name, name_size, name_color, HORIZONTAL_ALIGNMENT_CENTER, name_width, 5)
 	else:
 		var words := talent.display_name.split(" ")
 		var half := ceili(words.size() / 2.0)
 		for i in 2:
 			var part := " ".join(words.slice(0, half)) if i == 0 else " ".join(words.slice(half))
-			UiStyle.text(self, Vector2(center.x - NAME_WIDTH * 0.5, name_y + i * 13.0), part, 11, name_color, HORIZONTAL_ALIGNMENT_CENTER, NAME_WIDTH, 4)
+			UiStyle.text(self, Vector2(center.x - name_width * 0.5, name_y + i * 13.0), part, 11, name_color, HORIZONTAL_ALIGNMENT_CENTER, name_width, 4)
