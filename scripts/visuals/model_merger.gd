@@ -110,7 +110,8 @@ static func _mergeable(part: MeshInstance3D) -> bool:
 
 static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 	var first: MeshInstance3D = parts[0]
-	var signature: Array = [by_color]
+	var lods := in_enemy(first)
+	var signature: Array = [by_color, lods]
 	for part: MeshInstance3D in parts:
 		signature.append(mesh_key(part.mesh))
 		signature.append(part.transform)
@@ -120,7 +121,7 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 	var held: WeakRef = _cache.get(cache_key)
 	var mesh: ArrayMesh = held.get_ref() if held else null
 	if mesh == null:
-		mesh = _build(parts, by_color)
+		mesh = _build(parts, by_color, lods)
 		_cache[cache_key] = weakref(mesh)
 		_stores += 1
 		if _stores % 256 == 0:
@@ -139,6 +140,8 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 		fused.material_override = ToonMaterials.toon_vertex(rim, source.next_pass != null, gloss if gloss != null else 0.0)
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers
+	if lods:
+		fused.lod_bias = LOD_BIAS
 	var parent := first.get_parent()
 	parent.add_child(fused)
 	for part: MeshInstance3D in parts:
@@ -147,7 +150,7 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 	return fused
 
 
-static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
+static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var tangents := PackedFloat32Array()
@@ -209,6 +212,8 @@ static func _build(parts: Array, by_color: bool = false) -> ArrayMesh:
 	if any_color:
 		out[Mesh.ARRAY_COLOR] = colors
 	out[Mesh.ARRAY_INDEX] = indices
+	if lods:
+		return _with_lods(out)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return mesh
@@ -301,7 +306,39 @@ static func rig(model: Node3D, meshes: Array[MeshInstance3D], keep: Array = []) 
 			driver.model = model
 			model.add_child(driver)
 		result.append(_skin(model, skeleton, driver, parts))
+	if model.get_parent() is Enemy:
+		for part in result:
+			_lod_primitive(part)
 	return result
+
+
+## v1.0: en los enemigos, las piezas que quedan sueltas (el cuerpo del limo, que brilla
+## aparte; piezas únicas en su pivote) también llevan niveles de detalle. Las primitivas
+## se cambian por una malla igual con niveles (en caché por sus parámetros: la primera
+## aparición de cada enemigo la calcula). Las fundidas los llevan desde `_fuse`.
+static var _primitive_cache: Dictionary = {}
+
+
+static func _lod_primitive(part: MeshInstance3D) -> void:
+	if not part.mesh is PrimitiveMesh or part.mesh.get_surface_count() != 1:
+		return
+	var key := mesh_key(part.mesh)
+	var cached: ArrayMesh = _primitive_cache.get(key)
+	if cached == null:
+		cached = _with_lods(part.mesh.surface_get_arrays(0))
+		_primitive_cache[key] = cached
+	part.mesh = cached
+	part.lod_bias = LOD_BIAS
+
+
+## ¿Es pieza de un enemigo? (Model cuelga del nodo Enemy.)
+static func in_enemy(node: Node) -> bool:
+	var current := node.get_parent()
+	while current:
+		if current is Enemy:
+			return true
+		current = current.get_parent()
+	return false
 
 
 ## Clave de grupo para `rig`, o "" si la pieza no vale.

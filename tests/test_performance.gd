@@ -185,3 +185,24 @@ func test_game_hero_uses_reduced_detail() -> void:
 	for mesh in model._meshes:
 		assert_eq(mesh.lod_bias, HeroModel.GAME_LOD_BIAS, "en el juego, el nivel reducido")
 	model.free()
+
+
+## v1.0: en los enemigos, las mallas fundidas y las primitivas sueltas también llevan
+## niveles de detalle (antes sólo las de esqueleto): el limo, sobre todo, se dibujaba entero.
+func test_enemy_meshes_use_reduced_detail() -> void:
+	var slime := (load("res://scenes/enemies/slime.tscn") as PackedScene).instantiate() as Enemy
+	var model := slime.get_node("Model")
+	if model.has_method("_build") and not model.get("_built"):
+		model.call("_build")
+	var total := 0
+	var with_lods := 0
+	for mesh: MeshInstance3D in model.call("get_meshes"):
+		if mesh.mesh == null or mesh.mesh.get_surface_count() == 0:
+			continue
+		total += 1
+		var lods: Array = RenderingServer.mesh_get_surface(mesh.mesh.get_rid(), 0).get("lods", [])
+		if lods.size() > 0:
+			with_lods += 1
+			assert_true(is_equal_approx(mesh.lod_bias, ModelMerger.LOD_BIAS), "con el margen de detalle de los enemigos")
+	assert_true(total > 0 and with_lods * 2 >= total, "la mayoría de las mallas del limo tienen niveles (%d de %d)" % [with_lods, total])
+	slime.free()

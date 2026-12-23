@@ -542,3 +542,25 @@ Unos 2 048 → 1 100–1 250 triángulos por trozo: de 6 000 a 9 000 menos por e
 aprox.). Las cifras de la escena entera varían mucho entre tomas (enemigos, encuadre), por
 eso se mide sólo el suelo. Inspeccionado visualmente (`.preview/place_g{b,a}_*.png`: mismo
 borde de caminos y manchas). Probado (unitaria). Sin verificar en Android.
+
+## 23. Enemigos con nivel de detalle
+
+Sólo las mallas con esqueleto de los enemigos tenían niveles de detalle. Ahora también las
+fundidas de un pivote (`ModelMerger._fuse`) y las primitivas sueltas (`_lod_primitive`,
+en caché por parámetros), con `LOD_BIAS` 0,3 como el héroe. Sólo en enemigos
+(`ModelMerger.in_enemy`): el decorado se ve más grande y se queda igual. El contorno y el
+gris de Penumbra usan la misma malla, así que también bajan.
+
+| `measure_combat` en la higuera 3 | Antes | Ahora |
+|---|---|---|
+| Espora | +4 186 tri | +1 836 |
+| Limo | +6 082 | +3 202 |
+| Escarabajo | +3 434 | +2 766 |
+| Seta saltarina | +1 458 | +832 |
+| Espectro de raíz | +1 750 | +1 570 |
+| Lobo | +2 046 | +1 526 |
+| Grupo de 5 | +13 262 (+39 llamadas) | +8 070 (+39) |
+
+Las llamadas no cambian. Inspeccionado visualmente: viñeta isométrica de cada enemigo y
+jefe a tamaño real, ampliada ×2, antes y después (`.preview/enemy_lod_*.png`): sin
+diferencia visible. Probado (unitaria). Sin verificar en Android.
