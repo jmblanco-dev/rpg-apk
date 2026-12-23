@@ -24,6 +24,8 @@ var tune_index: int = 0
 var tune_stat: StringName = &""
 ## Arma avanzada elegida para fabricar.
 var craft_id: StringName = &""
+## Grupo de «Fabricar»: &"" = armas avanzadas; si no, el id de un conjunto avanzado.
+var craft_group: StringName = &""
 
 ## Piezas de la mochila elegidas como material de fusión (por defecto, las que menos
 ## se pierden; en modo Fusionar se cambian tocando las piezas resaltadas).
@@ -128,8 +130,16 @@ func _reset_fusion_choice() -> void:
 	fusion_choice = GearForge.fusion_partners(_progression.inventory, selected) if selected else ([] as Array[GearItem])
 
 
+## Elige qué fabricar: un arma avanzada o una pieza de conjunto avanzado.
 func choose_craft(weapon_id: StringName) -> void:
 	craft_id = weapon_id
+	_message.text = ""
+	_refresh()
+
+
+func choose_craft_group(group: StringName) -> void:
+	craft_group = group
+	craft_id = &""
 	_message.text = ""
 	_refresh()
 
@@ -156,9 +166,15 @@ func confirm() -> String:
 	match mode:
 		Mode.CRAFT:
 			if craft_id == &"":
-				return _say("Elige qué arma fabricar.")
-			problem = GearForge.craft(_progression, craft_id)
-			done = "¡%s fabricada! Está en tu mochila." % WeaponCatalog.get_default().find(craft_id).display_name
+				return _say("Elige qué fabricar.")
+			var crafted_weapon := WeaponCatalog.get_default().find(craft_id)
+			if crafted_weapon:
+				problem = GearForge.craft(_progression, craft_id)
+				done = "¡%s fabricada! Está en tu mochila." % crafted_weapon.display_name
+			else:
+				problem = GearForge.craft_piece(_progression, craft_id)
+				var crafted_piece := ArmorCatalog.get_default().find(craft_id)
+				done = "¡Hecho: %s! Está en tu mochila." % (crafted_piece.display_name if crafted_piece else "la pieza")
 		Mode.LEVEL:
 			problem = GearForge.level_up(_progression, selected)
 			done = "¡Sube a nivel %d!" % selected.level
@@ -365,7 +381,12 @@ func _refresh() -> void:
 	_name.text = selected.display_name()
 	_name.add_theme_color_override("font_color", selected.color().lightened(0.25))
 	var worn := inventory.get_equipped(selected.slot()) == selected
-	_kind.text = "%s · %s · Nv.\u00a0%d%s" % ["Arma avanzada" if GearForge.is_advanced(selected) else GearSlot.display_name(selected.slot()), selected.quality_name(), selected.level, "  ·\u00a0Puesto" if worn else ""]
+	var kind_name := GearSlot.display_name(selected.slot())
+	if selected.weapon and selected.weapon.advanced:
+		kind_name = "Arma avanzada"
+	elif GearForge.advanced_set(selected):
+		kind_name += " de conjunto avanzado"
+	_kind.text = "%s · %s · Nv.\u00a0%d%s" % [kind_name, selected.quality_name(), selected.level, "  ·\u00a0Puesto" if worn else ""]
 	match mode:
 		Mode.LEVEL:
 			_build_level()
@@ -501,12 +522,14 @@ func _build_fusion() -> void:
 			_hint("Elige %d pieza(s) más de las marcadas en naranja." % (2 - partners.size()))
 
 
-## Armas avanzadas: suben de calidad con la esencia de su jefe, sin duplicados.
+## Armas y piezas de conjunto avanzadas: suben de calidad con la esencia del Draco de su
+## región, sin duplicados.
 func _build_ascend() -> void:
 	var item := selected
+	var gear_set := GearForge.advanced_set(item)
 	_action.text = "Ascender"
 	if WeaponQuality.is_max(item.quality):
-		_add_line("Ya es [b]Mítica[/b]: su habilidad está al máximo.", 20)
+		_add_line("Ya es [b]Mítica[/b]: %s." % ("la calidad más alta" if gear_set else "su habilidad está al máximo"), 20)
 		_cost.visible = false
 		_action.disabled = true
 		return
@@ -524,11 +547,24 @@ func _build_ascend() -> void:
 	row.add_child(_small_tile(item, item.quality_name()))
 	row.add_child(UiStyle.make_label("→", 30, Color(1.0, 0.72, 0.42), 7))
 	row.add_child(_small_tile(result, result.quality_name()))
-	_compare([["Daño por golpe", str(item.weapon_damage()), str(result.weapon_damage())], ["Huecos", str(item.tunings.size()), str(result.tunings.size())]], item.quality_name(), result.quality_name(), result.color())
-	var passive := GearPassiveCatalog.get_default().for_item(item.id)
-	if passive:
-		_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
-	_add_note("Arma avanzada: no se fusiona. Bram la asciende con %s, que suelta cada semana el Draco de su región. Conserva nivel y afinación." % WeeklyBoss.essence_plural(item.weapon.region))
+	if gear_set:
+		# Pieza de conjunto: sus estadísticas y, si lo tiene, el efecto de las seis piezas.
+		var rows: Array = []
+		var now_mods := item.armor.modifiers_for(item.quality, item.level)
+		var next_mods := result.armor.modifiers_for(result.quality, result.level)
+		for i in now_mods.size():
+			rows.append([Stat.display_name(now_mods[i].stat), Stat.format_amount(now_mods[i].stat, now_mods[i].op, now_mods[i].value), Stat.format_amount(next_mods[i].stat, next_mods[i].op, next_mods[i].value)])
+		rows.append(["Huecos", str(item.tunings.size()), str(result.tunings.size())])
+		_compare(rows, item.quality_name(), result.quality_name(), result.color())
+		if gear_set.effect:
+			_add_line("[color=#%s]✦ Con las 6 en %s:[/color] %s" % [gear_set.effect.color.to_html(false), result.quality_name(), gear_set.describe_effect(result.quality)], 15)
+		_add_note("%s, conjunto avanzado: no se fusiona. Bram asciende cada pieza con %s, que suelta cada semana el Draco de su región. Conserva nivel y afinación." % [gear_set.display_name, WeeklyBoss.essence_plural(gear_set.region)])
+	else:
+		_compare([["Daño por golpe", str(item.weapon_damage()), str(result.weapon_damage())], ["Huecos", str(item.tunings.size()), str(result.tunings.size())]], item.quality_name(), result.quality_name(), result.color())
+		var passive := GearPassiveCatalog.get_default().for_item(item.id)
+		if passive:
+			_add_line("[color=#%s]✦ Mejora %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(result.quality)], 16)
+		_add_note("Arma avanzada: no se fusiona. Bram la asciende con %s, que suelta cada semana el Draco de su región. Conserva nivel y afinación." % WeeklyBoss.essence_plural(item.weapon.region))
 	_cost.show_cost(GearForge.ascend_cost(item, _progression.wallet), _progression.wallet)
 	_cost.visible = true
 	_action.disabled = false
@@ -538,45 +574,90 @@ func _build_ascend() -> void:
 const CRAFT_REGION := WorldRegions.FOREST
 
 
-## Fabricar otra arma avanzada de una región cuyo jefe ya se ha vencido.
+## Fabricar otra arma avanzada, o una pieza de un conjunto avanzado, de una región cuyo
+## jefe ya se ha vencido. Arriba se elige el grupo (las armas o uno de los conjuntos) y
+## debajo, qué de ese grupo.
 func _build_craft() -> void:
 	_action.text = "Fabricar"
-	_name.text = "Armas avanzadas"
+	_name.text = "Armas y conjuntos avanzados"
 	_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.4))
 	_kind.text = "Bosque · %s" % BossRewards.boss_name_for(CRAFT_REGION)
 	_tile.item = null
 	_tile.slot = GearSlot.Slot.WEAPON
 	var unlocked := BossRewards.region_unlocked(_progression, CRAFT_REGION)
-	var weapons := BossRewards.region_weapons(CRAFT_REGION)
-	if craft_id == &"" and not weapons.is_empty():
-		craft_id = weapons[0].variant_id
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 10)
-	grid.add_theme_constant_override("v_separation", 8)
-	_body.add_child(grid)
-	for weapon in weapons:
-		var owned := _owns_weapon(weapon.variant_id)
-		var label := "%s%s" % [weapon.display_name, "  ✓" if owned else ""]
-		var button := UiStyle.make_button(label, UiStyle.GOLD if weapon.variant_id == craft_id else Color(0.36, 0.28, 0.42), Vector2(260, 46), 16)
-		button.name = "Craft_%s" % weapon.variant_id
-		button.pressed.connect(choose_craft.bind(weapon.variant_id))
-		grid.add_child(button)
-	var chosen := WeaponCatalog.get_default().find(craft_id)
-	if chosen:
-		_tile.item = GearItem.create(chosen.variant_id, WeaponQuality.Grade.EPIC)
-		var passive := GearPassiveCatalog.get_default().for_item(chosen.variant_id)
-		_add_line("%s · Épica · Daño %d" % [WeaponsTab.style_name(chosen.style), _tile.item.weapon_damage()], 17)
-		if passive:
-			_add_line("[color=#%s]✦ %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(WeaponQuality.Grade.EPIC)], 15)
+	var chosen_set := GearSetCatalog.get_default().find(craft_group) if craft_group != &"" else null
+	var groups := _craft_grid()
+	groups.add_child(_craft_button("Armas", chosen_set == null, choose_craft_group.bind(&""), "CraftGroup_weapons", Color(0.3, 0.24, 0.4)))
+	for gear_set in SetRewards.region_sets(CRAFT_REGION):
+		groups.add_child(_craft_button(gear_set.display_name, gear_set == chosen_set, choose_craft_group.bind(gear_set.id), "CraftGroup_%s" % gear_set.id, Color(0.3, 0.24, 0.4)))
+	var cost: Wallet.Cost = null
+	if chosen_set:
+		cost = _build_craft_pieces(chosen_set)
+	else:
+		cost = _build_craft_weapons()
 	if not unlocked:
-		_add_note("Derrota al %s en el templo para que Bram pueda fabricarlas. La primera victoria ya te da la de tu clase." % BossRewards.boss_name_for(CRAFT_REGION))
+		_add_note("Derrota al %s en el templo para que Bram pueda fabricarlas. La primera victoria ya te da el arma de tu clase." % BossRewards.boss_name_for(CRAFT_REGION))
 		_cost.visible = false
 		_action.disabled = true
 		return
-	_cost.show_cost(GearForge.craft_cost(chosen, _progression.wallet), _progression.wallet)
-	_cost.visible = chosen != null
-	_action.disabled = chosen == null
+	_cost.show_cost(cost, _progression.wallet)
+	_cost.visible = cost != null
+	_action.disabled = cost == null
+
+
+## Las armas avanzadas de la región. Devuelve el coste de la elegida (null si ninguna).
+func _build_craft_weapons() -> Wallet.Cost:
+	var weapons := BossRewards.region_weapons(CRAFT_REGION)
+	if WeaponCatalog.get_default().find(craft_id) == null and not weapons.is_empty():
+		craft_id = weapons[0].variant_id
+	var grid := _craft_grid()
+	for weapon in weapons:
+		grid.add_child(_craft_button("%s%s" % [weapon.display_name, "  ✓" if _owns_weapon(weapon.variant_id) else ""], weapon.variant_id == craft_id, choose_craft.bind(weapon.variant_id), "Craft_%s" % weapon.variant_id))
+	var chosen := WeaponCatalog.get_default().find(craft_id)
+	if chosen == null:
+		return null
+	_tile.item = GearItem.create(chosen.variant_id, WeaponQuality.Grade.EPIC)
+	var passive := GearPassiveCatalog.get_default().for_item(chosen.variant_id)
+	_add_line("%s · Épica · Daño %d" % [WeaponsTab.style_name(chosen.style), _tile.item.weapon_damage()], 17)
+	if passive:
+		_add_line("[color=#%s]✦ %s:[/color] %s" % [passive.color.to_html(false), passive.display_name, passive.describe(WeaponQuality.Grade.EPIC)], 15)
+	return GearForge.craft_cost(chosen, _progression.wallet)
+
+
+## Las seis piezas de un conjunto avanzado. Devuelve el coste de la elegida (null si ninguna).
+func _build_craft_pieces(gear_set: GearSet) -> Wallet.Cost:
+	if not gear_set.pieces.has(craft_id):
+		craft_id = gear_set.pieces[0]
+	var grid := _craft_grid()
+	for piece_id in gear_set.pieces:
+		var armor := ArmorCatalog.get_default().find(piece_id)
+		grid.add_child(_craft_button("%s%s" % [GearSlot.display_name(armor.slot), "  ✓" if _progression.inventory.owns_id(piece_id) else ""], piece_id == craft_id, choose_craft.bind(piece_id), "Craft_%s" % piece_id))
+	_tile.item = GearItem.create(craft_id, WeaponQuality.Grade.EPIC, "", _progression.profile.level)
+	_tile.slot = _tile.item.slot()
+	var stats: PackedStringArray = []
+	for modifier in _tile.item.armor.modifiers_for(_tile.item.quality, _tile.item.level):
+		stats.append("%s %s" % [Stat.format_amount(modifier.stat, modifier.op, modifier.value), Stat.display_name(modifier.stat)])
+	_add_line("[color=#%s]%s[/color] · Épica · %s" % [gear_set.color.to_html(false), _tile.item.display_name(), " · ".join(stats)], 16)
+	_add_line("[font_size=14]2: %s  ·  4: %s  ·  6: %s[/font_size]" % [gear_set.describe_bonus(2), gear_set.describe_bonus(4), gear_set.describe_bonus(6)], 14)
+	if gear_set.effect:
+		_add_line("[color=#%s]✦ Con las 6:[/color] %s" % [gear_set.effect.color.to_html(false), gear_set.describe_effect()], 14)
+	return GearForge.craft_piece_cost(gear_set, _progression.wallet)
+
+
+func _craft_grid() -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
+	_body.add_child(grid)
+	return grid
+
+
+func _craft_button(label: String, active: bool, action: Callable, node_name: String, idle: Color = Color(0.36, 0.28, 0.42)) -> Button:
+	var button := UiStyle.make_button(label, UiStyle.GOLD if active else idle, Vector2(176, 38), 14)
+	button.name = node_name
+	button.pressed.connect(action)
+	return button
 
 
 func _owns_weapon(weapon_id: StringName) -> bool:

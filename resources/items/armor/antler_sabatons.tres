@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_yosax"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ee8ub"]
+
+[sub_resource type="Resource" id="Resource_yosax"]
+script = ExtResource("1_yosax")
+stat = &"defense"
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_ee8ub"]
+script = ExtResource("1_yosax")
+stat = &"max_stamina"
+value = 8.0
+
+[resource]
+script = ExtResource("2_ee8ub")
+id = &"antler_sabatons"
+display_name = "Escarpes de Asta"
+slot = 5
+description = "Pisan como pezuñas: firmes y sin ruido."
+modifiers = Array[ExtResource("1_yosax")]([SubResource("Resource_yosax"), SubResource("Resource_ee8ub")])
+icon_shape = &"heavy_boots"
+icon_material = 12
+look = &"knight_feet"
+dye = Color(0.93, 0.87, 0.73, 0.9)
+trim = Color(1, 0.5, 0.2, 0.95)
+glow = 0.9
+unique = true

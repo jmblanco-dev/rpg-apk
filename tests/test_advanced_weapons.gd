@@ -126,7 +126,6 @@ func test_custom_models_only_use_known_parts() -> void:
 	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
 		if weapon.model == null:
 			continue
-		assert_true(weapon.style != WeaponData.Style.BOW, "%s: el arco no usa modelo" % weapon.variant_id)
 		for packed: PackedScene in [weapon.model, weapon.offhand_model]:
 			if packed == null:
 				continue

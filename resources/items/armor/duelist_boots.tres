@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_r4rs1"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_8xbot"]
 
-[sub_resource type="Resource" id="Resource_uatyw"]
+[sub_resource type="Resource" id="Resource_r4rs1"]
 script = ExtResource("1_r4rs1")
 stat = &"move_speed"
 value = 0.25
 
-[sub_resource type="Resource" id="Resource_rh1ss"]
+[sub_resource type="Resource" id="Resource_8xbot"]
 script = ExtResource("1_r4rs1")
 stat = &"max_stamina"
 value = 4.0
@@ -19,8 +19,9 @@ id = &"duelist_boots"
 display_name = "Botas del duelista"
 slot = 5
 description = "Un paso adelante, siempre."
-modifiers = Array[ExtResource("1_r4rs1")]([SubResource("Resource_uatyw"), SubResource("Resource_rh1ss")])
+modifiers = Array[ExtResource("1_r4rs1")]([SubResource("Resource_r4rs1"), SubResource("Resource_8xbot")])
 icon_shape = &"boots"
 icon_material = 4
 look = &"rogue_feet"
 dye = Color(0.72, 0.16, 0.22, 0.8)
+trim = Color(1, 0.8, 0.32, 0.85)

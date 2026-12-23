@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_p0lky"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="2_0a5g5"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="3_k523o"]
+
+[sub_resource type="Resource" id="Resource_7lxvq"]
+script = ExtResource("1_p0lky")
+stat = &"max_health"
+value = 30.0
+
+[sub_resource type="Resource" id="Resource_pducv"]
+script = ExtResource("1_p0lky")
+stat = &"physical_damage"
+value = 0.12
+
+[sub_resource type="Resource" id="Resource_awn3f"]
+script = ExtResource("1_p0lky")
+stat = &"health_regen"
+value = 0.6
+
+[sub_resource type="Resource" id="Resource_nqm8i"]
+script = ExtResource("2_0a5g5")
+id = &"cinder_blood"
+display_name = "Brasa viva"
+effect = 1
+values = PackedFloat32Array(0.02, 0.025, 0.03)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(2, 2, 2)
+below_health = 0.5
+color = Color(1, 0.5, 0.22, 1)
+
+[resource]
+script = ExtResource("3_k523o")
+id = &"living_cinder"
+display_name = "Ceniza Viva"
+description = "Ceniza que no termina de apagarse. Cuanto peor va la pelea, más arde."
+color = Color(1, 0.5, 0.22, 1)
+pieces = Array[StringName]([&"cinder_skull", &"cinder_harness", &"cinder_bracers", &"cinder_breeches", &"cinder_boots", &"cinder_band"])
+bonus_2 = Array[ExtResource("1_p0lky")]([SubResource("Resource_7lxvq")])
+bonus_4 = Array[ExtResource("1_p0lky")]([SubResource("Resource_pducv")])
+bonus_6 = Array[ExtResource("1_p0lky")]([SubResource("Resource_awn3f")])
+advanced = true
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+style = 1
+effect = SubResource("Resource_nqm8i")

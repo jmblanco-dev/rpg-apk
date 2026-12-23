@@ -6,7 +6,7 @@
 script = ExtResource("1_abb74")
 id = &"sylvaryn_scale"
 display_name = "Escama de Sylvaryn"
-description = "Escama de musgo que suelta Sylvaryn, el Draco Guardián del Bosque, al calmarse. Bram la usa para ascender y fabricar las armas del Bosque."
+description = "Escama de musgo que suelta Sylvaryn, el Draco Guardián del Bosque, al calmarse. Bram la usa para ascender y fabricar las armas y los conjuntos avanzados del Bosque."
 color = Color(0.5, 0.92, 0.45, 1)
 icon = &"gem"
 group = 1

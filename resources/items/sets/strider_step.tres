@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_ru5af"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_22mja"]
+
+[sub_resource type="Resource" id="Resource_goy08"]
+script = ExtResource("1_ru5af")
+stat = &"move_speed"
+value = 0.3
+
+[sub_resource type="Resource" id="Resource_ygtds"]
+script = ExtResource("1_ru5af")
+stat = &"max_stamina"
+value = 20.0
+
+[sub_resource type="Resource" id="Resource_ooq4s"]
+script = ExtResource("1_ru5af")
+stat = &"attack_speed"
+value = 0.12
+
+[sub_resource type="Resource" id="Resource_0vo7x"]
+script = ExtResource("1_ru5af")
+stat = &"physical_damage"
+value = 0.1
+
+[resource]
+script = ExtResource("2_22mja")
+id = &"strider_step"
+display_name = "Paso del montaraz"
+description = "Moverse sin parar de disparar."
+color = Color(0.95, 0.72, 0.3, 1)
+pieces = Array[StringName]([&"strider_tunic", &"strider_gloves", &"strider_breeches", &"strider_boots", &"strider_charm", &"strider_ring"])
+bonus_2 = Array[ExtResource("1_ru5af")]([SubResource("Resource_goy08")])
+bonus_4 = Array[ExtResource("1_ru5af")]([SubResource("Resource_ygtds")])
+bonus_6 = Array[ExtResource("1_ru5af")]([SubResource("Resource_ooq4s"), SubResource("Resource_0vo7x")])

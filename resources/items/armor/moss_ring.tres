@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_swmh4"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_cuenw"]
+
+[sub_resource type="Resource" id="Resource_swmh4"]
+script = ExtResource("1_swmh4")
+stat = &"physical_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_cuenw"]
+script = ExtResource("1_swmh4")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_cuenw")
+id = &"moss_ring"
+display_name = "Anillo de Musgo"
+slot = 7
+description = "Piedra de río cubierta de verdín vivo."
+modifiers = Array[ExtResource("1_swmh4")]([SubResource("Resource_swmh4"), SubResource("Resource_cuenw")])
+icon_shape = &"gem_ring"
+icon_material = 16
+unique = true

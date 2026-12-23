@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_noso2"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ljdji"]
+
+[sub_resource type="Resource" id="Resource_noso2"]
+script = ExtResource("1_noso2")
+stat = &"crit_chance"
+value = 0.02
+
+[sub_resource type="Resource" id="Resource_ljdji"]
+script = ExtResource("1_noso2")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_ljdji")
+id = &"moss_hood"
+display_name = "Capucha de Musgo"
+description = "Huele a lluvia. Los pájaros no se asustan de quien la lleva."
+modifiers = Array[ExtResource("1_noso2")]([SubResource("Resource_noso2"), SubResource("Resource_ljdji")])
+icon_shape = &"hood"
+icon_material = 16
+look = &"hood"
+dye = Color(0.86, 0.83, 0.68, 0.85)
+trim = Color(0.48, 0.82, 0.26, 0.95)
+glow = 0.7
+unique = true

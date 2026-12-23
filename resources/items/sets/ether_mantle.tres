@@ -11,7 +11,7 @@ value = 20.0
 [sub_resource type="Resource" id="Resource_mnv01"]
 script = ExtResource("1_0gawh")
 stat = &"magic_damage"
-value = 0.1
+value = 0.12
 
 [sub_resource type="Resource" id="Resource_g3j1x"]
 script = ExtResource("1_0gawh")
@@ -21,7 +21,7 @@ value = 0.15
 [sub_resource type="Resource" id="Resource_btei6"]
 script = ExtResource("1_0gawh")
 stat = &"magic_damage"
-value = 0.1
+value = 0.12
 
 [resource]
 script = ExtResource("2_7wb5h")

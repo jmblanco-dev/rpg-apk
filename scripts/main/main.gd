@@ -402,6 +402,10 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	var reward := BossRewards.claim(player.progression, enemy.data.id)
 	if reward:
 		hud.show_boss_reward(reward)
+	# Su pieza del conjunto avanzado de la región, la primera vez (SetRewards).
+	var set_piece := SetRewards.claim(player.progression, enemy.data.id)
+	if set_piece:
+		hud.show_set_piece(set_piece)
 	var achievement := GemRewards.boss_achievement(enemy.data.id)
 	var gems := GemRewards.claim(player.progression, achievement)
 	if gems > 0:

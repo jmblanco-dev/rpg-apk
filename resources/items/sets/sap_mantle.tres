@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_hnqvs"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="2_qoqjp"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="3_2bouc"]
+
+[sub_resource type="Resource" id="Resource_phpt1"]
+script = ExtResource("1_hnqvs")
+stat = &"max_health"
+value = 25.0
+
+[sub_resource type="Resource" id="Resource_820tn"]
+script = ExtResource("1_hnqvs")
+stat = &"magic_damage"
+value = 0.12
+
+[sub_resource type="Resource" id="Resource_wsvwv"]
+script = ExtResource("1_hnqvs")
+stat = &"mana_regen"
+value = 0.6
+
+[sub_resource type="Resource" id="Resource_c8h1o"]
+script = ExtResource("1_hnqvs")
+stat = &"magic_damage"
+value = 0.08
+
+[sub_resource type="Resource" id="Resource_mt2eo"]
+script = ExtResource("2_qoqjp")
+id = &"sap_bloom"
+display_name = "Brote de savia"
+trigger = 5
+effect = 1
+values = PackedFloat32Array(0.04, 0.05, 0.06)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(8, 7, 6)
+color = Color(1, 0.76, 0.3, 1)
+
+[resource]
+script = ExtResource("3_2bouc")
+id = &"sap_mantle"
+display_name = "Manto de Savia"
+description = "Tela de hoja y ámbar del corazón del templo. Cada conjuro te devuelve algo de lo que gastas."
+color = Color(1, 0.76, 0.3, 1)
+pieces = Array[StringName]([&"sap_hat", &"sap_robe", &"sap_sleeves", &"sap_leggings", &"sap_slippers", &"sap_ring"])
+bonus_2 = Array[ExtResource("1_hnqvs")]([SubResource("Resource_phpt1")])
+bonus_4 = Array[ExtResource("1_hnqvs")]([SubResource("Resource_820tn")])
+bonus_6 = Array[ExtResource("1_hnqvs")]([SubResource("Resource_wsvwv"), SubResource("Resource_c8h1o")])
+advanced = true
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+style = 3
+effect = SubResource("Resource_mt2eo")

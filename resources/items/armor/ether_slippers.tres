@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_7bbvy"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_uegqq"]
 
-[sub_resource type="Resource" id="Resource_aw3bi"]
+[sub_resource type="Resource" id="Resource_7bbvy"]
 script = ExtResource("1_7bbvy")
 stat = &"move_speed"
 value = 0.2
 
-[sub_resource type="Resource" id="Resource_n00pl"]
+[sub_resource type="Resource" id="Resource_uegqq"]
 script = ExtResource("1_7bbvy")
 stat = &"max_energy"
 value = 6.0
@@ -19,8 +19,9 @@ id = &"ether_slippers"
 display_name = "Zapatillas del eterista"
 slot = 5
 description = "Apenas tocan el suelo."
-modifiers = Array[ExtResource("1_7bbvy")]([SubResource("Resource_aw3bi"), SubResource("Resource_n00pl")])
+modifiers = Array[ExtResource("1_7bbvy")]([SubResource("Resource_7bbvy"), SubResource("Resource_uegqq")])
 icon_shape = &"slippers"
 icon_material = 5
 look = &"mage_feet"
 dye = Color(0.22, 0.66, 0.78, 0.8)
+trim = Color(0.72, 0.5, 1, 0.85)

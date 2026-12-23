@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_y5ver"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_gyvor"]
+
+[sub_resource type="Resource" id="Resource_y5ver"]
+script = ExtResource("1_y5ver")
+stat = &"max_health"
+value = 18.0
+
+[sub_resource type="Resource" id="Resource_gyvor"]
+script = ExtResource("1_y5ver")
+stat = &"defense"
+value = 2.0
+
+[resource]
+script = ExtResource("2_gyvor")
+id = &"berserker_harness"
+display_name = "Arnés del berserker"
+slot = 2
+description = "Correas y pieles: nada que frene el brazo."
+modifiers = Array[ExtResource("1_y5ver")]([SubResource("Resource_y5ver"), SubResource("Resource_gyvor")])
+icon_shape = &"vest"
+icon_material = 10
+look = &"barbarian_hide"
+dye = Color(0.9, 0.88, 0.84, 0.85)
+trim = Color(0.72, 0.2, 0.2, 0.85)

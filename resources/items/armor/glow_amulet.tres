@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_qfs2x"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_06rv3"]
 
-[sub_resource type="Resource" id="Resource_3j4h6"]
+[sub_resource type="Resource" id="Resource_qfs2x"]
 script = ExtResource("1_qfs2x")
 stat = &"max_energy"
 value = 10.0
 
-[sub_resource type="Resource" id="Resource_5a68t"]
+[sub_resource type="Resource" id="Resource_06rv3"]
 script = ExtResource("1_qfs2x")
 stat = &"magic_damage"
 value = 0.03
@@ -19,6 +19,6 @@ id = &"glow_amulet"
 display_name = "Amuleto de luz"
 slot = 6
 description = "Un fragmento de cristal que late con el Éter."
-modifiers = Array[ExtResource("1_qfs2x")]([SubResource("Resource_3j4h6"), SubResource("Resource_5a68t")])
+modifiers = Array[ExtResource("1_qfs2x")]([SubResource("Resource_qfs2x"), SubResource("Resource_06rv3")])
 icon_shape = &"pendant"
 icon_material = 8

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_row7x"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_nnktp"]
+
+[sub_resource type="Resource" id="Resource_row7x"]
+script = ExtResource("1_row7x")
+stat = &"attack_speed"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_nnktp"]
+script = ExtResource("1_row7x")
+stat = &"crit_chance"
+value = 0.02
+
+[resource]
+script = ExtResource("2_nnktp")
+id = &"moss_gloves"
+display_name = "Guantes de Musgo"
+slot = 3
+description = "La cuerda no corta a quien los lleva."
+modifiers = Array[ExtResource("1_row7x")]([SubResource("Resource_row7x"), SubResource("Resource_nnktp")])
+icon_shape = &"glove"
+icon_material = 16
+look = &"ranger_arms"
+dye = Color(0.86, 0.83, 0.68, 0.85)
+trim = Color(0.48, 0.82, 0.26, 0.95)
+glow = 0.7
+unique = true

@@ -22,6 +22,10 @@ const TUNE_GOLD_PER_GRADE := 20
 const ASCEND_COST := {WeaponQuality.Grade.EPIC: [12, 600], WeaponQuality.Grade.LEGENDARY: [24, 1500]}
 ## Fabricar otra arma avanzada de una región ya liberada: [esencia, oro].
 const CRAFT_COST := [20, 800]
+## Piezas de los conjuntos avanzados (docs/EQUIPMENT.md §7c): son seis, así que cada una
+## cuesta un tercio que el arma. El conjunto entero a Legendaria, 24 esencias.
+const SET_ASCEND_COST := {WeaponQuality.Grade.EPIC: [4, 200], WeaponQuality.Grade.LEGENDARY: [8, 500]}
+const SET_CRAFT_COST := [6, 300]
 ## Estadísticas «mágicas»: se afinan con Polvo de esporas; el resto, con Gel de limo.
 const MAGIC_STATS: Array[StringName] = [&"magic_damage", &"effect_power", &"intellect", &"max_energy"]
 
@@ -182,19 +186,37 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 	return ""
 
 
-# --- Armas avanzadas -----------------------------------------------------------
+# --- Armas y conjuntos avanzados -------------------------------------------------
 
+## Arma avanzada o pieza de un conjunto avanzado: no se fusionan, se ascienden.
 static func is_advanced(item: GearItem) -> bool:
-	return item != null and item.weapon != null and item.weapon.advanced
+	return item != null and ((item.weapon != null and item.weapon.advanced) or advanced_set(item) != null)
+
+
+## El conjunto avanzado al que pertenece una pieza de armadura (null si ninguno).
+static func advanced_set(item: GearItem) -> GearSet:
+	if item == null or item.armor == null:
+		return null
+	var gear_set := GearSetCatalog.get_default().for_item(item.id)
+	return gear_set if gear_set and gear_set.advanced else null
+
+
+## Esencia con la que se asciende (&"" si no es avanzada).
+static func essence_of(item: GearItem) -> StringName:
+	if item and item.weapon and item.weapon.advanced:
+		return item.weapon.essence_id
+	var gear_set := advanced_set(item)
+	return gear_set.essence_id if gear_set else &""
 
 
 ## Coste de subirla a la calidad siguiente (null si no es avanzada o ya es Mítica).
 ## `wallet`: si se da, la esencia que falte se cubre con fragmentos comodín.
 static func ascend_cost(item: GearItem, wallet: Wallet = null) -> Wallet.Cost:
-	if not is_advanced(item) or not ASCEND_COST.has(item.quality):
+	var table := SET_ASCEND_COST if advanced_set(item) else ASCEND_COST
+	if not is_advanced(item) or not table.has(item.quality):
 		return null
-	var spec: Array = ASCEND_COST[item.quality]
-	return essence_cost(item.weapon.essence_id, spec[0], spec[1], wallet)
+	var spec: Array = table[item.quality]
+	return essence_cost(essence_of(item), spec[0], spec[1], wallet)
 
 
 ## Oro + esencia; con `wallet`, lo que falte de esencia lo ponen los fragmentos
@@ -209,12 +231,13 @@ static func essence_cost(essence_id: StringName, amount: int, gold: int, wallet:
 	return Wallet.Cost.make(gold, materials)
 
 
-## Sube una calidad un arma avanzada. Conserva nivel y afinación (gana huecos).
+## Sube una calidad un arma o una pieza de conjunto avanzada. Conserva nivel y afinación
+## (gana huecos).
 static func ascend(progression: CharacterProgression, item: GearItem) -> String:
 	if item == null or not progression.inventory.owns(item):
 		return "No tienes esa pieza."
 	if not is_advanced(item):
-		return "Sólo las armas avanzadas se ascienden."
+		return "Sólo las armas y los conjuntos avanzados se ascienden."
 	var cost := ascend_cost(item, progression.wallet)
 	if cost == null:
 		return "Ya es Mítica: la calidad más alta."
@@ -243,6 +266,25 @@ static func craft(progression: CharacterProgression, weapon_id: StringName) -> S
 	if not progression.wallet.pay(cost):
 		return missing_text(progression.wallet, cost)
 	progression.inventory.add(GearItem.create(weapon_id, WeaponQuality.Grade.EPIC))
+	return ""
+
+
+static func craft_piece_cost(gear_set: GearSet, wallet: Wallet = null) -> Wallet.Cost:
+	return essence_cost(gear_set.essence_id, SET_CRAFT_COST[0], SET_CRAFT_COST[1], wallet)
+
+
+## Fabrica una pieza (Épica, al nivel del héroe) de un conjunto avanzado de una región cuyo
+## jefe ya se ha vencido: las de otras clases, o una propia que se vendió.
+static func craft_piece(progression: CharacterProgression, piece_id: StringName) -> String:
+	var gear_set := GearSetCatalog.get_default().for_item(piece_id)
+	if gear_set == null or not gear_set.advanced:
+		return "Bram no sabe fabricar eso."
+	if not BossRewards.region_unlocked(progression, gear_set.region):
+		return "Derrota antes al jefe de esa región."
+	var cost := craft_piece_cost(gear_set, progression.wallet)
+	if not progression.wallet.pay(cost):
+		return missing_text(progression.wallet, cost)
+	progression.inventory.add(GearItem.create(piece_id, WeaponQuality.Grade.EPIC, "", maxi(1, progression.profile.level)))
 	return ""
 
 

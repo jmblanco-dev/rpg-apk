@@ -6,7 +6,8 @@ extends RefCounted
 ## Las piezas de conjunto llevan además el emblema de su conjunto en una esquina.
 ## Si la pieza trae su imagen (`icon` en ArmorData/WeaponData), se usa esa.
 
-enum Fabric { LEATHER, IRON, CLOTH, STONE, SILK, ETHER, COPPER, EMBER, CRYSTAL, GOLD }
+## Los nuevos van al final: `icon_material` se guarda como número.
+enum Fabric { LEATHER, IRON, CLOTH, STONE, SILK, ETHER, COPPER, EMBER, CRYSTAL, GOLD, FUR, AUTUMN, ANTLER, CINDER, BARK, SAP, MOSS }
 
 ## [cuerpo, remate]
 const PALETTE := {
@@ -20,6 +21,15 @@ const PALETTE := {
 	Fabric.EMBER: [Color(0.95, 0.38, 0.16), Color(1.0, 0.8, 0.32)],
 	Fabric.CRYSTAL: [Color(0.52, 0.92, 1.0), Color(0.9, 0.98, 1.0)],
 	Fabric.GOLD: [Color(1.0, 0.8, 0.3), Color(1.0, 0.55, 0.2)],
+	# Conjuntos estándar de Bárbaro y Explorador.
+	Fabric.FUR: [Color(0.9, 0.88, 0.84), Color(0.72, 0.2, 0.2)],
+	Fabric.AUTUMN: [Color(0.84, 0.6, 0.24), Color(0.3, 0.46, 0.3)],
+	# Conjuntos avanzados del Bosque (docs/EQUIPMENT.md §7c).
+	Fabric.ANTLER: [Color(0.93, 0.87, 0.73), Color(1.0, 0.55, 0.25)],
+	Fabric.CINDER: [Color(0.36, 0.33, 0.36), Color(1.0, 0.48, 0.18)],
+	Fabric.BARK: [Color(0.42, 0.28, 0.2), Color(0.62, 1.0, 0.5)],
+	Fabric.SAP: [Color(0.14, 0.36, 0.33), Color(1.0, 0.76, 0.3)],
+	Fabric.MOSS: [Color(0.86, 0.83, 0.68), Color(0.48, 0.82, 0.26)],
 }
 
 

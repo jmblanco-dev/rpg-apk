@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_3mo2i"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ifl6n"]
 
-[sub_resource type="Resource" id="Resource_02dcj"]
+[sub_resource type="Resource" id="Resource_3mo2i"]
 script = ExtResource("1_3mo2i")
 stat = &"crit_chance"
 value = 0.02
 
-[sub_resource type="Resource" id="Resource_5jujo"]
+[sub_resource type="Resource" id="Resource_ifl6n"]
 script = ExtResource("1_3mo2i")
 stat = &"physical_damage"
 value = 0.03
@@ -19,8 +19,9 @@ id = &"duelist_wraps"
 display_name = "Vendas del duelista"
 slot = 3
 description = "Muñecas libres para el golpe exacto."
-modifiers = Array[ExtResource("1_3mo2i")]([SubResource("Resource_02dcj"), SubResource("Resource_5jujo")])
+modifiers = Array[ExtResource("1_3mo2i")]([SubResource("Resource_3mo2i"), SubResource("Resource_ifl6n")])
 icon_shape = &"wraps"
 icon_material = 4
 look = &"barbarian_arms"
 dye = Color(0.72, 0.16, 0.22, 0.8)
+trim = Color(1, 0.8, 0.32, 0.85)

@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_rs5tn"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="2_7h4b0"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="3_sedvn"]
+
+[sub_resource type="Resource" id="Resource_ukkhn"]
+script = ExtResource("1_rs5tn")
+stat = &"max_health"
+value = 30.0
+
+[sub_resource type="Resource" id="Resource_tqp5c"]
+script = ExtResource("1_rs5tn")
+stat = &"health_regen"
+value = 1.0
+
+[sub_resource type="Resource" id="Resource_nd8xg"]
+script = ExtResource("1_rs5tn")
+stat = &"damage_taken"
+value = -0.1
+
+[sub_resource type="Resource" id="Resource_6f8wx"]
+script = ExtResource("2_7h4b0")
+id = &"antler_mend"
+display_name = "Savia de asta"
+trigger = 6
+effect = 1
+values = PackedFloat32Array(0.04, 0.05, 0.06)
+durations = PackedFloat32Array(0, 0, 0)
+chances = PackedFloat32Array(1, 1, 1)
+cooldowns = PackedFloat32Array(8, 7, 6)
+color = Color(1, 0.82, 0.55, 1)
+
+[resource]
+script = ExtResource("3_sedvn")
+id = &"antler_guard"
+display_name = "Guardia de Asta"
+description = "La cornamenta del Ciervo de Ceniza, hecha armadura. Cada golpe que para la cierra un poco más."
+color = Color(1, 0.82, 0.55, 1)
+pieces = Array[StringName]([&"antler_helm", &"antler_plate", &"antler_gauntlets", &"antler_greaves", &"antler_sabatons", &"antler_signet"])
+bonus_2 = Array[ExtResource("1_rs5tn")]([SubResource("Resource_ukkhn")])
+bonus_4 = Array[ExtResource("1_rs5tn")]([SubResource("Resource_tqp5c")])
+bonus_6 = Array[ExtResource("1_rs5tn")]([SubResource("Resource_nd8xg")])
+advanced = true
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+style = 0
+effect = SubResource("Resource_6f8wx")

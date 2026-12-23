@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_bp1dp"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_7f1ib"]
+
+[sub_resource type="Resource" id="Resource_bp1dp"]
+script = ExtResource("1_bp1dp")
+stat = &"physical_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_7f1ib"]
+script = ExtResource("1_bp1dp")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_7f1ib")
+id = &"cinder_band"
+display_name = "Aro de Ceniza Viva"
+slot = 7
+description = "Hierro quemado con una veta de brasa."
+modifiers = Array[ExtResource("1_bp1dp")]([SubResource("Resource_bp1dp"), SubResource("Resource_7f1ib")])
+icon_shape = &"band"
+icon_material = 13
+unique = true

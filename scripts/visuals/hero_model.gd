@@ -769,6 +769,12 @@ const BOW_CANT := 0.8
 func _build_bow() -> void:
 	var bow := _pivot(sword, "Bow", Vector3.ZERO)
 	bow.basis = (Basis.from_euler(BOW_ROTATION) * Basis(Vector3.RIGHT, BOW_CANT)).scaled(Vector3.ONE * BOW_SIZE)
+	# Arco con modelo propio (el avanzado, hecho en Sculta): va en el mismo pivote, con las
+	# palas a lo largo de Y y la cuerda en -X, como el de primitivas.
+	var custom: PackedScene = _weapon.data.model if _weapon and _weapon.data else null
+	if custom:
+		_build_model(bow, custom)
+		return
 	var wood := weapon_accent
 	_part(bow, _cylinder(0.04, 0.04, 0.16, 8), leather_color, Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
 	for side in [-1.0, 1.0]:

@@ -167,6 +167,11 @@ func _on_interacted(player: Player) -> void:
 		CombatFX.hitstop(0.5, 0.35)
 		CombatFX.shake(0.3)
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
+	# Pieza del conjunto avanzado de la región, si este cofre es una de sus fuentes (aquí,
+	# sin esperas hasta que se entrega: no se pierde si se cierra el juego a medias).
+	var set_piece := SetRewards.claim(player.progression, SetRewards.chest_source(id), false)
+	if set_piece:
+		drop.gear.insert(0, set_piece)
 	var best := best_item(drop)
 	if best and tier >= RegionOne.Chest.RARE:
 		_reveal(best)

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_2e7fu"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_b6hmt"]
+
+[sub_resource type="Resource" id="Resource_2e7fu"]
+script = ExtResource("1_2e7fu")
+stat = &"physical_damage"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_b6hmt"]
+script = ExtResource("1_2e7fu")
+stat = &"crit_damage"
+value = 0.05
+
+[resource]
+script = ExtResource("2_b6hmt")
+id = &"berserker_band"
+display_name = "Aro del berserker"
+slot = 7
+description = "Hierro batido en frío, sin adornos."
+modifiers = Array[ExtResource("1_2e7fu")]([SubResource("Resource_2e7fu"), SubResource("Resource_b6hmt")])
+icon_shape = &"band"
+icon_material = 10

@@ -113,6 +113,28 @@ func set_modifiers() -> Array[StatModifier]:
 	return result
 
 
+## Efectos de 6 piezas activos (conjuntos avanzados): [{passive, tier}]. Hace falta el
+## conjunto entero en Épica o mejor y, si va ligado a un arma, llevar una de ese estilo.
+## El nivel del efecto lo marca la pieza de menor calidad: ascender una sola no basta.
+func set_effects() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var counts := set_counts()
+	var weapon := get_weapon()
+	for id: StringName in counts:
+		var gear_set := GearSetCatalog.get_default().find(id)
+		if gear_set.effect == null or int(counts[id]) < GearSet.THRESHOLDS[-1]:
+			continue
+		if gear_set.style >= 0 and (weapon == null or weapon.weapon == null or int(weapon.weapon.style) != gear_set.style):
+			continue
+		var lowest := WeaponQuality.Grade.MYTHIC
+		for slot: int in equipped:
+			var item := equipped[slot] as GearItem
+			if gear_set.pieces.has(item.id):
+				lowest = mini(lowest, item.quality)
+		result.append({"passive": gear_set.effect, "tier": GearPassive.tier(lowest)})
+	return result
+
+
 ## Comparación con lo que hay puesto en su ranura: stat → [con este, con el actual].
 ## Sólo los modificadores de la pieza (no las estadísticas finales). Incluye la afinación.
 static func compare(candidate: GearItem, current: GearItem) -> Dictionary:

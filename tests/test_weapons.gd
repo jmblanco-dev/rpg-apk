@@ -17,8 +17,8 @@ func _near(a: float, b: float, message: String = "") -> void:
 # --- Catálogo ---------------------------------------------------------------------
 
 func test_catalog_has_five_complete_weapons() -> void:
-	assert_eq(catalog.weapons.size(), 9, "5 estándar (con el arco) y 4 avanzadas")
-	assert_eq(catalog.weapons.filter(func(w: WeaponData) -> bool: return w.advanced).size(), 4)
+	assert_eq(catalog.weapons.size(), 10, "5 estándar y 5 avanzadas (una por estilo)")
+	assert_eq(catalog.weapons.filter(func(w: WeaponData) -> bool: return w.advanced).size(), 5)
 	var ids := {}
 	for weapon in catalog.weapons:
 		assert_true(weapon.is_valid(), "%s es válida" % weapon.variant_id)
@@ -27,7 +27,7 @@ func test_catalog_has_five_complete_weapons() -> void:
 		assert_true(weapon.ultimate != null and weapon.ultimate.cooldown > weapon.skill.cooldown, "%s: la principal tarda más en recargar" % weapon.variant_id)
 		assert_true(weapon.get_skill(PlayerSkill.Slot.MAIN) == weapon.ultimate and weapon.get_skill(PlayerSkill.Slot.SECONDARY) == weapon.skill)
 		ids[weapon.variant_id] = true
-	assert_eq(ids.size(), 9, "ids únicos")
+	assert_eq(ids.size(), 10, "ids únicos")
 	assert_eq(catalog.get_fallback().variant_id, &"knight_sword")
 
 

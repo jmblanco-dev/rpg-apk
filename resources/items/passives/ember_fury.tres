@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GearPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_aij8l"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_5doqh"]
 
 [resource]
-script = ExtResource("1_aij8l")
+script = ExtResource("1_5doqh")
 id = &"ember_fury"
 display_name = "Furia de ceniza"
 item_id = &"ember_cleaver"

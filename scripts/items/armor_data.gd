@@ -22,6 +22,11 @@ extends Resource
 ## Tinte de esas piezas (alfa = intensidad; la piel no se tiñe). Collar y anillo
 ## usan los colores de su icono.
 @export var dye: Color = Color(1, 1, 1, 0)
+## Segundo tinte, para el cuero y los remates cálidos de la prenda (correas, cinturones,
+## capa): con alfa 0 se tiñen como lo demás. Da prendas de dos tonos.
+@export var trim: Color = Color(1, 1, 1, 0)
+## Brillo de esos remates (0 = no brillan). Conjuntos avanzados: brasas, savia.
+@export var glow: float = 0.0
 @export_group("")
 ## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
 @export var growth_per_level: float = 0.08

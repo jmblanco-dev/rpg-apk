@@ -1549,8 +1549,10 @@ func _check_temple() -> void:
 	_check(builder.crystal.enabled and temple.region._chests.has(&"l_stag"), "vencido el Ciervo: el cristal y el cofre legendario")
 	var stag_weapon := false
 	for item in player.progression.inventory.bag:
-		stag_weapon = stag_weapon or (GearForge.is_advanced(item) and item.weapon.region == WorldRegions.FOREST)
+		stag_weapon = stag_weapon or (item.weapon != null and item.weapon.advanced and item.weapon.region == WorldRegions.FOREST)
 	_check(stag_weapon and BossRewards.wins(player.progression, &"ash_stag") == 1, "el Ciervo da el arma avanzada del Bosque")
+	var stag_helm := player.progression.inventory.bag.filter(func(item: GearItem) -> bool: return GearForge.advanced_set(item) != null and item.slot() == GearSlot.Slot.HEAD)
+	_check(stag_helm.size() == 1 and SetRewards.has_claimed(player.progression, &"ash_stag"), "y el casco de su conjunto avanzado (%s)" % (stag_helm[0].display_name() if not stag_helm.is_empty() else "ninguno"))
 	_check(WeeklyBoss.is_unlocked(player.progression, WorldRegions.FOREST), "vencido el Ciervo se abre el Draco semanal")
 	player.global_position = RegionOne.ALTAR + Vector3(1.8, 0, 1.8)
 	var temple_id := temple.get_instance_id()
@@ -2092,6 +2094,12 @@ func _check_forge(main: Node, player: Player) -> void:
 	var arena := main.get_node("Arena") as ArenaBuilder
 	var hud := main.get_node("HUD") as Hud
 	_check(arena.forge != null, "la arena tiene la forja de Bram")
+	# Los cofres que dejaron los jefes de las pruebas anteriores caen donde murieron: si uno
+	# queda junto al yunque, gana él como lo más cercano y esta prueba fallaba a veces.
+	for child in main.get_children():
+		if child is TreasureChest:
+			child.queue_free()
+	await _frames(2)
 	var back := player.global_position
 	player.global_position = arena.forge.global_position + Vector3(0.5, 0, 1.6)
 	var nearest := Interactable.find_nearest(player, self)

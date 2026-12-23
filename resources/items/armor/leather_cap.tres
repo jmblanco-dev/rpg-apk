@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_cooyh"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_8vm6r"]
 
-[sub_resource type="Resource" id="Resource_ds2kd"]
+[sub_resource type="Resource" id="Resource_cooyh"]
 script = ExtResource("1_cooyh")
 stat = &"defense"
 value = 2.0
 
-[sub_resource type="Resource" id="Resource_v1b0x"]
+[sub_resource type="Resource" id="Resource_8vm6r"]
 script = ExtResource("1_cooyh")
 stat = &"max_health"
 value = 12.0
@@ -18,7 +18,7 @@ script = ExtResource("2_8vm6r")
 id = &"leather_cap"
 display_name = "Gorro de cuero"
 description = "Cuero curtido de Brilloria. Ligero y cómodo."
-modifiers = Array[ExtResource("1_cooyh")]([SubResource("Resource_ds2kd"), SubResource("Resource_v1b0x")])
+modifiers = Array[ExtResource("1_cooyh")]([SubResource("Resource_cooyh"), SubResource("Resource_8vm6r")])
 icon_shape = &"cap"
 look = &"hood"
 dye = Color(0.55, 0.36, 0.22, 0.85)

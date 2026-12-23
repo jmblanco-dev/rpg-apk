@@ -420,6 +420,20 @@ func show_boss_reward(reward: BossRewards.Reward) -> void:
 		notify_loot(material.display_name if material else String(reward.essence_id), reward.essence, material.icon if material else &"gem", material.color if material else LootFeed.GOLD)
 
 
+## Pieza de un conjunto avanzado que da un jefe o un cofre la primera vez (SetRewards).
+## `in_loot`: ya salió con un botín (show_loot): aquí sólo el aviso de cuántas lleva.
+func show_set_piece(item: GearItem, in_loot: bool = false) -> void:
+	var gear_set := GearSetCatalog.get_default().for_item(item.id)
+	if not in_loot:
+		notify_loot(item.display_name(), 1, &"shield", item.color())
+	# Aviso lateral, no el rótulo central: el Ciervo da a la vez el arma avanzada, y el
+	# rótulo sólo enseña un texto.
+	if gear_set and _player:
+		show_notice("%s · %d/6" % [gear_set.display_name, SetRewards.claimed_count(_player.progression, gear_set.region)], item.display_name(), gear_set.color.lightened(0.2), 3.4)
+	if quick_equip and not in_loot:
+		quick_equip.offer([item] as Array[GearItem])
+
+
 func register_kill() -> void:
 	_kills += 1
 

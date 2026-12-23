@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_qivfi"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_h4q6a"]
+
+[sub_resource type="Resource" id="Resource_qivfi"]
+script = ExtResource("1_qivfi")
+stat = &"physical_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_h4q6a"]
+script = ExtResource("1_qivfi")
+stat = &"impact"
+value = 0.06
+
+[resource]
+script = ExtResource("2_h4q6a")
+id = &"cinder_bracers"
+display_name = "Brazales de Ceniza Viva"
+slot = 3
+description = "Ceniza prensada que cruje al cerrar el puño."
+modifiers = Array[ExtResource("1_qivfi")]([SubResource("Resource_qivfi"), SubResource("Resource_h4q6a")])
+icon_shape = &"wraps"
+icon_material = 13
+look = &"barbarian_arms"
+dye = Color(0.3, 0.28, 0.31, 0.9)
+trim = Color(1, 0.5, 0.2, 0.95)
+glow = 1.0
+unique = true

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_tjp13"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_durk2"]
+
+[sub_resource type="Resource" id="Resource_tjp13"]
+script = ExtResource("1_tjp13")
+stat = &"attack_speed"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_durk2"]
+script = ExtResource("1_tjp13")
+stat = &"crit_chance"
+value = 0.02
+
+[resource]
+script = ExtResource("2_durk2")
+id = &"strider_gloves"
+display_name = "Guantes del montaraz"
+slot = 3
+description = "Dos dedos libres para la cuerda."
+modifiers = Array[ExtResource("1_tjp13")]([SubResource("Resource_tjp13"), SubResource("Resource_durk2")])
+icon_shape = &"glove"
+icon_material = 11
+look = &"ranger_arms"
+dye = Color(0.84, 0.6, 0.24, 0.8)
+trim = Color(0.22, 0.36, 0.26, 0.85)

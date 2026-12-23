@@ -712,6 +712,18 @@ func _append_set(lines: PackedStringArray, item: GearItem) -> void:
 	for threshold in GearSet.THRESHOLDS:
 		var lit := count >= threshold
 		lines.append("[font_size=14][color=#%s]  %d piezas: %s[/color][/font_size]" % [(gear_set.color.lightened(0.3) if lit else SAME.darkened(0.2)).to_html(false), threshold, gear_set.describe_bonus(threshold)])
+	if gear_set.effect:
+		# El efecto de 6 piezas: encendido sólo si está activo de verdad (las seis y su arma).
+		var active := false
+		var tier := WeaponQuality.Grade.EPIC
+		for entry: Dictionary in _progression.inventory.set_effects():
+			if entry["passive"] == gear_set.effect:
+				active = true
+				tier = WeaponQuality.Grade.EPIC + int(entry["tier"])
+		lines.append("[font_size=14][color=#%s]  ✦ %s[/color][/font_size]" % [(gear_set.color.lightened(0.3) if active else SAME.darkened(0.2)).to_html(false), gear_set.describe_effect(tier)])
+	var source := SetRewards.source_text(item.id)
+	if not source.is_empty():
+		lines.append("[font_size=13][color=#%s]  Sale de: %s. Se asciende con %s.[/color][/font_size]" % [SAME.to_html(false), source, WeeklyBoss.essence_plural(gear_set.region)])
 
 
 ## Pasiva de la pieza: activa (Épica o mejor) o, en gris, lo que dará al llegar a Épica.

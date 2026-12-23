@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_svqf0"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ql722"]
 
-[sub_resource type="Resource" id="Resource_x4ier"]
+[sub_resource type="Resource" id="Resource_svqf0"]
 script = ExtResource("1_svqf0")
 stat = &"max_health"
 value = 18.0
@@ -14,6 +14,6 @@ id = &"stone_pendant"
 display_name = "Colgante del guardián"
 slot = 6
 description = "Un guijarro que nunca se enfría."
-modifiers = Array[ExtResource("1_svqf0")]([SubResource("Resource_x4ier")])
+modifiers = Array[ExtResource("1_svqf0")]([SubResource("Resource_svqf0")])
 icon_shape = &"medallion"
 icon_material = 3

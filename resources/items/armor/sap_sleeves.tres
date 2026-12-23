@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_6mjln"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_jmyrm"]
+
+[sub_resource type="Resource" id="Resource_6mjln"]
+script = ExtResource("1_6mjln")
+stat = &"magic_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_jmyrm"]
+script = ExtResource("1_6mjln")
+stat = &"effect_power"
+value = 0.04
+
+[resource]
+script = ExtResource("2_jmyrm")
+id = &"sap_sleeves"
+display_name = "Mangas de Savia"
+slot = 3
+description = "El Éter sube por ellas como por un tallo."
+modifiers = Array[ExtResource("1_6mjln")]([SubResource("Resource_6mjln"), SubResource("Resource_jmyrm")])
+icon_shape = &"glove"
+icon_material = 15
+look = &"mage_arms"
+dye = Color(0.12, 0.32, 0.3, 0.9)
+trim = Color(1, 0.76, 0.3, 0.95)
+glow = 0.9
+unique = true

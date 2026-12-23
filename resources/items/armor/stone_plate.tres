@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_guudh"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_2ltbo"]
 
-[sub_resource type="Resource" id="Resource_31l2k"]
+[sub_resource type="Resource" id="Resource_guudh"]
 script = ExtResource("1_guudh")
 stat = &"defense"
 value = 7.0
 
-[sub_resource type="Resource" id="Resource_4m31o"]
+[sub_resource type="Resource" id="Resource_2ltbo"]
 script = ExtResource("1_guudh")
 stat = &"max_health"
 value = 16.0
@@ -19,8 +19,9 @@ id = &"stone_plate"
 display_name = "Coraza del guardián"
 slot = 2
 description = "Losas de piedra unidas con raíces."
-modifiers = Array[ExtResource("1_guudh")]([SubResource("Resource_31l2k"), SubResource("Resource_4m31o")])
+modifiers = Array[ExtResource("1_guudh")]([SubResource("Resource_guudh"), SubResource("Resource_2ltbo")])
 icon_shape = &"plate"
 icon_material = 3
 look = &"knight_plate"
 dye = Color(0.42, 0.5, 0.62, 0.85)
+trim = Color(0.36, 0.56, 0.95, 0.85)

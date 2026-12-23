@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_g3u7l"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_ddtld"]
+
+[sub_resource type="Resource" id="Resource_g3u7l"]
+script = ExtResource("1_g3u7l")
+stat = &"effect_power"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_ddtld"]
+script = ExtResource("1_g3u7l")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_ddtld")
+id = &"sap_ring"
+display_name = "Anillo de Savia"
+slot = 7
+description = "Ámbar con una semilla dentro."
+modifiers = Array[ExtResource("1_g3u7l")]([SubResource("Resource_g3u7l"), SubResource("Resource_ddtld")])
+icon_shape = &"gem_ring"
+icon_material = 15
+unique = true

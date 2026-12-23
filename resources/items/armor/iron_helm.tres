@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_66jdg"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_jfyhx"]
 
-[sub_resource type="Resource" id="Resource_nidsy"]
+[sub_resource type="Resource" id="Resource_66jdg"]
 script = ExtResource("1_66jdg")
 stat = &"defense"
 value = 4.0
 
-[sub_resource type="Resource" id="Resource_o8djr"]
+[sub_resource type="Resource" id="Resource_jfyhx"]
 script = ExtResource("1_66jdg")
 stat = &"max_health"
 value = 6.0
@@ -18,7 +18,7 @@ script = ExtResource("2_jfyhx")
 id = &"iron_helm"
 display_name = "Yelmo de hierro"
 description = "Pesado, pero aguanta golpes que tumbarían a otro."
-modifiers = Array[ExtResource("1_66jdg")]([SubResource("Resource_nidsy"), SubResource("Resource_o8djr")])
+modifiers = Array[ExtResource("1_66jdg")]([SubResource("Resource_66jdg"), SubResource("Resource_jfyhx")])
 icon_shape = &"helm"
 icon_material = 1
 look = &"knight_helm_open"

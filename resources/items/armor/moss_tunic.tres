@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0pwn4"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_3npng"]
+
+[sub_resource type="Resource" id="Resource_0pwn4"]
+script = ExtResource("1_0pwn4")
+stat = &"max_health"
+value = 14.0
+
+[sub_resource type="Resource" id="Resource_3npng"]
+script = ExtResource("1_0pwn4")
+stat = &"max_stamina"
+value = 8.0
+
+[resource]
+script = ExtResource("2_3npng")
+id = &"moss_tunic"
+display_name = "Jubón de Musgo"
+slot = 2
+description = "Liquen claro que cambia de tono con la luz."
+modifiers = Array[ExtResource("1_0pwn4")]([SubResource("Resource_0pwn4"), SubResource("Resource_3npng")])
+icon_shape = &"tunic"
+icon_material = 16
+look = &"ranger_tunic"
+dye = Color(0.86, 0.83, 0.68, 0.85)
+trim = Color(0.48, 0.82, 0.26, 0.95)
+glow = 0.7
+unique = true

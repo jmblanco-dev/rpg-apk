@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_ccd3l"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_5h6wg"]
+
+[sub_resource type="Resource" id="Resource_ccd3l"]
+script = ExtResource("1_ccd3l")
+stat = &"physical_damage"
+value = 0.04
+
+[sub_resource type="Resource" id="Resource_5h6wg"]
+script = ExtResource("1_ccd3l")
+stat = &"max_health"
+value = 8.0
+
+[resource]
+script = ExtResource("2_5h6wg")
+id = &"berserker_fang"
+display_name = "Colmillo del berserker"
+slot = 6
+description = "El colmillo del primer oso que venció."
+modifiers = Array[ExtResource("1_ccd3l")]([SubResource("Resource_ccd3l"), SubResource("Resource_5h6wg")])
+icon_shape = &"pendant"
+icon_material = 10

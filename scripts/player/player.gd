@@ -78,7 +78,7 @@ func _ready() -> void:
 	health.set_max_health(get_max_health(), true)
 	stamina = get_max_stamina()
 	energy = get_max_energy()
-	passives.setup(stats, _passive_heal, _passive_energy)
+	passives.setup(stats, _passive_heal, _passive_energy, health.get_ratio)
 	passives.rebuild(progression.inventory)
 	passives.triggered.connect(_on_passive_triggered)
 	health.damaged.connect(_on_damaged)
@@ -600,6 +600,7 @@ func receive_hit(amount: int, source_position: Vector3, knockback_force: float, 
 	if not tick and passive and randf() < passive.block_chance_against(self, source_position):
 		_show_block(source_position)
 		health.grant_iframes(0.15)
+		passives.notify(GearPassive.Trigger.BLOCK)
 		return false
 	# Sin golpes de una sola vez (prompt de combate): un golpe no quita más de
 	# MAX_HIT_FRACTION de la vida máxima, ni el de un jefe.

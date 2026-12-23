@@ -1195,6 +1195,10 @@ func _on_chest(chest: RegionChest, drop: LootRoll.Drop) -> void:
 	hud.show_loot(drop, kept, not revealed)
 	if not revealed:
 		hud.show_toast(RegionOne.CHEST_NAMES[chest.tier], RegionOne.CHEST_COLORS[chest.tier], 1.8)
+	# Pieza de conjunto avanzado (SetRewards la metió en el botín): cuántas lleva.
+	for item in kept:
+		if GearForge.advanced_set(item) != null:
+			hud.show_set_piece(item, true)
 	GameSession.save_now()
 
 

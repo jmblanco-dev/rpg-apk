@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5imrf"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_udgpk"]
 
-[sub_resource type="Resource" id="Resource_vn5yy"]
+[sub_resource type="Resource" id="Resource_5imrf"]
 script = ExtResource("1_5imrf")
 stat = &"crit_chance"
 value = 0.02
@@ -14,6 +14,6 @@ id = &"copper_ring"
 display_name = "Anillo de cobre"
 slot = 7
 description = "Un aro sencillo que afina la puntería."
-modifiers = Array[ExtResource("1_5imrf")]([SubResource("Resource_vn5yy")])
+modifiers = Array[ExtResource("1_5imrf")]([SubResource("Resource_5imrf")])
 icon_shape = &"band"
 icon_material = 6

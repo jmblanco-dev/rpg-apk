@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_58hag"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_vwuf0"]
 
-[sub_resource type="Resource" id="Resource_wfr8t"]
+[sub_resource type="Resource" id="Resource_58hag"]
 script = ExtResource("1_58hag")
 stat = &"defense"
 value = 5.0
 
-[sub_resource type="Resource" id="Resource_wjjgo"]
+[sub_resource type="Resource" id="Resource_vwuf0"]
 script = ExtResource("1_58hag")
 stat = &"max_health"
 value = 8.0
@@ -19,8 +19,9 @@ id = &"stone_greaves"
 display_name = "Grebas del guardián"
 slot = 4
 description = "Nadie mueve a quien las lleva."
-modifiers = Array[ExtResource("1_58hag")]([SubResource("Resource_wfr8t"), SubResource("Resource_wjjgo")])
+modifiers = Array[ExtResource("1_58hag")]([SubResource("Resource_58hag"), SubResource("Resource_vwuf0")])
 icon_shape = &"greaves"
 icon_material = 3
 look = &"knight_legs"
 dye = Color(0.42, 0.5, 0.62, 0.85)
+trim = Color(0.36, 0.56, 0.95, 0.85)

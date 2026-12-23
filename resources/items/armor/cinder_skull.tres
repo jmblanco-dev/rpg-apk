@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_tx2se"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_fbyvr"]
+
+[sub_resource type="Resource" id="Resource_tx2se"]
+script = ExtResource("1_tx2se")
+stat = &"max_health"
+value = 12.0
+
+[sub_resource type="Resource" id="Resource_fbyvr"]
+script = ExtResource("1_tx2se")
+stat = &"physical_damage"
+value = 0.03
+
+[resource]
+script = ExtResource("2_fbyvr")
+id = &"cinder_skull"
+display_name = "Cráneo de Ceniza Viva"
+description = "La piel de un oso que ardió y siguió andando."
+modifiers = Array[ExtResource("1_tx2se")]([SubResource("Resource_tx2se"), SubResource("Resource_fbyvr")])
+icon_shape = &"cap"
+icon_material = 13
+look = &"bear_hat"
+dye = Color(0.3, 0.28, 0.31, 0.9)
+trim = Color(1, 0.5, 0.2, 0.95)
+glow = 1.0
+unique = true

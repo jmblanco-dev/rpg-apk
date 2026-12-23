@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_k5n23"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_dl0c3"]
 
-[sub_resource type="Resource" id="Resource_xtklt"]
+[sub_resource type="Resource" id="Resource_k5n23"]
 script = ExtResource("1_k5n23")
 stat = &"defense"
 value = 3.0
 
-[sub_resource type="Resource" id="Resource_6hvyo"]
+[sub_resource type="Resource" id="Resource_dl0c3"]
 script = ExtResource("1_k5n23")
 stat = &"max_health"
 value = 18.0
@@ -19,7 +19,7 @@ id = &"traveler_tunic"
 display_name = "Túnica de viajero"
 slot = 2
 description = "Ropa de camino con refuerzos en los hombros."
-modifiers = Array[ExtResource("1_k5n23")]([SubResource("Resource_xtklt"), SubResource("Resource_6hvyo")])
+modifiers = Array[ExtResource("1_k5n23")]([SubResource("Resource_k5n23"), SubResource("Resource_dl0c3")])
 icon_shape = &"tunic"
 icon_material = 2
 look = &"ranger_tunic"

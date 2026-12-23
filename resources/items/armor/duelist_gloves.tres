@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_3pcnx"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_rscfj"]
 
-[sub_resource type="Resource" id="Resource_njr6d"]
+[sub_resource type="Resource" id="Resource_3pcnx"]
 script = ExtResource("1_3pcnx")
 stat = &"crit_chance"
 value = 0.02
 
-[sub_resource type="Resource" id="Resource_5xt5r"]
+[sub_resource type="Resource" id="Resource_rscfj"]
 script = ExtResource("1_3pcnx")
 stat = &"attack_speed"
 value = 0.03
@@ -19,8 +19,9 @@ id = &"duelist_gloves"
 display_name = "Guantes de duelista"
 slot = 3
 description = "Finos y flexibles: la mano vuela."
-modifiers = Array[ExtResource("1_3pcnx")]([SubResource("Resource_njr6d"), SubResource("Resource_5xt5r")])
+modifiers = Array[ExtResource("1_3pcnx")]([SubResource("Resource_3pcnx"), SubResource("Resource_rscfj")])
 icon_shape = &"glove"
 icon_material = 4
 look = &"rogue_arms"
 dye = Color(0.72, 0.16, 0.22, 0.8)
+trim = Color(1, 0.8, 0.32, 0.85)

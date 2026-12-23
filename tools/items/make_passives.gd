@@ -11,6 +11,7 @@ const PASSIVES := [
 	["bloodthirst", "Sed de sangre", "greatsword", T.KILL, E.HEAL, "", [0.04, 0.06, 0.08], [0, 0, 0], [1, 1, 1], [3, 2.5, 2], Color(1.0, 0.4, 0.4)],
 	["swift_edge", "Filo veloz", "twin_daggers", T.CRIT, E.BUFF, "attack_speed", [0.1, 0.15, 0.2], [3, 3, 3.5], [1, 1, 1], [6, 5, 4], Color(0.5, 1.0, 0.6)],
 	["arcane_echo", "Eco arcano", "arcane_staff", T.HIT, E.ENERGY, "", [6, 9, 12], [0, 0, 0], [0.15, 0.2, 0.25], [2, 2, 2], Color(0.6, 0.75, 1.0)],
+	["back_step", "Paso atrás", "hunter_bow", T.DODGE, E.BUFF, "physical_damage", [0.06, 0.09, 0.12], [3, 3, 3.5], [1, 1, 1], [6, 6, 5], Color(1.0, 0.85, 0.5)],
 	["steady_fist", "Puño firme", "leather_gloves", T.HIT, E.BUFF, "physical_damage", [0.06, 0.09, 0.12], [4, 4, 5], [0.2, 0.2, 0.25], [8, 7, 6], Color(1.0, 0.6, 0.35)],
 	["riposte", "Contraataque", "duelist_gloves", T.DODGE, E.BUFF, "crit_chance", [0.15, 0.22, 0.3], [2.5, 2.5, 3], [1, 1, 1], [5, 5, 4], Color(1.0, 0.85, 0.35)],
 	["serene_light", "Luz serena", "glow_amulet", T.DAMAGED, E.HEAL, "", [0.05, 0.07, 0.1], [0, 0, 0], [1, 1, 1], [15, 13, 11], Color(0.6, 1.0, 0.8)],
@@ -22,6 +23,7 @@ const PASSIVES := [
 	["ember_fury", "Furia de ceniza", "ember_cleaver", T.KILL, E.BUFF, "physical_damage", [0.12, 0.18, 0.25], [5, 5, 6], [1, 1, 1], [4, 3, 3], Color(0.7, 1.0, 0.4)],
 	["bark_frenzy", "Frenesí de corteza", "bark_fangs", T.CRIT, E.BUFF, "attack_speed", [0.2, 0.28, 0.36], [3, 3, 3.5], [1, 1, 1], [4, 3.5, 3], Color(0.6, 1.0, 0.8)],
 	["sap_tide", "Marea de savia", "sap_staff", T.SKILL, E.BUFF, "magic_damage", [0.15, 0.22, 0.3], [6, 6, 7], [1, 1, 1], [8, 7, 6], Color(1.0, 0.85, 0.45)],
+	["ivy_lash", "Latigazo de hiedra", "ivy_bow", T.DODGE, E.BUFF, "physical_damage", [0.12, 0.18, 0.24], [3, 3, 3.5], [1, 1, 1], [6, 5.5, 5], Color(0.72, 1.0, 0.45)],
 ]
 
 

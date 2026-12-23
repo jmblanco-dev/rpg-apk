@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="GearSet" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_xj1cc"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_iydqq"]
+
+[sub_resource type="Resource" id="Resource_88sad"]
+script = ExtResource("1_xj1cc")
+stat = &"physical_damage"
+value = 0.06
+
+[sub_resource type="Resource" id="Resource_2t2k5"]
+script = ExtResource("1_xj1cc")
+stat = &"max_health"
+value = 30.0
+
+[sub_resource type="Resource" id="Resource_pognv"]
+script = ExtResource("1_xj1cc")
+stat = &"physical_damage"
+value = 0.1
+
+[sub_resource type="Resource" id="Resource_rwofp"]
+script = ExtResource("1_xj1cc")
+stat = &"impact"
+value = 0.2
+
+[resource]
+script = ExtResource("2_iydqq")
+id = &"berserker_fury"
+display_name = "Furia del berserker"
+description = "Golpes pesados y mucha vida."
+color = Color(0.95, 0.9, 0.86, 1)
+pieces = Array[StringName]([&"berserker_pelt", &"berserker_harness", &"berserker_bracers", &"berserker_breeches", &"berserker_fang", &"berserker_band"])
+bonus_2 = Array[ExtResource("1_xj1cc")]([SubResource("Resource_88sad")])
+bonus_4 = Array[ExtResource("1_xj1cc")]([SubResource("Resource_2t2k5")])
+bonus_6 = Array[ExtResource("1_xj1cc")]([SubResource("Resource_pognv"), SubResource("Resource_rwofp")])

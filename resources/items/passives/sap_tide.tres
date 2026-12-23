@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GearPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_smh6x"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_0wsc2"]
 
 [resource]
-script = ExtResource("1_smh6x")
+script = ExtResource("1_0wsc2")
 id = &"sap_tide"
 display_name = "Marea de savia"
 item_id = &"sap_staff"

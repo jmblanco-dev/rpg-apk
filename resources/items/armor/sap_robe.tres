@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_hg2kt"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_pnl62"]
+
+[sub_resource type="Resource" id="Resource_hg2kt"]
+script = ExtResource("1_hg2kt")
+stat = &"max_health"
+value = 14.0
+
+[sub_resource type="Resource" id="Resource_pnl62"]
+script = ExtResource("1_hg2kt")
+stat = &"magic_damage"
+value = 0.05
+
+[resource]
+script = ExtResource("2_pnl62")
+id = &"sap_robe"
+display_name = "Túnica de Savia"
+slot = 2
+description = "Hilos de ámbar cosidos en tela de hoja."
+modifiers = Array[ExtResource("1_hg2kt")]([SubResource("Resource_hg2kt"), SubResource("Resource_pnl62")])
+icon_shape = &"robe"
+icon_material = 15
+look = &"mage_robe"
+dye = Color(0.12, 0.32, 0.3, 0.9)
+trim = Color(1, 0.76, 0.3, 0.95)
+glow = 0.9
+unique = true

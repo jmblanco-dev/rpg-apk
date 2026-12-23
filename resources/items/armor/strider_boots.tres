@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_6cgfm"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_5qdeq"]
+
+[sub_resource type="Resource" id="Resource_6cgfm"]
+script = ExtResource("1_6cgfm")
+stat = &"move_speed"
+value = 0.25
+
+[sub_resource type="Resource" id="Resource_5qdeq"]
+script = ExtResource("1_6cgfm")
+stat = &"stamina_regen"
+value = 1.5
+
+[resource]
+script = ExtResource("2_5qdeq")
+id = &"strider_boots"
+display_name = "Botas del montaraz"
+slot = 5
+description = "Hechas para caminos que no están en el mapa."
+modifiers = Array[ExtResource("1_6cgfm")]([SubResource("Resource_6cgfm"), SubResource("Resource_5qdeq")])
+icon_shape = &"boots"
+icon_material = 11
+look = &"ranger_feet"
+dye = Color(0.22, 0.36, 0.26, 0.85)
+trim = Color(0.84, 0.6, 0.24, 0.8)

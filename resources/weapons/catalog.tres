@@ -11,7 +11,8 @@
 [ext_resource type="Resource" path="res://resources/weapons/ember_cleaver.tres" id="8_xcvlb"]
 [ext_resource type="Resource" path="res://resources/weapons/bark_fangs.tres" id="9_klgv7"]
 [ext_resource type="Resource" path="res://resources/weapons/sap_staff.tres" id="10_jwuj1"]
+[ext_resource type="Resource" path="res://resources/weapons/ivy_bow.tres" id="12_klgv7"]
 
 [resource]
 script = ExtResource("1_catalog")
-weapons = Array[ExtResource("1_data")]([ExtResource("2_sword"), ExtResource("3_greatsword"), ExtResource("4_daggers"), ExtResource("5_staff"), ExtResource("7_xcvlb"), ExtResource("7_4hveb"), ExtResource("8_xcvlb"), ExtResource("9_klgv7"), ExtResource("10_jwuj1")])
+weapons = Array[ExtResource("1_data")]([ExtResource("2_sword"), ExtResource("3_greatsword"), ExtResource("4_daggers"), ExtResource("5_staff"), ExtResource("7_xcvlb"), ExtResource("7_4hveb"), ExtResource("8_xcvlb"), ExtResource("9_klgv7"), ExtResource("10_jwuj1"), ExtResource("12_klgv7")])

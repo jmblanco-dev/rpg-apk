@@ -1,0 +1,123 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/projectile_data.gd" id="1_5360u"]
+[ext_resource type="Script" path="res://scripts/items/attack_pattern.gd" id="2_tpcqa"]
+[ext_resource type="PackedScene" path="res://assets/weapons/ivy_bow.glb" id="3_rtwh3"]
+[ext_resource type="Script" path="res://scripts/combat/passives/distance_passive.gd" id="4_tnigb"]
+[ext_resource type="Script" path="res://scripts/items/weapon_data.gd" id="5_kdpsu"]
+[ext_resource type="Script" path="res://scripts/combat/skills/shot_skill.gd" id="6_lhfpa"]
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="7_boagw"]
+[ext_resource type="Script" path="res://scripts/combat/skills/burst_skill.gd" id="8_pjkaf"]
+
+[sub_resource type="Resource" id="FinisherArrow"]
+script = ExtResource("1_5360u")
+speed = 30.0
+max_distance = 12.0
+hit_radius = 0.55
+explosion_radius = 0.0
+pierce = true
+size = 0.28
+color = Color(1, 0.78, 0.35, 1)
+elongated = true
+arrow_model = true
+hit_once = true
+
+[sub_resource type="Resource" id="Finisher"]
+script = ExtResource("2_tpcqa")
+display_name = "Flecha cargada"
+damage_multiplier = 2.0
+knockback_multiplier = 1.8
+duration_multiplier = 1.35
+projectile = SubResource("FinisherArrow")
+
+[sub_resource type="Resource" id="Resource_jke3k"]
+script = ExtResource("4_tnigb")
+display_name = "Lejanía"
+description = "Hasta +35 % de daño cuanto más lejos está el enemigo (máximo a 9 m)."
+
+[sub_resource type="Resource" id="Resource_fik8p"]
+script = ExtResource("1_5360u")
+speed = 24.0
+max_distance = 10.0
+explosion_radius = 0.0
+size = 0.2
+color = Color(1, 0.85, 0.5, 1)
+elongated = true
+arrow_model = true
+
+[sub_resource type="Resource" id="Resource_hri0l"]
+script = ExtResource("1_5360u")
+speed = 30.0
+max_distance = 14.0
+hit_radius = 0.7
+pierce = true
+tick_interval = 0.03
+size = 0.32
+color = Color(1, 0.8, 0.4, 1)
+elongated = true
+arrow_model = true
+hit_once = true
+
+[sub_resource type="Resource" id="Resource_3vvoq"]
+script = ExtResource("6_lhfpa")
+cast_time = 0.35
+projectile = SubResource("Resource_hri0l")
+display_name = "Disparo perforante"
+description = "Una flecha cargada que atraviesa a todos los enemigos en línea."
+icon = 10
+color = Color(1, 0.8, 0.4, 1)
+stamina_cost = 15.0
+damage_multiplier = 2.2
+knockback = 5.0
+clip = &"Ranged_Magic_Shoot"
+clip_contact = 0.35
+
+[sub_resource type="Resource" id="Resource_1xdvk"]
+script = ExtResource("8_pjkaf")
+cast_time = 0.8
+recover = 0.25
+radius = 3.5
+forward_offset = 7.0
+at_target = true
+falling_arrows = 12
+stun_time = 0.8
+fx_color = Color(1, 0.75, 0.4, 1)
+display_name = "Lluvia de flechas"
+description = "Una lluvia de flechas cae sobre tu objetivo: mucho daño en área y los deja aturdidos."
+icon = 10
+color = Color(1, 0.7, 0.35, 1)
+cooldown = 16.0
+damage_multiplier = 3.2
+knockback = 3.0
+clip = &"Ranged_Magic_Raise"
+clip_contact = 0.8
+clip_total = 1.05
+
+[resource]
+script = ExtResource("5_kdpsu")
+variant_id = &"ivy_bow"
+family_id = &"bow"
+display_name = "Arco de Hiedra"
+description = "Tejo claro del templo abrazado por hiedra viva. La cuerda es un hilo de savia: ni se rompe ni se afloja."
+style = 4
+scaling_text = "Agilidad"
+base_damage = 15
+damage_per_level = 3
+attacks_per_second = 1.6
+attack_range = 9.0
+arc_degrees = 30.0
+knockback = 2.0
+attack_move_multiplier = 0.75
+finisher = SubResource("Finisher")
+projectile = SubResource("Resource_fik8p")
+passive = SubResource("Resource_jke3k")
+skill = SubResource("Resource_3vvoq")
+ultimate = SubResource("Resource_1xdvk")
+advanced = true
+region = &"forest"
+essence_id = &"sylvaryn_scale"
+blade_color = Color(0.93, 0.88, 0.72, 1)
+accent_color = Color(0.6, 0.9, 0.3, 1)
+slash_color = Color(0.78, 1, 0.45, 1)
+model = ExtResource("3_rtwh3")
+hit_weight = 0.7

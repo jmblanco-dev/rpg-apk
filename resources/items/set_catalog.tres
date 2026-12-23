@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="GearSetCatalog" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/gear_set_catalog.gd" id="1_irpug"]
-[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_6jn05"]
-[ext_resource type="Resource" path="res://resources/items/sets/stone_guardian.tres" id="3_5f8ry"]
-[ext_resource type="Resource" path="res://resources/items/sets/duelist_edge.tres" id="4_qxwie"]
-[ext_resource type="Resource" path="res://resources/items/sets/ether_mantle.tres" id="5_rdvpu"]
+[ext_resource type="Script" path="res://scripts/items/gear_set_catalog.gd" id="1_1ocpt"]
+[ext_resource type="Script" path="res://scripts/items/gear_set.gd" id="2_ckem8"]
+[ext_resource type="Resource" path="res://resources/items/sets/stone_guardian.tres" id="3_ujdyc"]
+[ext_resource type="Resource" path="res://resources/items/sets/duelist_edge.tres" id="4_qboyq"]
+[ext_resource type="Resource" path="res://resources/items/sets/ether_mantle.tres" id="5_41igl"]
+[ext_resource type="Resource" path="res://resources/items/sets/berserker_fury.tres" id="6_7w0nm"]
+[ext_resource type="Resource" path="res://resources/items/sets/strider_step.tres" id="7_kc81q"]
+[ext_resource type="Resource" path="res://resources/items/sets/antler_guard.tres" id="8_jyjvb"]
+[ext_resource type="Resource" path="res://resources/items/sets/living_cinder.tres" id="9_311xh"]
+[ext_resource type="Resource" path="res://resources/items/sets/bark_stalker.tres" id="10_uoofb"]
+[ext_resource type="Resource" path="res://resources/items/sets/sap_mantle.tres" id="11_0mkst"]
+[ext_resource type="Resource" path="res://resources/items/sets/moss_trail.tres" id="12_nja7m"]
 
 [resource]
-script = ExtResource("1_irpug")
-sets = Array[ExtResource("2_6jn05")]([ExtResource("3_5f8ry"), ExtResource("4_qxwie"), ExtResource("5_rdvpu")])
+script = ExtResource("1_1ocpt")
+sets = Array[ExtResource("2_ckem8")]([ExtResource("3_ujdyc"), ExtResource("4_qboyq"), ExtResource("5_41igl"), ExtResource("6_7w0nm"), ExtResource("7_kc81q"), ExtResource("8_jyjvb"), ExtResource("9_311xh"), ExtResource("10_uoofb"), ExtResource("11_0mkst"), ExtResource("12_nja7m")])

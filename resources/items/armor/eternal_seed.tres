@@ -3,17 +3,17 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_2i4ky"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_vdy1a"]
 
-[sub_resource type="Resource" id="Resource_4gcxe"]
+[sub_resource type="Resource" id="Resource_2i4ky"]
 script = ExtResource("1_2i4ky")
 stat = &"max_health"
 value = 20.0
 
-[sub_resource type="Resource" id="Resource_1paqh"]
+[sub_resource type="Resource" id="Resource_vdy1a"]
 script = ExtResource("1_2i4ky")
 stat = &"stamina_regen"
 value = 3.0
 
-[sub_resource type="Resource" id="Resource_x5tcx"]
+[sub_resource type="Resource" id="Resource_4gcxe"]
 script = ExtResource("1_2i4ky")
 stat = &"magic_damage"
 value = 0.04
@@ -24,7 +24,7 @@ id = &"eternal_seed"
 display_name = "Semilla eterna"
 slot = 6
 description = "Una semilla de higuera que nunca se seca. Late despacio, como un corazón."
-modifiers = Array[ExtResource("1_2i4ky")]([SubResource("Resource_4gcxe"), SubResource("Resource_1paqh"), SubResource("Resource_x5tcx")])
+modifiers = Array[ExtResource("1_2i4ky")]([SubResource("Resource_2i4ky"), SubResource("Resource_vdy1a"), SubResource("Resource_4gcxe")])
 icon_shape = &"pendant"
 icon_material = 9
 unique = true

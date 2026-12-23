@@ -1,5 +1,9 @@
 extends SceneTree
 ## Genera los materiales (resources/economy/) y las tablas de botín de los enemigos.
+## OJO: también reescribe los cofres de la tienda (resources/economy/chests/) con los
+## valores de este archivo, y esos se ajustaron después a mano (garantía y pesos de la
+## fase B): tras ejecutarlo, revisa `git diff resources/economy/chests` y descarta lo que
+## no quieras cambiar.
 ##   Godot --headless --path . -s res://tools/items/make_loot.gd
 
 const MATERIALS := [
@@ -7,7 +11,7 @@ const MATERIALS := [
 	["slime_gel", "Gel de limo", "Pegajoso y elástico. Sirve para afinar piezas ligeras.", Color(0.45, 0.9, 0.45), &"drop"],
 	["spore_dust", "Polvo de esporas", "Brilla en la oscuridad. Sirve para afinar piezas mágicas.", Color(0.8, 0.55, 1.0), &"orb"],
 	["wild_fragment", "Fragmento comodín", "Bram lo funde en lugar de la esencia de cualquier jefe. Sale en cofres, en poca cantidad.", Color(0.85, 0.95, 1.0), &"gem"],
-	["sylvaryn_scale", "Escama de Sylvaryn", "Escama de musgo que suelta Sylvaryn, el Draco Guardián del Bosque, al calmarse. Bram la usa para ascender y fabricar las armas del Bosque.", Color(0.5, 0.92, 0.45), &"gem"],
+	["sylvaryn_scale", "Escama de Sylvaryn", "Escama de musgo que suelta Sylvaryn, el Draco Guardián del Bosque, al calmarse. Bram la usa para ascender y fabricar las armas y los conjuntos avanzados del Bosque.", Color(0.5, 0.92, 0.45), &"gem"],
 ]
 
 ## enemigo → [oro mín, oro máx, materiales, probabilidad de equipo]

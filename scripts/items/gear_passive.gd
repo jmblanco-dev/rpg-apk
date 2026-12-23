@@ -4,8 +4,12 @@ extends Resource
 ## Se activa desde Épica; Legendaria y Mítica la mejoran (mismos efectos, más fuertes).
 ## Cada número tiene tres valores: [Épica, Legendaria, Mítica].
 ## Ninguna pasiva hace daño ni dispara a otra: no hay bucles. Todas tienen enfriamiento.
+##
+## También es el efecto de 6 piezas de un conjunto avanzado (GearSet.effect): entonces no
+## tiene `item_id` y su nivel lo marca la pieza de menor calidad del conjunto.
 
-enum Trigger { HIT, CRIT, KILL, DAMAGED, DODGE, SKILL }
+## BLOCK: un bloqueo completo con el escudo (sólo espada y escudo).
+enum Trigger { HIT, CRIT, KILL, DAMAGED, DODGE, SKILL, BLOCK }
 enum Effect { BUFF, HEAL, ENERGY }
 
 const TRIGGER_TEXT := {
@@ -15,6 +19,7 @@ const TRIGGER_TEXT := {
 	Trigger.DAMAGED: "Al recibir daño",
 	Trigger.DODGE: "Al esquivar",
 	Trigger.SKILL: "Al usar una habilidad",
+	Trigger.BLOCK: "Al bloquear con el escudo",
 }
 
 @export var id: StringName
@@ -30,6 +35,8 @@ const TRIGGER_TEXT := {
 @export var durations: PackedFloat32Array = PackedFloat32Array([0, 0, 0])
 @export var chances: PackedFloat32Array = PackedFloat32Array([1, 1, 1])
 @export var cooldowns: PackedFloat32Array = PackedFloat32Array([5, 5, 5])
+## Sólo se activa con la vida por debajo de esta fracción (0 = siempre).
+@export var below_health: float = 0.0
 @export var color: Color = Color(1.0, 0.8, 0.4)
 
 
@@ -59,6 +66,8 @@ func cooldown(t: int) -> float:
 func describe(quality: int) -> String:
 	var t := maxi(0, tier(quality))
 	var text: String = TRIGGER_TEXT[trigger]
+	if below_health > 0.0:
+		text = "Con menos del %s %% de la vida, %s" % [Stat.decimal_text(below_health * 100.0), text.to_lower()]
 	var odds := chance(t)
 	if odds < 1.0:
 		text += " (%s %%)" % Stat.decimal_text(odds * 100.0)

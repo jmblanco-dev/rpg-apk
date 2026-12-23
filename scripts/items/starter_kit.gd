@@ -68,7 +68,8 @@ static func _add_wardrobe(inventory: HeroInventory) -> void:
 		owned[item.id] = true
 	for armor: ArmorData in ArmorCatalog.get_default().items:
 		if armor and not owned.has(armor.id):
-			inventory.bag.append(GearItem.create(armor.id))
+			var advanced := GearSetCatalog.get_default().for_item(armor.id)
+			inventory.bag.append(GearItem.create(armor.id, G.EPIC if advanced and advanced.advanced else G.COMMON))
 	for weapon: WeaponData in WeaponCatalog.get_default().weapons:
 		if weapon and not owned.has(weapon.variant_id):
 			inventory.bag.append(GearItem.create(weapon.variant_id, G.EPIC if weapon.advanced else G.COMMON))

@@ -1,8 +1,12 @@
 extends SceneTree
 ## Genera las armas avanzadas del Bosque (una por estilo; las da el Ciervo de Ceniza y se
-## mejoran con escamas de Sylvaryn, v0.82.0) y, con --boss, el Rey Limo y su escena. Después hay que regenerar el botín y las pasivas:
+## mejoran con escamas de Sylvaryn, v0.82.0) y, con --boss, el Rey Limo y su escena.
+## Sólo crea las que aún no existen: las que ya están se ajustaron a mano después (el
+## Hachón de brasa mantiene 5 cargas de Impulso aunque el mandoble bajó a 4) y rehacerlas
+## desde su arma base lo pisaba. Con --all se rehacen todas. Después hay que regenerar las
+## pasivas (y el botín sólo con --boss: make_loot.gd también reescribe los cofres de la
+## tienda, lee su aviso):
 ##   Godot --headless --path . -s res://tools/items/make_advanced.gd
-##   Godot --headless --path . -s res://tools/items/make_loot.gd
 ##   Godot --headless --path . -s res://tools/items/make_passives.gd
 
 const REGION := &"forest"
@@ -14,6 +18,7 @@ const WEAPONS := {
 	"greatsword": ["ember_cleaver", "Hoja de Ceniza Viva", "Un mandoble templado en las brasas del Ciervo de Ceniza. Donde corta, la ceniza vuelve a ser verde.", Color(0.8, 0.76, 0.74), Color(1.0, 0.5, 0.2), Color(1.0, 0.64, 0.32)],
 	"twin_daggers": ["bark_fangs", "Colmillos de Corteza", "Dos hojas de corteza viva del templo, rápidas como el salto de un ciervo.", Color(0.58, 0.95, 0.6), Color(1.0, 0.75, 0.35), Color(0.62, 1.0, 0.62)],
 	"arcane_staff": ["sap_staff", "Báculo de Savia", "Una rama del corazón del templo con una gota de savia que guarda Éter.", Color(1.0, 0.72, 0.3), Color(0.45, 0.9, 0.4), Color(1.0, 0.82, 0.42)],
+	"hunter_bow": ["ivy_bow", "Arco de Hiedra", "Tejo claro del templo abrazado por hiedra viva. La cuerda es un hilo de savia: ni se rompe ni se afloja.", Color(0.93, 0.88, 0.72), Color(0.6, 0.9, 0.3), Color(0.78, 1.0, 0.45)],
 }
 
 
@@ -66,8 +71,13 @@ func _make_boss() -> void:
 
 func _make_weapons() -> void:
 	var catalog := load(WeaponCatalog.DEFAULT_PATH) as WeaponCatalog
+	var all := OS.get_cmdline_user_args().has("--all")
+	var made := 0
 	for base_id: String in WEAPONS:
 		var spec: Array = WEAPONS[base_id]
+		if not all and ResourceLoader.exists("res://resources/weapons/%s.tres" % spec[0]):
+			continue
+		made += 1
 		var base := load("res://resources/weapons/%s.tres" % base_id) as WeaponData
 		var weapon := base.duplicate(false) as WeaponData
 		weapon.variant_id = StringName(spec[0])
@@ -91,4 +101,4 @@ func _make_weapons() -> void:
 		if catalog.find(weapon.variant_id) == null:
 			catalog.weapons.append(load(path) as WeaponData)
 	ResourceSaver.save(catalog, WeaponCatalog.DEFAULT_PATH)
-	print("armas avanzadas: %d" % WEAPONS.size())
+	print("armas avanzadas: %d (%d nuevas o rehechas)" % [WEAPONS.size(), made])

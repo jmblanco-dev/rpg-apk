@@ -1,8 +1,9 @@
 class_name GearPassiveRunner
 extends RefCounted
-## Hace funcionar las pasivas del equipo puesto (Arma, Guantes, Collar, Anillo).
+## Hace funcionar las pasivas del equipo puesto (Arma, Guantes, Collar, Anillo) y el
+## efecto de 6 piezas de los conjuntos avanzados (HeroInventory.set_effects).
 ## El jugador le avisa de lo que pasa (golpe, crítico, derrota, daño, esquiva,
-## habilidad); cada pasiva con ese disparador, fuera de enfriamiento, tira su
+## habilidad, bloqueo); cada pasiva con ese disparador, fuera de enfriamiento, tira su
 ## probabilidad y aplica su efecto. Las subidas temporales van a CharacterStats
 ## como la fuente SOURCE (se quitan al acabar). Sin nodos: se prueba sin escena.
 
@@ -19,6 +20,8 @@ var _stats: CharacterStats
 var _heal: Callable
 ## Recibe los puntos de energía a recuperar.
 var _energy: Callable
+## Devuelve la fracción de vida que queda (para las pasivas con `below_health`).
+var _health_fraction: Callable
 ## Activas: [{passive, tier}]
 var _active: Array[Dictionary] = []
 ## id → segundos de enfriamiento restantes
@@ -27,10 +30,11 @@ var _cooldowns: Dictionary = {}
 var _buffs: Dictionary = {}
 
 
-func setup(stats: CharacterStats, heal: Callable = Callable(), energy: Callable = Callable()) -> void:
+func setup(stats: CharacterStats, heal: Callable = Callable(), energy: Callable = Callable(), health_fraction: Callable = Callable()) -> void:
 	_stats = stats
 	_heal = heal
 	_energy = energy
+	_health_fraction = health_fraction
 	rng.randomize()
 
 
@@ -45,6 +49,10 @@ func rebuild(inventory: HeroInventory) -> void:
 		if passive:
 			_active.append({"passive": passive, "tier": GearPassive.tier(item.quality)})
 			ids.append(passive.id)
+	if inventory:
+		for entry: Dictionary in inventory.set_effects():
+			_active.append(entry)
+			ids.append((entry["passive"] as GearPassive).id)
 	for id: StringName in _buffs.keys():
 		if not ids.has(id):
 			_buffs.erase(id)
@@ -73,6 +81,8 @@ func notify(trigger: GearPassive.Trigger) -> int:
 		var passive: GearPassive = entry["passive"]
 		var t: int = entry["tier"]
 		if passive.trigger != trigger or cooldown_left(passive.id) > 0.0:
+			continue
+		if passive.below_health > 0.0 and _health_fraction.is_valid() and float(_health_fraction.call()) >= passive.below_health:
 			continue
 		if rng.randf() >= passive.chance(t):
 			continue

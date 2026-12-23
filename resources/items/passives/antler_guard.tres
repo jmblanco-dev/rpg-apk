@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GearPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_3b2pm"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_pyhd1"]
 
 [resource]
-script = ExtResource("1_3b2pm")
+script = ExtResource("1_pyhd1")
 id = &"antler_guard"
 display_name = "Coraza de asta"
 item_id = &"antler_aegis"

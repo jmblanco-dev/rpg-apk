@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_cwjnk"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_523ku"]
+
+[sub_resource type="Resource" id="Resource_cwjnk"]
+script = ExtResource("1_cwjnk")
+stat = &"max_health"
+value = 10.0
+
+[sub_resource type="Resource" id="Resource_523ku"]
+script = ExtResource("1_cwjnk")
+stat = &"max_stamina"
+value = 8.0
+
+[resource]
+script = ExtResource("2_523ku")
+id = &"strider_breeches"
+display_name = "Calzas del montaraz"
+slot = 4
+description = "No hacen ruido ni entre zarzas."
+modifiers = Array[ExtResource("1_cwjnk")]([SubResource("Resource_cwjnk"), SubResource("Resource_523ku")])
+icon_shape = &"pants"
+icon_material = 11
+look = &"ranger_legs"
+dye = Color(0.22, 0.36, 0.26, 0.85)
+trim = Color(0.84, 0.6, 0.24, 0.8)

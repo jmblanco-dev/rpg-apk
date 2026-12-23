@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_0tagt"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_gmque"]
 
-[sub_resource type="Resource" id="Resource_b2tfb"]
+[sub_resource type="Resource" id="Resource_0tagt"]
 script = ExtResource("1_0tagt")
 stat = &"max_health"
-value = 8.0
+value = 10.0
 
-[sub_resource type="Resource" id="Resource_vi6bm"]
+[sub_resource type="Resource" id="Resource_gmque"]
 script = ExtResource("1_0tagt")
 stat = &"max_energy"
 value = 8.0
@@ -19,8 +19,9 @@ id = &"ether_leggings"
 display_name = "Calzas del eterista"
 slot = 4
 description = "Bordados que brillan al conjurar."
-modifiers = Array[ExtResource("1_0tagt")]([SubResource("Resource_b2tfb"), SubResource("Resource_vi6bm")])
+modifiers = Array[ExtResource("1_0tagt")]([SubResource("Resource_0tagt"), SubResource("Resource_gmque")])
 icon_shape = &"leggings"
 icon_material = 5
 look = &"mage_legs"
 dye = Color(0.22, 0.66, 0.78, 0.8)
+trim = Color(0.72, 0.5, 1, 0.85)

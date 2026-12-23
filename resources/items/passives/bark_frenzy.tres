@@ -1,9 +1,9 @@
 [gd_resource type="Resource" script_class="GearPassive" format=3]
 
-[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_ugdrv"]
+[ext_resource type="Script" path="res://scripts/items/gear_passive.gd" id="1_fygmm"]
 
 [resource]
-script = ExtResource("1_ugdrv")
+script = ExtResource("1_fygmm")
 id = &"bark_frenzy"
 display_name = "Frenesí de corteza"
 item_id = &"bark_fangs"

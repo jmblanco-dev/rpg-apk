@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_hvv3g"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_m4g6a"]
+
+[sub_resource type="Resource" id="Resource_hvv3g"]
+script = ExtResource("1_hvv3g")
+stat = &"move_speed"
+value = 0.2
+
+[sub_resource type="Resource" id="Resource_m4g6a"]
+script = ExtResource("1_hvv3g")
+stat = &"mana_regen"
+value = 0.2
+
+[resource]
+script = ExtResource("2_m4g6a")
+id = &"sap_slippers"
+display_name = "Zapatillas de Savia"
+slot = 5
+description = "Donde pisan, la hierba se endereza."
+modifiers = Array[ExtResource("1_hvv3g")]([SubResource("Resource_hvv3g"), SubResource("Resource_m4g6a")])
+icon_shape = &"slippers"
+icon_material = 15
+look = &"mage_feet"
+dye = Color(0.12, 0.32, 0.3, 0.9)
+trim = Color(1, 0.76, 0.3, 0.95)
+glow = 0.9
+unique = true

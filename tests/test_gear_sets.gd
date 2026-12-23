@@ -17,7 +17,7 @@ func _wear(hero: CharacterProgression, id: StringName, grade: int) -> GearItem:
 
 func test_catalog_sets_have_six_pieces_and_a_free_slot() -> void:
 	var catalog := GearSetCatalog.get_default()
-	assert_eq(catalog.sets.size(), 3)
+	assert_eq(catalog.sets.size(), 10, "5 estándar (uno por clase) y 5 avanzados del Bosque")
 	var free_slots: Array[int] = []
 	for gear_set in catalog.sets:
 		assert_eq(gear_set.pieces.size(), 6, "%s: 6 piezas" % gear_set.id)
@@ -32,7 +32,7 @@ func test_catalog_sets_have_six_pieces_and_a_free_slot() -> void:
 		free_slots.append(gear_set.free_slot())
 		for threshold in GearSet.THRESHOLDS:
 			assert_false(gear_set.bonus(threshold).is_empty(), "%s tiene bonus de %d" % [gear_set.id, threshold])
-	assert_eq(free_slots.size(), 3)
+	assert_eq(free_slots.size(), 10)
 
 
 func test_bonuses_need_epic_pieces() -> void:

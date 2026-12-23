@@ -1,0 +1,28 @@
+# Arco de Hiedra (ivy_bow): el arco avanzado del Bosque. Tejo claro con hojas de hiedra que
+# le salen del lomo y una cuerda de savia. Se construye con: sh tools/sculta/build.sh ivy_bow
+#
+# Va dentro del pivote del arco (HeroModel._build_bow): la empuñadura en el origen, las palas
+# a lo largo de Z (en Godot, Y), curvadas hacia -X; la cuerda queda en -X y el lomo mira a +X.
+
+half = 0.6
+steps = 6
+def bend(t) = -0.27 * abs(t) * sqrt(abs(t))
+def wide(t) = 0.058 - 0.026 * abs(t)
+def thick(t) = 0.036 - 0.015 * abs(t)
+def ring(t) = (half * t, [(bend(t) - wide(t), 0), (bend(t), -thick(t)), (bend(t) + wide(t), 0), (bend(t), thick(t))])
+# Hoja: pirámide de 4 caras desde el lomo de la pala, hacia fuera y hacia la punta.
+def leaf(t, out, up, r) = cone(r, 0, sqrt(out * out + up * up), segs=4, rot=(0, atan2(out, up) * 180 / pi, 0), at=(bend(t) + wide(t) * 0.5 + out / 2, 0, half * t + up / 2))
+
+# Las dos palas de una pieza: brillan con la calidad.
+Blade = loft([ring(i / steps - 1) for i in range(2 * steps + 1)]) | flat()
+# Hiedra: tres hojas por pala y una grande en cada punta (aplastadas: son hojas, no púas).
+_up = [leaf(0.3, 0.15, 0.08, 0.062), leaf(0.53, 0.16, 0.09, 0.062), leaf(0.76, 0.15, 0.09, 0.055), leaf(0.97, 0.16, 0.17, 0.066)]
+_down = [leaf(-0.3, 0.15, -0.08, 0.062), leaf(-0.53, 0.16, -0.09, 0.062), leaf(-0.76, 0.15, -0.09, 0.055), leaf(-0.97, 0.16, -0.17, 0.066)]
+Haft = union(_up + _down) | scale(1, 0.5, 1) | flat()
+# Gotas de savia en el lomo, encima y debajo de la mano.
+Gem = union([sphere(0.042, segs=6, rings=3, at=(0.045, 0, 0.14)), sphere(0.042, segs=6, rings=3, at=(0.045, 0, -0.14))]) | scale(1, 0.8, 1.3) | flat()
+# Cuerda: un hilo de savia que brilla.
+Core = cyl(0.011, 2 * half - 0.02, segs=4, at=(bend(1), 0, 0)) | flat()
+# Anillas donde se ata la cuerda.
+Gold = union([cyl(0.036, 0.04, segs=6, at=(bend(0.93), 0, half * 0.93)), cyl(0.036, 0.04, segs=6, at=(bend(0.93), 0, -half * 0.93))]) | flat()
+Grip = cyl(0.045, 0.17, segs=6, at=(0, 0, 0)) | flat()

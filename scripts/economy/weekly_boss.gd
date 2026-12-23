@@ -2,7 +2,8 @@ class_name WeeklyBoss
 extends RefCounted
 ## El Draco Guardián de cada región (v0.82.0): un jefe que se puede volver a luchar siempre
 ## pero sólo da premio una vez por semana. Su premio son las escamas con las que Bram
-## asciende y fabrica el arma avanzada de la región (la da el jefe del templo, BossRewards).
+## asciende y fabrica el arma avanzada de la región (la da el jefe del templo, BossRewards)
+## y las piezas de sus conjuntos avanzados (SetRewards).
 ##
 ## Historia (docs/STORY.md §9b): los Lumenari criaron un Draco bajo cada cristal; su sueño
 ## era el cerrojo de la Noche. Cada semana sube la Marea gris y el Draco despierta poseído:
@@ -18,8 +19,10 @@ const DRAGONS := {
 	},
 }
 
-## Premio de cada semana: escamas (Épica → Legendaria pide 12), oro y una pieza.
-const ESSENCE_PER_WEEK := 6
+## Premio de cada semana: escamas, oro y una pieza. Ascender el arma a Legendaria pide 12
+## escamas y las seis piezas del conjunto avanzado, 24 (GearForge): con 10 por semana,
+## todo en unas cuatro semanas (con 6, que era lo de antes de los conjuntos, eran seis).
+const ESSENCE_PER_WEEK := 10
 const GOLD_PER_WEEK := 900
 ## Probabilidad de que la pieza semanal sea Legendaria (si no, Épica).
 const LEGENDARY_CHANCE := 0.25

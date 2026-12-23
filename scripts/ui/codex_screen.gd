@@ -272,9 +272,21 @@ func _sets() -> Control:
 		for threshold in GearSet.THRESHOLDS:
 			var lit := count >= threshold
 			lines.append("[color=#%s]%s%d piezas: %s[/color]" % [_hex(Color(0.55, 1.0, 0.6) if lit else Color(0.62, 0.62, 0.74)), "✓ " if lit else "", threshold, gear_set.describe_bonus(threshold)])
-		lines.append("[font_size=13][color=#%s]Sólo cuentan las piezas Épicas o mejores. Llevas %d/6.[/color][/font_size]" % [_hex(MUTED), count])
+		if gear_set.effect:
+			lines.append("[color=#%s]✦ Con las 6: %s[/color]" % [_hex(gear_set.color.lightened(0.2)), gear_set.describe_effect()])
+		if gear_set.advanced:
+			# Avanzado: de dónde sale cada pieza (marcada si ya la tienes) y cómo se mejora.
+			var sources: PackedStringArray = []
+			for piece_id in gear_set.pieces:
+				var armor := ArmorCatalog.get_default().find(piece_id)
+				if armor:
+					sources.append("%s%s: %s" % ["✓ " if _progression.inventory.owns_id(piece_id) else "", GearSlot.display_name(armor.slot), SetRewards.source_text(piece_id)])
+			lines.append("[font_size=13][color=#%s]%s.[/color][/font_size]" % [_hex(Color(0.8, 0.8, 0.9)), " · ".join(sources)])
+			lines.append("[font_size=13][color=#%s]Conjunto avanzado del %s: te toca el del arma que lleves al conseguir la primera pieza. Siempre Épicas; Bram las asciende y fabrica las de otras clases con %s. Llevas %d/6.[/color][/font_size]" % [_hex(MUTED), WorldRegions.DATA[gear_set.region]["name"], WeeklyBoss.essence_plural(gear_set.region), count])
+		else:
+			lines.append("[font_size=13][color=#%s]Sólo cuentan las piezas Épicas o mejores. Llevas %d/6.[/color][/font_size]" % [_hex(MUTED), count])
 		var sample := GearItem.create(gear_set.pieces[1] if gear_set.pieces.size() > 1 else gear_set.pieces[0], WeaponQuality.Grade.EPIC)
-		grid.add_child(_entry(gear_set.display_name, gear_set.description, lines, gear_set.color, sample))
+		grid.add_child(_entry("%s%s" % [gear_set.display_name, " · avanzado" if gear_set.advanced else ""], gear_set.description, lines, gear_set.color, sample))
 	return grid
 
 

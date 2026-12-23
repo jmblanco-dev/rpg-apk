@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_r502a"]
 [ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_11my0"]
 
-[sub_resource type="Resource" id="Resource_4a0jc"]
+[sub_resource type="Resource" id="Resource_r502a"]
 script = ExtResource("1_r502a")
 stat = &"max_health"
 value = 8.0
 
-[sub_resource type="Resource" id="Resource_gmr7t"]
+[sub_resource type="Resource" id="Resource_11my0"]
 script = ExtResource("1_r502a")
 stat = &"crit_damage"
 value = 0.05
@@ -19,8 +19,9 @@ id = &"duelist_trousers"
 display_name = "Calzas del duelista"
 slot = 4
 description = "Ceñidas para moverse sin ruido."
-modifiers = Array[ExtResource("1_r502a")]([SubResource("Resource_4a0jc"), SubResource("Resource_gmr7t")])
+modifiers = Array[ExtResource("1_r502a")]([SubResource("Resource_r502a"), SubResource("Resource_11my0")])
 icon_shape = &"leggings"
 icon_material = 4
 look = &"rogue_legs"
 dye = Color(0.72, 0.16, 0.22, 0.8)
+trim = Color(1, 0.8, 0.32, 0.85)
