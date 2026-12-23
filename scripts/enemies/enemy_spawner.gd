@@ -34,6 +34,8 @@ var paused: bool = false
 var _regular: Array[Enemy] = []
 ## id de enemigo de los campamentos → escena (lo da main.gd según el mapa).
 var camp_scenes: Dictionary = {}
+## Daño de los enemigos de campamento (v1.0), sobre el de sus datos y su escalado.
+const CAMP_DAMAGE := 1.3
 ## Campamentos del mapa: [{"at": Vector3, "members": [id, …], "leader": nombre?}]
 ## (ArenaBuilder.camp_layout). Con "leader", el primer miembro es jefe de grupo.
 var camps: Array = []
@@ -156,6 +158,11 @@ func _spawn_camp(i: int, puff: bool) -> void:
 			var affix := EliteAffix.roll(_rng, enemy.data)
 			if affix != &"":
 				enemy.data = EliteAffix.make_data(enemy.data, affix)
+		# v1.0: los campamentos pegan más (el bot de campamentos los limpiaba perdiendo un
+		# 0–35 % de la vida, sin pociones ni con equipo común). Emboscadas y jefes, igual.
+		if enemy.data:
+			enemy.data = enemy.data.duplicate() as EnemyData
+			enemy.data.attack_damage = roundi(enemy.data.attack_damage * CAMP_DAMAGE)
 		add_child(enemy)
 		enemy.global_position = at
 		enemy.died.connect(_on_camp_enemy_died.bind(i))

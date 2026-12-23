@@ -888,6 +888,7 @@ func test_elite_affixes() -> void:
 		var data := EliteAffix.make_data(base, affix)
 		assert_eq(data.rank, EnemyData.Rank.ELITE, "%s es subjefe" % affix)
 		assert_true(data.max_health > base.max_health and data.xp_reward > base.xp_reward, "%s: más vida y experiencia" % affix)
+		assert_true(data.attack_damage > base.attack_damage, "%s: también pega más (v1.0)" % affix)
 		assert_true(data.display_name.ends_with(EliteAffix.display(affix).to_lower()))
 	assert_eq(base.rank, EnemyData.Rank.NORMAL, "los datos compartidos no se tocan")
 	assert_true(EliteAffix.make_data(base, EliteAffix.SWIFT).move_speed > base.move_speed, "el veloz corre más")
@@ -905,7 +906,8 @@ func test_elite_affixes() -> void:
 	for i in 1000:
 		if EliteAffix.roll(rng, base) != &"":
 			some += 1
-	assert_true(some > 50 and some < 160, "alrededor de uno de cada diez (%d de 1000)" % some)
+	var expected := EliteAffix.CHANCE * 1000.0
+	assert_true(some > expected * 0.6 and some < expected * 1.5, "alrededor de %d de cada 1000 (%d)" % [roundi(expected), some])
 	assert_eq(EliteAffix.roll(rng, base.as_leader("Jefe")), &"", "un jefe de grupo no lleva rasgo")
 	EnemyScaling.zone_levels = old_zone
 

@@ -814,6 +814,27 @@ func _check_forest() -> void:
 		if forest._in_solid_box(camp["at"], 1.0):
 			buried.append(camp["at"])
 	_check(buried.is_empty() and not forest.is_free(RegionOne.MILL_HOUSE, 0.5), "ningún campamento dentro de algo sólido y la casa del molino cuenta como obstáculo %s" % [buried])
+	# v1.0: los enemigos de campamento pegan CAMP_DAMAGE veces lo de sus datos (escalados).
+	var camp_spawner := forest_main.spawner as EnemySpawner
+	var camp_before: Variant = camp_spawner._camp_alive[0] if camp_spawner._camp_alive.size() > 0 else null
+	if camp_before == null:
+		camp_spawner._camp_alive.resize(camp_spawner.camps.size())
+	camp_spawner._spawn_camp(0, false)
+	var camp_enemy: Enemy = camp_spawner._camp_alive[0][0]
+	var plain := load(camp_enemy.scene_file_path).instantiate() as Enemy
+	# (El ×CAMP_DAMAGE va sobre los datos; el escalado por nivel, después, en Enemy._ready.)
+	var camp_data := plain.data.duplicate() as EnemyData
+	camp_data.attack_damage = roundi(plain.data.attack_damage * EnemySpawner.CAMP_DAMAGE)
+	var expected_damage := EnemyScaling.apply(camp_data, player.level.level).attack_damage
+	plain.free()
+	var camp_damage := camp_enemy.data.attack_damage
+	for extra: Enemy in camp_spawner._camp_alive[0]:
+		extra.free()
+	if camp_before != null:
+		camp_spawner._camp_alive[0] = camp_before
+	else:
+		camp_spawner._camp_alive.clear()
+	_check(camp_damage == expected_damage, "los enemigos de campamento pegan ×%.1f (%d, esperado %d)" % [EnemySpawner.CAMP_DAMAGE, camp_damage, expected_damage])
 	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
 	_check(not forest.temple_door.lit, "el templo sigue sellado")
 	await _check_river_crossings(forest_main, forest, player)

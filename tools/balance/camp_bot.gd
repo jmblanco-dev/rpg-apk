@@ -157,6 +157,10 @@ func _fight(done: Callable) -> Dictionary:
 			move = nearest.global_position - _hero.global_position
 			move.y = 0.0
 			move = move.normalized()
+			# Algo fino en medio (un poste, un tronco): como haría una persona, rodearlo
+			# de lado en vez de empujar contra él.
+			if not WorldQuery.has_line_of_sight(_hero, _hero.global_position + Vector3.UP, nearest.global_position + Vector3.UP):
+				move = (move + move.cross(Vector3.UP) * 1.5).normalized()
 		_steer(move)
 		var close := nearest != null and _hero.combat.is_target_in_reach()
 		_hero.set_attack_pressed(close)

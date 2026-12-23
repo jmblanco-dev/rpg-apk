@@ -27,10 +27,13 @@ const AFFIXES := {
 	VAMPIRIC: ["Vampírico", Color(1.0, 0.3, 0.35)],
 }
 ## Probabilidad de que un miembro normal de un campamento salga con rasgo.
-const CHANCE := 0.1
+## v1.0: 0,1 → 0,15 (con 0,1 casi no se veían).
+const CHANCE := 0.15
 ## La que se usa (las pruebas la ponen a 0 para que los campamentos salgan siempre igual).
 static var chance := CHANCE
 const HEALTH := 1.7
+## v1.0: también pegan más (antes sólo aguantaban más: 1,5–2 veces más largos, mismo daño).
+const DAMAGE := 1.3
 const XP := 2.2
 
 const SHIELD_BACK := 6.0
@@ -38,8 +41,10 @@ const POOL_EVERY := 3.2
 const POOL_RADIUS := 1.25
 const POOL_TIME := 5.0
 const POOL_TICK := 0.6
-const POOL_DAMAGE := 0.18
-const LIFESTEAL := 0.6
+## v1.0: 0,18 → 0,28 (el charco apenas se notaba).
+const POOL_DAMAGE := 0.28
+## v1.0: 0,6 → 1,0 (se cura todo lo que te quita).
+const LIFESTEAL := 1.0
 const SPLIT_SCALE := 0.62
 const SPLIT_HEALTH := 0.35
 
@@ -80,6 +85,7 @@ static func make_data(data: EnemyData, affix: StringName) -> EnemyData:
 	copy.display_name = "%s %s" % [data.display_name, display(affix).to_lower()]
 	copy.max_health = roundi(data.max_health * HEALTH)
 	copy.xp_reward = roundi(data.xp_reward * XP)
+	copy.attack_damage = roundi(data.attack_damage * DAMAGE)
 	copy.model_scale = data.model_scale * 1.1
 	copy.body_radius = data.body_radius * 1.1
 	copy.bar_height = data.bar_height * 1.1

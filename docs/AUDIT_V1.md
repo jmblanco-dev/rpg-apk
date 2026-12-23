@@ -922,3 +922,32 @@ Un jugador perfecto sigue pudiendo salir limpio; uno atento ya tiene que vigilar
 Smoke: el test del pulso cuenta cada anillo distinto dibujado (con tres, el primero se va
 antes de que salga el último). Implementado · Probado (unitarias 432, smoke 665, duelos) ·
 sin inspección visual ni prueba en Android.
+
+## 40. Campamentos y élites pegan más (propuesta de §37, aprobada)
+
+- `EnemySpawner.CAMP_DAMAGE = 1,3`: los enemigos de campamento (también sus jefes de grupo
+  y élites) pegan un 30 % más. Va sobre los datos, antes del escalado por nivel.
+  Emboscadas, enemigos de misión y jefes no cambian.
+- Élites con rasgo (`EliteAffix`):
+  - pegan ×1,3 (`DAMAGE`; antes sólo tenían más vida);
+  - salen en un 15 % de los enemigos normales (antes un 10 %);
+  - Venenoso: el charco quita un 28 % del golpe por tic (antes un 18 %);
+  - Vampírico: se cura todo lo que te quita (antes el 60 %).
+  Una élite de campamento pega, en total, ×1,69.
+- `camp_bot.gd`: si algo fino tapa al enemigo (un poste de 0,4 m junto al campamento 6), el
+  bot lo rodea de lado en vez de empujar contra él, como haría una persona. Antes se quedaba
+  atascado 90 s y daba «tiempo».
+
+Bot sin esquivar, equipo común, dagas:
+
+| | Antes (§37) | Ahora |
+|---|---|---|
+| Campamentos del bosque (nivel 5) | 0–35 % | 0–44 %; los de jefe de grupo, 21–39 % |
+| Cueva (7) / templo (9) | 0–10 % / 0–3 % | 0–9 % / 0–2 % |
+| Escarabajo con rasgo, suelto | 4–11 % | 11–17 % |
+| Lobo con rasgo, suelto | 1–12 % | 6–10 % |
+
+Ningún campamento pide aún una poción por sí solo; encadenados sin descansar sí se notan.
+Los números de las élites son sin el ×1,3 de campamento (el bot las saca sueltas).
+Pruebas: la unitaria de élites comprueba que pegan más y que salen en torno a `CHANCE`; el
+smoke comprueba el daño de un enemigo de campamento. Sin probar a mano ni en Android.
