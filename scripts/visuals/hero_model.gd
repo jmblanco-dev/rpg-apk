@@ -629,11 +629,12 @@ func _build_weapon() -> void:
 ## se funde aparte (comparte el material de la calidad) y sigue en `_blade_parts`;
 ## el resto, por color. Brillos y destellos buscan las mallas por pivote: no cambian.
 func _merge_weapon() -> void:
-	var blades := ModelMerger.merge(_blade_parts)
+	# El resto se separa antes de fundir: merge libera las piezas originales.
 	var rest: Array[MeshInstance3D] = []
 	for mesh in _weapon_meshes:
 		if not mesh in _blade_parts:
 			rest.append(mesh)
+	var blades := ModelMerger.merge(_blade_parts)
 	rest = ModelMerger.merge(rest, [], true)
 	_blade_parts = blades
 	_weapon_meshes = rest

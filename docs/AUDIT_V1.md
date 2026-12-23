@@ -591,3 +591,41 @@ de trato en masculino al jugador y de las incoherencias del §7:
   tu héroe» y «Túnica de viajero» (nombres genéricos).
 
 Probado (unitaria y prueba del juego). Sin verificar en Android.
+
+## 26. Decorado quieto fundido por celdas en el bosque
+
+**Causa:** los lotes pequeños de decorado (≤ 12 piezas de una malla: rocas de la cascada,
+losas, setas, peldaños) iban en un MultiMesh por malla para todo el mapa. Su caja abarcaba
+medio bosque y se dibujaban aunque sólo asomara una pieza. En la cascada sumaban ~44
+pasadas de las ~186 del encuadre (`measure_combat --census`).
+
+**Cambio:** `MeshBatcher.bake_cell` (20 m, sólo en el bosque: `ForestBuilder.BAKE_CELL`)
+funde esos lotes en una malla por celda y material, con niveles de detalle. Sólo materiales
+toon de color de vértice sin viento. El color de cada instancia pasa al vértice y la
+dirección del contorno a CUSTOM0 (`outline.gdshader`, `use_custom`). Dos trampas:
+
+- La tangente no sirve para guardar esa dirección: Godot la deja perpendicular a la normal
+  (comprobado leyendo la malla) y el contorno salía en motas. Las primitivas además traen
+  su propia tangente (`ModelMerger.append_outline_directions(..., use_given = false)`).
+- La copia del material se apunta en la Penumbra (`ClearingBuilder._track_baked`, desde
+  `_init`: `ForestBuilder.build` no llama al de la clase). Si no, se quedaba gris.
+
+| Sitio (sin enemigos) | Antes | Ahora |
+|---|---|---|
+| Cascada | 82 067 tri · 156 llamadas | 86 281 · 136 |
+| Higuera 3 | 105 213 · 149 | 95 616 · 141 |
+| Campo de trigo | 98 003 · 132 | 91 470 · 108 |
+| Alto del bosque | 96 641 · 121 | 98 934 · 107 |
+| Árbol grande | 77 286 · 123 | 78 582 · 105 |
+| Bosque gris (higuera 3) | 100 503 · 147 | 84 140 · 123 |
+
+Todos los sitios medidos quedan bajo 100 000 triángulos y 150 llamadas. En la cueva se
+probó y no compensaba (+25 000 triángulos por 4 llamadas menos): sólo el bosque.
+
+Inspeccionado visualmente: cascada, higuera 3, trigo, alto, árbol y bosque gris, antes y
+después (`.preview/bake_*.png`); mismos contornos y colores. Probado (unitaria y prueba
+del juego). Sin verificar en Android.
+
+**Observación:** los contornos por tangente que ya existían (enemigos con esqueleto,
+`ModelMerger.rig`, y el decorado sólido por trozo, `ForestBuilder._merged_solid_material`)
+tienen la misma limitación. En las capturas se ven bien; no se han tocado.

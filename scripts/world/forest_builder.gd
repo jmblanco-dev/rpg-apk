@@ -119,7 +119,14 @@ var sap_beds: Dictionary = {}
 var sap_gates: Dictionary = {}
 
 
+## Lado de las celdas en que se funden los lotes pequeños de decorado quieto (v1.0,
+## MeshBatcher.bake_cell): la cascada bajó de 156 a 134 llamadas de dibujo. Sólo en el
+## bosque: en la cueva, con pocas piezas, subían los triángulos más que bajaban las llamadas.
+const BAKE_CELL := 20.0
+
+
 func build() -> void:
+	_batch.bake_cell = BAKE_CELL
 	var half := RegionOne.HALF_EXTENTS
 	half_size = maxf(half.x, half.y)
 	ground_extent = half_size + ForestDecor.OUTER

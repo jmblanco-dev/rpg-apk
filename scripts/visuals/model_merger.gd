@@ -88,7 +88,7 @@ static func _prune() -> void:
 
 
 ## Malla con niveles de detalle (como SkinMerger._with_lods).
-static func _with_lods(arrays: Array) -> ArrayMesh:
+static func with_lods(arrays: Array) -> ArrayMesh:
 	var importer := ImporterMesh.new()
 	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	importer.generate_lods(25.0, 60.0, [])
@@ -178,7 +178,7 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
 		for i in count:
 			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
-		_append_outline_directions(tangents, arrays, xform.basis)
+		append_outline_directions(tangents, arrays, xform.basis)
 		if by_color:
 			var albedo: Color = part.material_override.get_shader_parameter(&"albedo")
 			for i in count:
@@ -213,7 +213,7 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 		out[Mesh.ARRAY_COLOR] = colors
 	out[Mesh.ARRAY_INDEX] = indices
 	if lods:
-		return _with_lods(out)
+		return with_lods(out)
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return mesh
@@ -222,11 +222,13 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 ## Dirección del contorno de cada vértice, en la tangente (ToonMaterials.tangent_outline):
 ## la que usaba la pieza suelta (su posición local, o la normal en el centro), girada a donde
 ## queda la pieza. Si la malla ya viene fundida, la suya.
-static func _append_outline_directions(tangents: PackedFloat32Array, arrays: Array, basis: Basis) -> void:
+## `use_given = false`: no mira la tangente de la malla (las primitivas traen la suya, que no
+## es una dirección de contorno).
+static func append_outline_directions(tangents: PackedFloat32Array, arrays: Array, basis: Basis, use_given: bool = true) -> void:
 	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: Variant = arrays[Mesh.ARRAY_NORMAL]
 	var given: Variant = arrays[Mesh.ARRAY_TANGENT]
-	var has_given := given != null and (given as PackedFloat32Array).size() == vertices.size() * 4
+	var has_given := use_given and given != null and (given as PackedFloat32Array).size() == vertices.size() * 4
 	var has_normals := normals != null and (normals as PackedVector3Array).size() == vertices.size()
 	for i in vertices.size():
 		var direction: Vector3
@@ -325,7 +327,7 @@ static func _lod_primitive(part: MeshInstance3D) -> void:
 	var key := mesh_key(part.mesh)
 	var cached: ArrayMesh = _primitive_cache.get(key)
 	if cached == null:
-		cached = _with_lods(part.mesh.surface_get_arrays(0))
+		cached = with_lods(part.mesh.surface_get_arrays(0))
 		_primitive_cache[key] = cached
 	part.mesh = cached
 	part.lod_bias = LOD_BIAS
@@ -435,7 +437,7 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 			colors.append(tint * ((part_colors as PackedColorArray)[i] if has_colors else Color.WHITE))
 			bones.append_array([bone, 0, 0, 0])
 			weights.append_array([1.0, 0.0, 0.0, 0.0])
-		_append_outline_directions(tangents, arrays, xform.basis)
+		append_outline_directions(tangents, arrays, xform.basis)
 		var part_indices: Variant = arrays[Mesh.ARRAY_INDEX]
 		if part_indices == null or (part_indices as PackedInt32Array).is_empty():
 			part_indices = PackedInt32Array(range(count))
@@ -459,7 +461,7 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 	out[Mesh.ARRAY_INDEX] = indices
 	var mesh := cached
 	if mesh == null:
-		mesh = _with_lods(out)
+		mesh = with_lods(out)
 		_skin_cache[cache_key] = weakref(mesh)
 		_stores += 1
 		if _stores % 256 == 0:

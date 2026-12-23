@@ -70,6 +70,13 @@ const LIVE_LEAVES := [Color(0.42, 0.68, 0.3), Color(0.55, 0.78, 0.34), Color(0.9
 var _fireflies: CPUParticles3D
 
 
+func _init() -> void:
+	# Las copias de material de los lotes fundidos (MeshBatcher.bake_cell) también se
+	# apagan. Aquí y no en build(): el bosque lo sobrescribe sin llamar al de la clase.
+	for batch: MeshBatcher in [_batch, _bloom_batch, _gloom_batch]:
+		batch.material_added = _track_baked
+
+
 func build() -> void:
 	_bloom_batch.cell_size = BATCH_CELL
 	_gloom_batch.cell_size = BATCH_CELL
@@ -260,6 +267,13 @@ func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 		_dim(material)
 		_tint_cache[key] = material
 	return _tint_cache[key]
+
+
+## Una copia hecha por la fusión del lote: sigue los focos de color como su original (la
+## copia ya trae sus valores; si la Penumbra está apagada, no hace falta apuntarla).
+func _track_baked(material: ShaderMaterial) -> void:
+	if float(material.get_shader_parameter(&"penumbra")) > 0.0:
+		_tinted.append(material)
 
 
 func _dim(material: ShaderMaterial) -> void:

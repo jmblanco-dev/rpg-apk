@@ -206,3 +206,43 @@ func test_enemy_meshes_use_reduced_detail() -> void:
 			assert_true(is_equal_approx(mesh.lod_bias, ModelMerger.LOD_BIAS), "con el margen de detalle de los enemigos")
 	assert_true(total > 0 and with_lods * 2 >= total, "la mayoría de las mallas del limo tienen niveles (%d de %d)" % [with_lods, total])
 	slime.free()
+
+
+## v1.0: los lotes pequeños de decorado quieto se funden en una malla por celda (antes un
+## MultiMesh por malla para todo el mapa). El color de la instancia pasa al vértice y la
+## dirección del contorno a CUSTOM0 (la tangente la deja Godot perpendicular a la normal).
+func test_small_static_batches_bake_into_one_mesh_per_cell() -> void:
+	var root := Node3D.new()
+	var batch := MeshBatcher.new()
+	batch.bake_cell = 20.0
+	var material := ToonMaterials.vertex_colored(0.25, true)
+	var mesh := PropFactory.blob_lite(1, 0.2)
+	var tint := Color(0.9, 0.8, 0.5)
+	batch.add(mesh, material, Transform3D(Basis.from_scale(Vector3(2, 1, 2)), Vector3(3, 0, 3)), tint)
+	batch.add(PropFactory.box(), material, Transform3D(Basis(), Vector3(5, 0, 3)), Color.WHITE)
+	batch.add(mesh, material, Transform3D(Basis(), Vector3(45, 0, 3)), Color.WHITE)
+	var swaying := ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.FOLIAGE, 0.25, true)
+	batch.add(mesh, swaying, Transform3D(Basis(), Vector3(3, 0, 3)), Color.WHITE)
+	batch.commit(root)
+	var baked := root.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
+	var multimeshes := root.get_children().filter(func(n: Node) -> bool: return n is MultiMeshInstance3D)
+	assert_eq(baked.size(), 2, "una malla por celda de 20 m (dos celdas)")
+	assert_eq(multimeshes.size(), 1, "lo que se mece con el viento sigue en su MultiMesh")
+	var first := baked[0] as MeshInstance3D
+	if first.get_aabb().position.x > 20.0:
+		first = baked[1]
+	var arrays: Array = first.mesh.surface_get_arrays(0)
+	var color: Color = (arrays[Mesh.ARRAY_COLOR] as PackedColorArray)[0]
+	assert_true(Vector3(color.r - tint.r, color.g - tint.g, color.b - tint.b).length() < 0.01, "el color de la instancia va al vértice (%s)" % color)
+	var line := (first.material_override as ShaderMaterial).next_pass as ShaderMaterial
+	assert_true(line.get_shader_parameter(&"use_custom"), "el contorno lee su dirección de CUSTOM0")
+	var directions: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var outward := 0
+	for i in vertices.size():
+		var direction := Vector3(directions[i * 4], directions[i * 4 + 1], directions[i * 4 + 2])
+		var from_center := vertices[i] - Vector3(3, 0, 3) if i < 75 else vertices[i] - Vector3(5, 0, 3)
+		if from_center.length() > 0.01 and direction.dot(from_center) > 0.0:
+			outward += 1
+	assert_true(outward > vertices.size() * 0.9, "el contorno sale hacia fuera de cada pieza (%d de %d)" % [outward, vertices.size()])
+	root.free()

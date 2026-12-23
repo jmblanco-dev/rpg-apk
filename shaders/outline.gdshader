@@ -13,12 +13,15 @@ uniform vec4 color : source_color = vec4(0.13, 0.08, 0.1, 1.0);
 uniform float width = 3.0;
 uniform bool use_normal = false;
 uniform bool use_tangent = false;
+// Lotes de decorado fundidos (MeshBatcher.bake_cell, v1.0): la dirección va en CUSTOM0.
+// La tangente no sirve ahí: Godot la guarda perpendicular a la normal.
+uniform bool use_custom = false;
 
 #include "res://shaders/wind.gdshaderinc"
 
 void vertex() {
 	// La dirección del contorno se toma antes del viento (la forma no cambia, sólo se desplaza).
-	vec3 direction = use_tangent ? TANGENT : ((use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX));
+	vec3 direction = use_custom ? CUSTOM0.xyz : (use_tangent ? TANGENT : ((use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX)));
 	if (sway > 0.0) {
 		VERTEX += wind_offset(VERTEX, MODEL_MATRIX, TIME);
 	}

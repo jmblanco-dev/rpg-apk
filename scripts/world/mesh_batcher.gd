@@ -15,7 +15,18 @@ var split_min := 24
 ## sombra cuesta una llamada por malla en lugar de una por celda. En el bosque no: la
 ## sombra dibujaría el mapa entero.
 var shadow_whole := false
+## v1.0: los lotes pequeños (no partidos) de decorado quieto se funden en una malla por
+## celda de este lado (0 = no). Antes era un MultiMesh por malla para todo el mapa: rocas,
+## losas y setas de la cascada sumaban ~20 llamadas aunque sólo asomara una pieza. Sólo
+## materiales toon de color de vértice sin viento; la dirección del contorno de cada pieza
+## va en CUSTOM0 (outline.gdshader `use_custom`).
+var bake_cell := 0.0
+## Se llama con cada copia de material que crea la fusión, para que quien lleve los
+## materiales del decorado (la Penumbra del bosque: ClearingBuilder._dim) la apunte también.
+var material_added: Callable
 var _batches: Dictionary = {}
+## Material de origen → su copia con el contorno por CUSTOM0.
+static var _baked_materials: Dictionary = {}
 
 
 func add(mesh: Mesh, material: Material, xform: Transform3D, color: Color = Color.WHITE, cast_shadow: bool = true) -> void:
@@ -27,11 +38,15 @@ func add(mesh: Mesh, material: Material, xform: Transform3D, color: Color = Colo
 
 
 func commit(parent: Node3D) -> void:
+	var bakes := {}
 	for key: String in _batches:
 		var batch: Dictionary = _batches[key]
 		var xforms: Array = batch["xforms"]
 		if cell_size <= 0.0 or xforms.size() <= split_min:
-			_emit(parent, batch, xforms, batch["colors"])
+			if bake_cell > 0.0 and _bakeable(batch):
+				_queue_bake(bakes, batch)
+			else:
+				_emit(parent, batch, xforms, batch["colors"])
 			continue
 		var cells := {}
 		for i in xforms.size():
@@ -46,7 +61,111 @@ func commit(parent: Node3D) -> void:
 			_emit(parent, batch, cells[cell][0], cells[cell][1], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if whole_shadow else -1)
 		if whole_shadow:
 			_emit(parent, batch, xforms, batch["colors"], GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
+	for key: String in bakes:
+		_emit_baked(parent, bakes[key])
 	_batches.clear()
+
+
+static func _bakeable(batch: Dictionary) -> bool:
+	var material := batch["material"] as ShaderMaterial
+	if material == null or material.shader != ToonMaterials.TOON_SHADER:
+		return false
+	if not material.get_shader_parameter(&"use_vertex_color"):
+		return false
+	var sway: Variant = material.get_shader_parameter(&"sway")
+	if sway != null and float(sway) > 0.0:
+		return false
+	var mesh := batch["mesh"] as Mesh
+	return mesh != null and mesh.get_surface_count() == 1
+
+
+func _queue_bake(bakes: Dictionary, batch: Dictionary) -> void:
+	var xforms: Array = batch["xforms"]
+	for i in xforms.size():
+		var origin: Vector3 = (xforms[i] as Transform3D).origin
+		var cell := Vector2i(floori(origin.x / bake_cell), floori(origin.z / bake_cell))
+		var key := "%d|%s|%s" % [batch["material"].get_instance_id(), batch["shadow"], cell]
+		if not bakes.has(key):
+			bakes[key] = {"material": batch["material"], "shadow": batch["shadow"], "parts": []}
+		bakes[key]["parts"].append([batch["mesh"], xforms[i], batch["colors"][i]])
+
+
+## Una malla con todas las piezas de la celda: posición, normal y contorno girados por su
+## transformación y el color de la instancia multiplicado por el de sus vértices.
+func _emit_baked(parent: Node3D, bake: Dictionary) -> void:
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var directions := PackedFloat32Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for part: Array in bake["parts"]:
+		var arrays: Array = (part[0] as Mesh).surface_get_arrays(0)
+		var xform: Transform3D = part[1]
+		var tint: Color = part[2]
+		var normal_basis := xform.basis.inverse().transposed()
+		var flip := xform.basis.determinant() < 0.0
+		var base := vertices.size()
+		var part_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var count := part_vertices.size()
+		var part_normals: Variant = arrays[Mesh.ARRAY_NORMAL]
+		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
+		var part_colors: Variant = arrays[Mesh.ARRAY_COLOR]
+		var has_colors := part_colors != null and (part_colors as PackedColorArray).size() == count
+		for i in count:
+			vertices.append(xform * part_vertices[i])
+			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
+			colors.append(((part_colors as PackedColorArray)[i] if has_colors else Color.WHITE) * tint)
+		ModelMerger.append_outline_directions(directions, arrays, xform.basis, false)
+		var part_indices: Variant = arrays[Mesh.ARRAY_INDEX]
+		if part_indices == null or (part_indices as PackedInt32Array).is_empty():
+			part_indices = PackedInt32Array(range(count))
+		var tris: PackedInt32Array = part_indices
+		for t in range(0, tris.size(), 3):
+			indices.append(base + tris[t])
+			indices.append(base + tris[t + 2] if flip else base + tris[t + 1])
+			indices.append(base + tris[t + 1] if flip else base + tris[t + 2])
+	var out := []
+	out.resize(Mesh.ARRAY_MAX)
+	out[Mesh.ARRAY_VERTEX] = vertices
+	out[Mesh.ARRAY_NORMAL] = normals
+	out[Mesh.ARRAY_CUSTOM0] = directions
+	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_INDEX] = indices
+	var instance := MeshInstance3D.new()
+	instance.name = "Baked"
+	# Con niveles de detalle, como los MultiMesh (MeshLod): CUSTOM0 se conserva al generarlos.
+	var flags := Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, null, "", flags)
+	importer.generate_lods(25.0, 60.0, [])
+	var mesh := importer.get_mesh()
+	if mesh == null or mesh.get_surface_count() == 0:
+		mesh = ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, flags)
+	instance.mesh = mesh
+	instance.material_override = _baked_material(bake["material"])
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bake["shadow"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(instance)
+
+
+## La copia del material con el contorno por CUSTOM0 (y en la lista del hueco para el
+## héroe si el original lo estaba: todo el decorado con contorno lo está).
+func _baked_material(source: ShaderMaterial) -> ShaderMaterial:
+	if source.next_pass == null:
+		return source
+	var held: WeakRef = _baked_materials.get(source.get_instance_id())
+	var cached: ShaderMaterial = held.get_ref() if held else null
+	if cached:
+		return cached
+	var copy := source.duplicate() as ShaderMaterial
+	var line := (source.next_pass as ShaderMaterial).duplicate() as ShaderMaterial
+	line.set_shader_parameter(&"use_custom", true)
+	copy.next_pass = line
+	ToonMaterials.track_cutaway(copy)
+	_baked_materials[source.get_instance_id()] = weakref(copy)
+	if material_added.is_valid():
+		material_added.call(copy)
+	return copy
 
 
 ## `shadow`: -1 sigue al lote; si no, un `ShadowCastingSetting`.
