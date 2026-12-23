@@ -84,6 +84,7 @@ const PULSE_TIME := 1.4
 const PULSE_RADIUS := 11.0
 const PULSE_WIDTH := 0.8
 const PULSE_COLOR := Color(0.75, 0.5, 1.0, 0.9)
+const DIVE_LANE_SHADER := preload("res://shaders/dive_lane.gdshader")
 @export_group("Penumbra")
 ## Daño que aguanta la coraza del pecho (fracción de la vida máxima).
 @export var plate_health := 0.08
@@ -120,7 +121,10 @@ var _plate_on := false
 
 var _cone_mesh: ArrayMesh
 var _lane: MeshInstance3D
-var _lane_material: StandardMaterial3D
+var _lane_material: ShaderMaterial
+## v1.0: el círculo donde aterriza al final de la franja y el alcance del pulso.
+var _land_marker: MeshInstance3D
+var _reach_marker: MeshInstance3D
 var _dive_from := Vector3.ZERO
 var _dive_length := 0.0
 var _dive_hit := false
@@ -129,7 +133,8 @@ var _roots_left := 0
 var _root_timer := 0.0
 var _far_time := 0.0
 var _pulse_timer := PULSE_FIRST
-## Anillos del pulso en marcha: [{"time", "hit", "shown"}] (todos salen del mismo centro).
+## Anillos del pulso en marcha: [{"time", "hit", "ring"}] (todos salen del mismo centro;
+## "ring" es su marcador en el suelo, que se dibuja con el ancho real con el que golpea).
 var _pulses: Array = []
 var _pulse_center := Vector3.ZERO
 
@@ -315,7 +320,7 @@ func on_death() -> void:
 	for seed: Dictionary in _seeds:
 		(seed["marker"] as Node).queue_free()
 	_seeds.clear()
-	_pulses.clear()
+	_clear_pulses()
 	_roots_left = 0
 	enemy.collision_mask = _mask
 	enemy.health.invulnerable = false
@@ -396,6 +401,7 @@ func _tail() -> void:
 # --- Raíces que persiguen -------------------------------------------------------------------
 
 func _begin_roots() -> void:
+	_hide_telegraphs()
 	_far_time = 0.0
 	CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.data.bar_height + 0.6, 0), "¡Raíces!", Color(0.85, 1.0, 0.55))
 	_set_state(State.ROOTS_WINDUP)
@@ -522,7 +528,10 @@ func _drop_seed(at: Vector3, radius: float, fuse: float, root: bool = false) -> 
 	marker.set_instance_shader_parameter(&"tint", Color(0.85, 0.6, 0.3, 0.9) if root else Color(1.0, 0.55, 0.25, 0.9))
 	marker.visible = true
 	_seeds.append({"marker": marker, "at": at, "time": 0.0, "fuse": fuse, "radius": radius, "root": root})
-	if not root:
+	if root:
+		# v1.0: antes de brotar, las puntas asoman y tiemblan y salta tierra.
+		RootSpikes.warn(self, at, radius, SylvarynModel.BARK, fuse)
+	else:
 		CombatFX.burst(enemy.global_position + Vector3(0, FLY_HEIGHT, 0), Color(0.9, 0.75, 0.4), 4, 2.0, 0.14, 0.5, -8.0, 40.0)
 
 
@@ -591,6 +600,7 @@ func _lane_length() -> float:
 func _land() -> void:
 	_marker.visible = false
 	_lane.visible = false
+	_land_marker.visible = false
 	enemy.health.invulnerable = false
 	enemy.collision_mask = _mask
 	enemy.global_position = Vector3(_land_at.x, enemy.global_position.y, _land_at.z)
@@ -677,7 +687,13 @@ func _break_plate() -> void:
 # --- Pulso de Penumbra -----------------------------------------------------------------------
 
 func _begin_pulse() -> void:
+	_hide_telegraphs()
 	_show_marker(_flat(enemy.global_position), 2.6)
+	# v1.0: el borde hasta donde llegan los anillos, para que se vea cuánto hay que alejarse.
+	_reach_marker.global_position = _flat(enemy.global_position) + Vector3(0, 0.04, 0)
+	_reach_marker.scale = Vector3(PULSE_RADIUS, 1, PULSE_RADIUS)
+	_reach_marker.set_instance_shader_parameter(&"band", 0.05)
+	_reach_marker.visible = true
 	_marker.set_instance_shader_parameter(&"tint", PULSE_COLOR)
 	CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.data.bar_height + 0.6, 0), "¡Pulso de Penumbra!", PULSE_COLOR)
 	CombatFX.penumbra_pool(_flat(enemy.global_position), 2.0)
@@ -686,11 +702,12 @@ func _begin_pulse() -> void:
 
 func _release_pulse() -> void:
 	_marker.visible = false
+	_reach_marker.visible = false
 	_pulse_timer = PULSE_EVERY
 	_pulse_center = _flat(enemy.global_position)
-	_pulses.clear()
+	_clear_pulses()
 	for k in PULSE_RINGS:
-		_pulses.append({"time": -k * PULSE_GAP, "hit": false, "shown": false})
+		_pulses.append({"time": -k * PULSE_GAP, "hit": false, "ring": null})
 	Sfx.play(Sfx.DRAGON_ROAR)
 	CombatFX.shake(0.3)
 	_cooldown = enemy.data.attack_cooldown
@@ -715,17 +732,44 @@ func _tick_pulses(delta: float) -> void:
 		var time: float = ring["time"]
 		if time < 0.0:
 			continue
-		if not ring["shown"]:
-			ring["shown"] = true
-			CombatFX.shockwave(_pulse_center, PULSE_COLOR, PULSE_RADIUS, PULSE_TIME)
+		if ring["ring"] == null:
+			ring["ring"] = _new_pulse_ring()
 			CombatFX.burst(_pulse_center + Vector3(0, 1.0, 0), Color(1.1, 0.7, 1.6), 14, 4.0, 0.14, 0.6, 0.0, 180.0)
+		_draw_pulse_ring(ring["ring"] as MeshInstance3D, time)
 		if player and not ring["hit"]:
 			var distance := TargetFinder.flat_distance(_pulse_center, player.global_position)
 			if absf(distance - pulse_radius(time)) <= PULSE_WIDTH:
 				ring["hit"] = true
 				player.receive_hit(maxi(1, roundi(enemy.data.attack_damage * 0.6)), _pulse_center, 7.0)
 		if time >= PULSE_TIME:
+			(ring["ring"] as Node).queue_free()
 			_pulses.remove_at(i)
+
+
+## v1.0: el anillo del pulso sigue opaco mientras puede golpear y mide lo mismo que su
+## franja de daño (2 × PULSE_WIDTH). Antes era una onda normal que se borraba al crecer:
+## lejos del Draco se veía muy poco y aún dolía.
+func _new_pulse_ring() -> MeshInstance3D:
+	var ring := CombatFX.create_ground_marker(0.2, PULSE_COLOR)
+	ring.top_level = true
+	add_child(ring)
+	ring.global_position = _pulse_center + Vector3(0, 0.06, 0)
+	return ring
+
+
+func _draw_pulse_ring(ring: MeshInstance3D, time: float) -> void:
+	var radius := maxf(pulse_radius(time) + PULSE_WIDTH * 0.6, 0.3)
+	ring.scale = Vector3(radius, 1, radius)
+	ring.set_instance_shader_parameter(&"band", clampf(PULSE_WIDTH * 3.2 / radius, 0.02, 1.0))
+	var fade := 1.0 - clampf((time / PULSE_TIME - 0.88) / 0.12, 0.0, 1.0)
+	ring.set_instance_shader_parameter(&"tint", Color(PULSE_COLOR.r, PULSE_COLOR.g, PULSE_COLOR.b, PULSE_COLOR.a * fade))
+
+
+func _clear_pulses() -> void:
+	for ring: Dictionary in _pulses:
+		if ring["ring"] != null:
+			(ring["ring"] as Node).queue_free()
+	_pulses.clear()
 
 
 # --- Avisos ---------------------------------------------------------------------------------
@@ -785,10 +829,8 @@ func _update_cone(progress: float) -> void:
 
 
 func _build_lane() -> void:
-	_lane_material = StandardMaterial3D.new()
-	_lane_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_lane_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_lane_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_lane_material = ShaderMaterial.new()
+	_lane_material.shader = DIVE_LANE_SHADER
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(1, 1)
 	_lane = MeshInstance3D.new()
@@ -798,6 +840,9 @@ func _build_lane() -> void:
 	_lane.top_level = true
 	_lane.visible = false
 	add_child(_lane)
+	_land_marker = _new_marker()
+	_reach_marker = _new_marker()
+	_reach_marker.set_instance_shader_parameter(&"tint", Color(PULSE_COLOR.r, PULSE_COLOR.g, PULSE_COLOR.b, 0.75))
 
 
 ## La franja del picado, desde debajo del Draco hasta el borde del claro.
@@ -806,7 +851,16 @@ func _update_lane(progress: float) -> void:
 	var width := dive_width * lerpf(1.3, 1.0, progress)
 	_lane.global_transform = Transform3D(Basis.looking_at(-aim, Vector3.UP) * Basis.from_scale(Vector3(width, 1.0, length)), _flat(enemy.global_position) + aim * length * 0.5 + Vector3(0, 0.05, 0))
 	var locked := progress >= dive_lock
-	_lane_material.albedo_color = Color(1.0, 0.25, 0.2, 0.6 if locked else 0.22 + 0.25 * progress)
+	_lane_material.set_shader_parameter(&"lane_length", length)
+	_lane_material.set_shader_parameter(&"lane_width", width)
+	_lane_material.set_shader_parameter(&"progress", progress)
+	_lane_material.set_shader_parameter(&"locked", 1.0 if locked else 0.0)
+	_lane.visible = true
+	# Donde acaba la franja cae el Draco: su círculo se llena con la carga.
+	_land_marker.global_position = _flat(enemy.global_position) + aim * length + Vector3(0, 0.07, 0)
+	_land_marker.scale = Vector3(land_radius, 1, land_radius)
+	_land_marker.set_instance_shader_parameter(&"fill", clampf(progress, 0.02, 1.0))
+	_land_marker.visible = true
 
 
 func _hide_telegraphs() -> void:
@@ -814,6 +868,8 @@ func _hide_telegraphs() -> void:
 	_cone.visible = false
 	if _lane:
 		_lane.visible = false
+		_land_marker.visible = false
+		_reach_marker.visible = false
 
 
 func _hit_player(center: Vector3, radius: float, damage: int, knockback: float) -> void:

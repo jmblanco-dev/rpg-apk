@@ -504,3 +504,17 @@ Antes y después en `.preview/fx_before.png` y `.preview/fx_after.png`
 | Coste | Las nubecillas van todas en una `MultiMesh` (una llamada por grupo) con el toon de Godot, que sí se dibuja instanciado (el de `ToonMaterials` no se veía en partículas). El aro, las chispas y las nubes entran en el precalentamiento de sombreadores | Probado (smoke: las nubes de un golpe de jefe son dos nodos y se borran solas) |
 
 Sin verificar en Android. El Salto del Juicio del héroe no cambia.
+
+## 21. Avisos del Draco más claros
+
+Antes y después en `.preview/{before,after}_dragon_*.png` (`tools/preview/capture_dragon.gd -- <prefijo>`).
+
+| Aviso | Antes | Ahora | Estado |
+|---|---|---|---|
+| Embestida en picado | Rectángulo rojo liso que cambiaba de opacidad | Sombreador propio (`shaders/dive_lane.gdshader`): bordes marcados, flechas que corren hacia donde va, relleno que avanza con la carga y parpadeo al fijarse; un círculo al final marca dónde cae (radio del aterrizaje) | Implementado · Probado (smoke) · Inspeccionado visualmente |
+| Raíces | El mismo círculo naranja de las semillas del aliento | Además, tres puntas asoman por la tierra, tiemblan y sueltan polvo antes de brotar (`RootSpikes.warn`) | Implementado · Inspeccionado visualmente |
+| Pulso de Penumbra (carga) | Disco de 2,6 m bajo el Draco: no decía hasta dónde llegaban los anillos (11 m) | Además, un aro fino en el borde del alcance | Implementado · Probado (smoke) · Inspeccionado visualmente |
+| Pulso de Penumbra (anillos) | Onda normal que se borraba al crecer: lejos se veía poco y aún golpeaba | Anillo opaco mientras golpea, con el ancho de su franja de daño; se apaga al final | Implementado · Probado (smoke) · Inspeccionado visualmente |
+
+Daños, tiempos y alcances, sin cambios. `_begin_roots` y `_begin_pulse` quitan antes los avisos
+que quedaran. Sin verificar en Android.

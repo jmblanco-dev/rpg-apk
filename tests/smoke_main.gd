@@ -1802,12 +1802,14 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 	ai._flight_timer = 0.0
 	diver.global_position = nest + Vector3(4.0, 0, 3.0)
 	var lane_seen := false
+	var land_seen := false
 	var dove := false
 	var stunned := false
 	for i in 1500:
 		main.hud.dialogue.skip_all()
 		if ai.state == SylvarynAI.State.LAND_WINDUP and ai._lane.visible:
 			lane_seen = true
+			land_seen = land_seen or ai._land_marker.visible
 		if ai.state == SylvarynAI.State.DIVE:
 			dove = true
 		if dove and ai.state == SylvarynAI.State.STUNNED:
@@ -1815,6 +1817,7 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 			break
 		await process_frame
 	_check(lane_seen and dove and stunned, "el Draco marca una franja, baja en picado por ella y se queda aturdido [franja %s · picado %s · aturdido %s]" % [lane_seen, dove, stunned])
+	_check(land_seen and not ai._land_marker.visible, "al final de la franja se marca dónde cae y el círculo se quita al aterrizar")
 	# Pulso de Penumbra: dos anillos; el héroe quieto a 5 m se lleva el golpe del primero.
 	for i in 600:
 		if ai.state == SylvarynAI.State.CHASE:
@@ -1826,16 +1829,27 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 	ai._flight_timer = 999.0
 	var rings := 0
 	var ring_hit := false
+	var reach_seen := false
+	var drawn := 0
 	for i in 400:
 		main.hud.dialogue.skip_all()
 		diver.global_position = Vector3(dragon.global_position.x + 5.0, 0, dragon.global_position.z)
+		reach_seen = reach_seen or (ai.state == SylvarynAI.State.PULSE_WINDUP and ai._reach_marker.visible)
 		rings = maxi(rings, ai._pulses.size())
+		var on_ground := 0
+		for ring: Dictionary in ai._pulses:
+			if ring["ring"] != null and is_instance_valid(ring["ring"]):
+				on_ground += 1
+		drawn = maxi(drawn, on_ground)
 		for ring: Dictionary in ai._pulses:
 			ring_hit = ring_hit or ring["hit"]
 		if ring_hit and ai._pulses.is_empty():
 			break
 		await process_frame
 	_check(rings == SylvarynAI.PULSE_RINGS and ring_hit, "el Pulso de Penumbra suelta %d anillos y alcanza a quien se queda quieto" % rings)
+	_check(reach_seen and drawn == SylvarynAI.PULSE_RINGS, "al cargar el pulso se ve hasta dónde llega y cada anillo se dibuja en el suelo (%d)" % drawn)
+	await _frames(2)
+	_check(ai.find_children("*", "MeshInstance3D", false, false).filter(func(n: Node) -> bool: return n.visible and n != ai._marker and n != ai._lane and n != ai._land_marker and n != ai._reach_marker and n != ai._cone).is_empty(), "los anillos del pulso se borran al terminar")
 	ai.phase = 2
 	diver.health.invulnerable = false
 

@@ -64,7 +64,14 @@ func _run() -> void:
 	# Raíces: el héroe lejos; se ven los círculos que persiguen y los pinchos.
 	hero.global_position = dragon.global_position + Vector3(1.5, 0, 8.5)
 	ai._begin_roots()
-	await _hold(hud, 110)
+	# Espera a una raíz a punto de brotar (las puntas ya asoman).
+	for i in 240:
+		hud.dialogue.skip_all()
+		if not ai._seeds.is_empty() and float(ai._seeds[0]["time"]) >= ai.root_fuse * 0.75:
+			break
+		await process_frame
+	await _shot("dragon_roots_warn")
+	await _hold(hud, 30)
 	await _shot("dragon_roots")
 	# Picado: en el aire, al final del planeo; la franja ya fijada.
 	for i in 200:
@@ -97,7 +104,9 @@ func _run() -> void:
 	(dragon.model as SylvarynModel).set_penumbra(true)
 	hero.global_position = dragon.global_position + Vector3(0, 0, 6.0)
 	ai._begin_pulse()
-	await _hold(hud, roundi(ai.pulse_windup * 60.0) + 24)
+	await _hold(hud, roundi(ai.pulse_windup * 30.0))
+	await _shot("dragon_pulse_windup")
+	await _hold(hud, roundi(ai.pulse_windup * 30.0) + 24)
 	await _shot("dragon_pulse")
 	GameSession.delete_hero()
 	quit()
@@ -112,6 +121,9 @@ func _hold(hud: Node, frames: int) -> void:
 func _shot(label: String) -> void:
 	await process_frame
 	var image := root.get_viewport().get_texture().get_image()
-	var path := ProjectSettings.globalize_path(OUT + "%s.png" % label)
+	var prefix := ""
+	for arg in OS.get_cmdline_user_args():
+		prefix = arg + "_"
+	var path := ProjectSettings.globalize_path(OUT + "%s%s.png" % [prefix, label])
 	image.save_png(path)
 	print("OK  %s" % path)
