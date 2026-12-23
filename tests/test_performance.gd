@@ -296,3 +296,23 @@ func test_enemy_model_builds_once() -> void:
 	assert_true(loose.get_child_count() > 0, "suelto (vistas previas), se monta en _ready")
 	loose.free()
 	wolf.free()
+
+
+## v1.0: dos lobos comparten la malla con esqueleto. Las piezas fundidas morían al montarla
+## y cada lobo o espectro volvía a fundir y montar su piel (20–27 ms con el renderizador).
+func test_second_enemy_reuses_rigged_mesh() -> void:
+	var meshes: Array = []
+	var wolves: Array = []
+	for n in 2:
+		var wolf: Enemy = load("res://scenes/enemies/ash_wolf.tscn").instantiate()
+		wolves.append(wolf)
+		var model := wolf.get_node("Model") as BeastModel
+		model.apply_data(wolf.data)
+		var skinned: Array = []
+		for mesh_instance: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			if mesh_instance.skin:
+				skinned.append(mesh_instance.mesh)
+		meshes.append(skinned)
+	assert_true(not meshes[0].is_empty() and meshes[0] == meshes[1], "el segundo lobo usa las mismas mallas con esqueleto")
+	for wolf: Node in wolves:
+		wolf.free()

@@ -462,6 +462,10 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 	var mesh := cached
 	if mesh == null:
 		mesh = with_lods(out)
+		# v1.0: la malla con esqueleto guarda las piezas de las que sale. Si no, las fundidas
+		# morían al montarla (sólo las tenía la caché, con WeakRef), el siguiente enemigo igual
+		# no las encontraba y volvía a fundir y a montar la piel: 20–27 ms por lobo o espectro.
+		mesh.set_meta(&"sources", parts.map(func(part: MeshInstance3D) -> Mesh: return part.mesh))
 		_skin_cache[cache_key] = weakref(mesh)
 		_stores += 1
 		if _stores % 256 == 0:

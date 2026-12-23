@@ -771,3 +771,32 @@ Duelo del bot, dos peleas por caso (tiempo · vida perdida · pociones):
 Ahora quien no esquiva gasta sus pociones y el golpe más fuerte quita un 8–16 %. El bot
 que esquiva rueda de más y pega poco: un jugador que esquive bien acabará antes. Probado
 (unitaria y prueba del juego). **Sin jugar en Android.**
+
+## 35. Procesador en combate
+
+`tools/balance/measure_cpu.gd` mide el tiempo de cada fotograma en el bosque en calma, en
+una pelea contra el campamento más grande y contra cada jefe (con `--split`, reparte el
+tiempo por script; con `--spikes`, avisa de los fotogramas lentos y de qué pasaba).
+
+Sin dibujar (`--headless`, Mac M1 Max): Plaza 1,1 ms, bosque en calma 3,0 ms, pelea contra
+un campamento 4,0–4,4 ms, jefes 1,5–1,6 ms. Nada pasa de 1 ms por sí solo: los enemigos
+(45 nodos) ~0,8 ms y sus animadores ~0,5 ms. Sin `--headless` los trozos del mapa se
+generan en el hilo principal, y salen tirones de 5–8 ms que en el juego no existen.
+
+**El tirón de verdad salía al crear enemigos.** Con el renderizador real cada lobo costaba
+21 ms, cada espectro 28 y cada escarabajo 12 (sin renderizador, 4). Las emboscadas del
+bosque congelaban el juego 44–118 ms en el Mac (varias veces más en un móvil) y en la
+pelea contra un campamento había fotogramas de 31–90 ms. Causa: la caché de `ModelMerger`
+guardaba las piezas fundidas con WeakRef; al montar la piel con esqueleto morían, y el
+siguiente enemigo volvía a fundirlas y a montar su piel. Ahora la malla con esqueleto
+guarda sus piezas de origen.
+
+| Con el renderizador real | Antes | Ahora |
+|---|---|---|
+| Lobo / espectro / escarabajo (a partir del segundo) | 21 / 28 / 12 ms | 1,8 / 1,9 / 1,6 ms |
+| Emboscadas del puente, la higuera y el sello | 42 / 66 / 100 ms | 6 / 8 / 9 ms |
+| Pelea contra un campamento: fotograma medio (el peor) | 8,5–17 (31–90) ms | 6,9–7,4 (18) ms |
+| Cargar el bosque (otra vez) | 2,9 s | 2,3 s |
+
+Subir de nivel, el botín y el aviso de equipo mejor no dan tirones (≤ 17 ms con el
+renderizador, lo que tarda un fotograma a 60 por segundo). Sin probar en Android.
