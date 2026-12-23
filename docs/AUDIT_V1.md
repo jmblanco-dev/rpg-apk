@@ -800,3 +800,24 @@ guarda sus piezas de origen.
 
 Subir de nivel, el botín y el aviso de equipo mejor no dan tirones (≤ 17 ms con el
 renderizador, lo que tarda un fotograma a 60 por segundo). Sin probar en Android.
+
+## 36. Carga, segunda vuelta
+
+El precalentado de sombreadores montaba cada modelo de enemigo fuera de su enemigo: dos
+veces y sin la caché de `ModelMerger` (sin niveles de detalle, otra malla). En el bosque
+eran 14 modelos y 440 ms. Ahora se monta dentro de su enemigo, como en el juego, y
+reaprovecha la caché: ~200 ms (lo que queda es la primera vez de los tipos que no salen en
+los campamentos, como los jefes).
+
+| Lugar (Mac, otra vez) | Esta mañana | §32 | Ahora |
+|---|---|---|---|
+| Bosque | 3,5 s | 2,9 s | 2,1 s |
+| Bosque en frío | 3,7 s | — | 2,4 s |
+| Cueva / templo / guarida / gruta | 1,1 / 0,94 / 0,90 / 0,59 s | igual | 0,69 / 0,70 / 0,76 / 0,41 s |
+| Plaza | 0,55 s | 0,59 s | 0,54 s |
+
+Probado y descartado: generar los 25 trozos de alrededor a la vez en hilos al entrar (unos
+0,3 s). Esperarlos desde el hilo principal bloquea el juego: los trozos necesitan el hilo
+principal para crear sus mallas. Tampoco se retrasan los campamentos lejanos: tras el
+§35 todos juntos cuestan 0,28 s, y retrasarlos cambiaría dónde están los enemigos al
+llegar. Queda construir el mapa (~1 s); sin tocar.

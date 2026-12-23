@@ -130,13 +130,16 @@ func _enemy_model(scene: PackedScene) -> Node3D:
 	if model == null:
 		enemy.free()
 		return null
+	# v1.0: se monta aún dentro de su enemigo, como en el juego: así sale la misma malla (con
+	# sus niveles de detalle) y la caché de ModelMerger la reaprovecha. Suelto se montaba dos
+	# veces y sin caché: 440 ms para los 14 modelos del bosque.
 	var data: Variant = enemy.get(&"data")
+	if data and model.has_method(&"apply_data"):
+		model.call(&"apply_data", data)
 	enemy.remove_child(model)
 	model.owner = null
 	enemy.free()
 	add_child(model)
-	if data and model.has_method(&"apply_data"):
-		model.call(&"apply_data", data)
 	return model
 
 
