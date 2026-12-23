@@ -20,6 +20,7 @@ extends RefCounted
 ## | Sombras de nubes | no | sí | sí |
 ## | Rayos de luz del bosque | no | no | sí |
 ## | Detalle del agua | no | sí | sí |
+## | Versiones ligeras de los modelos (margen) | 4 px | 2 px | 1 px |
 ##
 ## La resolución y las sombras cambian al momento; la hierba y los adornos, al cambiar de
 ## lugar (se colocan al construirlo).
@@ -35,6 +36,8 @@ const MIN_SCALE := 0.6
 static func apply(viewport: Viewport) -> void:
 	GameSettings.ensure_loaded()
 	WaterFX.apply_quality()
+	# v1.0: en Baja y Media, los modelos cambian antes a sus versiones ligeras.
+	viewport.mesh_lod_threshold = lod_threshold()
 	if not OS.has_feature("mobile"):
 		return
 	Engine.max_fps = TARGET_FPS
@@ -57,6 +60,11 @@ static func target_height() -> float:
 		GameSettings.Quality.MEDIUM:
 			return MEDIUM_3D_HEIGHT
 	return TARGET_3D_HEIGHT
+
+
+## Margen de error (px) con el que Godot elige el nivel de detalle de cada malla.
+static func lod_threshold() -> float:
+	return [4.0, 2.0, 1.0][GameSettings.quality]
 
 
 static func shadows() -> bool:
