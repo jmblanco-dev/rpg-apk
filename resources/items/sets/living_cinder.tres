@@ -29,14 +29,14 @@ durations = PackedFloat32Array(0, 0, 0)
 chances = PackedFloat32Array(1, 1, 1)
 cooldowns = PackedFloat32Array(2, 2, 2)
 below_health = 0.5
-color = Color(1, 0.5, 0.22, 1)
+color = Color(1, 0.42, 0.2, 1)
 
 [resource]
 script = ExtResource("3_k523o")
 id = &"living_cinder"
 display_name = "Ceniza Viva"
 description = "Ceniza que no termina de apagarse. Cuanto peor va la pelea, más arde."
-color = Color(1, 0.5, 0.22, 1)
+color = Color(1, 0.42, 0.2, 1)
 pieces = Array[StringName]([&"cinder_skull", &"cinder_harness", &"cinder_bracers", &"cinder_breeches", &"cinder_boots", &"cinder_band"])
 bonus_2 = Array[ExtResource("1_p0lky")]([SubResource("Resource_7lxvq")])
 bonus_4 = Array[ExtResource("1_p0lky")]([SubResource("Resource_pducv")])

@@ -1,0 +1,24 @@
+# Cornamenta del Yelmo de Asta (antler_helm, conjunto avanzado Guardia de Asta).
+# Se construye con: sh tools/sculta/build.sh antler_crown armor
+#
+# Adorno de cabeza: va en el hueso «head» (HeroModel._add_ornament). Z arriba (en Godot, Y),
+# X a los lados y el frente del héroe hacia -Y. El hueso está en la base del cuello: el yelmo
+# del caballero llega a ±0,57 de ancho y 1,16 de alto.
+#
+# Piezas por papel, según cómo empieza el nombre: Base (el tinte de la prenda), Dark (el
+# tinte oscurecido), Trim (el ribete), Glow (el ribete, con luz) y Gold. Las que se cruzan
+# van sueltas (Base1, Base2…) en vez de unidas: unirlas dobla los triángulos y Godot las
+# funde igual en una malla (ModelMerger).
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def both(m) = union([m, m | mirror(x)])
+# Una asta: el tronco sale del lado del yelmo, sube abriéndose y se cierra arriba; dos
+# candiles, uno hacia fuera y otro hacia dentro. Las puntas, aparte, para que brillen.
+_beam = sweep(prof(0.115), [(0.36, 0.02, 0.84), (0.64, 0.06, 1.02), (0.80, 0.1, 1.32), (0.70, 0.06, 1.58)], scale_end=0.45)
+_out = sweep(prof(0.078), [(0.66, 0.06, 1.1), (0.9, 0.02, 1.18), (1.0, -0.04, 1.34)], scale_end=0.5)
+_in = sweep(prof(0.07), [(0.78, 0.09, 1.32), (0.62, 0.02, 1.44), (0.52, -0.04, 1.6)], scale_end=0.5)
+_tips = union([sweep(prof(0.052), [(0.70, 0.06, 1.58), (0.62, 0.03, 1.78)], scale_end=0.05), sweep(prof(0.039), [(1.0, -0.04, 1.34), (1.07, -0.08, 1.5)], scale_end=0.05), sweep(prof(0.035), [(0.52, -0.04, 1.6), (0.46, -0.07, 1.76)], scale_end=0.05)])
+BaseBeam = both(_beam) | flat()
+BaseOut = both(_out) | flat()
+BaseIn = both(_in) | flat()
+Glow = both(_tips) | flat()

@@ -155,7 +155,8 @@ const LOOKS := {
 	"moss_boots": [&"boots", "MOSS"], "moss_ring": [&"gem_ring", "MOSS"],
 }
 
-## Aspecto de las piezas nuevas: id → [prenda (Wardrobe.LOOKS), tinte, ribete, brillo del ribete].
+## Aspecto de las piezas nuevas: id → [prenda (Wardrobe.LOOKS), tinte, ribete, brillo del ribete
+## y, si los lleva, adorno (assets/armor/<id>.glb) y color de la capa].
 ## El alfa de los dos colores es su fuerza. Collar y anillo no llevan (se pintan con su icono).
 const WHITE_FUR := Color(0.9, 0.88, 0.84, 0.85)
 const WAR_PAINT := Color(0.72, 0.2, 0.2, 0.85)
@@ -163,33 +164,37 @@ const AUTUMN := Color(0.84, 0.6, 0.24, 0.8)
 const PINE := Color(0.22, 0.36, 0.26, 0.85)
 const BONE := Color(0.93, 0.87, 0.73, 0.9)
 const EMBER := Color(1.0, 0.5, 0.2, 0.95)
+const LAVA := Color(1.0, 0.3, 0.12, 0.95)
 const ASH := Color(0.3, 0.28, 0.31, 0.9)
 const BARK := Color(0.36, 0.24, 0.18, 0.9)
+const DARK_BARK := Color(0.2, 0.13, 0.1, 0.9)
 const LEAF := Color(0.62, 1.0, 0.5, 0.95)
-const DEEP_TEAL := Color(0.12, 0.32, 0.3, 0.9)
+const DEEP_TEAL := Color(0.1, 0.27, 0.36, 0.9)
 const AMBER := Color(1.0, 0.76, 0.3, 0.95)
-const LICHEN := Color(0.86, 0.83, 0.68, 0.85)
-const MOSS := Color(0.48, 0.82, 0.26, 0.95)
+const LICHEN := Color(0.95, 0.92, 0.8, 0.9)
+const DEW := Color(0.4, 0.82, 1.0, 0.95)
 const WEAR := {
 	"berserker_pelt": [&"bear_hat", WHITE_FUR, WAR_PAINT, 0.0], "berserker_harness": [&"barbarian_hide", WHITE_FUR, WAR_PAINT, 0.0],
 	"berserker_bracers": [&"barbarian_arms", WHITE_FUR, WAR_PAINT, 0.0], "berserker_breeches": [&"barbarian_legs", WHITE_FUR, WAR_PAINT, 0.0],
 	"strider_tunic": [&"ranger_tunic", AUTUMN, PINE, 0.0], "strider_gloves": [&"ranger_arms", AUTUMN, PINE, 0.0],
 	"strider_breeches": [&"ranger_legs", PINE, AUTUMN, 0.0], "strider_boots": [&"ranger_feet", PINE, AUTUMN, 0.0],
-	"antler_helm": [&"knight_helm", BONE, EMBER, 0.9], "antler_plate": [&"knight_plate", BONE, EMBER, 0.9],
+	"antler_helm": [&"knight_helm", BONE, EMBER, 0.9, &"antler_crown"], "antler_plate": [&"knight_plate", BONE, EMBER, 0.9, &"antler_mantle"],
 	"antler_gauntlets": [&"knight_arms", BONE, EMBER, 0.9], "antler_greaves": [&"knight_legs", BONE, EMBER, 0.9],
 	"antler_sabatons": [&"knight_feet", BONE, EMBER, 0.9],
-	"cinder_skull": [&"bear_hat", ASH, EMBER, 1.0], "cinder_harness": [&"barbarian_hide", ASH, EMBER, 1.0],
-	"cinder_bracers": [&"barbarian_arms", ASH, EMBER, 1.0], "cinder_breeches": [&"barbarian_legs", ASH, EMBER, 1.0],
-	"cinder_boots": [&"barbarian_feet", ASH, EMBER, 1.0],
-	"bark_hood": [&"hood_mask", BARK, LEAF, 0.8], "bark_jerkin": [&"rogue_vest", BARK, LEAF, 0.8],
-	"bark_wraps": [&"rogue_arms", BARK, LEAF, 0.8], "bark_leggings": [&"rogue_legs", BARK, LEAF, 0.8],
-	"bark_boots": [&"rogue_feet", BARK, LEAF, 0.8],
-	"sap_hat": [&"wizard_hat", DEEP_TEAL, AMBER, 0.9], "sap_robe": [&"mage_robe", DEEP_TEAL, AMBER, 0.9],
+	"cinder_skull": [&"bear_hat", ASH, LAVA, 1.0, &"cinder_horns"], "cinder_harness": [&"barbarian_hide", ASH, LAVA, 1.0, &"cinder_mantle"],
+	"cinder_bracers": [&"barbarian_arms", ASH, LAVA, 1.0], "cinder_breeches": [&"barbarian_legs", ASH, LAVA, 1.0],
+	"cinder_boots": [&"barbarian_feet", ASH, LAVA, 1.0],
+	# El pícaro es medio cuero: con el ribete lima en brazos, piernas y capa era todo verde.
+	# Ahí el cuero va de corteza oscura y la hoja queda para la capucha, el jubón y los adornos.
+	"bark_hood": [&"hood_mask", BARK, LEAF, 0.8, &"bark_crest"], "bark_jerkin": [&"rogue_vest", BARK, LEAF, 0.8, &"bark_mantle", DARK_BARK],
+	"bark_wraps": [&"rogue_arms", BARK, DARK_BARK, 0.0], "bark_leggings": [&"rogue_legs", BARK, DARK_BARK, 0.0],
+	"bark_boots": [&"rogue_feet", BARK, DARK_BARK, 0.0],
+	"sap_hat": [&"wizard_hat", DEEP_TEAL, AMBER, 0.9, &"sap_crown"], "sap_robe": [&"mage_robe", DEEP_TEAL, AMBER, 0.9, &"sap_mantle"],
 	"sap_sleeves": [&"mage_arms", DEEP_TEAL, AMBER, 0.9], "sap_leggings": [&"mage_legs", DEEP_TEAL, AMBER, 0.9],
 	"sap_slippers": [&"mage_feet", DEEP_TEAL, AMBER, 0.9],
-	"moss_hood": [&"hood", LICHEN, MOSS, 0.7], "moss_tunic": [&"ranger_tunic", LICHEN, MOSS, 0.7],
-	"moss_gloves": [&"ranger_arms", LICHEN, MOSS, 0.7], "moss_breeches": [&"ranger_legs", LICHEN, MOSS, 0.7],
-	"moss_boots": [&"ranger_feet", LICHEN, MOSS, 0.7],
+	"moss_hood": [&"hood", LICHEN, DEW, 0.8, &"moss_crown"], "moss_tunic": [&"ranger_tunic", LICHEN, DEW, 0.8, &"moss_mantle"],
+	"moss_gloves": [&"ranger_arms", LICHEN, DEW, 0.8], "moss_breeches": [&"ranger_legs", LICHEN, DEW, 0.8],
+	"moss_boots": [&"ranger_feet", LICHEN, DEW, 0.8],
 }
 
 ## Ribete de los conjuntos que ya existían (su prenda y su tinte están en el .tres).
@@ -230,10 +235,10 @@ const ADVANCED_SETS := [
 		["antler_helm", "antler_plate", "antler_gauntlets", "antler_greaves", "antler_sabatons", "antler_signet"],
 		[["max_health", 30.0]], [["health_regen", 1.0]], [["damage_taken", -0.1]],
 		W.SWORD_SHIELD, ["antler_mend", "Savia de asta", T.BLOCK, [0.04, 0.05, 0.06], [8, 7, 6], 0.0, Color(1.0, 0.82, 0.55)]],
-	["living_cinder", "Ceniza Viva", "Ceniza que no termina de apagarse. Cuanto peor va la pelea, más arde.", Color(1.0, 0.5, 0.22),
+	["living_cinder", "Ceniza Viva", "Ceniza que no termina de apagarse. Cuanto peor va la pelea, más arde.", Color(1.0, 0.42, 0.2),
 		["cinder_skull", "cinder_harness", "cinder_bracers", "cinder_breeches", "cinder_boots", "cinder_band"],
 		[["max_health", 30.0]], [["physical_damage", 0.12]], [["health_regen", 0.6]],
-		W.GREATSWORD, ["cinder_blood", "Brasa viva", T.HIT, [0.02, 0.025, 0.03], [2, 2, 2], 0.5, Color(1.0, 0.5, 0.22)]],
+		W.GREATSWORD, ["cinder_blood", "Brasa viva", T.HIT, [0.02, 0.025, 0.03], [2, 2, 2], 0.5, Color(1.0, 0.42, 0.2)]],
 	["bark_stalker", "Acecho de Corteza", "Corteza del árbol más viejo del templo. Quien no se deja tocar, se cura solo.", Color(0.62, 1.0, 0.5),
 		["bark_hood", "bark_jerkin", "bark_wraps", "bark_leggings", "bark_boots", "bark_ring"],
 		[["max_health", 25.0]], [["crit_chance", 0.06]], [["crit_damage", 0.24]],
@@ -242,10 +247,10 @@ const ADVANCED_SETS := [
 		["sap_hat", "sap_robe", "sap_sleeves", "sap_leggings", "sap_slippers", "sap_ring"],
 		[["max_health", 25.0]], [["magic_damage", 0.12]], [["mana_regen", 0.6], ["magic_damage", 0.08]],
 		W.STAFF, ["sap_bloom", "Brote de savia", T.SKILL, [0.04, 0.05, 0.06], [8, 7, 6], 0.0, Color(1.0, 0.76, 0.3)]],
-	["moss_trail", "Senda del Musgo", "Liquen y musgo vivos del bosque que vuelve. Quien acierta sin parar no se cansa.", Color(0.6, 0.92, 0.36),
+	["moss_trail", "Senda del Musgo", "Liquen claro y musgo empapado de rocío del bosque que vuelve. Quien acierta sin parar no se cansa.", Color(0.55, 0.88, 1.0),
 		["moss_hood", "moss_tunic", "moss_gloves", "moss_breeches", "moss_boots", "moss_ring"],
 		[["max_health", 25.0]], [["attack_speed", 0.1]], [["physical_damage", 0.08]],
-		W.BOW, ["moss_dew", "Rocío de musgo", T.HIT, [0.015, 0.02, 0.025], [3, 3, 3], 0.0, Color(0.6, 0.92, 0.36)]],
+		W.BOW, ["moss_dew", "Rocío de musgo", T.HIT, [0.015, 0.02, 0.025], [3, 3, 3], 0.0, Color(0.55, 0.88, 1.0)]],
 ]
 
 
@@ -270,6 +275,11 @@ func _initialize() -> void:
 			item.dye = wear[1]
 			item.trim = wear[2]
 			item.glow = wear[3]
+			# Las piezas nuevas se tiñen con su color exacto; las de conjunto avanzado con
+			# adorno, además lo llevan (assets/armor/<adorno>.glb).
+			item.true_dye = true
+			item.ornament = wear[4] if wear.size() > 4 else &""
+			item.cape = wear[5] if wear.size() > 5 else Color(1, 1, 1, 0)
 		for prefix: String in TRIMS:
 			if String(entry[0]).begins_with(prefix) and item.look != &"":
 				item.trim = TRIMS[prefix]

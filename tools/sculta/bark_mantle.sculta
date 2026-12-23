@@ -1,0 +1,26 @@
+# Hombreras del Jubón de Corteza (bark_jerkin, conjunto avanzado Acecho de Corteza).
+# Se construye con: sh tools/sculta/build.sh bark_mantle armor
+#
+# Adorno de torso: va en el hueso «chest» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El cuerpo del pícaro mide ±0,46 de ancho y sus hombros llegan a 0,37.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Dos tejas de corteza por hombro, con un par de hojas que les brotan, y un broche de hoja.
+_s1 = sphere(0.25, segs=5, rings=3) | scale(1.0, 1.15, 0.5) | rot(0, 22, 0) | move(0.47, 0, 0.3)
+_s2 = sphere(0.22, segs=5, rings=3) | scale(1.0, 1.12, 0.42) | rot(0, 42, 0) | move(0.62, 0, 0.17)
+_l1 = leaf(0.4, 0.15, 0.05) | rot(0, 46, 0) | rot(18, 0, 0) | move(0.5, -0.06, 0.36)
+_l2 = leaf(0.34, 0.13, 0.05) | rot(0, 30, 0) | rot(-30, 0, 0) | move(0.46, 0.08, 0.38)
+_clasp = leaf(0.24, 0.12, 0.07) | rot(180, 0, 0) | move(0, -0.41, 0.2)
+BaseTop = both(_s1) | flat()
+DarkLow = both(_s2) | flat()
+TrimLeafA = both(_l1) | flat()
+TrimLeafB = both(_l2) | flat()
+Glow = _clasp | flat()

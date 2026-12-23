@@ -25,3 +25,4 @@ icon_material = 10
 look = &"barbarian_arms"
 dye = Color(0.9, 0.88, 0.84, 0.85)
 trim = Color(0.72, 0.2, 0.2, 0.85)
+true_dye = true

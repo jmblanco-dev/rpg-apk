@@ -161,7 +161,7 @@ func apply_outfit(outfit: Dictionary) -> void:
 ## Aspecto puesto en una ranura (&"" si nada). Para tests y vistas previas.
 func worn_look(slot: int) -> StringName:
 	var entry: Variant = _outfit.get(slot)
-	return entry[0] if entry is Array and entry.size() == 2 and entry[0] is StringName else &""
+	return entry[0] if entry is Array and entry.size() >= 2 and entry[0] is StringName else &""
 
 
 ## Superpone un color durante `duration` segundos a todas las piezas.
@@ -320,8 +320,15 @@ func _dress() -> void:
 			_add_head_pieces(cover, head_look)
 	for slot: int in Wardrobe.BODY_SLOTS:
 		var entry: Variant = _outfit.get(slot)
-		if not entry is Array or entry.size() != 2:
+		if not entry is Array or entry.size() < 2:
 			continue
+		# Prendas de conjunto: [aspecto, tinte, ribete, brillo, adorno] (Wardrobe.entry_for).
+		var trim: Color = entry[2] if entry.size() > 2 else Color(1, 1, 1, 0)
+		var trim_glow: float = entry[3] if entry.size() > 3 else 0.0
+		var dye_ref: float = entry[5] if entry.size() > 5 else 0.0
+		var cape: Color = entry[6] if entry.size() > 6 else Color(1, 1, 1, 0)
+		if entry.size() > 4 and entry[4] != &"":
+			_add_ornament(slot, entry[4], entry[1], trim)
 		for part: Dictionary in Wardrobe.parts(entry[0]):
 			var mesh := MeshInstance3D.new()
 			mesh.name = part.name
@@ -332,10 +339,16 @@ func _dress() -> void:
 				skeleton.reset_bone_pose(_cape_bone)
 			skeleton.add_child(mesh)
 			mesh.skeleton = NodePath("..")
-			_restyle(mesh, entry[1])
+			if cape.a > 0.0 and String(part.name).ends_with("_Cape"):
+				# La capa entera va de un color (el del ribete si la prenda no dice otro): es lo
+				# que más se ve desde arriba.
+				_restyle(mesh, Color(cape.r, cape.g, cape.b, maxf(cape.a, entry[1].a)), Color(1, 1, 1, 0), 0.0, dye_ref)
+			else:
+				_restyle(mesh, entry[1], trim, trim_glow, dye_ref)
 			_meshes.append(mesh)
 			_outfit_nodes.append(mesh)
 	_add_trinkets()
+	_add_aura()
 	_add_face_features(head_look)
 	_merge_outfit()
 	_apply_silhouette()
@@ -494,13 +507,115 @@ static func _torus(inner: float, outer: float) -> TorusMesh:
 	return mesh
 
 
-## Sustituye el material del .glb por el toon con su paleta, contorno y el tinte de la prenda.
-func _restyle(mesh: MeshInstance3D, dye: Color = Color(1, 1, 1, 0)) -> void:
+## Sustituye el material del .glb por el toon con su paleta, contorno y el tinte de la prenda
+## (y, en las de conjunto, su ribete y el brillo del ribete).
+func _restyle(mesh: MeshInstance3D, dye: Color = Color(1, 1, 1, 0), trim: Color = Color(1, 1, 1, 0), trim_glow: float = 0.0, dye_ref: float = 0.0) -> void:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for surface in mesh.mesh.get_surface_count():
 		var source := mesh.mesh.surface_get_material(surface) as BaseMaterial3D
 		var texture: Texture2D = source.albedo_texture if source else null
-		mesh.set_surface_override_material(surface, ToonMaterials.toon_textured(texture, 0.3, true, Color.WHITE, dye))
+		mesh.set_surface_override_material(surface, ToonMaterials.toon_textured(texture, 0.3, true, Color.WHITE, dye, trim, trim_glow, dye_ref))
+
+
+# --- Adornos y aura de los conjuntos avanzados (docs/EQUIPMENT.md §7c) ---------------------
+
+const ORNAMENT_PATH := "res://assets/armor/%s.glb"
+## Ranura → hueso del que cuelga su adorno. Sólo cabeza y torso: dos adornos por conjunto
+## como mucho, que cada uno son dos llamadas de dibujo más.
+const ORNAMENT_BONES := {GearSlot.Slot.HEAD: "head", GearSlot.Slot.CHEST: "chest"}
+## Verde de hoja o musgo de los adornos (piezas «Leaf»): claro y saturado, para que no se
+## pierda contra la hierba.
+const ORNAMENT_LEAF := Color(0.56, 0.86, 0.3)
+const AURA_SHADER := preload("res://shaders/set_aura.gdshader")
+const AURA_RADIUS := 0.95
+
+
+## Adorno rígido de una prenda (cuernos, hombreras), hecho en Sculta. Sus piezas se pintan
+## por el nombre: Base (el tinte de la prenda), Dark (el tinte oscurecido), Trim (el ribete),
+## Glow (el ribete, con luz propia), Leaf (verde hoja) y Gold.
+func _add_ornament(slot: int, id: StringName, dye: Color, trim: Color) -> void:
+	var path := ORNAMENT_PATH % id
+	if not ORNAMENT_BONES.has(slot) or not ResourceLoader.exists(path):
+		return
+	var holder := _bone_holder("Ornament_%s" % id, ORNAMENT_BONES[slot])
+	var model := (load(path) as PackedScene).instantiate() as Node3D
+	holder.add_child(model)
+	var base := Color(dye.r, dye.g, dye.b)
+	var edge := Color(trim.r, trim.g, trim.b)
+	var parts: Array[MeshInstance3D] = []
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		parts.append(mesh)
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var part := String(mesh.name)
+		# Lo que no brilla comparte borde y brillo: así ModelMerger lo funde en una malla
+		# aunque cambie el color.
+		var color := base
+		if part.begins_with("Glow"):
+			mesh.material_override = ToonMaterials.toon(edge, 0.5, false, edge, 1.1, 0.7)
+			continue
+		elif part.begins_with("Trim"):
+			color = edge
+		elif part.begins_with("Gold"):
+			color = gold_color
+		elif part.begins_with("Dark"):
+			color = base.darkened(0.45)
+		elif part.begins_with("Leaf"):
+			color = ORNAMENT_LEAF
+		mesh.material_override = ToonMaterials.toon(color, 0.4, true, Color.BLACK, 1.0, 0.3)
+	# Todo lo que no brilla, una sola malla (el color va en el vértice); lo que brilla, otra.
+	_meshes.append_array(ModelMerger.merge(parts, [], true))
+
+
+## Aura del conjunto avanzado completo: un anillo de luz que gira bajo los pies y unas
+## motas que suben. Va en la raíz del modelo (no gira con la voltereta).
+func _add_aura() -> void:
+	var color: Variant = _outfit.get(Wardrobe.AURA)
+	if not color is Color:
+		return
+	var aura := Node3D.new()
+	aura.name = "SetAura"
+	add_child(aura)
+	_outfit_nodes.append(aura)
+	var ring := MeshInstance3D.new()
+	ring.name = "Ring"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2, 2)
+	ring.mesh = plane
+	var material := ShaderMaterial.new()
+	material.shader = AURA_SHADER
+	material.set_shader_parameter(&"tint", color)
+	ring.material_override = material
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.scale = Vector3(AURA_RADIUS, 1, AURA_RADIUS)
+	ring.position.y = 0.04
+	aura.add_child(ring)
+	var motes := CPUParticles3D.new()
+	motes.name = "Motes"
+	motes.amount = 10
+	motes.lifetime = 1.5
+	var mote := SphereMesh.new()
+	mote.radius = 0.035
+	mote.height = 0.07
+	mote.radial_segments = 4
+	mote.rings = 2
+	motes.mesh = mote
+	motes.material_override = ToonMaterials.unshaded(Color(color.r * 1.5, color.g * 1.5, color.b * 1.5), true, true)
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	motes.emission_ring_axis = Vector3.UP
+	motes.emission_ring_radius = AURA_RADIUS * 0.7
+	motes.emission_ring_inner_radius = AURA_RADIUS * 0.45
+	motes.emission_ring_height = 0.05
+	motes.direction = Vector3.UP
+	motes.spread = 10.0
+	motes.gravity = Vector3.ZERO
+	motes.initial_velocity_min = 0.5
+	motes.initial_velocity_max = 0.9
+	motes.scale_amount_min = 0.6
+	motes.scale_amount_max = 1.2
+	motes.position.y = 0.05
+	motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	aura.add_child(motes)
 
 
 func _hand(node_name: String, bone: String, grip_name: String) -> Node3D:

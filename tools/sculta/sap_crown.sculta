@@ -1,0 +1,22 @@
+# Halo del Sombrero de Savia (sap_hat, conjunto avanzado Manto de Savia).
+# Se construye con: sh tools/sculta/build.sh sap_crown armor
+#
+# Adorno de cabeza: va en el hueso «head» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El sombrero de mago tiene el ala a ±0,93 y la punta a 1,41.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Un aro fino de ámbar que flota alrededor del cono del sombrero, con seis cristales de
+# savia (tres grandes y tres pequeños) repartidos por él.
+_big = crystal(0.085, 0.34) | move(0.62, 0, 0)
+_small = crystal(0.06, 0.2) | move(0.62, 0, 0) | rot(0, 0, 60)
+TrimRing = torus(0.62, 0.028, segs=12, rings=3) | move(0, 0, 1.02) | flat()
+GlowBig = _big | radial(3) | move(0, 0, 1.02) | flat()
+GlowSmall = _small | radial(3) | move(0, 0, 1.02) | flat()

@@ -1,0 +1,27 @@
+# Plumas de la Capucha de Musgo (moss_hood, conjunto avanzado Senda del Musgo).
+# Se construye con: sh tools/sculta/build.sh moss_crown armor
+#
+# Adorno de cabeza: va en el hueso «head» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# La capucha mide ±0,52 de ancho y llega a 0,95 de alto.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Tres plumas a un lado (+X, el izquierdo del héroe), abiertas en abanico hacia atrás: el
+# cañón claro y la punta de musgo. Las sujeta una cuenta que brilla.
+def quill(l, w) = loft([(0, dia(w * 0.25, 0.02)), (l * 0.38, dia(w, 0.04)), (l * 0.62, dia(w * 0.8, 0.035))])
+def vane(l, w) = loft([(l * 0.62, dia(w * 0.8, 0.035)), (l, dia(w * 0.06, 0.01))])
+def place(m, ry, rx, px, py, pz) = m | rot(0, ry, 0) | rot(rx, 0, 0) | move(px, py, pz)
+BaseA = place(quill(0.9, 0.17), 18, -34, 0.38, 0.12, 0.74) | flat()
+TrimA = place(vane(0.9, 0.17), 18, -34, 0.38, 0.12, 0.74) | flat()
+BaseB = place(quill(0.7, 0.15), 36, -46, 0.43, 0.14, 0.68) | flat()
+TrimB = place(vane(0.7, 0.15), 36, -46, 0.43, 0.14, 0.68) | flat()
+BaseC = place(quill(0.52, 0.13), 54, -58, 0.46, 0.15, 0.6) | flat()
+TrimC = place(vane(0.52, 0.13), 54, -58, 0.46, 0.15, 0.6) | flat()
+Glow = sphere(0.085, segs=6, rings=3) | move(0.5, 0.1, 0.66) | flat()

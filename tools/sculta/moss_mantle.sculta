@@ -1,0 +1,29 @@
+# Hombrera de la Túnica de Musgo (moss_tunic, conjunto avanzado Senda del Musgo).
+# Se construye con: sh tools/sculta/build.sh moss_mantle armor
+#
+# Adorno de torso: va en el hueso «chest» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El cuerpo del explorador mide ±0,51 de ancho y sus hombros llegan a 0,34.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Una hombrera de madera clara cubierta de musgo en el lado de las plumas (+X), con tres
+# setas que brillan; en el otro hombro, una placa pequeña. En el pecho, un broche de hoja.
+_pad = sphere(0.27, segs=6, rings=4) | scale(1.0, 1.15, 0.55) | rot(0, 20, 0) | move(0.54, 0, 0.28)
+_moss = sphere(0.2, segs=5, rings=3) | scale(1.15, 1.25, 0.5) | rot(0, 16, 0) | move(0.52, 0.02, 0.4)
+_small = sphere(0.21, segs=6, rings=3) | scale(1.0, 1.15, 0.5) | rot(0, -20, 0) | move(-0.52, 0, 0.27)
+def stem(h) = cyl(0.028, h, segs=5, at=(0, 0, h / 2))
+def cap(h, r) = cone(r, r * 0.15, r * 0.9, segs=6, at=(0, 0, h + r * 0.3))
+def put(m, ry, px, py, pz) = m | rot(0, ry, 0) | move(px, py, pz)
+BasePad = _pad | flat()
+BaseSmall = _small | flat()
+LeafMoss = _moss | flat()
+BaseStems = union([put(stem(0.2), 30, 0.66, -0.02, 0.42), put(stem(0.14), 10, 0.52, -0.18, 0.46), put(stem(0.12), 12, 0.5, 0.18, 0.46)]) | flat()
+GlowCaps = union([put(cap(0.2, 0.1), 30, 0.66, -0.02, 0.42), put(cap(0.14, 0.08), 10, 0.52, -0.18, 0.46), put(cap(0.12, 0.075), 12, 0.5, 0.18, 0.46)]) | flat()
+GlowClasp = leaf(0.24, 0.12, 0.07) | rot(180, 0, 0) | move(0, -0.39, 0.2) | flat()

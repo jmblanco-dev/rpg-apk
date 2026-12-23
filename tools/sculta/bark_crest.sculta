@@ -1,0 +1,23 @@
+# Hojas de la Capucha de Corteza (bark_hood, conjunto avanzado Acecho de Corteza).
+# Se construye con: sh tools/sculta/build.sh bark_crest armor
+#
+# Adorno de cabeza: va en el hueso «head» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# La capucha del pícaro mide ±0,52 de ancho y llega a 0,95 de alto.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Dos hojas largas por lado, barridas hacia atrás como orejas de zorro, y un brote en la frente.
+_long = leaf(0.82, 0.19, 0.06) | rot(0, 34, 0) | rot(-30, 0, 0) | move(0.36, 0.1, 0.76)
+_short = leaf(0.56, 0.16, 0.055) | rot(0, 60, 0) | rot(-22, 0, 0) | move(0.42, 0.12, 0.6)
+_bud = crystal(0.075, 0.22) | rot(30, 0, 0) | move(0, -0.52, 0.86)
+_tipl = crystal(0.05, 0.2) | rot(0, 34, 0) | rot(-30, 0, 0) | move(0.36 + 0.4, 0.1 + 0.35, 0.76 + 0.6)
+TrimLong = both(_long) | flat()
+TrimShort = both(_short) | flat()
+Glow = _bud | flat()

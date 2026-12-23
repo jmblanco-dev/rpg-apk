@@ -1,0 +1,25 @@
+# Cristales de la Túnica de Savia (sap_robe, conjunto avanzado Manto de Savia).
+# Se construye con: sh tools/sculta/build.sh sap_mantle armor
+#
+# Adorno de torso: va en el hueso «chest» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El cuerpo del mago mide ±0,43 de ancho y sus hombros llegan a 0,34.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# De cada hombro crece un racimo de tres cristales de savia sobre una almohadilla; en el
+# pecho cuelgan tres gotas.
+_pad = sphere(0.24, segs=6, rings=3) | scale(1.0, 1.15, 0.5) | rot(0, 20, 0) | move(0.46, 0, 0.27)
+_c1 = crystal(0.1, 0.46) | rot(0, 26, 0) | move(0.54, 0, 0.36)
+_c2 = crystal(0.07, 0.3) | rot(0, 52, 0) | rot(16, 0, 0) | move(0.64, -0.12, 0.3)
+_c3 = crystal(0.07, 0.28) | rot(0, 8, 0) | rot(-18, 0, 0) | move(0.44, 0.14, 0.38)
+_drop = sphere(0.07, segs=6, rings=3) | scale(1, 0.6, 1.4)
+BasePad = both(_pad) | flat()
+GlowShoulder = both(union([_c1, _c2, _c3])) | flat()
+GlowDrops = union([_drop | move(0, -0.43, 0.02), _drop | scale(0.75, 0.75, 0.75) | move(0.17, -0.4, 0.1), _drop | scale(0.75, 0.75, 0.75) | move(-0.17, -0.4, 0.1)]) | flat()

@@ -27,6 +27,16 @@ extends Resource
 @export var trim: Color = Color(1, 1, 1, 0)
 ## Brillo de esos remates (0 = no brillan). Conjuntos avanzados: brasas, savia.
 @export var glow: float = 0.0
+## El tinte se ve con su color exacto: la tela principal de la prenda toma justo ese color
+## (los conjuntos nuevos). Sin esto conserva la luz de la textura, y un tinte claro sobre
+## una prenda oscura queda oscuro (las prendas de antes, ajustadas así a ojo).
+@export var true_dye: bool = false
+## Color de la capa, si la prenda trae una (alfa 0 = la del ribete, o la del tinte si no
+## hay ribete). La capa es lo que más se ve desde la cámara: cada conjunto elige la suya.
+@export var cape: Color = Color(1, 1, 1, 0)
+## Adorno rígido que la pieza añade al héroe (assets/armor/<id>.glb, hecho en Sculta):
+## cuernos en el casco, hombreras en la pechera. Vacío = ninguno. Sólo cabeza y torso.
+@export var ornament: StringName
 @export_group("")
 ## Crecimiento de las estadísticas principales por nivel (0.08 = +8 % por nivel).
 @export var growth_per_level: float = 0.08

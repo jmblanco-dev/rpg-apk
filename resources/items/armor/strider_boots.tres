@@ -25,3 +25,4 @@ icon_material = 11
 look = &"ranger_feet"
 dye = Color(0.22, 0.36, 0.26, 0.85)
 trim = Color(0.84, 0.6, 0.24, 0.8)
+true_dye = true

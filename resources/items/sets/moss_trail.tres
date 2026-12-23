@@ -28,14 +28,14 @@ values = PackedFloat32Array(0.015, 0.02, 0.025)
 durations = PackedFloat32Array(0, 0, 0)
 chances = PackedFloat32Array(1, 1, 1)
 cooldowns = PackedFloat32Array(3, 3, 3)
-color = Color(0.6, 0.92, 0.36, 1)
+color = Color(0.55, 0.88, 1, 1)
 
 [resource]
 script = ExtResource("3_2gypb")
 id = &"moss_trail"
 display_name = "Senda del Musgo"
-description = "Liquen y musgo vivos del bosque que vuelve. Quien acierta sin parar no se cansa."
-color = Color(0.6, 0.92, 0.36, 1)
+description = "Liquen claro y musgo empapado de rocío del bosque que vuelve. Quien acierta sin parar no se cansa."
+color = Color(0.55, 0.88, 1, 1)
 pieces = Array[StringName]([&"moss_hood", &"moss_tunic", &"moss_gloves", &"moss_breeches", &"moss_boots", &"moss_ring"])
 bonus_2 = Array[ExtResource("1_m0s8v")]([SubResource("Resource_clx7p")])
 bonus_4 = Array[ExtResource("1_m0s8v")]([SubResource("Resource_7vinx")])

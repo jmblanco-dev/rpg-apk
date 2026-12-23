@@ -1,0 +1,23 @@
+# Cuernos del Cráneo de Ceniza (cinder_skull, conjunto avanzado Ceniza Viva).
+# Se construye con: sh tools/sculta/build.sh cinder_horns armor
+#
+# Adorno de cabeza: va en el hueso «head» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El gorro de oso mide ±0,55 de ancho y llega a 1,16 de alto.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Cuernos gruesos de toro, hacia fuera y hacia delante, con un aro de brasa y la punta
+# encendida. Encima, una cresta de tres ascuas.
+_horn = sweep(prof(0.16), [(0.42, 0.05, 0.78), (0.80, 0.03, 0.80), (1.04, -0.06, 1.08), (1.0, -0.18, 1.44)], scale_end=0.42)
+_band = sweep(prof(0.185), [(0.66, 0.04, 0.79), (0.78, 0.03, 0.80)], scale_end=0.98)
+_tip = sweep(prof(0.067), [(1.0, -0.18, 1.44), (0.93, -0.26, 1.68)], scale_end=0.05)
+BaseHorn = both(_horn) | flat()
+TrimBand = both(_band) | flat()
+Glow = union([both(_tip), crystal(0.085, 0.3) | move(0, -0.2, 1.17), crystal(0.1, 0.4) | move(0, 0.06, 1.2), crystal(0.085, 0.28) | move(0, 0.32, 1.13)]) | flat()

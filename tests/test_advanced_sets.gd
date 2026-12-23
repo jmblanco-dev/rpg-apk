@@ -242,3 +242,91 @@ func test_advanced_bow_matches_the_other_four() -> void:
 
 func _near(value: float, expected: float, message: String = "") -> void:
 	assert_true(absf(value - expected) < 0.001, "%s (obtenido %s, esperado %s)" % [message, value, expected])
+
+
+# --- Aspecto: dos tonos, adornos y aura -------------------------------------------------------
+
+const BODY := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.HANDS, GearSlot.Slot.LEGS, GearSlot.Slot.FEET]
+const ROLES := ["Base", "Dark", "Trim", "Glow", "Leaf", "Gold"]
+
+
+func test_set_pieces_are_two_tone_and_only_advanced_ones_glow() -> void:
+	for gear_set in GearSetCatalog.get_default().sets:
+		for piece in gear_set.pieces:
+			var armor := ArmorCatalog.get_default().find(piece)
+			if not armor.slot in BODY:
+				continue
+			assert_true(Wardrobe.has_look(armor.look), "%s se ve en el héroe" % piece)
+			assert_true(armor.trim.a > 0.0, "%s tiene ribete (dos tonos)" % piece)
+			if not gear_set.advanced:
+				assert_true(armor.glow == 0.0 and armor.ornament == &"", "%s: brillo y adornos son de los avanzados" % piece)
+
+
+func test_advanced_head_and_chest_carry_an_ornament() -> void:
+	for gear_set in SetRewards.region_sets(FOREST):
+		var triangles := 0
+		var glowing := 0
+		for piece in gear_set.pieces:
+			var armor := ArmorCatalog.get_default().find(piece)
+			if armor.slot in BODY and armor.glow > 0.0:
+				glowing += 1
+			if not HeroModel.ORNAMENT_BONES.has(armor.slot):
+				assert_eq(armor.ornament, &"", "%s: sólo cabeza y torso llevan adorno" % piece)
+				continue
+			var path := HeroModel.ORNAMENT_PATH % armor.ornament
+			assert_true(armor.ornament != &"" and ResourceLoader.exists(path), "%s tiene su adorno (%s)" % [piece, path])
+			var scene := (load(path) as PackedScene).instantiate()
+			for node in scene.find_children("*", "MeshInstance3D", true, false):
+				var mesh := node as MeshInstance3D
+				assert_true(ROLES.any(func(role: String) -> bool: return String(mesh.name).begins_with(role)), "%s: pieza «%s» con papel" % [armor.ornament, mesh.name])
+				for surface in mesh.mesh.get_surface_count():
+					var arrays := mesh.mesh.surface_get_arrays(surface)
+					var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+					triangles += (indices.size() if indices != null and indices.size() > 0 else (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()) / 3
+			scene.free()
+		assert_true(glowing >= 2, "%s: el ribete brilla" % gear_set.id)
+		assert_true(triangles > 0 and triangles <= 600, "%s: adornos dentro del presupuesto (%d triángulos)" % [gear_set.id, triangles])
+
+
+func test_wardrobe_carries_trim_cape_and_full_set_aura() -> void:
+	var antler := GearSetCatalog.get_default().find(&"antler_guard")
+	var ids: Array = Array(antler.pieces)
+	var outfit := Wardrobe.outfit_of(ids)
+	var chest: Array = outfit[GearSlot.Slot.CHEST]
+	var plate := ArmorCatalog.get_default().find(&"antler_plate")
+	assert_eq(chest[0], &"knight_plate")
+	assert_eq(chest[2], plate.trim, "el ribete viaja con la prenda")
+	assert_eq(chest[4], &"antler_mantle", "y su adorno")
+	assert_true(float(chest[5]) > 0.0, "tinte de color exacto")
+	assert_eq(chest[6], plate.trim, "sin color de capa propio, la capa va del ribete")
+	assert_eq(outfit[Wardrobe.AURA], antler.color, "las seis piezas encienden el aura")
+	assert_false(Wardrobe.outfit_of(ids.slice(0, 5)).has(Wardrobe.AURA), "con cinco no hay aura")
+	var jerkin: Array = Wardrobe.entry_for(ArmorCatalog.get_default().find(&"bark_jerkin"))
+	assert_true(jerkin[6] != jerkin[2], "el pícaro lleva la capa oscura, no del color de la hoja")
+	assert_eq(Wardrobe.entry_for(ArmorCatalog.get_default().find(&"chain_mail")).size(), 2, "una prenda normal sigue siendo [aspecto, tinte]")
+	var hero := _hero("knight")
+	_wear_set(hero, &"antler_guard")
+	assert_true(Wardrobe.outfit(hero.inventory).has(Wardrobe.AURA), "también con el equipo puesto")
+	hero.unequip_slot(GearSlot.Slot.FEET)
+	assert_false(Wardrobe.outfit(hero.inventory).has(Wardrobe.AURA))
+
+
+func test_hero_model_shows_ornaments_and_aura() -> void:
+	var model := HeroModel.new()
+	model.apply_outfit(Wardrobe.outfit_of(Array(GearSetCatalog.get_default().find(&"antler_guard").pieces)))
+	model._build()
+	assert_eq(model.worn_look(GearSlot.Slot.HEAD), &"knight_helm")
+	for id in ["antler_crown", "antler_mantle"]:
+		var holder := model.skeleton.get_node_or_null("Ornament_%s" % id) as BoneAttachment3D
+		assert_true(holder != null, "%s cuelga del esqueleto" % id)
+		if holder:
+			var meshes := holder.find_children("*", "MeshInstance3D", true, false)
+			assert_true(meshes.size() >= 1 and meshes.size() <= 2, "%s: una malla y, si brilla, otra (%d)" % [id, meshes.size()])
+	assert_eq(model.skeleton.get_node("Ornament_antler_crown").bone_name, "head")
+	assert_eq(model.skeleton.get_node("Ornament_antler_mantle").bone_name, "chest")
+	assert_true(model.get_node_or_null("SetAura") != null, "con el conjunto entero, aura")
+	# Al cambiar de ropa no quedan restos.
+	model.apply_outfit(Wardrobe.outfit(null))
+	assert_true(model.skeleton.get_node_or_null("Ornament_antler_crown") == null or model.skeleton.get_node("Ornament_antler_crown").is_queued_for_deletion())
+	assert_true(model.get_node_or_null("SetAura") == null or model.get_node("SetAura").is_queued_for_deletion(), "sin el conjunto, sin aura")
+	model.free()

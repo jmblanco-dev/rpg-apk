@@ -26,4 +26,7 @@ look = &"rogue_vest"
 dye = Color(0.36, 0.24, 0.18, 0.9)
 trim = Color(0.62, 1, 0.5, 0.95)
 glow = 0.8
+true_dye = true
+cape = Color(0.2, 0.13, 0.1, 0.9)
+ornament = &"bark_mantle"
 unique = true

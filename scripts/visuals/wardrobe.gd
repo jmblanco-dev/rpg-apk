@@ -69,6 +69,11 @@ const BASE := {
 }
 
 const FOOT_BONES := ["foot.l", "toes.l", "foot.r", "toes.r"]
+## Personaje → luminancia lineal de su tela principal (acero del caballero, piel del bárbaro,
+## morado del mago, cuero claro del explorador, verde del pícaro). Medidas de sus texturas.
+const DYE_REFERENCE := {&"knight": 0.23, &"barbarian": 0.12, &"mage": 0.07, &"ranger": 0.24, &"rogue": 0.21}
+## Clave, en el resultado de outfit(), del aura de un conjunto avanzado completo (su color).
+const AURA := &"aura"
 
 ## "personaje|pieza" → {mesh, skin}.
 static var _parts: Dictionary = {}
@@ -85,14 +90,36 @@ static func outfit(inventory: HeroInventory) -> Dictionary:
 	for slot: int in BODY_SLOTS:
 		var item: GearItem = inventory.get_equipped(slot) if inventory else null
 		if item and item.armor and LOOKS.has(item.armor.look):
-			result[slot] = [item.armor.look, item.armor.dye]
+			result[slot] = entry_for(item.armor)
 		elif BASE.has(slot):
 			result[slot] = BASE[slot]
 	for slot: int in [GearSlot.Slot.NECK, GearSlot.Slot.RING]:
 		var item: GearItem = inventory.get_equipped(slot) if inventory else null
 		if item and item.armor:
 			result[slot] = ItemIcon.PALETTE.get(item.armor.icon_material, ItemIcon.PALETTE[ItemIcon.Fabric.GOLD])
+	if inventory:
+		var counts := inventory.set_counts()
+		for id: StringName in counts:
+			var gear_set := GearSetCatalog.get_default().find(id)
+			if gear_set and gear_set.advanced and int(counts[id]) >= GearSet.THRESHOLDS[-1]:
+				result[AURA] = gear_set.color
 	return result
+
+
+## Lo que se ve de una prenda: [aspecto, tinte] y, si es de conjunto, además
+## [ribete, brillo del ribete, adorno, referencia del tinte, capa] (ArmorData.trim, glow,
+## ornament, true_dye y cape).
+static func entry_for(armor: ArmorData) -> Array:
+	if armor.trim.a > 0.0 or armor.ornament != &"" or armor.true_dye:
+		return [armor.look, armor.dye, armor.trim, armor.glow, armor.ornament, dye_reference(armor.look) if armor.true_dye else 0.0, armor.cape if armor.cape.a > 0.0 else armor.trim]
+	return [armor.look, armor.dye]
+
+
+## Luminancia (lineal) de la tela principal del personaje del que sale una prenda: la que
+## toma el color exacto de un tinte con ArmorData.true_dye.
+static func dye_reference(look: StringName) -> float:
+	var pieces: Array = LOOKS.get(look, [])
+	return float(DYE_REFERENCE.get(pieces[0][0], 0.2)) if not pieces.is_empty() else 0.2
 
 
 ## Lo mismo para una lista de piezas sueltas (vista previa de la creación de héroe).
@@ -100,10 +127,19 @@ static func outfit_of(ids: Array) -> Dictionary:
 	var result := {}
 	for slot: int in BASE:
 		result[slot] = BASE[slot]
+	var counts := {}
 	for id: StringName in ids:
 		var armor := ArmorCatalog.get_default().find(id)
 		if armor and LOOKS.has(armor.look):
-			result[armor.slot] = [armor.look, armor.dye]
+			result[armor.slot] = entry_for(armor)
+		elif armor and armor.slot in [GearSlot.Slot.NECK, GearSlot.Slot.RING]:
+			result[armor.slot] = ItemIcon.PALETTE.get(armor.icon_material, ItemIcon.PALETTE[ItemIcon.Fabric.GOLD])
+		var gear_set := GearSetCatalog.get_default().for_item(id)
+		if gear_set and gear_set.advanced:
+			counts[gear_set] = int(counts.get(gear_set, 0)) + 1
+	for gear_set: GearSet in counts:
+		if int(counts[gear_set]) >= GearSet.THRESHOLDS[-1]:
+			result[AURA] = gear_set.color
 	return result
 
 

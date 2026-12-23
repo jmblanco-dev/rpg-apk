@@ -26,10 +26,10 @@ const PALETTE := {
 	Fabric.AUTUMN: [Color(0.84, 0.6, 0.24), Color(0.3, 0.46, 0.3)],
 	# Conjuntos avanzados del Bosque (docs/EQUIPMENT.md §7c).
 	Fabric.ANTLER: [Color(0.93, 0.87, 0.73), Color(1.0, 0.55, 0.25)],
-	Fabric.CINDER: [Color(0.36, 0.33, 0.36), Color(1.0, 0.48, 0.18)],
+	Fabric.CINDER: [Color(0.36, 0.33, 0.36), Color(1.0, 0.34, 0.14)],
 	Fabric.BARK: [Color(0.42, 0.28, 0.2), Color(0.62, 1.0, 0.5)],
-	Fabric.SAP: [Color(0.14, 0.36, 0.33), Color(1.0, 0.76, 0.3)],
-	Fabric.MOSS: [Color(0.86, 0.83, 0.68), Color(0.48, 0.82, 0.26)],
+	Fabric.SAP: [Color(0.16, 0.36, 0.5), Color(1.0, 0.76, 0.3)],
+	Fabric.MOSS: [Color(0.93, 0.9, 0.78), Color(0.4, 0.82, 1.0)],
 }
 
 

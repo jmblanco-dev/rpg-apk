@@ -1,0 +1,23 @@
+# Hombreras de la Coraza de Asta (antler_plate, conjunto avanzado Guardia de Asta).
+# Se construye con: sh tools/sculta/build.sh antler_mantle armor
+#
+# Adorno de torso: va en el hueso «chest» (Z arriba, X a los lados, frente hacia -Y). El
+# cuerpo del caballero mide ±0,39 de ancho y sus hombros quedan a 0,30 de alto; el brazo
+# nace en (±0,21, 0,13). Papeles por nombre: ver antler_crown.sculta.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def both(m) = union([m, m | mirror(x)])
+# Hombrera de dos placas: la de arriba, de hueso; la de abajo asoma como un borde de brasa.
+_top = sphere(0.27, segs=6, rings=4) | scale(1.0, 1.2, 0.62) | rot(0, 18, 0) | move(0.47, 0, 0.27)
+_rim = sphere(0.3, segs=6, rings=3) | scale(1.05, 1.22, 0.4) | rot(0, 24, 0) | move(0.55, 0, 0.15)
+# Un candil que sale de cada hombrera, con la punta encendida.
+_tine = sweep(prof(0.08), [(0.52, 0.02, 0.36), (0.74, 0.04, 0.5), (0.76, 0.0, 0.72)], scale_end=0.45)
+_tip = sweep(prof(0.036), [(0.76, 0.0, 0.72), (0.72, -0.03, 0.88)], scale_end=0.05)
+# Brasa en el pecho, sobre una placa de hueso.
+_plate = cone(0.15, 0.1, 0.05, segs=6, rot=(90, 0, 0), at=(0, -0.385, 0.04))
+_gem = sphere(0.075, segs=6, rings=3) | scale(1, 0.6, 1.25) | move(0, -0.42, 0.04)
+BaseTop = both(_top) | flat()
+TrimRim = both(_rim) | flat()
+BaseTine = both(_tine) | flat()
+BasePlate = _plate | flat()
+Glow = union([both(_tip), _gem]) | flat()

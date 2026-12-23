@@ -1,0 +1,32 @@
+# Hombrera del Arnés de Ceniza (cinder_harness, conjunto avanzado Ceniza Viva).
+# Se construye con: sh tools/sculta/build.sh cinder_mantle armor
+#
+# Adorno de torso: va en el hueso «chest» (Z arriba, X a los lados, frente hacia -Y).
+# Papeles por nombre y por qué las piezas van sueltas: ver antler_crown.sculta.
+# El cuerpo del bárbaro mide ±0,44 de ancho y sus hombros llegan a 0,42.
+
+def prof(r) = [(r, 0), (0, r), (-r, 0), (0, -r)]
+def dia(a, b) = [(-a, 0), (0, -b), (a, 0), (0, b)]
+def both(m) = union([m, m | mirror(x)])
+# Hoja o pluma plana que sube por Z desde el origen: largo, ancho y grosor.
+def leaf(l, w, t) = loft([(0, dia(w * 0.25, t * 0.5)), (l * 0.38, dia(w, t)), (l, dia(w * 0.06, t * 0.2))])
+# Cristal de dos puntas que sube por Z desde el origen: radio y alto.
+def crystal(r, h) = loft([(-h * 0.3, dia(r * 0.08, r * 0.08)), (0, dia(r, r)), (h, dia(r * 0.06, r * 0.06))])
+
+# Desigual, como buen bárbaro: una hombrera enorme con tres ascuas clavadas en un lado
+# (+X, el hombro izquierdo del héroe) y una placa pequeña en el otro. En el pecho, una brasa.
+_big = sphere(0.34, segs=6, rings=4) | scale(1.0, 1.15, 0.6) | rot(0, 20, 0) | move(0.52, 0, 0.34)
+_big_rim = sphere(0.37, segs=6, rings=3) | scale(1.05, 1.18, 0.38) | rot(0, 26, 0) | move(0.6, 0, 0.2)
+_small = sphere(0.24, segs=6, rings=3) | scale(1.0, 1.15, 0.55) | rot(0, -20, 0) | move(-0.5, 0, 0.3)
+_small_rim = sphere(0.27, segs=6, rings=3) | scale(1.05, 1.18, 0.36) | rot(0, -26, 0) | move(-0.56, 0, 0.2)
+_s1 = crystal(0.085, 0.36) | rot(0, 38, 0) | move(0.72, 0, 0.5)
+_s2 = crystal(0.075, 0.3) | rot(0, 14, 0) | rot(22, 0, 0) | move(0.52, -0.2, 0.54)
+_s3 = crystal(0.075, 0.3) | rot(0, 14, 0) | rot(-22, 0, 0) | move(0.52, 0.2, 0.54)
+_heart = sphere(0.1, segs=6, rings=3) | scale(1, 0.55, 1.2) | move(0, -0.4, 0.06)
+_plate = cone(0.18, 0.12, 0.05, segs=5, rot=(90, 0, 0), at=(0, -0.37, 0.06))
+BaseBig = _big | flat()
+BaseSmall = _small | flat()
+TrimBig = _big_rim | flat()
+TrimSmall = _small_rim | flat()
+DarkPlate = _plate | flat()
+Glow = union([_s1, _s2, _s3, _heart]) | flat()

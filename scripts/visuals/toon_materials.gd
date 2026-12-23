@@ -83,8 +83,8 @@ static func toon_skinned(color: Color, rim: float = 0.3) -> ShaderMaterial:
 
 ## Material toon con la paleta en textura (personajes KayKit, con esqueleto):
 ## el contorno se extruye por la normal.
-static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE, dye: Color = Color(1, 1, 1, 0)) -> ShaderMaterial:
-	var key := "textured|%d|%.2f|%s|%s|%s" % [texture.get_rid().get_id() if texture else 0, rim, outlined, tint.to_html(), dye.to_html()]
+static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool = true, tint: Color = Color.WHITE, dye: Color = Color(1, 1, 1, 0), trim: Color = Color(1, 1, 1, 0), trim_glow: float = 0.0, dye_ref: float = 0.0) -> ShaderMaterial:
+	var key := "textured|%d|%.2f|%s|%s|%s|%s|%.2f|%.2f" % [texture.get_rid().get_id() if texture else 0, rim, outlined, tint.to_html(), dye.to_html(), trim.to_html(), trim_glow, dye_ref]
 	if _cache.has(key):
 		return _cache[key]
 	var material := ShaderMaterial.new()
@@ -93,6 +93,12 @@ static func toon_textured(texture: Texture2D, rim: float = 0.3, outlined: bool =
 	material.set_shader_parameter(&"rim", rim)
 	if dye.a > 0.0:
 		material.set_shader_parameter(&"dye", dye)
+	if trim.a > 0.0 and dye.a > 0.0:
+		# Ribete de las prendas de conjunto (ArmorData.trim) y su brillo (ArmorData.glow).
+		material.set_shader_parameter(&"trim", trim)
+		material.set_shader_parameter(&"trim_glow", trim_glow)
+	if dye_ref > 0.0 and dye.a > 0.0:
+		material.set_shader_parameter(&"dye_ref", dye_ref)
 	if texture:
 		material.set_shader_parameter(&"use_texture", true)
 		material.set_shader_parameter(&"albedo_texture", texture)
