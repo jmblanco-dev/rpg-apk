@@ -2,7 +2,8 @@ extends SceneTree
 ## Tiempos de carga de cada lugar (v1.0): cuánto tarda en montarse la escena de juego y
 ## cuántos tirones hay en sus primeros 3 s (sombreadores y trozos que se cargan al llegar).
 ## Cada lugar dos veces: la primera, en frío (como al abrir el juego); la segunda, con lo
-## ya cargado en memoria.
+## ya cargado en memoria. Al final, la memoria que usa el lugar: la del motor (objetos,
+## scripts, mallas en la CPU) y la de la tarjeta gráfica (texturas y búferes).
 ##
 ##   tools/godot_bg.sh --path . -s res://tools/region/load_times.gd [-- lugar…]
 
@@ -19,11 +20,11 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var places: Array = OS.get_cmdline_user_args() if not OS.get_cmdline_user_args().is_empty() else PLACES
-	print("Lugar | pasada | montar la escena | primer fotograma | tirones en 3 s (peor)")
+	print("Lugar | pasada | montar la escena | primer fotograma | tirones en 3 s (peor) | memoria · gráfica (texturas · búferes) | nodos")
 	for place: String in places:
 		for pass_ in ["en frío", "otra vez"]:
 			var r := await _measure(place)
-			print("%s | %s | %d ms | %d ms | %d (%d ms)" % [place, pass_, r.build, r.first, r.hitches, r.worst])
+			print("%s | %s | %d ms | %d ms | %d (%d ms) | %.0f MB · %.0f MB (%.0f · %.0f) | %d" % [place, pass_, r.build, r.first, r.hitches, r.worst, r.static_mb, r.video_mb, r.texture_mb, r.buffer_mb, r.nodes])
 	GameSession.delete_hero()
 	quit()
 
@@ -64,4 +65,10 @@ func _measure(place: String) -> Dictionary:
 		worst = maxf(worst, ms)
 		if ms > HITCH_MS:
 			hitches += 1
-	return {"build": (built - start) / 1000, "first": (first - built) / 1000, "hitches": hitches, "worst": int(worst)}
+	var mb := 1024.0 * 1024.0
+	return {"build": (built - start) / 1000, "first": (first - built) / 1000, "hitches": hitches, "worst": int(worst),
+		"static_mb": Performance.get_monitor(Performance.MEMORY_STATIC) / mb,
+		"video_mb": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / mb,
+		"texture_mb": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / mb,
+		"buffer_mb": Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / mb,
+		"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))}

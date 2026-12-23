@@ -864,3 +864,31 @@ vida es ×1,7), pero apenas pegan más:
 Sólo se notan los jefes de grupo y la coraza (con dagas, el lobo acorazado tarda 9 s).
 Veloz, venenoso y vampírico apenas cambian la pelea. **Sin aplicar:** subir el daño de los
 campamentos o dar más peso a los rasgos es un cambio de equilibrio y lo decide el usuario.
+
+## 38. Tamaño del paquete y memoria
+
+Contenido del paquete de datos (`--export-pack Android`, con `pck_list` en la carpeta de
+pruebas): 14,2 MB, de los que 4,2 MB eran la imagen de arranque dos veces (el PNG
+original, que Godot lee al arrancar, y su textura importada, que nada usaba). Lo mismo
+con el icono de 512 px y las capas del icono adaptativo. Ahora esos cinco archivos no se
+importan (`importer="skip"`): el paquete pasa de **14,2 a 11,8 MB** (−17 %). Con
+`importer="keep"` la imagen entraba dos veces con la misma ruta y el paquete crecía.
+Probado: el juego arranca sin errores; la exportación del APK no se ha hecho.
+
+El resto del paquete: música 2,7 MB (dos pistas en OGG/MP3 y tres en WAV pequeños),
+sonidos 1,9 MB, scripts 1,9 MB, personajes KayKit 1,3 MB. Una WebP con pérdida al 92 %
+dejaría la imagen de arranque en 0,2 MB sin diferencia visible, pero no se cambia: no se
+puede comprobar aquí que Android la cargue como imagen de arranque.
+
+Memoria (`load_times.gd`, columnas nuevas; Mac M1 Max):
+
+| Lugar | Motor | Gráfica | Nodos |
+|---|---|---|---|
+| Plaza | 176 MB | 216 MB | 683 |
+| Bosque | 203 MB | 229 MB | 3 776 |
+| Cueva / templo | 188–189 MB | 219 MB | 1 145–1 167 |
+| Guarida / gruta | 186 MB | 219 MB | 569–652 |
+
+Las texturas del escenario y los personajes suman unos 11 MB (las dos de KayKit de
+1024 × 1024 son casi todo). El resto de la memoria gráfica es del renderizador (pantalla,
+sombras) y depende del dispositivo. No se ha encontrado nada que sobre. Sin medir en Android.

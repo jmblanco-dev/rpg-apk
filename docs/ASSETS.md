@@ -292,6 +292,9 @@ La guía de estilo para diseñar armas, prendas, enemigos y PNJ está en
 - `godot --headless --path . -s res://tools/branding/render_icons.gd` regenera `icon_192.png`,
   `icon_512.png`, las capas adaptativas de 432 px y `splash.png`. Cambiarlos obliga a publicar un APK
   (forman parte de la huella nativa, ver `RELEASES.md`).
+- v1.0: esos cinco tampoco se importan (`importer="skip"`). Godot los lee del PNG original
+  (la imagen de arranque y el icono van tal cual en el paquete; las capas, al exportar), y
+  la textura importada entraba además en el paquete sin que nada la usara: 2,3 MB de más.
 
 ## Sonido
 
