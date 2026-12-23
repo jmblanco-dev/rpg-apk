@@ -222,12 +222,16 @@ static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_
 	var extra := 1.6 if critical else 1.0
 	# v0.66.0: un destello en estrella marca el instante del golpe (antes, sólo motas).
 	impact_flash(at, 1.1 if family == &"greatsword" else (0.7 if family == &"dagger" else 0.9), critical)
+	# v1.0: un aro que se abre marca el instante, y los filos sueltan chispas con estela.
+	impact_ring(at, Color(1.0, 0.6, 0.4, 0.9) if critical else Color(1.0, 0.98, 0.92, 0.75), 1.0 if critical else 0.65)
 	match family:
 		&"sword", &"greatsword":
 			var heavy := family == &"greatsword"
+			streaks(at, Color(1.6, 1.3, 0.6), int((7 if heavy else 5) * extra), 10.0 if heavy else 8.5, 0.7 if heavy else 0.55)
 			burst(at, Color(1.5, 1.25, 0.6), int((14 if heavy else 10) * extra), 7.5 if heavy else 6.5, 0.07, 0.3, -14.0, 80.0)
 			burst(at, body_color.lightened(0.3), int(6 * extra), 3.5, 0.1, 0.35, -6.0, 90.0)
 		&"dagger":
+			streaks(at, Color(1.4, 1.5, 1.3), int(5 * extra), 9.5, 0.45, 0.16)
 			burst(at, Color(1.3, 1.4, 1.2), int(9 * extra), 8.5, 0.05, 0.18, -4.0, 60.0)
 			burst(at, body_color.lightened(0.3), int(4 * extra), 3.0, 0.08, 0.3, -6.0, 90.0)
 		&"staff":
@@ -241,6 +245,7 @@ static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_
 			return
 	if critical:
 		burst(at, Color(1.8, 0.45, 0.35), 8, 7.5, 0.08, 0.22, 0.0, 180.0)
+		streaks(at, Color(1.8, 0.6, 0.35), 6, 11.0, 0.75, 0.22, 180.0)
 
 
 static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
@@ -937,3 +942,186 @@ static func coin_burst(at: Vector3, target: Node3D, count: int) -> void:
 			if i == 0 and hero and hero.is_inside_tree():
 				burst(hero.global_position + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.5), 5, 1.4, 0.07, 0.3, 0.0, 180.0)
 			coin.queue_free())
+
+
+# --- Ronda de efectos v1.0: chispas con estela, aro de impacto, nubes y golpes de jefe ---
+
+static var _streak_mesh: BoxMesh
+static var _ring_mesh: ArrayMesh
+static var _ring_materials: Dictionary = {}
+static var _puff_mesh: SphereMesh
+
+
+## Chispas alargadas que siguen su trayectoria (v1.0): cada una es una astilla fina
+## alineada con su velocidad, así que se leen como trazos de luz y no como motas. Mismo
+## material sin luz que burst().
+static func streaks(at: Vector3, color: Color, amount: int = 8, speed: float = 9.0, length: float = 0.55, lifetime: float = 0.22, spread: float = 80.0) -> void:
+	if _particle_mesh == null:
+		burst_assets()
+	if _streak_mesh == null:
+		_streak_mesh = BoxMesh.new()
+		_streak_mesh.size = Vector3(0.07, 1.0, 0.07)
+	amount = maxi(2, roundi(amount * GraphicsSettings.particle_scale()))
+	var particles := CPUParticles3D.new()
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.amount = amount
+	particles.lifetime = lifetime
+	particles.mesh = _streak_mesh
+	particles.material_override = _particle_material
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	particles.particle_flag_align_y = true
+	particles.direction = Vector3.UP
+	particles.spread = spread
+	particles.initial_velocity_min = speed * 0.55
+	particles.initial_velocity_max = speed
+	particles.gravity = Vector3(0, -9.0, 0)
+	particles.damping_min = speed * 0.8
+	particles.damping_max = speed * 1.4
+	particles.scale_amount_min = length * 0.6
+	particles.scale_amount_max = length
+	particles.scale_amount_curve = _shrink_curve
+	particles.color = color
+	if _spawn(particles, at):
+		particles.emitting = true
+		particles.finished.connect(particles.queue_free)
+
+
+## Aro que se abre en el punto del golpe, de cara a la cámara (v1.0). Marca el instante
+## del impacto con un borde limpio; la estrella del destello va dentro.
+static func impact_ring(at: Vector3, color: Color, size: float = 0.6, duration: float = 0.12) -> void:
+	if _ring_mesh == null:
+		_ring_mesh = _build_ring_mesh(0.88)
+	var key := color.to_html()
+	if not _ring_materials.has(key):
+		var material := StandardMaterial3D.new()
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		material.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		material.no_depth_test = true
+		material.albedo_color = color
+		material.render_priority = 2
+		_ring_materials[key] = material
+	var ring := MeshInstance3D.new()
+	ring.name = "ImpactRing"
+	ring.mesh = _ring_mesh
+	ring.material_override = _ring_materials[key]
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(ring, at):
+		return
+	ring.scale = Vector3.ONE * size * 0.35
+	var tween := ring.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(ring, "scale", Vector3.ONE * size, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(ring, "transparency", 1.0, duration).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tween.chain().tween_callback(ring.queue_free)
+
+
+## Corona plana de radio 1 (por dentro, `inner`), 20 segmentos.
+static func _build_ring_mesh(inner: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEGMENTS := 20
+	for i in SEGMENTS:
+		var a := TAU * i / SEGMENTS
+		var b := TAU * (i + 1) / SEGMENTS
+		var outer_a := Vector3(cos(a), sin(a), 0)
+		var outer_b := Vector3(cos(b), sin(b), 0)
+		for v: Vector3 in [outer_a * inner, outer_a, outer_b, outer_a * inner, outer_b, outer_b * inner]:
+			tool.add_vertex(v)
+	return tool.commit()
+
+
+## Nubecillas de dibujo animado (v1.0): bolas que se hinchan deprisa, se abren y suben un
+## poco y se encogen hasta desaparecer (sin transparencia: se leen igual sobre cualquier
+## suelo). Todas en una sola MultiMesh: una llamada de dibujo para todas.
+## `outward`: cuánto se abren desde el centro; `ring`: radio del anillo donde nacen (las
+## de un golpe contra el suelo, en corona).
+static var _puff_materials: Dictionary = {}
+
+
+## Material de las nubecillas: el toon de Godot (el de ToonMaterials no se dibuja bien
+## instanciado), en dos tonos y sin brillo, para que casen con el resto.
+static func _puff_material(color: Color) -> StandardMaterial3D:
+	var key := color.to_html()
+	if not _puff_materials.has(key):
+		var material := StandardMaterial3D.new()
+		material.albedo_color = color
+		material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		material.rim_enabled = true
+		material.rim = 0.25
+		material.rim_tint = 0.3
+		_puff_materials[key] = material
+	return _puff_materials[key]
+
+
+static func poof(at: Vector3, color: Color, radius: float = 0.6, count: int = 6, life: float = 0.5, outward: float = 0.6, ring: float = 0.0) -> void:
+	if _puff_mesh == null:
+		_puff_mesh = SphereMesh.new()
+		_puff_mesh.radius = 1.0
+		_puff_mesh.height = 2.0
+		_puff_mesh.radial_segments = 8
+		_puff_mesh.rings = 4
+	count = maxi(2, roundi(count * GraphicsSettings.particle_scale()))
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = _puff_mesh
+	multimesh.instance_count = count
+	var cloud := MultiMeshInstance3D.new()
+	cloud.name = "Poof"
+	cloud.multimesh = multimesh
+	cloud.material_override = _puff_material(color)
+	cloud.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(cloud, at):
+		return
+	# Cada nube: [inicio, final, tamaño, duración] en coordenadas del nodo.
+	var puffs: Array = []
+	var longest := 0.0
+	for i in count:
+		var angle := TAU * (float(i) + randf_range(-0.3, 0.3)) / count
+		var dir := Vector3(cos(angle), 0, sin(angle))
+		var start := dir * ring * randf_range(0.85, 1.1)
+		var end := start + dir * outward * randf_range(0.7, 1.2) + Vector3(0, radius * randf_range(0.3, 0.7), 0)
+		var stay := life * randf_range(0.8, 1.15)
+		longest = maxf(longest, stay)
+		puffs.append([start, end, radius * randf_range(0.35, 0.55), stay])
+	# Extiende la caja de visibilidad a todo el recorrido (si no, se recorta al moverse).
+	multimesh.custom_aabb = AABB(Vector3(-1, -0.5, -1) * (ring + outward * 1.3 + radius), Vector3(2, 1, 2) * (ring + outward * 1.3 + radius) + Vector3(0, radius * 2.0, 0))
+	var place := func(time: float) -> void:
+		for i in puffs.size():
+			var puff: Array = puffs[i]
+			var t := clampf(time / float(puff[3]), 0.0, 1.0)
+			var travel := 1.0 - pow(1.0 - t, 3.0)
+			var size: float
+			if t < 0.25:
+				# Se hincha con un poco de rebote.
+				var g := t / 0.25
+				size = lerpf(0.2, 1.0, 1.0 + 2.7 * pow(g - 1.0, 3.0) + 1.7 * pow(g - 1.0, 2.0))
+			else:
+				var k := (t - 0.25) / 0.75
+				size = 1.0 - k * k
+			var scale := maxf(size, 0.001) * float(puff[2])
+			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * scale), (puff[0] as Vector3).lerp(puff[1], travel)))
+	place.call(0.0)
+	var tween := cloud.create_tween()
+	tween.tween_method(place, 0.0, longest, longest)
+	tween.tween_callback(cloud.queue_free)
+
+
+## Golpe de un jefe contra el suelo (v1.0): caída del Draco, pisotón del Ciervo, la Raíz
+## al brotar. Antes usaban ground_slam, el del Salto del Juicio del héroe, con su columna
+## de luz dorada: en un jefe se leía como magia del héroe y tapaba el aviso siguiente.
+## Ahora: onda clara, corona de polvo, piedras que saltan y la tierra marcada.
+static func boss_impact(at: Vector3, radius: float, dust: Color = Color(0.6, 0.54, 0.46)) -> void:
+	var ground := Vector3(at.x, 0.0, at.z)
+	shockwave(ground, Color(1.0, 0.96, 0.88, 0.95), radius * 1.05, 0.3)
+	shockwave(ground, Color(dust.r, dust.g, dust.b, 0.8), radius * 0.8, 0.5)
+	# Corona de polvo en el borde que se abre hacia fuera, y un poco en el centro.
+	var puff := clampf(radius * 0.28, 0.45, 0.85)
+	poof(ground + Vector3(0, 0.15, 0), dust, puff, 12, 0.5, radius * 0.4, radius * 0.7)
+	poof(ground + Vector3(0, 0.15, 0), dust.lightened(0.1), puff * 0.8, 5, 0.4, radius * 0.2, radius * 0.25)
+	droplets(ground + Vector3(0, 0.3, 0), Color(0.5, 0.45, 0.4), 7, 5.5)
+	streaks(ground + Vector3(0, 0.2, 0), dust.lightened(0.2), 12, 8.0, 0.45, 0.25, 70.0)
+	splat(ground, Color(0.3, 0.26, 0.22), radius * 0.4, 1.4)

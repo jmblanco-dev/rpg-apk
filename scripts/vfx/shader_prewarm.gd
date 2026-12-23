@@ -90,6 +90,10 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	# La estela suelta sola su objetivo cuando el calentamiento se borra.
 	RibbonTrail.follow(holder, Color(1, 1, 1), 0.3, 0.1)
 	CombatFX.shockwave(at, Color(1, 1, 1, 0.5), 1.0)
+	# v1.0: chispas con estela, aro de impacto y nubecillas (toon de Godot en MultiMesh).
+	CombatFX.streaks(at, Color(1, 1, 1), 2)
+	CombatFX.impact_ring(at, Color(1, 1, 1, 0.8))
+	CombatFX.poof(at, Color(0.6, 0.6, 0.6), 0.3, 2)
 	# Glifos de los números de daño (tamaño normal y crítico).
 	for size in [58, 80]:
 		var label := Label3D.new()

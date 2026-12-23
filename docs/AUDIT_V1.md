@@ -489,3 +489,18 @@ la cascada y la higuera 3 en el límite de 150 llamadas o por encima. Lo siguien
 pesa es el suelo: trozos de 16 × 16 m con rejilla de 0,5 m (2 048 triángulos cada uno) para
 el borde de los caminos. Bajarlo cambiaría ese borde: queda pendiente de decidir.
 
+
+## 20. Ronda de efectos: golpes, bajas y golpes de jefe
+
+Antes y después en `.preview/fx_before.png` y `.preview/fx_after.png`
+(`tools/preview/capture_fx.gd -- <prefijo>`: cada efecto en el bosque, a los fotogramas 3 y 10).
+
+| Cambio | Detalle | Estado |
+|---|---|---|
+| Aro de impacto | `CombatFX.impact_ring`: un aro claro que se abre en 0,12 s alrededor de la estrella del golpe (rojizo en el crítico). Marca el instante del impacto | Implementado · Inspeccionado visualmente |
+| Chispas con estela | `CombatFX.streaks`: astillas alineadas con su velocidad en espadas, mandobles, dagas y críticos. Antes eran motas cuadradas que apenas se veían | Implementado · Inspeccionado visualmente |
+| Bajas | Un «puf» de nubecillas del color del cuerpo y un aro al morir; al hundirse, polvo en nube en lugar de motas | Implementado · Inspeccionado visualmente |
+| Golpes de jefe | `CombatFX.boss_impact` para la caída y el pisotón del Draco, el pisotón y la embestida del Ciervo y la Raíz al brotar. Antes usaban `ground_slam`, el del Salto del Juicio del héroe, con su columna de luz dorada: en un jefe parecía magia del héroe y tapaba el aviso siguiente. Ahora: dos ondas, una corona de polvo que se abre, piedras, chispas de tierra y la marca en el suelo | Implementado · Probado (unitaria: ningún jefe usa `ground_slam`) · Inspeccionado visualmente |
+| Coste | Las nubecillas van todas en una `MultiMesh` (una llamada por grupo) con el toon de Godot, que sí se dibuja instanciado (el de `ToonMaterials` no se veía en partículas). El aro, las chispas y las nubes entran en el precalentamiento de sombreadores | Probado (smoke: las nubes de un golpe de jefe son dos nodos y se borran solas) |
+
+Sin verificar en Android. El Salto del Juicio del héroe no cambia.

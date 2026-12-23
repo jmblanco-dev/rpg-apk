@@ -403,7 +403,7 @@ func _begin_roots() -> void:
 
 func _stomp_roots() -> void:
 	var at := _flat(enemy.global_position)
-	CombatFX.ground_slam(at + enemy.model.global_basis.z * 1.4, 2.0)
+	CombatFX.boss_impact(at + enemy.model.global_basis.z * 1.4, 2.0, Color(0.6, 0.62, 0.5))
 	CombatFX.burst(at + Vector3(0, 0.3, 0), Color(0.55, 0.45, 0.3), 16, 4.0, 0.16, 0.6, -6.0, 80.0)
 	CombatFX.shake(0.3)
 	Sfx.play(Sfx.BLOCK)
@@ -543,7 +543,7 @@ func _tick_seeds(delta: float) -> void:
 				CombatFX.burst(at + Vector3(0, 0.3, 0), Color(0.6, 0.5, 0.32), 10, 3.5, 0.14, 0.5, -6.0, 70.0)
 				_hit_player(at, radius, roundi(enemy.data.attack_damage * 0.75), 6.0)
 			else:
-				CombatFX.ground_slam(at, radius)
+				CombatFX.boss_impact(at, radius, Color(0.5, 0.4, 0.3))
 				CombatFX.burst(at + Vector3(0, 0.4, 0), Color(1.4, 1.0, 0.45), 14, 4.5, 0.12, 0.5, -6.0, 80.0)
 				_hit_player(at, radius, roundi(enemy.data.attack_damage * 0.9), 8.0)
 
@@ -594,7 +594,7 @@ func _land() -> void:
 	enemy.health.invulnerable = false
 	enemy.collision_mask = _mask
 	enemy.global_position = Vector3(_land_at.x, enemy.global_position.y, _land_at.z)
-	CombatFX.ground_slam(_land_at, land_radius)
+	CombatFX.boss_impact(_land_at, land_radius, Color(0.6, 0.62, 0.5))
 	CombatFX.burst(_land_at + Vector3(0, 0.3, 0), Color(0.7, 0.85, 0.5), 30, 6.0, 0.16, 0.8, -6.0, 85.0)
 	CombatFX.shake(0.55)
 	Sfx.play(Sfx.BLOCK)

@@ -252,7 +252,7 @@ func _crash() -> void:
 	charges_left = 0
 	_cooldown = enemy.data.attack_cooldown
 	CombatFX.shake(0.5)
-	CombatFX.ground_slam(_flat(enemy.global_position) + aim * enemy.data.body_radius, 2.0)
+	CombatFX.boss_impact(_flat(enemy.global_position) + aim * enemy.data.body_radius, 2.0, Color(0.6, 0.58, 0.56))
 	Sfx.play(Sfx.BLOCK)
 	CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.data.bar_height + 0.6, 0), "¡Aturdido!", Color(1.0, 0.9, 0.35))
 	_stun_time = crash_stun
@@ -330,7 +330,7 @@ func _stomp() -> void:
 	_marker.visible = false
 	_cooldown = enemy.data.attack_cooldown
 	var at := _flat(enemy.global_position)
-	CombatFX.ground_slam(at, stomp_radius)
+	CombatFX.boss_impact(at, stomp_radius, Color(0.6, 0.58, 0.56))
 	CombatFX.burst(at + Vector3(0, 0.3, 0), Color(1.4, 0.7, 0.3), 20, 5.0, 0.12, 0.6, -6.0, 80.0)
 	CombatFX.shake(0.45)
 	_hit_player(at, stomp_radius, stomp_damage, 11.0)

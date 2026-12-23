@@ -80,3 +80,12 @@ func test_dragon_pulse_grows() -> void:
 	assert_true(SylvarynAI.pulse_radius(SylvarynAI.PULSE_TIME * 0.5) > SylvarynAI.PULSE_RADIUS * 0.5, "sale deprisa y frena")
 	assert_true(is_equal_approx(SylvarynAI.pulse_radius(SylvarynAI.PULSE_TIME), SylvarynAI.PULSE_RADIUS))
 
+
+
+## v1.0 (ronda de efectos): los golpes de los jefes contra el suelo usan su propio efecto
+## (polvo y piedras), no el del Salto del Juicio del héroe con su columna de luz dorada.
+func test_boss_slams_do_not_use_the_hero_leap_light() -> void:
+	for path: String in ["res://scripts/enemies/sylvaryn_ai.gd", "res://scripts/enemies/stag_ai.gd", "res://scripts/enemies/root_ai.gd"]:
+		var code := FileAccess.get_file_as_string(path)
+		assert_false(code.contains("CombatFX.ground_slam("), "%s no usa ground_slam" % path.get_file())
+		assert_true(code.contains("CombatFX.boss_impact("), "%s usa boss_impact" % path.get_file())

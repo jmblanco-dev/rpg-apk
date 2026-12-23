@@ -229,6 +229,9 @@ func _on_died() -> void:
 	if not (animator and animator.has_method("play_death")):
 		CombatFX.burst(center, data.body_color, 22, 6.0, 0.2, 0.6, -14.0, 70.0)
 	CombatFX.burst(center, Color(1.4, 1.4, 1.2), 8, 8.0, 0.08, 0.25, 0.0, 180.0)
+	# v1.0: un «puf» de nubecillas del color del cuerpo y un aro claro: la baja se lee.
+	CombatFX.poof(center, data.body_color.lerp(Color(0.85, 0.85, 0.8), 0.35), maxf(data.body_radius, 0.5) * 1.5, 7, 0.45, 0.7, data.body_radius * 0.3)
+	CombatFX.impact_ring(center, Color(1.0, 0.98, 0.92, 0.7), maxf(data.body_radius, 0.5) * 2.4, 0.18)
 	# v0.95.0: el charco del color del cuerpo sólo en los limos (son líquido). En el resto
 	# tapaba la caída: el escarabajo marrón se volteaba sobre un charco marrón enorme.
 	var liquid := animator is SlimeAnimator
@@ -259,7 +262,8 @@ func _sink(tween: Tween) -> void:
 	const SINK_TIME := 0.45
 	var depth := maxf(data.bar_height, 0.8) * 0.9
 	tween.tween_callback(func() -> void:
-		CombatFX.burst(global_position + Vector3(0, 0.15, 0), Color(0.55, 0.5, 0.44), 10, 2.0, 0.16, 0.55, -2.0, 80.0)
+		CombatFX.burst(global_position + Vector3(0, 0.15, 0), Color(0.55, 0.5, 0.44), 6, 2.0, 0.16, 0.55, -2.0, 80.0)
+		CombatFX.poof(global_position + Vector3(0, 0.1, 0), Color(0.55, 0.5, 0.44), maxf(data.body_radius, 0.5), 5, 0.5, 0.5, data.body_radius * 0.6)
 		CombatFX.scorch(global_position, data.body_radius * 1.1))
 	tween.tween_property(model, "position:y", model.position.y - depth, SINK_TIME).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.parallel().tween_property(model, "scale", model.scale * Vector3(0.9, 0.7, 0.9), SINK_TIME)

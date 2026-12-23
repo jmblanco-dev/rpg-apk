@@ -2050,7 +2050,8 @@ func _check_forge(main: Node, player: Player) -> void:
 	_check(arena.forge != null, "la arena tiene la forja de Bram")
 	var back := player.global_position
 	player.global_position = arena.forge.global_position + Vector3(0.5, 0, 1.6)
-	_check(Interactable.find_nearest(player, self) == arena.forge, "junto al yunque se puede usar la forja")
+	var nearest := Interactable.find_nearest(player, self)
+	_check(nearest == arena.forge, "junto al yunque se puede usar la forja [%s]" % (str(nearest.get_path()) if nearest else "nada"))
 	_check(arena.bram_model != null and arena.bram_model.is_visible_in_tree() and arena.bram_model.global_position.distance_to(arena.forge.global_position) < 2.0, "Bram está en su forja, junto al yunque")
 	_check(arena.forge.prompt.contains("Bram"), "la forja se usa hablando con Bram («%s»)" % arena.forge.prompt)
 	var barks := arena.get_children().filter(func(node: Node) -> bool: return node is NpcBark)
@@ -2071,7 +2072,8 @@ func _check_forge(main: Node, player: Player) -> void:
 		forge.select(weapon)
 		forge.set_mode(ForgeScreen.Mode.LEVEL)
 		var held_level := player.equipment.weapon.level
-		_check(forge.confirm() == "" and weapon.level == level + 1, "la forja sube de nivel el arma puesta")
+		var error := forge.confirm()
+		_check(error == "" and weapon.level == level + 1, "la forja sube de nivel el arma puesta [%s · nivel %d→%d]" % [error, level, weapon.level])
 		await process_frame
 		_check(player.equipment.weapon.level == held_level + 1, "el arma en mano sube con ella")
 		forge.set_mode(ForgeScreen.Mode.TUNING)
@@ -2482,6 +2484,14 @@ func _run() -> void:
 		CombatFX.afterimage(player.model)
 	var ghosts: Array = player.model.get_meta(&"ghost_pool", [])
 	_check(ghosts.size() == CombatFX.GHOST_POOL, "las imágenes residuales reutilizan %d copias" % ghosts.size())
+	# v1.0: las nubecillas de un golpe de jefe van en una sola malla múltiple y se borran solas.
+	var poofs_before := _count_named(current_scene, "Poof")
+	CombatFX.boss_impact(player.global_position + Vector3(3, 0, 0), 2.5)
+	await _frames(2)
+	var poofs_now := _count_named(current_scene, "Poof")
+	_check(poofs_now == poofs_before + 2, "el golpe de jefe pone sus nubes en dos mallas múltiples (%d → %d)" % [poofs_before, poofs_now])
+	await _frames(70)
+	_check(_count_named(current_scene, "Poof") == poofs_before, "las nubes del golpe de jefe se borran solas")
 
 	for i in 300:
 		if _real_enemy():
@@ -2736,3 +2746,13 @@ func _run() -> void:
 func _unguard(enemy: Enemy) -> void:
 	if enemy and is_instance_valid(enemy) and enemy.brain:
 		enemy.brain.guard = null
+
+
+## Mallas múltiples sueltas en la escena (las nubecillas de CombatFX.poof). Por tipo y no
+## por nombre: dos con el mismo nombre en el mismo padre, Godot renombra la segunda.
+func _count_named(root: Node, prefix: String) -> int:
+	var total := 0
+	for node: Node in root.find_children("*", "MultiMeshInstance3D", true, false):
+		if node.get_parent() == root and (node.name.contains(prefix) or node.name.begins_with("@")):
+			total += 1
+	return total

@@ -253,7 +253,7 @@ func _emerge() -> void:
 	enemy.add_to_group(&"enemies")
 	_cooldown = enemy.data.attack_cooldown
 	var at := _flat(enemy.global_position)
-	CombatFX.ground_slam(at, emerge_radius)
+	CombatFX.boss_impact(at, emerge_radius, Color(0.5, 0.42, 0.34))
 	CombatFX.shake(0.4)
 	_hit_player(at, emerge_radius, emerge_damage, 10.0)
 	_set_state(State.EMERGE)
