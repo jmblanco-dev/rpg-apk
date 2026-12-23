@@ -284,12 +284,17 @@ func _census(main: Node, camera: Camera3D) -> void:
 	for row: Array in rows.slice(0, 40):
 		print("  %7d tri · %3d pasadas · %3d nodos · %s" % [row[3], row[2], row[1], row[0]])
 	if args_detail:
+		# --only <texto>: sólo las mallas cuyo nodo dueño contiene ese texto, todas.
+		var args := OS.get_cmdline_user_args()
+		var only_at := args.find("--only")
+		var only: String = args[only_at + 1] if only_at >= 0 and only_at + 1 < args.size() else ""
 		var drows := []
 		for key: String in details:
-			drows.append([key] + details[key])
+			if only == "" or key.contains(only):
+				drows.append([key] + details[key])
 		drows.sort_custom(func(a: Array, b: Array) -> bool: return a[3] > b[3])
 		print("Detalle por malla:")
-		for row: Array in drows.slice(0, 45):
+		for row: Array in (drows if only != "" else drows.slice(0, 45)):
 			print("  %7d tri · %3d pasadas · %3d nodos · %s" % [row[3], row[2], row[1], row[0]])
 
 

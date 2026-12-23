@@ -564,3 +564,16 @@ gris de Penumbra usan la misma malla, así que también bajan.
 Las llamadas no cambian. Inspeccionado visualmente: viñeta isométrica de cada enemigo y
 jefe a tamaño real, ampliada ×2, antes y después (`.preview/enemy_lod_*.png`): sin
 diferencia visible. Probado (unitaria). Sin verificar en Android.
+
+## 24. Armas del héroe fundidas por pivote
+
+Las fusiones pendientes de la lista del §7 (sello de raíces, higueras, llamas de guardián)
+ya estaban hechas (§9, `MergedParts`). Buscando lo que más gasta en la cascada
+(`measure_combat --census --detail --only Player`, opción nueva), el héroe salía con 23
+pasadas: las dagas eran 8 piezas sueltas (14 pasadas). Ahora `HeroModel._merge_weapon` funde
+por pivote la hoja (comparte el material de la calidad y sigue en `_blade_parts`) y el resto
+por color. Con dagas, 23 → 19 pasadas; las espadas y el mandoble funden también pomo y
+guarda. El mango sin contorno no se junta con la guarda con contorno.
+
+Inspeccionado visualmente: las cinco familias de arma antes y después
+(`.preview/weapon_merge_before_after.png`), iguales. Probado (unitaria). Sin verificar en Android.

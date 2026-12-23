@@ -227,3 +227,16 @@ func test_dragon_lair_opens_when_sefi_marks_it() -> void:
 	assert_eq(WeeklyBoss.status_text(hero, story, WorldRegions.FOREST, at), "Disponible")
 	WeeklyBoss.claim(hero, story, WorldRegions.FOREST, at)
 	assert_eq(WeeklyBoss.status_text(hero, story, WorldRegions.FOREST, at), "Vuelve en 4 d 6 h")
+
+
+## v1.0: las piezas del arma se funden por pivote (menos llamadas de dibujo); la hoja va
+## aparte y sigue recibiendo el material de la calidad.
+func test_procedural_weapon_pieces_are_merged() -> void:
+	var model := HeroModel.new()
+	model.set_weapon_visual(WeaponInstance.create(WeaponCatalog.get_default().find(&"twin_daggers"), G.EPIC))
+	model._build()
+	assert_eq(model._blade_parts.size(), 2, "una hoja fundida por daga")
+	for blade in model._blade_parts:
+		assert_true(blade.material_override != null and blade.material_override == model._blade_parts[0].material_override, "las hojas comparten el material de la calidad")
+	assert_true(model._weapon_meshes.size() <= 6, "las dagas ya no son 8 piezas sueltas (%d)" % model._weapon_meshes.size())
+	model.free()

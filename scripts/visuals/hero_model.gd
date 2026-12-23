@@ -621,6 +621,23 @@ func _build_weapon() -> void:
 				_build_sword()
 			_build_shield()
 	_apply_blade_material()
+	_merge_weapon()
+
+
+## v1.0: las piezas de cada pivote del arma se funden (ModelMerger). Antes cada pieza era
+## una llamada de dibujo y su contorno otra: las dagas, 8 piezas y 14 pasadas. La hoja
+## se funde aparte (comparte el material de la calidad) y sigue en `_blade_parts`;
+## el resto, por color. Brillos y destellos buscan las mallas por pivote: no cambian.
+func _merge_weapon() -> void:
+	var blades := ModelMerger.merge(_blade_parts)
+	var rest: Array[MeshInstance3D] = []
+	for mesh in _weapon_meshes:
+		if not mesh in _blade_parts:
+			rest.append(mesh)
+	rest = ModelMerger.merge(rest, [], true)
+	_blade_parts = blades
+	_weapon_meshes = rest
+	_weapon_meshes.append_array(blades)
 
 
 ## Pieza de un modelo propio (WeaponData.model) → material. La hoja recibe el de la
