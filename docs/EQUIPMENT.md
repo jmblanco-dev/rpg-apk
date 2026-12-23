@@ -3,7 +3,7 @@
 Reglas acordadas para el equipo, las armas avanzadas, los conjuntos y la economía. Es la
 referencia de todas las fases: si algo de aquí cambia, se cambia primero en este documento.
 
-Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) paso 5 (jefe y armas avanzadas, v0.18.0) paso 6 (conjuntos, v0.19.0) y paso 7 (gemas y cofres, v0.20.0) hechos. El resto, por fases (§11).
+Estado: inventario (v0.13.0), paso 1 (bases, v0.14.0) y paso 2 (cartera y botín, v0.15.0) paso 3 (forja de Bram, v0.16.0) paso 4 (pasivas, v0.17.0) paso 5 (jefe y armas avanzadas, v0.18.0) paso 6 (conjuntos, v0.19.0) y paso 7 (gemas y cofres, v0.20.0) hechos; conjuntos avanzados del Bosque, dos conjuntos estándar más y el Arco de Hiedra, v1.0 (§7 y §7c). El resto, por fases (§11).
 
 ## 1. Principios
 
@@ -58,17 +58,18 @@ Todas las fuentes de la región 1:
 |---|---|
 | Enemigos normales | 7-9 % pieza: Común 70 · Poco común 24 · Rara 5 · Épica 1 |
 | Guardián de gel (jefe del prólogo) | Pieza Rara segura (rango de jefe) |
-| Raíz Apagada (subjefe del bosque) | Pieza Rara segura (Poco común 80 · Rara 20, mínimo Rara) |
-| Rey Limo (subjefe del templo) | Pieza Rara (1 % Épica) y, la primera vez, su arma avanzada Épica |
-| Ciervo de Ceniza (jefe final) | Pieza Poco común 40 · Rara 45 · Épica 15 y su cofre legendario (Colgante del Ciervo) |
+| Raíz Apagada (subjefe del bosque) | Pieza Rara segura (Poco común 80 · Rara 20, mínimo Rara) y, la primera vez, las **botas** del conjunto avanzado |
+| Rey Limo (subjefe del templo) | Pieza Rara (1 % Épica) y, la primera vez, los **pantalones** del conjunto avanzado |
+| Ciervo de Ceniza (jefe final) | Pieza Poco común 40 · Rara 45 · Épica 15, su cofre legendario (Colgante del Ciervo) y, la primera vez, el **arma avanzada** Épica y el **casco** del conjunto avanzado |
+| Sylvaryn, el Draco de Musgo (semanal) | 10 Escamas, oro y una pieza Épica; la primera vez, el **anillo** del conjunto avanzado |
 | Cofres comunes y raros | Oro, materiales; el raro, una pieza Común |
-| Cofres épicos (puzzles, Rey Limo, cornisa) | Arma Rara (Épica el 10 %) y 1-2 fragmentos |
+| Cofres épicos (puzzles, Rey Limo, cornisa) | Arma Rara (Épica el 10 %) y 1-2 fragmentos; el de la galería alta de la cueva, además, los **guantes** del conjunto avanzado, y el de la Prueba de la Penumbra, la **pechera** |
 | Cofre de las 12 esquirlas | Anillo de las esquirlas, **Épico** |
 | Gran secreto de la cueva | Semilla eterna, **Legendaria** (el cofre aparece al examinar el destello escondido) |
 | Tienda: Aventurero / Mágico | Hasta Épica (nunca por encima del tope) |
 | Tienda: Legendario | **Cerrado** hasta acabar la región 1 |
 | Fusión | Hasta Épica |
-| Ascender (armas avanzadas) | Hasta Épica (ya salen en Épica: se ascienden al acabar la región) |
+| Ascender (armas y conjuntos avanzados) | Hasta Épica (ya salen en Épica: se ascienden al acabar la región) |
 | Mejorar (nivel) | Hasta el nivel del héroe (sin cambio) |
 
 ## 3. Ranuras
@@ -134,6 +135,7 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
 | Mandoble | Sed de sangre | Al derrotar | Cura 4 → 8 % de la vida | 3 → 2 s |
 | Dagas | Filo veloz | Al hacer un crítico | +10 → +20 % vel. de ataque, 3-3,5 s | 6 → 4 s |
 | Bastón | Eco arcano | Al golpear (15 → 25 %) | +6 → +12 de energía | 2 s |
+| Arco | Paso atrás | Al esquivar | +6 → +12 % daño físico, 3-3,5 s | 6 → 5 s |
 | Guantes de cuero | Puño firme | Al golpear (20 → 25 %) | +6 → +12 % daño físico, 4-5 s | 8 → 6 s |
 | Guantes de duelista | Contraataque | Al esquivar | +15 → +30 % crítico, 2,5-3 s | 5 → 4 s |
 | Amuleto de luz | Luz serena | Al recibir daño | Cura 5 → 10 % de la vida | 15 → 11 s |
@@ -146,7 +148,7 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
 - **Estándar:** las habituales. Botín, misiones, cofres, fabricación. Cualquier calidad. Útiles
   toda la campaña gracias al nivel (se pueden subir con oro hasta el nivel del héroe).
 - **Avanzadas:** nombre, aspecto, números y habilidad propios. Son **variantes de los tipos que ya
-  existen** (espada y escudo, mandoble, dagas, bastón; arco cuando exista): un tipo nuevo, como
+  existen** (espada y escudo, mandoble, dagas, bastón y arco): un tipo nuevo, como
   la lanza, sería un proyecto aparte (golpes, animaciones, maestría).
 - Se consiguen **siempre en Épica**, con la habilidad ya activa, de una **fuente concreta**: la
   primera victoria contra un jefe, un cofre especial, una mazmorra o un secreto. El juego registra
@@ -162,22 +164,28 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
     única vía.
 - **Implementado (v0.18.0; jefe y draco desde v0.82.0):**
   - Las armas avanzadas son de una región (`WeaponData.advanced`, `region`, `essence_id`). Las
-    del Bosque: Égida de Asta, Hoja de Ceniza Viva, Colmillos de Corteza y Báculo de Savia.
+    del Bosque: Égida de Asta, Hoja de Ceniza Viva, Colmillos de Corteza, Báculo de Savia y,
+    desde v1.0, el Arco de Hiedra (las cinco clases tienen la suya).
     Daño base ×1,35 frente a su tipo y su propia pasiva fuerte (Coraza de asta, Furia de
-    ceniza, Frenesí de corteza, Marea de savia). No salen como botín ni se fusionan. En el
+    ceniza, Frenesí de corteza, Marea de savia, Latigazo de hiedra: al esquivar, +12 → +24 %
+    de daño físico durante 3-3,5 s). No salen como botín ni se fusionan. En el
     Códice (maestría) cuentan como su tipo.
   - **Primera victoria contra el jefe del templo** (Ciervo de Ceniza): la avanzada Épica del
     estilo afín a la clase (si no tiene, la del arma que lleva), aunque la mochila esté llena
     (`BossRewards`, victorias en `profile.boss_kills`).
-  - **La esencia sale del Draco semanal de la región** (`WeeklyBoss`): 6 **Escamas de
-    Sylvaryn** por semana, con 900 de oro y una pieza Épica (25 % Legendaria) de vida o
+  - **La esencia sale del Draco semanal de la región** (`WeeklyBoss`): 10 **Escamas de
+    Sylvaryn** por semana (6 hasta v0.99.9; subió al repartirse entre el arma y las piezas
+    del conjunto avanzado), con 900 de oro y una pieza Épica (25 % Legendaria) de vida o
     regeneración. Se reinicia el lunes a las 00:00, hora local; las demás victorias son
     práctica sin botín. Se abre al vencer al jefe del templo.
   - Forja: **Ascender** Épica→Legendaria 12 esencias + 600 oro; Legendaria→Mítica 24 + 1500
     (el núcleo de la versión difícil llegará con las mazmorras). **Fabricar** otra de la región:
     20 esencias + 800 oro, Épica, sólo tras vencer a su jefe. Los fragmentos comodín sirven
     de esencia.
-  - Generado con `tools/items/make_advanced.gd` (después `make_loot.gd` y `make_passives.gd`).
+  - Generado con `tools/items/make_advanced.gd` (sólo crea las que faltan; `--all` las rehace
+    y pisa los ajustes hechos a mano) y `make_passives.gd`. `make_loot.gd` no hace falta para
+    un arma nueva y reescribe los cofres de la tienda: tras usarlo, revisar
+    `resources/economy/`.
 - La habilidad evoluciona: Épica (base), Legendaria (mejora + efecto complementario), Mítica
   (potencial máximo + modificación exclusiva). Con probabilidades, duraciones, enfriamientos y
   acumulaciones controlados.
@@ -187,7 +195,8 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
 - Bonificaciones con **2, 4 y 6 piezas** equipadas del conjunto.
 - Sólo cuentan piezas **Épicas o superiores**; se pueden mezclar calidades.
 - El de 6 piezas **sólo pide las 6 piezas** (no depende del arma). Hay 7 ranuras de armadura y
-  accesorios, así que siempre queda una libre para combinar.
+  accesorios, así que siempre queda una libre para combinar. El **efecto** de los conjuntos
+  avanzados (§7c) es aparte: ése sí pide el arma de su clase.
 - Se recalculan al equipar o quitar; nunca se suman dos veces. Variedad de estilos: defensa,
   magia, recuperación, velocidad, elementos, no sólo daño.
 
@@ -200,7 +209,19 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
 |---|---|---|---|---|
 | Guardián de piedra | Casco, pechera, guantes, pantalones, botas, collar (anillo) | +25 Vida | +8 Defensa | −10 % daño recibido, +40 Vida |
 | Filo del duelista | Casco, pechera, guantes, pantalones, botas, anillo (collar) | +4 % crítico | +20 % daño crítico | +10 % vel. de ataque, +6 % crítico |
-| Manto del eterista | Casco, pechera, pantalones, botas, collar, anillo (guantes) | +20 Energía | +10 % daño mágico | +15 % potencia mágica, +10 % daño mágico |
+| Manto del eterista | Casco, pechera, pantalones, botas, collar, anillo (guantes) | +20 Energía | +12 % daño mágico | +15 % potencia mágica, +12 % daño mágico |
+| Furia del berserker (v1.0) | Casco, pechera, guantes, pantalones, collar, anillo (botas) | +6 % daño físico | +30 Vida | +10 % daño físico, +20 % impacto |
+| Paso del montaraz (v1.0) | Pechera, guantes, pantalones, botas, collar, anillo (casco) | +0,3 velocidad | +20 Aguante | +12 % vel. de ataque, +10 % daño físico |
+
+Un conjunto estándar por clase (caballero, pícaro, mago, bárbaro y explorador), aunque
+cualquiera puede llevar cualquiera. `tools/balance/set_report.gd` los compara: con las seis
+piezas Épicas a nivel 10, el conjunto de cada clase vale entre 30 y 34 (ataque y aguante
+sumados, ×100), y los avanzados entre 30 y 32 más su efecto.
+
+**Aspecto (v1.0):** las prendas de conjunto van a **dos tonos**: el tinte de la pieza y un
+**ribete** (`ArmorData.trim`) que toma el cuero, las correas y la capa. Las piezas nuevas se
+tiñen con su color exacto (`true_dye`: antes el tinte guardaba la luminosidad de la textura y
+los claros salían oscuros). Detalle en `docs/ASSETS.md`.
 
 ## 7b. Equipo por región: estilos, no escalones (decidido en diciembre de 2026)
 
@@ -221,8 +242,64 @@ nivel.
 - **La sensación de progreso** viene de: nuevos estilos, el arma avanzada de cada jefe, la
   restauración visible de cada región, el nivel de mundo (enemigos más fuertes, más Épicas y
   Legendarias) y el núcleo mítico de la versión difícil de cada jefe.
-- Los conjuntos actuales (Guardián de piedra, Filo del duelista, Manto del eterista) se repartirán
-  entre las primeras regiones cuando existan; hasta entonces caen en la arena.
+- Los conjuntos estándar (Guardián de piedra, Filo del duelista, Manto del eterista, Furia del
+  berserker, Paso del montaraz) se repartirán entre las primeras regiones cuando existan; hasta
+  entonces caen como botín.
+
+## 7c. Conjuntos avanzados (v1.0)
+
+Un conjunto por clase y por región, como las armas avanzadas. Los del Bosque giran en torno a
+**vida y regeneración** (§7b): no pegan más que un conjunto estándar, aguantan de otra manera.
+
+| Conjunto | Arma | 2 piezas | 4 piezas | 6 piezas | Efecto con las 6 y su arma (Épica → Mítica) |
+|---|---|---|---|---|---|
+| Guardia de Asta | Espada y escudo | +30 Vida | +1 regen. de vida | −10 % daño recibido | **Savia de asta:** al bloquear cura 4 → 6 % de la vida (enfr. 8 → 6 s) |
+| Ceniza Viva | Mandoble | +30 Vida | +12 % daño físico | +0,6 regen. de vida | **Brasa viva:** al golpear con menos del 50 % de vida cura 2 → 3 % (enfr. 2 s) |
+| Acecho de Corteza | Dagas | +25 Vida | +6 % crítico | +24 % daño crítico | **Paso de corteza:** al esquivar cura 3 → 5 % (enfr. 6 → 5 s) |
+| Manto de Savia | Bastón | +25 Vida | +12 % daño mágico | +0,6 regen. de maná, +8 % daño mágico | **Brote de savia:** al usar una habilidad cura 4 → 6 % (enfr. 8 → 6 s) |
+| Senda del Musgo | Arco | +25 Vida | +10 % vel. de ataque | +8 % daño físico | **Rocío de musgo:** al golpear cura 1,5 → 2,5 % (enfr. 3 s) |
+
+Las seis piezas son casco, pechera, guantes, pantalones, botas y anillo; el collar queda libre.
+
+- **El efecto es lo que los distingue.** Las bonificaciones de 2, 4 y 6 piezas no dependen
+  del arma; el efecto sí: sólo con las 6 piezas y un arma del tipo de su clase (la estándar
+  vale). Su valor sigue a la calidad **más baja** de las seis piezas. Es una cura con
+  enfriamiento, nunca daño: no se encadena con las pasivas (§5).
+- **Se consiguen por zonas, una pieza por hito, siempre Épica y al nivel del héroe**
+  (`SetRewards`). No caen como botín (`unique`) ni salen de cofres de gemas:
+
+  | Pieza | Fuente (la primera vez) |
+  |---|---|
+  | Botas | Raíz Apagada (Ciénaga de raíces) |
+  | Guantes | Cofre de la galería alta (Cueva de raíces) |
+  | Pantalones | Rey Limo (Templo, piso 2) |
+  | Casco | Ciervo de Ceniza (Templo, piso 3) |
+  | Pechera | La Prueba de la Penumbra |
+  | Anillo | Sylvaryn, el Draco de Musgo |
+
+  Con la campaña de la región se llega a 4 piezas (la bonificación de 4); la quinta y la sexta
+  son del contenido opcional, así que el efecto es el premio de completar el Bosque.
+- **Qué conjunto toca:** el del arma que lleva el héroe al recibir la primera pieza (si no, el
+  de su clase). Queda fijado para la región (`set_<región>` en la historia): las seis piezas
+  son del mismo conjunto.
+- **Forja de Bram**, con Escamas de Sylvaryn (10 por semana) y tras vencer al jefe del templo:
+  - **Ascender** una pieza: Épica → Legendaria, 4 escamas + 200 de oro; Legendaria → Mítica,
+    8 + 500 (el conjunto entero a Legendaria: 24 escamas; el arma, 12).
+  - **Fabricar** una pieza de cualquier conjunto avanzado de la región (otra clase, o una
+    propia que se vendió): 6 escamas + 300 de oro, Épica.
+  - Los fragmentos comodín sirven de esencia, como en las armas.
+- **Dónde se ve:** el aviso al recibir la pieza («Guardia de Asta · 3/6») ofrece equiparla; la
+  pestaña de equipo y el Códice muestran el efecto (encendido sólo si está activo) y de dónde
+  sale cada pieza, con las ya conseguidas marcadas.
+- **Aspecto:** además de los dos tonos, el ribete **brilla** (`ArmorData.glow`), el casco y la
+  pechera llevan un **adorno** hecho en Sculta (`ArmorData.ornament`: cornamenta, cuernos de
+  brasa, cresta de hojas, corona de ámbar, plumas) y con las seis piezas el héroe pisa un
+  **aura** del color del conjunto. Detalle en `docs/ASSETS.md`.
+- **Implementado:** `GearSet` (`advanced`, `region`, `essence_id`, `style`, `effect`),
+  `SetRewards`, `GearPassive` (disparador BLOCK y `below_health`), `GearPassiveRunner`
+  (efectos de conjunto), `GearForge` (`SET_ASCEND_COST`, `SET_CRAFT_COST`, `craft_piece`).
+  Datos en `tools/items/make_armor.gd` (`ADVANCED_SETS`, `WEAR`). Pruebas en
+  `tests/test_advanced_sets.gd`.
 
 ## 8. Economía
 

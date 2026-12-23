@@ -981,7 +981,7 @@ moverse bajo tierra (`BeastAI`, `BeastAnimator`):
   `WeeklyBoss`).
 - **Jefe semanal** (`WeeklyBoss`): vencido el Ciervo, se despierta el Draco guardián del
   Bosque. Se puede luchar siempre, pero el premio sale una vez por semana: se reinicia el
-  lunes a las 00:00, hora local. El premio son 6 escamas, 900 de oro y una pieza Épica (25 %
+  lunes a las 00:00, hora local. El premio son 6 escamas (10 desde v1.0), 900 de oro y una pieza Épica (25 %
   Legendaria) de vida o regeneración. Las demás peleas son de práctica y no dan botín. La
   primera victoria da el título «Domador de musgo».
 - **Historia.** Cada cristal guarda a un Draco guardián cuyo sueño mantiene cerrada la Noche,

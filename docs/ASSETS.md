@@ -11,6 +11,8 @@
   Sculta: `tools/sculta/<id>.sculta` → `assets/weapons/<id>.glb`. Las cuatro avanzadas de la
   v0.64.1 siguen en Blender (`tools/blender/<id>.py`): Colmillos de gel, Égida real (con su
   escudo, `<id>_shield.glb`), Cuchilla del Rey y Cetro gelatinoso.
+- **Adornos de armadura** (diseño propio, v1.0): el casco y la pechera de los conjuntos
+  avanzados llevan un adorno rígido hecho en Sculta (`assets/armor/<id>.glb`). Abajo.
 
 ## Armas hechas en Sculta (las nuevas)
 
@@ -35,6 +37,66 @@ sh tools/sculta/build.sh <id>
   hace la plantilla). Referencia: `npx -y -p sculta-3d@0.4.7 sculta spec`.
 - La plantilla es la Cuchilla del Rey rehecha en Sculta: comparada en `render_preview` con la
   de Blender, sale igual (30 triángulos más). Se asigna y se comprueba como abajo.
+
+## Adornos de armadura hechos en Sculta (v1.0)
+
+Las prendas no se modelan (son piezas KayKit teñidas), pero un conjunto avanzado necesita una
+silueta propia. La da un **adorno rígido** colgado de un hueso, sin *skin*:
+
+```
+sh tools/sculta/build.sh <id> armor      # → assets/armor/<id>.glb
+```
+
+- `ArmorData.ornament` nombra el `.glb`. Sólo lo llevan casco (hueso `head`) y pechera (hueso
+  `chest`): `HeroModel.ORNAMENT_BONES`. El origen del modelo es el del hueso.
+- Ejes de Sculta: Z arriba, y el frente del héroe mira a **−Y** (Sculta (x, y, z) → Godot
+  (x, z, −y)). Medidas útiles en el espacio del hueso del pecho (Godot): hombros en
+  (±0,21, 0,13, 0), cabeza en (0, 0,27, 0). Los cascos llegan a y ≈ 1,16 sobre el hueso de la
+  cabeza (el sombrero de mago, a 1,41).
+- Cada pieza se pinta **por el prefijo de su nombre**, así el mismo modelo sirve aunque cambien
+  los colores del conjunto:
+
+  | Prefijo | Color |
+  |---|---|
+  | `Base` | El tinte de la prenda (`ArmorData.dye`) |
+  | `Dark` | El tinte, oscurecido |
+  | `Trim` | El ribete (`ArmorData.trim`) |
+  | `Glow` | El ribete, con luz propia y sin contorno (puntas, cristales, brasas) |
+  | `Leaf` | Verde hoja claro (`HeroModel.ORNAMENT_LEAF`) |
+  | `Gold` | Oro de acento |
+
+- **Piezas sueltas, no `union`**: unir barridos que se cruzan triplica los triángulos. En Godot,
+  `ModelMerger` funde todas las piezas opacas del adorno en **una malla** (color por vértice) y
+  las `Glow` en otra: dos mallas por adorno. Las opacas comparten borde y brillo para poder
+  fundirse.
+- Presupuesto: los dos adornos de un conjunto, ≤ 600 triángulos (lo comprueba
+  `tests/test_advanced_sets.gd`, junto con que toda pieza tenga un prefijo conocido).
+- Los diez del Bosque: `antler_crown` / `antler_mantle` (cornamenta y hombreras de asta),
+  `cinder_horns` / `cinder_mantle` (cuernos y púas de brasa), `bark_crest` / `bark_mantle`
+  (cresta y hombros de hojas), `sap_crown` / `sap_mantle` (corona flotante y cristales de
+  ámbar), `moss_crown` / `moss_mantle` (plumas y una hombrera con musgo y setas).
+
+### Dos tonos, brillo y aura (`toon.gdshader`, `Wardrobe`, `HeroModel`)
+
+- **Ribete** (`ArmorData.trim`, uniforme `trim` del sombreador): las zonas de acento de la
+  textura KayKit (cuero y telas cálidas: mucho rojo, poco verde y menos azul; y el azul puro
+  del explorador) toman el color del ribete en vez del tinte. La piel no se toca.
+- **Brillo** (`ArmorData.glow` → `trim_glow`): el ribete emite, con un latido lento. Sólo en
+  los conjuntos avanzados.
+- **Tinte exacto** (`ArmorData.true_dye` → `dye_ref`): el tinte clásico conserva la
+  luminosidad de la textura, así que un tinte claro sobre una prenda oscura salía oscuro. Con
+  `dye_ref` (la luminosidad media de la prenda, `Wardrobe.DYE_REFERENCE` por personaje) el
+  color sale como se escribe y la textura sólo aporta el sombreado. Las prendas anteriores a
+  v1.0 siguen con el tinte clásico.
+- **Capa** (`ArmorData.cape`): la capa entera va de un color, el del ribete si la pieza no
+  dice otro. Es lo que más se ve desde la cámara.
+- **Aura** (`set_aura.gdshader`, `HeroModel._add_aura`): con las seis piezas de un conjunto
+  avanzado (`Wardrobe.AURA` en el atuendo), un anillo aditivo en el suelo y diez motas del
+  color del conjunto. Dos llamadas de dibujo.
+- Coste medido en `render_preview` (héroe entero, arma incluida): Guardia de Asta 6 774
+  triángulos y 20 mallas (16 sin adornos ni aura); Ceniza Viva 7 782 / 16; Acecho de Corteza
+  8 292 / 24; Manto de Savia 6 438 / 17; Senda del Musgo 9 745 / 19. Los estándar, 6 350–9 900
+  y 12–15 mallas: lo que pesa es el personaje KayKit, no los adornos.
 
 ## Armas hechas en Blender (las de la v0.64.1)
 
@@ -95,7 +157,7 @@ Todos comparten el esqueleto `Rig_Medium`. `HeroModel` instancia el `.glb` del r
 `HairKit` parte las cabezas de los cinco personajes en rostro, cejas, pelo y barba para combinar
 peinado y barba con su color. El resto lo visten las prendas puestas con piezas de cualquiera de
 los cinco personajes (`Wardrobe`). Sustituye su material por el toon con su textura de paleta
-(contorno extruido por la normal, tinte `dye` de la prenda sin tocar la piel) y cuelga nuestras
+(contorno extruido por la normal, tinte `dye` de la prenda sin tocar la piel; desde v1.0 también ribete, brillo y adornos, arriba) y cuelga nuestras
 armas procedurales de los huesos `handslot.r` / `handslot.l`.
 
 ### Animaciones (`hero_animations.res`)

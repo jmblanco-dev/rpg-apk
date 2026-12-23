@@ -8,12 +8,17 @@ extends SceneTree
 ## (por defecto, donde aparece). Con `--world` abre además el mapa del mundo; con
 ## `--fresh`, sólo el prólogo está hecho (la primera vez en el Bosque); con `--prologue`,
 ## una partida nueva sin nada hecho.
+## Conjuntos (v1.0): `--set ID` viste ese conjunto entero (Épico, con su arma avanzada);
+## `--bag equipment --slot N` abre la ficha con la pieza de esa ranura elegida;
+## `--codex SETS --scroll PX` baja la lista; `--hud open_forge --craft ID|armas` abre «Fabricar».
 ## Sale en .preview/place_<nombre>.png. Sin --headless (no dibujaría).
 
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin"]
+const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll"]
+## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
+const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
 
 
 func _initialize() -> void:
@@ -155,6 +160,22 @@ func _run() -> void:
 			await process_frame
 			if main.has_node("HUD"):
 				main.get_node("HUD").dialogue.skip_all()
+	# --set ID (v1.0): el héroe lleva ese conjunto entero, Épico, con el arma avanzada de su
+	# estilo si es un conjunto avanzado (para ver su efecto, sus adornos y su aura).
+	var set_at := args.find("--set")
+	if set_at >= 0 and set_at + 1 < args.size():
+		var wearer := main.get_node("Player") as Player
+		var gear_set := GearSetCatalog.get_default().find(StringName(args[set_at + 1]))
+		# Copia: Array(x) devuelve el mismo arreglo, y añadirle el arma cambiaría el conjunto.
+		var ids: Array = gear_set.pieces.duplicate()
+		if gear_set.advanced:
+			ids.append(SET_WEAPONS[gear_set.style])
+		for id: StringName in ids:
+			var item := GearItem.create(id, WeaponQuality.Grade.EPIC, "", wearer.progression.profile.level)
+			wearer.progression.inventory.add(item)
+			wearer.progression.equip_item(item)
+		for i in 10:
+			await process_frame
 	# --bag [pestaña]: mochila con un arma de cada calidad, y la ficha abierta en esa
 	# pestaña (por defecto la de equipo), para ver iconos y marcos.
 	var bag_at := args.find("--bag")
@@ -168,7 +189,11 @@ func _run() -> void:
 			# Un set guardado para ver una tarjeta llena junto a las vacías.
 			player.progression.sets.save(-1, "Pícara veloz")
 		if args.find("--hud") < 0:
-			main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
+			var sheet: CharacterSheet = main.get_node("HUD").call("open_character_sheet", CharacterSheet.Tab.get(tab_name, 0))
+			# --slot N (v1.0): con la ficha en Equipo, elige la pieza puesta en esa ranura.
+			var slot_at := args.find("--slot")
+			if sheet and slot_at >= 0 and slot_at + 1 < args.size():
+				sheet.equipment_tab.select_slot(int(args[slot_at + 1]))
 			await create_timer(0.8, true, false, true).timeout
 			# macOS puede no haber dibujado la ventana mientras tanto: se fuerza.
 			for i in 4:
@@ -177,8 +202,13 @@ func _run() -> void:
 	# --codex SECCIÓN (v0.76.0): abre el Códice en esa sección (DIARY, ENEMIES…).
 	var codex_at := args.find("--codex")
 	if codex_at >= 0 and codex_at + 1 < args.size():
-		main.get_node("HUD").call("open_codex", CodexScreen.Section.get(args[codex_at + 1].to_upper(), 0))
+		var codex: Node = main.get_node("HUD").call("open_codex", CodexScreen.Section.get(args[codex_at + 1].to_upper(), 0))
 		await create_timer(0.8, true, false, true).timeout
+		# --scroll PX (v1.0): baja la lista del Códice esos píxeles (para ver el final).
+		var scroll_at := args.find("--scroll")
+		if codex and scroll_at >= 0 and scroll_at + 1 < args.size():
+			for node in codex.find_children("*", "ScrollContainer", true, false):
+				(node as ScrollContainer).scroll_vertical = int(args[scroll_at + 1])
 		for i in 4:
 			await process_frame
 			RenderingServer.force_draw(false, 0.0)
@@ -240,6 +270,12 @@ func _run() -> void:
 		var hud_guides = main.get_node("HUD").get("guides")
 		if hud_guides and hud_guides.current != &"":
 			hud_guides.skip()
+		# --craft [conjunto] (v1.0): la forja en «Fabricar», en las armas ("armas") o en las
+		# piezas de ese conjunto avanzado.
+		var craft_at := args.find("--craft")
+		if craft_at >= 0 and craft_at + 1 < args.size() and opened is ForgeScreen:
+			opened.set_mode(ForgeScreen.Mode.CRAFT)
+			opened.choose_craft_group(&"" if args[craft_at + 1] == "armas" else StringName(args[craft_at + 1]))
 		# --confirm: pulsa la acción principal de la pantalla (forja: subir nivel) y
 		# saca la foto en mitad de su efecto.
 		# En la tienda abre el cofre mágico y saca la foto cuando aparece la pieza.

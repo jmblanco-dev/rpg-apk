@@ -55,6 +55,13 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   `resources/items/armor/` con un `look` existente y un `dye` propio. Un aspecto nuevo de
   verdad necesita mallas con *skin* sobre `Rig_Medium`: no se hace con primitivas.
   Collar y anillo los dibuja `HeroModel._add_trinkets()`.
+  Las de **conjunto** van a dos tonos: `ArmorData.trim` (ribete: cuero, correas y capa),
+  `glow` (el ribete brilla; sólo conjuntos avanzados), `true_dye` (el tinte sale del color
+  exacto) y `cape`. Para darles **silueta propia**, un adorno rígido en casco o pechera
+  (`ArmorData.ornament`): `tools/sculta/<id>.sculta` con piezas `Base`, `Dark`, `Trim`,
+  `Glow`, `Leaf` o `Gold`, `sh tools/sculta/build.sh <id> armor` → `assets/armor/<id>.glb`
+  (≤ 600 triángulos entre los dos adornos de un conjunto). Los colores se escriben en
+  `tools/items/make_armor.gd` (`WEAR`), no en el `.tres`. Pasos en `docs/ASSETS.md`.
 - **Enemigos**: escena `scenes/enemies/<id>.tscn` con un nodo `Model` cuyo script
   (`scripts/visuals/*_model.gd`) cumple el contrato `apply_data(EnemyData)`,
   `get_meshes()`, `flash(color, duración)` y `set_overlay(material)`. Colores en

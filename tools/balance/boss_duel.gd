@@ -8,7 +8,11 @@ extends SceneTree
 ## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
 ## los atributos repartidos; sin talentos (cota prudente).
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets]
+##
+## Con --sets, en vez de los dos equipos de referencia, el héroe lleva cada conjunto entero
+## (Épica, con el arma avanzada de su clase): compara el conjunto estándar y el avanzado de
+## cada clase con la misma arma, para ver cuánto cambia la pelea el uno respecto al otro.
 ##
 ## Con --reaction, el bot que esquiva tarda S segundos en reaccionar a cada aviso (una
 ## persona atenta, unos 0,3–0,5 s); sin ella, reacciona en el mismo fotograma.
@@ -20,6 +24,20 @@ const FIGHTS := [[&"withered_root", 7], [&"slime_king", 9], [&"ash_stag", 10], [
 const BUILDS := {
 	"dagas": {"weapon": &"twin_daggers", "armor": [&"rogue_hood", &"rogue_jerkin", &"rogue_gloves", &"rogue_breeches", &"rogue_boots"], "split": {&"agility": 0.6, &"vitality": 0.4}},
 	"espada": {"weapon": &"knight_sword", "armor": [&"squire_helm", &"squire_plate", &"squire_gauntlets", &"squire_greaves", &"squire_sabatons"], "split": {&"strength": 0.5, &"vitality": 0.5}},
+}
+## Conjuntos enteros (--sets): [arma, conjunto, reparto de atributos]. Mismo arma para los
+## dos conjuntos de una clase, así la diferencia es sólo del conjunto.
+const SET_BUILDS := {
+	"piedra": [&"antler_aegis", &"stone_guardian", {&"strength": 0.5, &"vitality": 0.5}],
+	"asta": [&"antler_aegis", &"antler_guard", {&"strength": 0.5, &"vitality": 0.5}],
+	"berserker": [&"ember_cleaver", &"berserker_fury", {&"strength": 0.6, &"vitality": 0.4}],
+	"ceniza": [&"ember_cleaver", &"living_cinder", {&"strength": 0.6, &"vitality": 0.4}],
+	"duelista": [&"bark_fangs", &"duelist_edge", {&"agility": 0.6, &"vitality": 0.4}],
+	"corteza": [&"bark_fangs", &"bark_stalker", {&"agility": 0.6, &"vitality": 0.4}],
+	"eterista": [&"sap_staff", &"ether_mantle", {&"intellect": 0.6, &"vitality": 0.4}],
+	"savia": [&"sap_staff", &"sap_mantle", {&"intellect": 0.6, &"vitality": 0.4}],
+	"montaraz": [&"ivy_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}],
+	"musgo": [&"ivy_bow", &"moss_trail", {&"agility": 0.6, &"vitality": 0.4}],
 }
 
 
@@ -38,7 +56,7 @@ func _run() -> void:
 	for fight: Array in FIGHTS:
 		if only != "" and String(fight[0]) != only:
 			continue
-		for build: String in BUILDS:
+		for build: String in (SET_BUILDS if args.has("--sets") else BUILDS):
 			if args.has("--build") and args[args.find("--build") + 1] != build:
 				continue
 			for dodging in [true, false]:
@@ -50,7 +68,7 @@ func _run() -> void:
 
 
 func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -> Dictionary:
-	var build: Dictionary = BUILDS[build_name]
+	var build: Dictionary = BUILDS[build_name] if BUILDS.has(build_name) else _set_build(build_name)
 	GameSession.use_storage(SAVE_DIR)
 	GameSession.delete_hero()
 	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
@@ -76,7 +94,7 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	# Equipo poco común de su nivel y atributos repartidos.
 	var inventory := progression.inventory
 	for id: StringName in [build.weapon] + build.armor:
-		var item := GearItem.create(id, WeaponQuality.Grade.UNCOMMON, "", level)
+		var item := GearItem.create(id, build.get("quality", WeaponQuality.Grade.UNCOMMON), "", level)
 		inventory.add(item)
 		inventory.equip(item)
 	var points := progression.attributes.points_available()
@@ -193,6 +211,13 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	_steer(hero, Vector3.ZERO)
 	hero.set_attack_pressed(false)
 	return {"result": result, "time": time, "lost": int(100.0 * lost / max_hp), "biggest": int(100.0 * biggest / max_hp), "potions": potions, "boss_left": boss_left, "dodges": dodges, "warned": warned, "sources": str(sources), "swings": tally.swings, "landed": tally.landed}
+
+
+## Un equipo de SET_BUILDS con la forma de los de BUILDS: las seis piezas del conjunto, Épicas.
+func _set_build(build_name: String) -> Dictionary:
+	var entry: Array = SET_BUILDS[build_name]
+	var gear_set := GearSetCatalog.get_default().find(entry[1])
+	return {"weapon": entry[0], "armor": Array(gear_set.pieces), "split": entry[2], "quality": WeaponQuality.Grade.EPIC}
 
 
 ## El centro del aviso del jefe que pisa el héroe (INF si ninguno). Los avisos son planos

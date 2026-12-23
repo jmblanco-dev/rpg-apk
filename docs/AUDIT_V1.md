@@ -1017,3 +1017,86 @@ La pelea con cinco enemigos pasa de 175 a unas 160 llamadas (~132 + 28).
 
 Pruebas: dos unitarias nuevas (una malla de sombra por celda y por trozo; las piezas
 visibles sin sombra; cada pieza en su sitio). Sin medir en un móvil.
+
+## 43. Conjuntos avanzados del Bosque, dos estándar nuevos y el Arco de Hiedra (pedido del usuario)
+
+El usuario pidió un conjunto avanzado por clase (hasta ahora sólo había armas avanzadas),
+con un diseño más llamativo, conseguido por zonas; conjuntos estándar para las clases que no
+tenían y el arma avanzada que faltaba; y equilibrar todo. Reglas, fuentes y costes en
+`docs/EQUIPMENT.md` §7 y §7c; arte en `docs/ASSETS.md`.
+
+**Qué hay ahora:**
+- Cinco conjuntos avanzados del Bosque, uno por clase (Guardia de Asta, Ceniza Viva, Acecho
+  de Corteza, Manto de Savia, Senda del Musgo). Una pieza por hito de la región: tres jefes,
+  dos cofres y el Draco. Con las seis y el arma de la clase, un efecto de curación propio.
+- Dos conjuntos estándar nuevos (Furia del berserker, Paso del montaraz): cada clase tiene
+  el suyo.
+- El Arco de Hiedra (arma avanzada del explorador, modelo en Sculta) y la pasiva de equipo
+  del arco. Las cinco clases tienen arma avanzada y pasiva.
+- Forja: ascender y fabricar piezas con Escamas de Sylvaryn, que pasan de 6 a 10 por semana.
+- Aspecto: dos tonos en todos los conjuntos; en los avanzados, ribete que brilla, adornos
+  de Sculta en casco y pechera y un aura con las seis piezas.
+
+**Equilibrio en números** (`tools/balance/set_report.gd`, seis piezas Épicas a nivel 10,
+ataque + aguante ×100, en la clase del conjunto): estándar 30,8–34,3; avanzados 29,7–32,4
+más su efecto (0,5 %/s de vida; Ceniza Viva, 1 %/s por debajo de media vida). Ajustes de
+esta ronda: Manto del eterista +2 % de daño mágico en 4 y 6 piezas; Guardia de Asta −10 %
+de daño recibido con 6; Acecho de Corteza +6 % crítico y +24 % daño crítico; Manto de
+Savia +12 % daño mágico con 4; Ceniza Viva +12 % daño físico con 4.
+
+**Equilibrio en pelea** (`boss_duel.gd --sets`: el bot con cada conjunto entero, Épico, y
+el arma avanzada de su clase; mismo arma para los dos conjuntos de cada clase). Contra
+Sylvaryn a nivel 12, con esquiva / sin esquiva:
+
+| Clase | Conjunto | Tiempo | Vida perdida | Pociones |
+|---|---|---|---|---|
+| Caballero | Guardián de piedra | 67 s / 42 s | 7 % / 35 % | 0 / 0 |
+| | Guardia de Asta | 65 s / 39 s | 2 % / 43 % | 0 / 0 |
+| Bárbaro | Furia del berserker | 30 s / 32 s | 26 % / 62 % | 0 / 1 |
+| | Ceniza Viva | 33 s / 32 s | 29 % / 57 % | 0 / 0 |
+| Pícaro | Filo del duelista | 29 s / 26 s | 0 % / 65 % | 0 / 1 |
+| | Acecho de Corteza | 47 s / 27 s | 10 % / 44 % | 0 / 0 |
+| Mago | Manto del eterista | 23 s / 21 s | 16 % / 74 % | 0 / 1 |
+| | Manto de Savia | 20 s / 21 s | 8 % / 58 % | 0 / 0 |
+| Explorador (3 duelos) | Paso del montaraz | 34 s / 35 s | 52 % / 106 % | 0,3 / 2 |
+| | Senda del Musgo | 40 s / 36 s | 34 % / 100 % | 0 / 1,3 |
+
+«Vida perdida» es el daño recibido sobre la vida máxima, sin restar lo curado: lo que cura
+el efecto se ve en las pociones. Un duelo por fila salvo el explorador, así que diferencias
+de pocos segundos son ruido.
+
+- **Dentro de cada clase**, el avanzado mata al mismo ritmo que el estándar y, sin esquivar,
+  ahorra más o menos una poción. Es lo buscado: otro estilo (aguantar), no más daño.
+- **Entre clases**, el caballero tarda el doble y casi no pierde vida; sus dos conjuntos son
+  sólo de aguante. Quien quiera pegar más con escudo puede llevar Furia del berserker: los
+  conjuntos no son de clase, sólo el efecto pide el arma. No se ha tocado.
+- **El explorador** es el que más daño recibe sin esquivar (el bot dispara quieto entre las
+  nubes de esporas). Es del bot, que no se aparta, más que del conjunto. No se ha tocado.
+- Contra el **Ciervo** a nivel 10 con este equipo las peleas duran 6–28 s sin esquivar. No
+  es una pelea que se dé así la primera vez (el arma avanzada sale de él y el conjunto se
+  completa después); sólo dice que repetirlo con el equipo final es un paseo. Pasa igual
+  con los conjuntos antiguos (duelista, 6 s; eterista, 6 s).
+
+**Coste del aspecto** (`render_preview`, héroe entero con arma): con adornos y aura,
+6 400–9 700 triángulos y 16–24 mallas; los conjuntos estándar, 6 350–9 900 y 12–15. Los
+adornos suman como mucho 600 triángulos y cuatro mallas por conjunto, y el aura dos
+llamadas. El héroe ya estaba por encima de su presupuesto de 3 000 por los personajes
+KayKit; esto no lo cambia de forma apreciable.
+
+**Fallos encontrados por el camino:**
+- `make_advanced.gd` rehacía las armas avanzadas existentes y pisaba ajustes hechos a mano.
+  Ahora sólo crea las que faltan (`--all` para rehacer).
+- `make_loot.gd` reescribe los cofres de la tienda con valores viejos. Lleva un aviso; no
+  hace falta para un arma nueva.
+- El tinte guardaba la luminosidad de la textura: los tintes claros salían oscuros. Las
+  piezas nuevas usan el tinte exacto (`true_dye`).
+- Dos operaciones del sombreador podían dar NaN en algunos móviles (`pow` y `atan` sin
+  acotar); las cazó la prueba de sombreadores.
+- La prueba de humo fallaba una de cada tres veces en «junto al yunque se puede usar la
+  forja»: un cofre de jefe quedaba junto al yunque. La comprobación lo retira antes.
+
+**Estado:** implementado y compilado. Probado automáticamente: 452 pruebas unitarias y 667
+comprobaciones de humo, todas en verde (18 pruebas en `test_advanced_sets.gd`).
+Validado funcionalmente con el bot contra Sylvaryn y el Ciervo. Inspeccionado visualmente:
+los diez conjuntos en `render_preview` y las pantallas de equipo, Códice y forja
+(`capture_place --set / --slot / --craft / --scroll`). Sin verificar en Android.

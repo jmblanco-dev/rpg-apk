@@ -79,6 +79,17 @@ todos en línea (×2,2; al cargar marca la trayectoria en el suelo y deja una es
 inicial **Lluvia de flechas** (16 s): cae sobre el objetivo (×3,2 en 3,5 m) y aturde. Lo genera
 `tools/items/make_bow.gd`; el modelo es procedural (`HeroModel._build_bow`).
 
+Desde v1.0 el arco tiene, como las otras cuatro armas:
+
+- **Pasiva de equipo, «Paso atrás»** (Épica o más): al esquivar, +6 → +12 % de daño físico
+  durante 3-3,5 s (enfriamiento 6 → 5 s).
+- **Arma avanzada del Bosque, el Arco de Hiedra**: daño base ×1,35, palas de madera clara con
+  hojas y una cuerda que brilla. Pasiva **«Latigazo de hiedra»**: al esquivar, +12 → +24 % de
+  daño físico durante 3-3,5 s (enfriamiento 6 → 5 s). La da el Ciervo de Ceniza al
+  explorador (o a quien lleve arco), o se fabrica en la forja. Su modelo está hecho en
+  Sculta (`tools/sculta/ivy_bow.sculta`): `_build_bow` cuelga el `.glb` cuando el arma trae
+  modelo y deja el procedural para el Arco de cazador.
+
 Pulido (v0.46.1): el arco va en la mano derecha (la que alza el clip de disparar), vertical y algo
 inclinado hacia fuera para que se lea desde la cámara cenital. Las flechas
 (`ProjectileData.arrow_model`) se dibujan con astil, punta y plumas, más una estela fina; también la

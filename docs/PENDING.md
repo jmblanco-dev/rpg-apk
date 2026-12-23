@@ -8,14 +8,15 @@ donde encajaría (`grep -rn "TODO(prompt 5" scripts tools`).
 |---|---|---|
 | **Misiones diarias** | Pocas, con gemas moderadas (estilo Genshin). Tercera fuente de gemas junto a logros y esquirlas. | `QuestLog` (pestaña «Diarias», `QuestData.Kind.DAILY`), `GemRewards` (tabla cobrada una vez al día) |
 | **Nodos mixtos de talentos** | Piden puntos en **dos atributos** a la vez y permiten builds híbridas. | `TalentTree`, `TalentData.required_attributes` (ya admite varios), `tools/progression/make_talents.gd` |
-| **Sets de armadura avanzados** | Mejorar los sets de forma parecida a las armas avanzadas (ascender, esencias, fragmentos). | `GearSet`, `GearForge`, docs/EQUIPMENT.md §6–7 |
 | **Gacha / tienda** | Con gemas. **Ningún poder puede venir del pago.** Nada de dinero real, anuncios ni SDK de pago. | `ChestOpening`, `ChestScreen`, docs/EQUIPMENT.md §9 |
 | **Atributos por tramos de nivel** | Puntos de atributo distintos por tramo de nivel (la parte de XP ya está hecha). | `ProgressionConfig.attribute_points_per_level`, `AttributeRules` |
 
 Hecho a petición del usuario: el **altar de portales entre regiones** (fase D, v0.65.0:
 `PortalAltar`, `WorldRegions`, `WorldTravelPanel`) la **curva de XP por tramos** (v0.81.0:
-`ProgressionConfig.xp_tiers`) y el **jefe semanal por zona** (v0.82.0: `WeeklyBoss`, el Draco
-guardián de cada región; está hecho el del Bosque, Sylvaryn).
+`ProgressionConfig.xp_tiers`) el **jefe semanal por zona** (v0.82.0: `WeeklyBoss`, el Draco
+guardián de cada región; está hecho el del Bosque, Sylvaryn) y los **conjuntos de armadura
+avanzados** (v1.0: uno por clase y región, por zonas, con efecto, ascenso y fabricación con
+la esencia de la región; hechos los cinco del Bosque, `docs/EQUIPMENT.md` §7c).
 
 Reglas que ya siguen y no cambian: nivel máximo 80, la región 1 lleva al nivel ~10–12, gemas sólo
 de fuentes raras y en cantidades moderadas, una sola misión seguida para el waypoint y maestría
