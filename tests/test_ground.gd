@@ -165,3 +165,24 @@ func test_lookouts_sit_on_hills() -> void:
 		var foot := at + Vector3(ForestLayout.LOOKOUT_HILL * 0.5 + 0.5, 0, ForestLayout.LOOKOUT_HILL * 0.5 + 0.5)
 		assert_true(Vector2(foot.x - at.x, foot.z - at.z).length() > SideQuests.LOOKOUT_RADIUS, "%s: desde el pie no cuenta" % id)
 	Ground.reset()
+
+
+## v1.0: en muchas GPU de móvil pow() con base negativa, atan(0, 0) y normalize() de un
+## vector nulo dan NaN, y el resplandor (glow) extiende ese píxel en franjas de luz amarilla
+## o blanca por media pantalla. Ningún sombreador puede usar pow sin acotar la base.
+func test_shaders_avoid_nan_math() -> void:
+	var sources := {}
+	for file: String in DirAccess.get_files_at("res://shaders"):
+		if file.ends_with(".gdshader") or file.ends_with(".gdshaderinc"):
+			sources[file] = FileAccess.get_file_as_string("res://shaders/" + file)
+	sources["light_shafts.gd"] = FileAccess.get_file_as_string("res://scripts/world/light_shafts.gd")
+	var safe := RegEx.create_from_string("pow\\((max\\(|abs\\(|clamp\\(|1\\.0 - clamp\\()")
+	var any := RegEx.create_from_string("pow\\(")
+	for file: String in sources:
+		var code: String = sources[file]
+		for line: String in code.split("\n"):
+			if line.strip_edges().begins_with("//") or line.strip_edges().begins_with("#"):
+				continue
+			assert_eq(any.search_all(line).size(), safe.search_all(line).size(), "%s: pow con base sin acotar: %s" % [file, line.strip_edges()])
+			if line.contains("atan("):
+				assert_true(line.contains("+ 0.00001") or line.contains("STROKE_WIND"), "%s: atan puede recibir (0, 0): %s" % [file, line.strip_edges()])

@@ -31,7 +31,7 @@ vec3 srgb_to_linear(vec3 c) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	return c;
 #else
-	return mix(pow((c + 0.055) / 1.055, vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
+	return mix(pow(max((c + 0.055) / 1.055, vec3(0.0)), vec3(2.4)), c / 12.92, lessThan(c, vec3(0.04045)));
 #endif
 }
 

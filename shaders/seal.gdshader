@@ -17,7 +17,7 @@ void fragment() {
 	if (r > 1.0) {
 		discard;
 	}
-	float ang = atan(p.y, p.x);
+	float ang = atan(p.y, p.x + 0.00001);
 	// Anillos.
 	float rings = band(r, 0.93, 0.035) + band(r, 0.74, 0.02);
 	// Runas: guiones entre los anillos que giran.

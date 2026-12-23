@@ -32,7 +32,7 @@ void light() {
 	float rim_mask = smoothstep(0.6, 0.72, fresnel) * rim * (0.25 + 0.75 * lit);
 	SPECULAR_LIGHT += light_color * rim_mask * 0.55;
 	if (gloss > 0.0) {
-		float spec = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), 28.0);
+		float spec = pow(max(dot(NORMAL, normalize(LIGHT + VIEW + vec3(0.0, 0.0001, 0.0))), 0.0), 28.0);
 		SPECULAR_LIGHT += light_color * smoothstep(0.45, 0.52, spec) * gloss * lit;
 	}
 }

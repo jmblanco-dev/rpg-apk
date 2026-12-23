@@ -104,7 +104,9 @@ uniform float fade = 0.0;
 void fragment() {
 	// UV.y = 0 arriba (copa), 1 abajo (suelo): fuerte arriba y se deshace al bajar.
 	float along = smoothstep(0.0, 0.25, UV.y) * (1.0 - smoothstep(0.55, 1.0, UV.y));
-	float across = pow(sin(UV.x * 3.14159), 2.0);
+	// v1.0: sin pow (base negativa en el borde = NaN en GPU de móvil: franjas de luz).
+	float s = max(sin(UV.x * 3.14159), 0.0);
+	float across = s * s;
 	// Un poco de ondulación lenta a lo largo, para que no sea una franja plana.
 	float shimmer = 0.85 + 0.15 * sin(UV.y * 9.0 - TIME * 0.8 + UV.x * 3.0);
 	ALBEDO = clamp(tint.rgb, vec3(0.0), vec3(1.0));

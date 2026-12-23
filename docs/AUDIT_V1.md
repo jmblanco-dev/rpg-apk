@@ -448,3 +448,22 @@ Rama casi sólo encargaba recados. Se añadieron unas 20 frases en diez momentos
 
 Sin jugar a mano: falta leerlas en su momento en el móvil.
 
+## 18. La franja de luz amarilla (o blanca)
+
+En Android seguía saliendo una franja de luz recta y muy brillante, amarilla en unos sitios
+y blanca en otros, sobre todo al salir de portales y cuevas o junto a una fogata (captura del
+usuario, v0.99.8). La causa más probable: los dos efectos aditivos del Bosque calculaban
+`pow(x, 2.0)` con `x` negativo. En el ordenador eso da x², pero en muchas GPU de móvil da
+NaN, y el resplandor (glow) extiende ese píxel en franjas. El **destello** de los objetos
+interactivos (amarillo; fogatas, puertas de cueva, palancas…) lo hacía en casi todo su
+disco; los **rayos de luz** (blanco cálido), sólo en sus bordes.
+
+| Cambio | Estado |
+|---|---|
+| Destello y rayos sin `pow` de base negativa (`x * x`) | Implementado · Inspeccionado visualmente (escritorio) |
+| Mismo arreglo preventivo: remolino (`pow`, `atan(0, 0)`), sello (`atan`), toon (`pow` del color), agua (`normalize` de un vector nulo), brillo especular | Implementado |
+| Prueba que impide `pow` sin acotar y `atan` sin desplazar en los sombreadores | Probado (unitaria) |
+
+Pruebas: 422 unitarias y 659 del smoke. **No verificado en Android**: en el ordenador no
+se reproduce; hay que confirmarlo en el móvil donde salía.
+

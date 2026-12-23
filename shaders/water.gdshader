@@ -138,9 +138,11 @@ void fragment() {
 		alpha *= min(1.0, tint.a / 0.8 + 0.2) * (tint.a < 0.5 ? tint.a / 0.5 : 1.0);
 	} else {
 		// Coordenadas de la corriente: x a lo ancho, y a lo largo (el agua va hacia +y).
-		vec2 dir = kind == 0 ? vec2(0.0, 1.0) : normalize(flow);
+		// v1.0: normalize de un vector nulo da NaN en GPU de móvil.
+		vec2 dir = kind == 0 || length(flow) < 0.0001 ? vec2(0.0, 1.0) : normalize(flow);
 		if (kind == 3) {
-			dir = normalize(COLOR.rg * 2.0 - 1.0);
+			vec2 along = COLOR.rg * 2.0 - 1.0;
+			dir = length(along) < 0.0001 ? vec2(0.0, 1.0) : normalize(along);
 		}
 		vec2 side = vec2(-dir.y, dir.x);
 		vec2 p = vec2(dot(world.xz, side), dot(world.xz, dir));

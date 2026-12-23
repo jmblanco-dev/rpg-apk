@@ -22,7 +22,7 @@ void fragment() {
 		if (r > 1.0) {
 			discard;
 		}
-		float ang = atan(p.y, p.x) / 6.2831853 + 0.5;
+		float ang = atan(p.y, p.x + 0.00001) / 6.2831853 + 0.5;
 		float band = fract(ang * streaks - TIME * speed + r * twist);
 		float arc = smoothstep(0.0, 0.04, band) * smoothstep(0.3, 0.06, band);
 		float ring = smoothstep(0.35, 0.65, r) * (1.0 - smoothstep(0.86, 0.93, r));
@@ -33,7 +33,7 @@ void fragment() {
 	} else {
 		float band = fract(UV.x * streaks - TIME * speed + UV.y * twist);
 		float streak = smoothstep(0.0, 0.04, band) * smoothstep(0.3, 0.05, band);
-		float edge = pow(sin(UV.y * 3.14159), 1.2);
+		float edge = pow(max(sin(UV.y * 3.14159), 0.0), 1.2);
 		a = streak * edge;
 		core = smoothstep(0.0, 0.02, band) * smoothstep(0.1, 0.02, band) * edge;
 		ink = smoothstep(0.955, 0.985, band) * edge;

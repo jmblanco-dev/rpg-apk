@@ -17,7 +17,10 @@ void fragment() {
 	float phase = mod(abs(NODE_POSITION_WORLD.x * 1.7 + NODE_POSITION_WORLD.z), 6.2832);
 	float pulse = 0.5 + 0.5 * sin(TIME * 2.4 + phase);
 	float ring_at = 0.72 + 0.12 * pulse;
-	float ring = exp(-pow((d - ring_at) / 0.09, 2.0));
+	// v1.0: x * x y no pow(x, 2.0): con base negativa, pow da NaN en muchas GPU de móvil y
+	// el resplandor (glow) lo extendía en franjas de luz amarilla por media pantalla.
+	float x = (d - ring_at) / 0.09;
+	float ring = exp(-x * x);
 	float core = (1.0 - smoothstep(0.0, 0.8, d)) * 0.22;
 	float fade = 1.0 - smoothstep(0.88, 1.0, d);
 	ALBEDO = clamp(tint.rgb, vec3(0.0), vec3(1.0));
