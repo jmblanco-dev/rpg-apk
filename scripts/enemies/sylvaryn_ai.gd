@@ -29,6 +29,13 @@ signal state_changed(state: State)
 signal phase_changed(phase: int)
 
 const FLY_RATIO := 0.6
+## v1.0: cuánto duran sus avisos en cada fase (1, 2 y 3). Un bot que esquivaba cada aviso
+## al instante sólo perdía un 4–12 % de la vida: en el vuelo y en la Penumbra los avisos
+## se acortan para que esquivar pida estar atento. Ningún aviso baja de medio segundo.
+const TEMPO := [1.0, 0.85, 0.72]
+## v1.0: y lo que cubre cada golpe (la marca del suelo crece igual: sigue siendo lo que
+## golpea). Con la voltereta de 3,6 m ya no basta con un paso hacia fuera.
+const REACH := [1.0, 1.12, 1.25]
 const PENUMBRA_RATIO := 0.25
 const WORLD_MASK := 1
 
@@ -71,6 +78,8 @@ const ROOTS_RANGE := 7.5
 const ROOTS_PATIENCE := 1.6
 @export var roots_windup := 0.8
 const ROOT_COUNT := 4
+## v1.0: en la Penumbra, dos raíces más y más seguidas (con el ritmo de `TEMPO`).
+const PENUMBRA_EXTRA_ROOTS := 2
 const ROOT_EVERY := 0.6
 @export var root_fuse := 0.8
 @export var root_radius := 1.7
@@ -78,7 +87,8 @@ const ROOT_EVERY := 0.6
 const PULSE_EVERY := 11.0
 const PULSE_FIRST := 4.0
 @export var pulse_windup := 1.1
-const PULSE_RINGS := 2
+## v1.0: tres anillos (antes dos): con dos se esquivaba el pulso con una sola voltereta.
+const PULSE_RINGS := 3
 const PULSE_GAP := 0.75
 const PULSE_TIME := 1.4
 const PULSE_RADIUS := 11.0
@@ -110,6 +120,7 @@ var _center := Vector3.ZERO
 var _land_at := Vector3.ZERO
 var _glide_angle := 0.0
 var _seed_timer := 0.0
+var _root_total := ROOT_COUNT
 var _seeds: Array = []
 var _seeds_dropped := 0
 var _breath_tick := 0.0
@@ -157,6 +168,16 @@ func setup(owner_enemy: Enemy) -> void:
 
 # --- Bucle ----------------------------------------------------------------------------------
 
+## Duración de un aviso en la fase actual (también la usa el animador).
+func windup(base: float) -> float:
+	return base * TEMPO[clampi(phase, 1, TEMPO.size()) - 1]
+
+
+## Radio o ángulo de un golpe en la fase actual (también la usa el animador).
+func area(base: float) -> float:
+	return base * REACH[clampi(phase, 1, REACH.size()) - 1]
+
+
 func physics_tick(delta: float) -> Vector3:
 	state_time += delta
 	_cooldown -= delta
@@ -192,8 +213,8 @@ func physics_tick(delta: float) -> Vector3:
 			if to_player.length() > MELEE_RANGE * 0.7:
 				return to_player.normalized() * data.move_speed
 		State.BITE_WINDUP:
-			_fill(state_time / bite_windup)
-			if state_time >= bite_windup:
+			_fill(state_time / windup(bite_windup))
+			if state_time >= windup(bite_windup):
 				_bite()
 		State.BITE:
 			if state_time >= 0.35:
@@ -204,20 +225,20 @@ func physics_tick(delta: float) -> Vector3:
 					_set_state(State.RECOVER)
 		State.TAIL_WINDUP:
 			_marker.global_position = _flat(enemy.global_position) + Vector3(0, 0.05, 0)
-			_fill(state_time / tail_windup)
-			if state_time >= tail_windup:
+			_fill(state_time / windup(tail_windup))
+			if state_time >= windup(tail_windup):
 				_tail()
 		State.TAIL:
 			if state_time >= 0.5:
 				_set_state(State.RECOVER)
 		State.BREATH_WINDUP:
-			if player and state_time < breath_windup * 0.7:
+			if player and state_time < windup(breath_windup) * 0.7:
 				var toward := _flat(player.global_position - enemy.global_position)
 				if toward.length() > 0.5:
 					aim = toward.normalized()
 			enemy.face(aim, delta, 8.0)
-			_update_cone(state_time / breath_windup)
-			if state_time >= breath_windup:
+			_update_cone(state_time / windup(breath_windup))
+			if state_time >= windup(breath_windup):
 				_begin_breath()
 		State.BREATH:
 			_breath_tick_fn(delta)
@@ -238,7 +259,7 @@ func physics_tick(delta: float) -> Vector3:
 			return _glide(delta, player)
 		State.LAND_WINDUP:
 			# Apunta el picado: la franja sigue al héroe hasta fijarse.
-			var progress := clampf(state_time / land_windup, 0.0, 1.0)
+			var progress := clampf(state_time / windup(land_windup), 0.0, 1.0)
 			if player and progress < dive_lock:
 				var toward := _flat(player.global_position - enemy.global_position)
 				if toward.length() > 0.5:
@@ -246,28 +267,28 @@ func physics_tick(delta: float) -> Vector3:
 			enemy.face(aim, delta, 6.0)
 			flight = 1.0 - 0.15 * progress
 			_update_lane(progress)
-			if state_time >= land_windup:
+			if state_time >= windup(land_windup):
 				_begin_dive()
 		State.DIVE:
 			return _dive_tick(player)
 		State.ROOTS_WINDUP:
 			if player:
 				enemy.face(_flat(player.global_position - enemy.global_position), delta, 6.0)
-			if state_time >= roots_windup:
+			if state_time >= windup(roots_windup):
 				_stomp_roots()
 		State.ROOTS:
 			_root_timer -= delta
 			if _roots_left > 0 and _root_timer <= 0.0 and player:
-				_root_timer = ROOT_EVERY
+				_root_timer = windup(ROOT_EVERY)
 				_roots_left -= 1
-				_drop_seed(_flat(player.global_position), root_radius, root_fuse, true)
-			if _roots_left <= 0 and state_time >= ROOT_COUNT * ROOT_EVERY + root_fuse * 0.5:
+				_drop_seed(_flat(player.global_position), area(root_radius), windup(root_fuse), true)
+			if _roots_left <= 0 and state_time >= _root_total * windup(ROOT_EVERY) + windup(root_fuse) * 0.5:
 				_cooldown = enemy.data.attack_cooldown
 				_set_state(State.RECOVER)
 		State.PULSE_WINDUP:
 			_marker.global_position = _flat(enemy.global_position) + Vector3(0, 0.05, 0)
-			_fill(state_time / pulse_windup)
-			if state_time >= pulse_windup:
+			_fill(state_time / windup(pulse_windup))
+			if state_time >= windup(pulse_windup):
 				_release_pulse()
 		State.LAND:
 			flight = maxf(0.0, 0.65 - state_time * 4.0)
@@ -359,14 +380,14 @@ func _choose_attack(_player: Player, to_player: Vector3) -> bool:
 ## El héroe está a un lado o detrás, a tiro de cola.
 func _beside(player: Player) -> bool:
 	var to := _flat(player.global_position - enemy.global_position)
-	if to.length() > tail_radius:
+	if to.length() > area(tail_radius):
 		return false
 	return enemy.model.global_basis.z.dot(to.normalized()) <= 0.35
 
 
 func _begin_bite(to_player: Vector3) -> void:
 	aim = to_player.normalized() if to_player.length() > 0.1 else aim
-	_show_marker(_flat(enemy.global_position) + aim * bite_reach, bite_radius)
+	_show_marker(_flat(enemy.global_position) + aim * bite_reach, area(bite_radius))
 	_set_state(State.BITE_WINDUP)
 
 
@@ -374,15 +395,15 @@ func _bite() -> void:
 	var center := _flat(enemy.global_position) + aim * bite_reach
 	_marker.visible = false
 	_cooldown = enemy.data.attack_cooldown
-	CombatFX.slash(enemy.global_position + Vector3(0, 1.6, 0) + aim * 1.4, aim, bite_radius + 0.5, 110.0, Color(0.8, 1.0, 0.6))
+	CombatFX.slash(enemy.global_position + Vector3(0, 1.6, 0) + aim * 1.4, aim, area(bite_radius) + 0.5, 110.0, Color(0.8, 1.0, 0.6))
 	CombatFX.shake(0.25)
 	Sfx.play(Sfx.SWING)
-	_hit_player(center, bite_radius, enemy.data.attack_damage, enemy.data.attack_knockback)
+	_hit_player(center, area(bite_radius), enemy.data.attack_damage, enemy.data.attack_knockback)
 	_set_state(State.BITE)
 
 
 func _begin_tail() -> void:
-	_show_marker(_flat(enemy.global_position), tail_radius)
+	_show_marker(_flat(enemy.global_position), area(tail_radius))
 	_set_state(State.TAIL_WINDUP)
 
 
@@ -390,11 +411,11 @@ func _tail() -> void:
 	_marker.visible = false
 	_cooldown = enemy.data.attack_cooldown
 	var at := _flat(enemy.global_position)
-	CombatFX.shockwave(at, Color(0.75, 1.0, 0.55, 0.8), tail_radius, 0.3)
+	CombatFX.shockwave(at, Color(0.75, 1.0, 0.55, 0.8), area(tail_radius), 0.3)
 	CombatFX.burst(at + Vector3(0, 0.4, 0), Color(0.7, 0.9, 0.45), 18, 5.0, 0.12, 0.5, -6.0, 80.0)
 	CombatFX.shake(0.35)
 	Sfx.play(Sfx.WING_FLAP)
-	_hit_player(at, tail_radius, roundi(enemy.data.attack_damage * 0.85), 12.0)
+	_hit_player(at, area(tail_radius), roundi(enemy.data.attack_damage * 0.85), 12.0)
 	_set_state(State.TAIL)
 
 
@@ -413,7 +434,8 @@ func _stomp_roots() -> void:
 	CombatFX.burst(at + Vector3(0, 0.3, 0), Color(0.55, 0.45, 0.3), 16, 4.0, 0.16, 0.6, -6.0, 80.0)
 	CombatFX.shake(0.3)
 	Sfx.play(Sfx.BLOCK)
-	_roots_left = ROOT_COUNT
+	_roots_left = ROOT_COUNT + (PENUMBRA_EXTRA_ROOTS if phase == 3 else 0)
+	_root_total = _roots_left
 	_root_timer = 0.0
 	_set_state(State.ROOTS)
 
@@ -469,7 +491,7 @@ func _in_cone(point: Vector3) -> bool:
 	var distance := to.length()
 	if distance > breath_length + 0.4 or distance < 0.3:
 		return distance < 0.3
-	return absf(aim.signed_angle_to(to.normalized(), Vector3.UP)) <= breath_half + 0.08
+	return absf(aim.signed_angle_to(to.normalized(), Vector3.UP)) <= area(breath_half) + 0.08
 
 
 # --- Vuelo ----------------------------------------------------------------------------------
@@ -502,11 +524,11 @@ func _glide(delta: float, player: Player) -> Vector3:
 			var turn := randf() * TAU
 			for k in 3:
 				var angle := turn + TAU * k / 3.0
-				_drop_seed(at + Vector3(cos(angle), 0, sin(angle)) * seed_radius * 1.15, seed_radius, seed_fuse * 1.15)
+				_drop_seed(at + Vector3(cos(angle), 0, sin(angle)) * area(seed_radius) * 1.15, area(seed_radius), seed_fuse * 1.15)
 		else:
 			_seed_timer = seed_every * (0.75 if phase == 3 else 1.0)
 			var jitter := Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
-			_drop_seed(at + jitter, seed_radius, seed_fuse)
+			_drop_seed(at + jitter, area(seed_radius), seed_fuse)
 	if state_time >= glide_time:
 		if player:
 			var toward := _flat(player.global_position - enemy.global_position)
@@ -604,11 +626,11 @@ func _land() -> void:
 	enemy.health.invulnerable = false
 	enemy.collision_mask = _mask
 	enemy.global_position = Vector3(_land_at.x, enemy.global_position.y, _land_at.z)
-	CombatFX.boss_impact(_land_at, land_radius, Color(0.6, 0.62, 0.5))
+	CombatFX.boss_impact(_land_at, area(land_radius), Color(0.6, 0.62, 0.5))
 	CombatFX.burst(_land_at + Vector3(0, 0.3, 0), Color(0.7, 0.85, 0.5), 30, 6.0, 0.16, 0.8, -6.0, 85.0)
 	CombatFX.shake(0.55)
 	Sfx.play(Sfx.BLOCK)
-	_hit_player(_land_at, land_radius, roundi(enemy.data.attack_damage * 1.1), 13.0)
+	_hit_player(_land_at, area(land_radius), roundi(enemy.data.attack_damage * 1.1), 13.0)
 	_flight_timer = FLIGHT_EVERY
 	_cooldown = 0.6
 	_set_state(State.LAND)
@@ -800,8 +822,8 @@ func _build_cone() -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var steps := 10
 		for i in steps:
-			var a0 := lerpf(-breath_half, breath_half, float(i) / steps)
-			var a1 := lerpf(-breath_half, breath_half, float(i + 1) / steps)
+			var a0 := lerpf(-area(breath_half), area(breath_half), float(i) / steps)
+			var a1 := lerpf(-area(breath_half), area(breath_half), float(i + 1) / steps)
 			tool.add_vertex(Vector3.ZERO)
 			tool.add_vertex(Vector3(sin(a1), 0, cos(a1)))
 			tool.add_vertex(Vector3(sin(a0), 0, cos(a0)))
@@ -858,7 +880,7 @@ func _update_lane(progress: float) -> void:
 	_lane.visible = true
 	# Donde acaba la franja cae el Draco: su círculo se llena con la carga.
 	_land_marker.global_position = _flat(enemy.global_position) + aim * length + Vector3(0, 0.07, 0)
-	_land_marker.scale = Vector3(land_radius, 1, land_radius)
+	_land_marker.scale = Vector3(area(land_radius), 1, area(land_radius))
 	_land_marker.set_instance_shader_parameter(&"fill", clampf(progress, 0.02, 1.0))
 	_land_marker.visible = true
 

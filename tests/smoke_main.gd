@@ -1825,7 +1825,7 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 		await process_frame
 	_check(lane_seen and dove and stunned, "el Draco marca una franja, baja en picado por ella y se queda aturdido [franja %s · picado %s · aturdido %s]" % [lane_seen, dove, stunned])
 	_check(land_seen and not ai._land_marker.visible, "al final de la franja se marca dónde cae y el círculo se quita al aterrizar")
-	# Pulso de Penumbra: dos anillos; el héroe quieto a 5 m se lleva el golpe del primero.
+	# Pulso de Penumbra: tres anillos; el héroe quieto a 5 m se lleva el golpe del primero.
 	for i in 600:
 		if ai.state == SylvarynAI.State.CHASE:
 			break
@@ -1838,16 +1838,18 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 	var ring_hit := false
 	var reach_seen := false
 	var drawn := 0
+	var drawn_ids := {}
 	for i in 400:
 		main.hud.dialogue.skip_all()
 		diver.global_position = Vector3(dragon.global_position.x + 5.0, 0, dragon.global_position.z)
 		reach_seen = reach_seen or (ai.state == SylvarynAI.State.PULSE_WINDUP and ai._reach_marker.visible)
 		rings = maxi(rings, ai._pulses.size())
-		var on_ground := 0
+		# Cada anillo distinto que llega a dibujarse (con tres, el primero ya se ha ido
+		# cuando sale el último).
 		for ring: Dictionary in ai._pulses:
 			if ring["ring"] != null and is_instance_valid(ring["ring"]):
-				on_ground += 1
-		drawn = maxi(drawn, on_ground)
+				drawn_ids[ring["ring"].get_instance_id()] = true
+		drawn = drawn_ids.size()
 		for ring: Dictionary in ai._pulses:
 			ring_hit = ring_hit or ring["hit"]
 		if ring_hit and ai._pulses.is_empty():

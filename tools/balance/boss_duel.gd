@@ -8,7 +8,10 @@ extends SceneTree
 ## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
 ## los atributos repartidos; sin talentos (cota prudente).
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S]
+##
+## Con --reaction, el bot que esquiva tarda S segundos en reaccionar a cada aviso (una
+## persona atenta, unos 0,3–0,5 s); sin ella, reacciona en el mismo fotograma.
 
 const SAVE_DIR := "user://tests/duel_save"
 const LIMIT_SECONDS := 240.0
@@ -109,6 +112,11 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	var time := 0.0
 	var result := "tiempo"
 	var dodge_wait := 0.0
+	var reaction := 0.0
+	var reaction_at := OS.get_cmdline_user_args().find("--reaction")
+	if reaction_at >= 0:
+		reaction = float(OS.get_cmdline_user_args()[reaction_at + 1])
+	var seen_for := 0.0
 	var dodges := 0
 	var warned := 0
 	var boss_left := 100
@@ -146,6 +154,13 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 				potions += 1
 		dodge_wait -= delta
 		var danger := _danger_at(boss, hero.global_position) if dodging else Vector3.INF
+		# Reflejos de persona (--reaction S): no ve el aviso hasta S segundos después de pisarlo.
+		if danger.is_finite():
+			seen_for += delta
+			if seen_for < reaction:
+				danger = Vector3.INF
+		else:
+			seen_for = 0.0
 		var to_boss := boss.global_position - hero.global_position
 		to_boss.y = 0.0
 		var move := Vector3.ZERO

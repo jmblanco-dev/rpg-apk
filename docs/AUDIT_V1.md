@@ -892,3 +892,33 @@ Memoria (`load_times.gd`, columnas nuevas; Mac M1 Max):
 Las texturas del escenario y los personajes suman unos 11 MB (las dos de KayKit de
 1024 × 1024 son casi todo). El resto de la memoria gráfica es del renderizador (pantalla,
 sombras) y depende del dispositivo. No se ha encontrado nada que sobre. Sin medir en Android.
+
+## 39. Sylvaryn, más difícil de esquivar (sin tocar vida ni daño)
+
+Antes, el bot que esquiva cada aviso en el mismo fotograma perdía un 0–12 % de la vida, y
+con 0,4 s de reacción (una persona atenta) un 17–20 %: el Draco no castigaba a quien
+esquivaba bien. Ahora, desde el vuelo:
+
+| | Fase 1 | Fase 2 (vuelo) | Fase 3 (Penumbra) |
+|---|---|---|---|
+| Duración de los avisos (`TEMPO`) | ×1 | ×0,85 | ×0,72 |
+| Alcance de cada golpe (`REACH`) | ×1 | ×1,12 | ×1,25 |
+
+- Todos los avisos (mordisco, coletazo, aliento, picado, raíces, pulso) y el animador usan
+  `windup()`; radios y cono del aliento usan `area()`. La marca del suelo crece igual que
+  el golpe: lo que se ve sigue siendo lo que golpea. Ningún aviso baja de medio segundo
+  (el más corto, el de las raíces en la Penumbra: 0,58 s).
+- Penumbra: 6 raíces en vez de 4, y el pulso suelta **3 anillos** en vez de 2.
+
+`boss_duel.gd -- sylvaryn --runs 2` (nivel 12, nueva opción `--reaction S`):
+
+| Bot | Antes | Ahora |
+|---|---|---|
+| Esquiva con 0,4 s de reacción | 17–20 % de vida perdida | 6–55 % (media 31 %) |
+| Esquiva al instante | 0–12 % | 0–13 % |
+| No esquiva | 83–107 %, 1–2 pociones | igual |
+
+Un jugador perfecto sigue pudiendo salir limpio; uno atento ya tiene que vigilar.
+Smoke: el test del pulso cuenta cada anillo distinto dibujado (con tres, el primero se va
+antes de que salga el último). Implementado · Probado (unitarias 432, smoke 665, duelos) ·
+sin inspección visual ni prueba en Android.

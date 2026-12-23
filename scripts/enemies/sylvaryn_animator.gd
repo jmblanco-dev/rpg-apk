@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 			gait_speed = 5.0
 			stride = 0.35
 		S.BITE_WINDUP:
-			var k := clampf(t / _ai.bite_windup, 0.0, 1.0)
+			var k := clampf(t / _ai.windup(_ai.bite_windup), 0.0, 1.0)
 			goal["neck"] = -0.35 * k
 			goal["neck_up"] = -0.3 * k
 			goal["jaw"] = 0.55 * k
@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 			goal["neck_up"] = 0.35
 			goal["jaw"] = 0.0 if t > 0.1 else 0.55
 		S.TAIL_WINDUP:
-			var k := clampf(t / _ai.tail_windup, 0.0, 1.0)
+			var k := clampf(t / _ai.windup(_ai.tail_windup), 0.0, 1.0)
 			goal["turn"] = -0.5 * k
 			goal["tail"] = 0.9 * k
 		S.TAIL:
@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 			goal["turn"] = lerpf(-0.5, TAU - 0.5, k) if k < 1.0 else 0.0
 			goal["tail"] = -0.9 * (1.0 - k)
 		S.BREATH_WINDUP:
-			var k := clampf(t / _ai.breath_windup, 0.0, 1.0)
+			var k := clampf(t / _ai.windup(_ai.breath_windup), 0.0, 1.0)
 			goal["neck"] = -0.45 * k
 			goal["neck_up"] = -0.4 * k
 			goal["head"] = -0.3 * k
@@ -104,7 +104,7 @@ func _process(delta: float) -> void:
 			goal["jaw"] = 0.4
 		S.ROOTS_WINDUP:
 			# Se alza sobre las patas traseras para pisar.
-			var k := clampf(t / _ai.roots_windup, 0.0, 1.0)
+			var k := clampf(t / _ai.windup(_ai.roots_windup), 0.0, 1.0)
 			goal["pitch"] = -0.32 * k
 			goal["neck"] = -0.35 * k
 			goal["jaw"] = 0.4 * k
@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 			goal["glow"] = 1.6
 		S.PULSE_WINDUP:
 			# Se agazapa con las alas a medio abrir y el núcleo encendido.
-			var k := clampf(t / _ai.pulse_windup, 0.0, 1.0)
+			var k := clampf(t / _ai.windup(_ai.pulse_windup), 0.0, 1.0)
 			goal["pitch"] = 0.12 * k
 			goal["neck"] = 0.45 * k
 			goal["wing"] = 0.6 * k

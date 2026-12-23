@@ -269,7 +269,7 @@ barre con la cola, escupe esporas y, si te quedas lejos, hace brotar raíces baj
 tras otra; al 60 % vuela y siembra semillas que estallan (sueltas o en corro), marca una franja
 y baja en picado por ella, y se queda aturdido; desde ahí encadena mordisco y coletazo; al 25 %
 la Penumbra lo cubre con una coraza que hay que romper, invoca dos apagados y suelta el Pulso
-de Penumbra, dos anillos que se esquivan rodando a través. Al calmarlo, el musgo de la
+de Penumbra, tres anillos que se esquivan rodando a través. Al calmarlo, el musgo de la
 Hondonada se enciende.
 
 Mazmorras: un santuario por región, de 3 a 5 salas cortas con un rompecabezas que usa el poder del
