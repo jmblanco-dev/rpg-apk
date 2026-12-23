@@ -467,3 +467,25 @@ disco; los **rayos de luz** (blanco cálido), sólo en sus bordes.
 Pruebas: 422 unitarias y 659 del smoke. **No verificado en Android**: en el ordenador no
 se reproduce; hay que confirmarlo en el móvil donde salía.
 
+## 19. El héroe con su nivel de detalle
+
+El .glb del héroe trae niveles de detalle y `SkinMerger` los rehace al fundir, pero a
+~140 px de alto y con el margen normal de Godot (un píxel) el héroe usaba siempre la malla
+entera. Ahora el del juego (`HeroModel.GAME_LOD_BIAS` = 0,25, sólo con la silueta puesta)
+usa los reducidos. Las piezas que rehace `Wardrobe` (capucha, piernas, pies, máscara,
+capa) también los generan (`Wardrobe.with_lods`). Retratos y vistas previas, igual que antes.
+
+| Medida | Antes | Ahora | Estado |
+|---|---|---|---|
+| Héroe solo, con la cámara del juego (`tools/preview/measure_hero.gd`) | 28 371 tri | 15 663 tri | Probado (unitaria) · Inspeccionado visualmente (`.preview/hero_lod_*.png`: igual a tamaño real) |
+| Lo alto (28, −94), región terminada | 117 317 · 123 llamadas | 102 839 · 123 | Medido (escritorio) |
+| Cascada (40, −84) | 103 743 · 160 | 89 039 · 158 | Medido |
+| Trigal (24, −80) | 121 747 · 134 | 107 305 · 135 | Medido |
+| Higuera 3 (−40, −30) | 130 829 · 155 | 115 813 · 150 | Medido |
+
+Las dos columnas se midieron con el mismo estado (región terminada, `capture_place`), que
+tiene más decorado que las cifras de la fase G. Siguen por encima de 100 000 tres sitios, y
+la cascada y la higuera 3 en el límite de 150 llamadas o por encima. Lo siguiente que más
+pesa es el suelo: trozos de 16 × 16 m con rejilla de 0,5 m (2 048 triángulos cada uno) para
+el borde de los caminos. Bajarlo cambiaría ese borde: queda pendiente de decidir.
+

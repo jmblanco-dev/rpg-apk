@@ -166,3 +166,22 @@ func test_enemies_fuse_their_limbs() -> void:
 			calls += 2 if material and material.next_pass else 1
 		assert_true(calls <= 10, "%s: %d llamadas" % [id, calls])
 		node.free()
+
+
+## v1.0: el héroe del juego usa los niveles de detalle (a ~140 px con el margen normal de
+## un píxel dibujaba siempre la malla entera); los retratos y las vistas previas, no.
+func test_game_hero_uses_reduced_detail() -> void:
+	var model := HeroModel.new()
+	model._build()
+	var with_lods := 0
+	for mesh in model.get_meshes():
+		if mesh.mesh and mesh.mesh.get_surface_count() > 0 and mesh.get_parent() == model.skeleton:
+			var lods: Array = RenderingServer.mesh_get_surface(mesh.mesh.get_rid(), 0).get("lods", [])
+			with_lods += 1 if lods.size() > 0 else 0
+	assert_true(with_lods >= 1, "las mallas con piel tienen niveles de detalle (%d)" % with_lods)
+	for mesh in model.get_meshes():
+		assert_eq(mesh.lod_bias, 1.0, "en una vista previa, detalle completo")
+	model.silhouette = true
+	for mesh in model._meshes:
+		assert_eq(mesh.lod_bias, HeroModel.GAME_LOD_BIAS, "en el juego, el nivel reducido")
+	model.free()

@@ -66,6 +66,14 @@ var _cape_last := Vector3.INF
 var _cape_time := 0.0
 
 
+## Nivel de detalle del héroe del juego (v1.0). Con la cámara alta el héroe mide unos
+## 140 px y Godot, con el margen normal de un píxel, dibujaba siempre la malla entera
+## (~19 000 triángulos con contornos y ~28 000 con la silueta; presupuesto 3 000). Con 0,25
+## usa los niveles reducidos que trae el .glb (y los que rehace Wardrobe.with_lods): la
+## mitad de triángulos y, a ese tamaño, se ve igual (.preview/hero_lod_*.png). Sólo el
+## héroe del jugador: en retratos y vistas previas, que se ven grandes, se queda en 1.
+const GAME_LOD_BIAS := 0.25
+
 ## Silueta cuando algo lo tapa (v1.0): sólo el héroe del jugador, no retratos ni vistas
 ## previas. Las mallas la llevan como `material_overlay`; los destellos la sustituyen un
 ## momento y la devuelven al acabar (`_rest_overlay`). El arma no la lleva.
@@ -108,6 +116,8 @@ func _rest_overlay(mesh: MeshInstance3D) -> Material:
 
 func _apply_silhouette() -> void:
 	for mesh in _meshes:
+		if is_instance_valid(mesh):
+			mesh.lod_bias = GAME_LOD_BIAS if silhouette else 1.0
 		if is_instance_valid(mesh) and (mesh.material_overlay == null or mesh.material_overlay == ToonMaterials.hero_silhouette()):
 			mesh.material_overlay = _rest_overlay(mesh)
 

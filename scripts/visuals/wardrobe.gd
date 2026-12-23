@@ -186,8 +186,26 @@ static func _part(character: StringName, piece: String) -> Dictionary:
 			part.mesh = _split_leg(source.mesh, source.skin, source.bones, split[1] == "foot")
 		elif piece == "Cape":
 			part.merge(_cape(source.mesh, source.skin, source.bones), true)
+		if part.mesh != source.mesh:
+			part.mesh = with_lods(part.mesh)
 	_parts[key] = part
 	return part
+
+
+## Niveles de detalle (v1.0) para una malla rehecha aquí: las del .glb los traen de la
+## importación, pero al rehacerlas (capucha, piernas, pies, máscara, capa) se perdían y el
+## héroe dibujaba siempre la malla entera (~3 400 triángulos de más). Godot elige el nivel
+## cuyo error no llega a un píxel en pantalla, así que no se nota.
+static func with_lods(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh == null or mesh.get_surface_count() == 0:
+		return mesh
+	var importer := ImporterMesh.new()
+	for surface in mesh.get_surface_count():
+		var flags: int = mesh.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(surface), [], {}, mesh.surface_get_material(surface), "", flags)
+	importer.generate_lods(25.0, 60.0, [])
+	var result := importer.get_mesh()
+	return result if result and result.get_surface_count() == mesh.get_surface_count() else mesh
 
 
 ## Malla original del .glb (se instancia una vez por personaje y se guarda todo).
