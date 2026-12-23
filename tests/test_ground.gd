@@ -186,3 +186,27 @@ func test_shaders_avoid_nan_math() -> void:
 			assert_eq(any.search_all(line).size(), safe.search_all(line).size(), "%s: pow con base sin acotar: %s" % [file, line.strip_edges()])
 			if line.contains("atan("):
 				assert_true(line.contains("+ 0.00001") or line.contains("STROKE_WIND"), "%s: atan puede recibir (0, 0): %s" % [file, line.strip_edges()])
+
+
+## v1.0: el suelo del bosque usa dos triángulos donde un bloque no cambia por dentro y
+## guarda la rejilla fina en el borde de los caminos.
+func test_forest_ground_blocks_keep_detail_only_at_edges() -> void:
+	var row := ForestDecor.GROUND_BLOCK + 1
+	var flat := PackedColorArray()
+	var edge := PackedColorArray()
+	var heights := PackedFloat32Array()
+	for iz in row:
+		for ix in row:
+			flat.append(Color(0.0, 0.5, 0.3, 0.0))
+			# Un camino que entra por la mitad del bloque (borde en 0,42–0,56).
+			edge.append(Color(1.0 if ix >= 2 else 0.0, 0.5, 0.3, 0.0))
+			heights.append(0.0)
+	assert_true(ForestDecor._block_is_smooth(flat, heights, row, 0, 0, ForestDecor.GROUND_BLOCK), "un bloque liso va con dos triángulos")
+	assert_false(ForestDecor._block_is_smooth(edge, heights, row, 0, 0, ForestDecor.GROUND_BLOCK), "el borde de un camino guarda el detalle")
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iz in row:
+		for ix in row:
+			tool.add_vertex(Vector3(ix, 0, iz))
+	ForestDecor._ground_block(tool, flat, heights, row, 0, 0, ForestDecor.GROUND_BLOCK)
+	assert_eq(tool.commit().surface_get_arrays(0)[Mesh.ARRAY_INDEX].size(), 6, "un bloque liso son 2 triángulos (antes 32)")

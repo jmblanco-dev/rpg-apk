@@ -518,3 +518,27 @@ Antes y después en `.preview/{before,after}_dragon_*.png` (`tools/preview/captu
 
 Daños, tiempos y alcances, sin cambios. `_begin_roots` y `_begin_pulse` quitan antes los avisos
 que quedaran. Sin verificar en Android.
+
+## 22. Golpe en los enemigos y suelo más ligero
+
+**Golpe en los enemigos normales.** Revisado: ya tenían todo lo que se pensaba añadir
+(pausa de impacto según el peso del arma, retroceso, aplastado y balanceo en cada
+animador, destello, número y acercamiento de cámara en los críticos fuertes). Sin cambios.
+
+**Suelo del bosque por bloques.** `ForestDecor._ground` agrupa la rejilla de 0,5 m en bloques
+de 2 m. Un bloque va con dos triángulos si su interpolación reproduce cada punto fino; si
+no, se parte en cuartos (1 m) y, si hace falta, llega a la celda fina. La comparación es
+sobre lo que pinta `shaders/ground.gdshader` (sus cortes: camino desde 0,3, manchas en
+0,56–0,6, hierba clara suave) y la altura casi exacta, para que no haya grietas.
+
+| Suelo visible (`measure_combat --census --detail`, sólo nodos Ground) | Antes | Ahora |
+|---|---|---|
+| Lo alto (28, −94) | 14 336 tri (7 trozos) | 7 512 (6) |
+| Cascada (40, −84) | 12 288 (6) | 6 462 (6) |
+| Trigal (24, −80) | 16 384 (8) | 7 574 (7) |
+| Higuera 3 (−40, −30) | 16 384 (8) | 6 882 (6) |
+
+Unos 2 048 → 1 100–1 250 triángulos por trozo: de 6 000 a 9 000 menos por escena (un 7 %
+aprox.). Las cifras de la escena entera varían mucho entre tomas (enemigos, encuadre), por
+eso se mide sólo el suelo. Inspeccionado visualmente (`.preview/place_g{b,a}_*.png`: mismo
+borde de caminos y manchas). Probado (unitaria). Sin verificar en Android.

@@ -29,6 +29,15 @@ const ROCK_VARIANTS := 2
 const DEAD_VARIANTS := 2
 const CRAG_VARIANTS := 2
 const GROUND_STEP := 0.5
+## v1.0: el suelo va por bloques de 4 × 4 celdas (2 m); los que no cambian de verdad dentro
+## se dibujan con dos triángulos (`_block_is_smooth`). Tolerancias de cada canal.
+const GROUND_BLOCK := 4
+const GROUND_PATH_TOLERANCE := 0.02
+const GROUND_TINT_TOLERANCE := 0.05
+const GROUND_PATCH_TOLERANCE := 0.12
+## Hierba clara: grass_base y grass_light sólo se separan ~0,1; 0,2 de esa mezcla son ~5/255.
+const GROUND_LIGHT_TOLERANCE := 0.2
+const GROUND_HEIGHT_TOLERANCE := 0.01
 const TREES_PER_M2 := 0.05
 ## Intentos por m² (v0.68.0): sólo cuajan en proporción a PropFactory.meadow.
 const TUFTS_PER_M2 := 0.55
@@ -657,6 +666,8 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 	var row := cells + 1
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var colors := PackedColorArray()
+	var heights := PackedFloat32Array()
 	for iz in row:
 		for ix in row:
 			var x := origin.x + ix * GROUND_STEP
@@ -671,17 +682,19 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 			var variation := noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var patches := noise.get_noise_2d(x * 2.2 + 100.0, z * 2.2) * 0.5 + 0.5
 			var outside := clampf(maxf(absf(x) - half.x, absf(z) - half.y) / 3.5, 0.0, 0.85)
-			tool.set_color(Color(path, variation, patches, outside))
-			tool.add_vertex(Vector3(x, ground_height(x, z, noise), z))
-	for iz in cells:
-		for ix in cells:
-			var i := iz * row + ix
-			tool.add_index(i)
-			tool.add_index(i + 1)
-			tool.add_index(i + row)
-			tool.add_index(i + 1)
-			tool.add_index(i + row + 1)
-			tool.add_index(i + row)
+			var color := Color(path, variation, patches, outside)
+			var height := ground_height(x, z, noise)
+			colors.append(color)
+			heights.append(height)
+			tool.set_color(color)
+			tool.add_vertex(Vector3(x, height, z))
+	# v1.0: bloques de GROUND_BLOCK × GROUND_BLOCK celdas. Si dos triángulos reproducen el
+	# bloque (color y altura de cada punto de la rejilla fina, por interpolación), van dos;
+	# si no (borde de camino, orilla, talud), se parte en cuatro y se prueba otra vez. Mismo aspecto, muchos
+	# menos triángulos: en el bosque casi todo es suelo llano con manchas suaves.
+	for bz in range(0, cells, GROUND_BLOCK):
+		for bx in range(0, cells, GROUND_BLOCK):
+			_ground_block(tool, colors, heights, row, bx, bz, GROUND_BLOCK)
 	tool.generate_normals()
 	var ground := MeshInstance3D.new()
 	ground.name = "Ground"
@@ -689,6 +702,62 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 	ground.material_override = materials[&"ground"]
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return ground
+
+
+## Un bloque de `size` × `size` celdas: dos triángulos si basta; si no, sus cuatro cuartos
+## (y así hasta la celda de la rejilla fina).
+static func _ground_block(tool: SurfaceTool, colors: PackedColorArray, heights: PackedFloat32Array, row: int, bx: int, bz: int, size: int) -> void:
+	if size == 1 or _block_is_smooth(colors, heights, row, bx, bz, size):
+		_quad(tool, bz * row + bx, size, row)
+		return
+	var half := size / 2
+	for dz in [0, half]:
+		for dx in [0, half]:
+			_ground_block(tool, colors, heights, row, bx + dx, bz + dz, half)
+
+
+## Dos triángulos de `size` celdas cuya esquina de arriba a la izquierda es el vértice `i`.
+static func _quad(tool: SurfaceTool, i: int, size: int, row: int) -> void:
+	var right := i + size
+	var down := i + size * row
+	tool.add_index(i)
+	tool.add_index(right)
+	tool.add_index(down)
+	tool.add_index(right)
+	tool.add_index(down + size)
+	tool.add_index(down)
+
+
+## ¿Basta con dos triángulos para este bloque? Compara cada punto de la rejilla fina con
+## lo que daría la interpolación bilineal de las cuatro esquinas (la GPU interpola por
+## triángulo, casi igual en un cuadrado tan pequeño). El canal del camino es el que dibuja
+## el borde, así que es el más estricto; la altura, casi exacta (sin grietas en las juntas).
+static func _block_is_smooth(colors: PackedColorArray, heights: PackedFloat32Array, row: int, bx: int, bz: int, n: int) -> bool:
+	var i00 := bz * row + bx
+	var i10 := i00 + n
+	var i01 := i00 + n * row
+	var i11 := i01 + n
+	for dz in n + 1:
+		for dx in n + 1:
+			var u := float(dx) / n
+			var v := float(dz) / n
+			var i := i00 + dz * row + dx
+			var expected := colors[i00].lerp(colors[i10], u).lerp(colors[i01].lerp(colors[i11], u), v)
+			var actual := colors[i]
+			# Se compara lo que pinta shaders/ground.gdshader, no el valor en bruto: fuera
+			# del camino (< 0,3) no hay borde; las manchas tienen el corte en 0,56–0,6.
+			if maxf(actual.r, expected.r) > 0.3 and absf(actual.r - expected.r) > GROUND_PATH_TOLERANCE:
+				return false
+			if absf(smoothstep(0.35, 0.75, actual.g) - smoothstep(0.35, 0.75, expected.g)) > GROUND_LIGHT_TOLERANCE:
+				return false
+			if absf(smoothstep(0.56, 0.6, actual.b) - smoothstep(0.56, 0.6, expected.b)) > GROUND_PATCH_TOLERANCE:
+				return false
+			if absf(actual.a - expected.a) > GROUND_TINT_TOLERANCE:
+				return false
+			var height := lerpf(lerpf(heights[i00], heights[i10], u), lerpf(heights[i01], heights[i11], u), v)
+			if absf(heights[i] - height) > GROUND_HEIGHT_TOLERANCE:
+				return false
+	return true
 
 
 ## Altura del suelo: llano dentro del mapa; fuera, un talud y lomas (como ArenaBuilder).
