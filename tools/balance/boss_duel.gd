@@ -1,0 +1,235 @@
+extends SceneTree
+## Duelo de un bot contra los jefes de la región 1 (v1.0). Sirve para ver, antes de jugarlo,
+## si el ajuste ×1,4 deja a algún jefe demasiado fácil o injusto.
+##
+## El bot se acerca, ataca sin parar, lanza sus habilidades y bebe una poción de vida por
+## debajo del 45 %. Con «esquiva», además, rueda en cuanto pisa un aviso del jefe (las
+## marcas y franjas del suelo); sin ella, aguanta todo lo que le caiga. Un jugador de verdad
+## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
+## los atributos repartidos; sin talentos (cota prudente).
+##
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N]
+
+const SAVE_DIR := "user://tests/duel_save"
+const LIMIT_SECONDS := 240.0
+## [jefe, nivel del héroe en esa pelea (docs/REGION1.md y xp_budget)].
+const FIGHTS := [[&"withered_root", 7], [&"slime_king", 9], [&"ash_stag", 10], [&"sylvaryn", 12]]
+const BUILDS := {
+	"dagas": {"weapon": &"twin_daggers", "armor": [&"rogue_hood", &"rogue_jerkin", &"rogue_gloves", &"rogue_breeches", &"rogue_boots"], "split": {&"agility": 0.6, &"vitality": 0.4}},
+	"espada": {"weapon": &"knight_sword", "armor": [&"squire_helm", &"squire_plate", &"squire_gauntlets", &"squire_greaves", &"squire_sabatons"], "split": {&"strength": 0.5, &"vitality": 0.5}},
+}
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var runs := 2
+	var runs_at := args.find("--runs")
+	if runs_at >= 0 and runs_at + 1 < args.size():
+		runs = int(args[runs_at + 1])
+	var only := args[0] if args.size() > 0 and not args[0].begins_with("--") else ""
+	print("Jefe | nivel | equipo | esquiva | resultado | tiempo | vida perdida (máx. de un golpe) | pociones | vida del jefe | esquivas · avisos | ataques · golpes al jefe | golpeado por")
+	for fight: Array in FIGHTS:
+		if only != "" and String(fight[0]) != only:
+			continue
+		for build: String in BUILDS:
+			if args.has("--build") and args[args.find("--build") + 1] != build:
+				continue
+			for dodging in [true, false]:
+				for run in runs:
+					var r: Dictionary = await _duel(fight[0], fight[1], build, dodging)
+					print("%s | %d | %s | %s | %s | %.0f s | %d %% (%d %%) | %d | %d %% | %d · %d | %d · %d | %s" % [fight[0], fight[1], build, "sí" if dodging else "no",
+						r.result, r.time, r.lost, r.biggest, r.potions, r.boss_left, r.dodges, r.warned, r.swings, r.landed, r.sources])
+	quit()
+
+
+func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -> Dictionary:
+	var build: Dictionary = BUILDS[build_name]
+	GameSession.use_storage(SAVE_DIR)
+	GameSession.delete_hero()
+	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
+	var story := GameSession.progression.story
+	for quest_id in StoryProgress.PROLOGUE_QUESTS + [&"arena_bram"]:
+		story.profile.story["done"][String(quest_id)] = true
+	for quest_id in StoryProgress.REGION_ONE_STORY:
+		story.profile.story["done"][quest_id] = true
+	for milestone: StringName in StoryFeatures.MILESTONES:
+		story.reach(milestone)
+	story.set_location("plaza")
+	GameSession.save_now()
+	change_scene_to_file("res://scenes/main/main.tscn")
+	for i in 60:
+		await process_frame
+	var main := current_scene
+	var hud := main.get_node("HUD")
+	hud.dialogue.skip_all()
+	var hero := main.get_node("Player") as Player
+	var progression := hero.progression
+	while progression.profile.level < level:
+		progression.grant_xp(200)
+	# Equipo poco común de su nivel y atributos repartidos.
+	var inventory := progression.inventory
+	for id: StringName in [build.weapon] + build.armor:
+		var item := GearItem.create(id, WeaponQuality.Grade.UNCOMMON, "", level)
+		inventory.add(item)
+		inventory.equip(item)
+	var points := progression.attributes.points_available()
+	var changes := {}
+	var left := points
+	for attribute: StringName in build.split:
+		changes[attribute] = int(points * build.split[attribute])
+		left -= changes[attribute]
+	changes[build.split.keys()[0]] += left
+	progression.attributes.apply(changes)
+	for i in 20:
+		await process_frame
+		hud.dialogue.skip_all()
+	hero.health.heal(hero.health.max_health)
+	# Ningún otro enemigo: sólo el jefe, a 7 m.
+	for node in get_nodes_in_group(&"enemies"):
+		node.queue_free()
+	main.get("spawner").set_process(false)
+	main.get("spawner").set_physics_process(false)
+	# Un claro: un sitio sin nada sólido a 9 m a la redonda (en la plaza hay muros y el altar).
+	var spot := _clearing(hero)
+	hero.global_position = spot
+	(main.get_node("Camera") as IsoCamera).snap_to_target()
+	await physics_frame
+	var boss: Enemy = main.get("spawner").spawn_special(load("res://scenes/enemies/%s.tscn" % boss_id), 0.0, spot + Vector3(0, 0, -6), false)
+	var max_hp := float(hero.health.max_health)
+	var hp_before := float(hero.health.current)
+	var lost := 0.0
+	var biggest := 0.0
+	var potions := 0
+	var time := 0.0
+	var result := "tiempo"
+	var dodge_wait := 0.0
+	var dodges := 0
+	var warned := 0
+	var boss_left := 100
+	# Quién pega: el jefe o su séquito.
+	var sources := {}
+	var tally := {"swings": 0, "landed": 0}
+	hero.combat.attack_started.connect(func(_t, _d, _f, _c) -> void:
+		tally.swings += 1)
+	hero.combat.hit_dealt.connect(func(enemy: Enemy, _c, _k) -> void:
+		if enemy == boss:
+			tally.landed += 1)
+	hero.health.damaged.connect(func(amount: int, from: Vector3) -> void:
+		var key := "jefe" if is_instance_valid(boss) and from.distance_to(boss.global_position) < 4.0 else "otros"
+		sources[key] = sources.get(key, 0) + amount)
+	while time < LIMIT_SECONDS:
+		await physics_frame
+		var delta := 1.0 / Engine.physics_ticks_per_second
+		time += delta
+		hud.dialogue.skip_all()
+		var hp := float(hero.health.current)
+		if hp < hp_before:
+			lost += hp_before - hp
+			biggest = maxf(biggest, hp_before - hp)
+		hp_before = hp
+		if hero.health.is_dead:
+			result = "muere"
+			break
+		if not is_instance_valid(boss) or boss.health.is_dead:
+			result = "gana"
+			boss_left = 0
+			break
+		boss_left = int(100.0 * boss.health.current / boss.health.max_health)
+		if hp < max_hp * 0.45 and progression.potions.count(PotionBelt.HEALTH) > 0:
+			if hero.drink(PotionBelt.HEALTH) == "":
+				potions += 1
+		dodge_wait -= delta
+		var danger := _danger_at(boss, hero.global_position) if dodging else Vector3.INF
+		var to_boss := boss.global_position - hero.global_position
+		to_boss.y = 0.0
+		var move := Vector3.ZERO
+		if danger.is_finite():
+			warned += 1
+		if danger.is_finite() and dodge_wait <= 0.0:
+			dodges += 1
+			var away := hero.global_position - danger
+			away.y = 0.0
+			if away.length() < 0.2:
+				away = to_boss.cross(Vector3.UP)
+			move = away.normalized()
+			_steer(hero, move)
+			hero.request_dodge()
+			dodge_wait = 0.5
+			hero.set_attack_pressed(false)
+			continue
+		if danger.is_finite():
+			var away := hero.global_position - danger
+			away.y = 0.0
+			move = away.normalized() if away.length() > 0.2 else to_boss.cross(Vector3.UP).normalized()
+		elif not hero.combat.is_target_in_reach():
+			move = to_boss.normalized()
+		_steer(hero, move)
+		var close := hero.combat.is_target_in_reach()
+		hero.set_attack_pressed(close and not danger.is_finite())
+		if close and not danger.is_finite():
+			hero.request_skill(PlayerSkill.Slot.MAIN)
+			hero.request_skill(PlayerSkill.Slot.SECONDARY)
+	_steer(hero, Vector3.ZERO)
+	hero.set_attack_pressed(false)
+	return {"result": result, "time": time, "lost": int(100.0 * lost / max_hp), "biggest": int(100.0 * biggest / max_hp), "potions": potions, "boss_left": boss_left, "dodges": dodges, "warned": warned, "sources": str(sources), "swings": tally.swings, "landed": tally.landed}
+
+
+## El centro del aviso del jefe que pisa el héroe (INF si ninguno). Los avisos son planos
+## en el suelo (marcas, franjas) que el jefe coloca por su cuenta (`top_level`).
+func _danger_at(boss: Enemy, at: Vector3) -> Vector3:
+	if not is_instance_valid(boss):
+		return Vector3.INF
+	for node in boss.find_children("*", "MeshInstance3D", true, false):
+		var mesh := node as MeshInstance3D
+		if mesh.name == &"BlobShadow" or not mesh.is_visible_in_tree() or not (mesh.mesh is PlaneMesh or mesh.mesh is QuadMesh):
+			continue
+		var local := mesh.global_transform.affine_inverse() * at
+		var box := mesh.mesh.get_aabb().grow(0.5)
+		if absf(local.x) <= maxf(absf(box.position.x), absf(box.end.x)) and absf(local.z) <= maxf(absf(box.position.z), absf(box.end.z)) and absf(local.y) < 2.0:
+			return mesh.global_position
+	return Vector3.INF
+
+
+## El punto más cercano al héroe sin decorado sólido en 9 m (rayos en 16 direcciones).
+func _clearing(hero: Player) -> Vector3:
+	var origin := hero.global_position
+	for ring in range(0, 60, 3):
+		for k in maxi(1, ring * 2):
+			var angle := TAU * k / maxi(1, ring * 2)
+			var c := origin + Vector3(cos(angle), 0, sin(angle)) * ring
+			var clear := true
+			for d in 16:
+				var dir := Vector3(cos(TAU * d / 16.0), 0, sin(TAU * d / 16.0))
+				if not WorldQuery.has_line_of_sight(hero, c, c + dir * 9.0):
+					clear = false
+					break
+			if clear:
+				return c
+	return origin
+
+
+## Mueve el héroe como el joystick: las acciones de movimiento con su fuerza.
+func _steer(hero: Player, direction: Vector3) -> void:
+	var camera := hero.get_viewport().get_camera_3d()
+	var right := Vector3.RIGHT
+	var forward := Vector3.FORWARD
+	if camera:
+		right = Vector3(camera.global_basis.x.x, 0, camera.global_basis.x.z).normalized()
+		forward = Vector3(-camera.global_basis.z.x, 0, -camera.global_basis.z.z).normalized()
+	var x := direction.dot(right)
+	var y := -direction.dot(forward)
+	_press(InputSetup.MOVE_RIGHT, maxf(x, 0.0))
+	_press(InputSetup.MOVE_LEFT, maxf(-x, 0.0))
+	_press(InputSetup.MOVE_DOWN, maxf(y, 0.0))
+	_press(InputSetup.MOVE_UP, maxf(-y, 0.0))
+
+
+func _press(action: StringName, strength: float) -> void:
+	if strength > 0.01:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)

@@ -677,3 +677,72 @@ algo más de línea de contorno en la cara. Probado (unitaria y prueba del juego
 verificar en Android.
 
 La cabeza de la pícara (`Rogue_Head`, 982) no baja: no se le generan niveles. Queda así.
+
+## 29. Pantallas en 4:3, 16:9 y 20:9
+
+Las 15 pantallas en tableta 4:3 (960 × 720), móvil 16:9 (1280 × 720) y móvil alargado 20:9
+(1600 × 720), con `capture_place --size`. En 20:9 todo bien. En 4:3 y 16:9:
+- **Equipo:** los filtros por ranura bajaban a una segunda fila y la mochila se quedaba en
+  tres columnas. La tarjeta del héroe se estrecha en pantallas estrechas (450 → hasta 300 px)
+  y los filtros son algo más compactos: en 16:9, una fila; en 4:3, cuatro columnas de
+  mochila (el anillo aún baja de fila).
+- **Sets:** las habilidades del arma se cortaban («Danza de sombras / Ejec»). Si no caben,
+  van una por línea.
+
+Inspeccionado visualmente en los tres tamaños. Sin verificar en Android.
+
+## 30. Duelo de jefes (bot) con el ajuste ×1,4
+
+`tools/balance/boss_duel.gd`: un bot pelea contra cada jefe con el nivel de su zona,
+equipo poco común de ese nivel y los atributos repartidos (sin talentos). Dos maneras:
+esquivando cada aviso del suelo o sin esquivar nada. Dos peleas por caso.
+
+| Jefe (nivel) | Sin esquivar | Esquivando | Golpe más fuerte |
+|---|---|---|---|
+| Raíz Apagada (7) | gana en 15–19 s, pierde 38–47 % | 29–34 s, 5–10 % | 10 % |
+| Rey Limo (9) | 11–13 s, 15–30 % | 25–47 s, 13–19 % | 7 % |
+| Ciervo de Ceniza (10) | 9–43 s, 19–75 % | 67–154 s, 20–30 % | 6 % |
+| Sylvaryn (12) | 30–37 s, 27–44 % | 36–52 s, 4–10 % | 5 % |
+
+Ningún jefe gana nunca, ni al bot que no esquiva. Es el mismo síntoma del §2 («5–6 % por
+golpe, caen en 15–30 s»): el ×1,4 no lo ha cambiado. **Sin aplicar**: cambiar la vida o el
+daño de los jefes es un cambio de equilibrio y lo decide el usuario.
+
+Al montarlo salió que en la Plaza el héroe no puede golpear a un jefe al otro lado de un
+murete aunque lo toque (línea de visión). Es correcto; el bot pelea en un claro.
+
+## 31. Calidad gráfica: Baja y Media más ligeras
+
+Antes, Baja sólo quitaba hierba y sombras: en la tercera higuera pasaba de 97 764 a 72 962
+triángulos y apenas bajaban las llamadas. Ahora, además, Baja y Media cambian antes a las
+versiones ligeras de los modelos (`GraphicsSettings.lod_threshold`: 4 px, 2 px y 1 px).
+
+| Tercera higuera | Alta | Media | Baja |
+|---|---|---|---|
+| Triángulos | 95 892 | 82 014 | 66 755 |
+| Llamadas (escena + sombras) | 144 + 46 | 142 + sombras | 131 + 0 |
+
+Baja dibuja además la mitad de píxeles (620 px de alto frente a 900). La Plaza en Alta, con
+la vista ancha, oscila entre 146 y 151 llamadas contando el HUD.
+
+## 32. Tiempos de carga
+
+`tools/region/load_times.gd` mide cuánto tarda en montarse cada lugar (Mac M1 Max).
+
+| Lugar | Antes (frío · otra vez) | Ahora |
+|---|---|---|
+| Plaza | 2 121 · 548 ms | 633 · 585 ms |
+| Bosque | 3 733 · 3 509 ms | 4 952 · 2 921 ms |
+| Cueva, templo, guarida, gruta | 0,6–1,2 s | igual |
+
+En el bosque, los campamentos eran 1,6 s de 3,7: cada enemigo montaba su modelo dos veces
+(al entrar en escena con los colores por defecto y otra en `apply_data`). Ahora una:
+lobo 8,1 → 4,2 ms, escarabajo 6,0 → 2,2, limo 2,1 → 0,9. El primer bosque en frío varía
+mucho entre pasadas (lectura de disco). Quedan: construir el mapa (~0,9 s), los
+campamentos (~1,0 s) y precalentar sombreadores (~0,5 s).
+
+## 33. Cabeza de la pícara
+
+El recuento de 982 triángulos sumaba dos pasadas (malla y contorno). El modelo del héroe
+en el juego son unos 2 550 triángulos por pasada (cuerpo 1 607, cabeza 491): dentro del
+presupuesto de 3 000. Sin cambios.
