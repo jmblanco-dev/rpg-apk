@@ -67,9 +67,14 @@ la mano y se fotografía sola, con fondo transparente (128 px). El eje largo de 
 va en diagonal y su cara ancha mira a la cámara. El escudo o la otra daga van detrás.
 
 ```
-/Applications/Godot.app/Contents/MacOS/Godot --path . -s res://tools/preview/render_weapon_icons.gd [-- <variant_id>]
+tools/godot_bg.sh --path . -s res://tools/preview/render_weapon_icons.gd [-- <variant_id>]
 godot --headless --path . --import
 ```
+
+`tools/godot_bg.sh` lanza Godot en segundo plano. Las herramientas de `tools/preview`
+minimizan su ventana nada más abrirse y dibujan igual (`background_window.gd`). Si Godot
+se pone delante, el foco vuelve a la app que se estaba usando. Las pruebas
+(`--headless`) no abren ventana.
 
 Hay que repetirlo al añadir o cambiar el aspecto de un arma. `ItemIcon` usa estos PNG si
 el arma no trae su propio `icon` (y si no hay PNG, el glifo dibujado de su estilo).

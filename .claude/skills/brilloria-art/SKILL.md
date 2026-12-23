@@ -12,13 +12,14 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
 
 1. Antes de tocar nada, fotografía lo que existe (sirve de referencia):
    ```bash
-   /Applications/Godot.app/Contents/MacOS/Godot --path . -s res://tools/preview/render_preview.gd -- <qué> [id] [opciones]
+   tools/godot_bg.sh --path . -s res://tools/preview/render_preview.gd -- <qué> [id] [opciones]
    ```
    `<qué>`: `hero [aspecto]`, `weapon <variant_id|all>`, `armor <id,id…>`, `enemy <id|all>`,
    `npc <bram|rama|pip|sefi|all>`, `node <res://….gd|.tscn>` (un modelo nuevo antes de
    meterlo en una escena). Opciones: `--weapon`, `--armor`, `--quality 0-5`, `--anim <clip>`,
    `--time <s>`, `--female`, `--look <aspecto>`, `--cell <px>`, `--out <carpeta>`.
-   Sin `--headless` (no dibujaría): abre una ventanita y tarda menos de un segundo por hoja.
+   Sin `--headless` (no dibujaría). `tools/godot_bg.sh` es el binario de Godot en segundo
+   plano: la ventana se abre minimizada y no quita el foco a quien esté usando el Mac.
 2. Lee el PNG con Read (`.preview/<nombre>.png`). Fila 1: frente, 3/4, perfil, espalda y
    la **isométrica del juego a tamaño real** en un móvil 1080p. Con `weapon`, fila 2: el
    arma sola desde los mismos ángulos más una vista cenital.

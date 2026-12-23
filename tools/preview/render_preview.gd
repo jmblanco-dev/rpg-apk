@@ -66,6 +66,7 @@ var _stats: String = ""
 
 
 func _initialize() -> void:
+	preload("res://tools/preview/background_window.gd").apply(self)
 	var args := OS.get_cmdline_user_args()
 	if args.is_empty() or DisplayServer.get_name() == "headless":
 		_usage("Falta <qué>." if args.is_empty() else "Sin --headless: hace falta ventana para dibujar.")

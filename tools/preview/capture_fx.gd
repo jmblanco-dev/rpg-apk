@@ -14,6 +14,7 @@ const SPOT := Vector3(70, 0, 45)
 
 
 func _initialize() -> void:
+	preload("res://tools/preview/background_window.gd").apply(self)
 	_run.call_deferred()
 
 

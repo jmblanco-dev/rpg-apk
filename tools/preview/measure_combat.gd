@@ -13,6 +13,7 @@ const SAVE_DIR := "user://tests/measure_combat"
 
 
 func _initialize() -> void:
+	preload("res://tools/preview/background_window.gd").apply(self)
 	_run.call_deferred()
 
 
