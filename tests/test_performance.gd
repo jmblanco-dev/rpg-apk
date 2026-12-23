@@ -248,6 +248,68 @@ func test_small_static_batches_bake_into_one_mesh_per_cell() -> void:
 	root.free()
 
 
+## v1.0: con `shadow_cell`, las piezas no proyectan sombra cada una: una malla «sólo
+## sombra» por celda lleva los triángulos de todas (también lo que se mece), en su sitio.
+func test_batch_shadows_go_in_one_proxy_per_cell() -> void:
+	var root := Node3D.new()
+	var batch := MeshBatcher.new()
+	batch.bake_cell = 20.0
+	batch.shadow_cell = 40.0
+	var mesh := PropFactory.blob_lite(1, 0.2)
+	var soup := MeshBatcher.triangle_soup(mesh)
+	batch.add(mesh, ToonMaterials.vertex_colored(0.25, true), Transform3D(Basis(), Vector3(3, 0, 3)))
+	batch.add(mesh, ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.FOLIAGE, 0.25, true), Transform3D(Basis(), Vector3(10, 0, 3)))
+	batch.add(mesh, ToonMaterials.vertex_colored(0.25, true), Transform3D(Basis(), Vector3(60, 0, 3)))
+	batch.add(mesh, ToonMaterials.vertex_colored(), Transform3D(Basis(), Vector3(5, 0, 5)), Color.WHITE, false)
+	batch.commit(root)
+	var proxies: Array = []
+	var casting := 0
+	for node in root.get_children():
+		var geo := node as GeometryInstance3D
+		if geo.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			proxies.append(geo)
+		elif geo.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casting += 1
+	assert_eq(proxies.size(), 2, "una malla de sombra por celda de 40 m (dos celdas)")
+	assert_eq(casting, 0, "las piezas visibles ya no proyectan sombra")
+	var near := proxies[0] as MeshInstance3D if (proxies[0] as MeshInstance3D).get_aabb().position.x < 40.0 else proxies[1] as MeshInstance3D
+	var vertices: PackedVector3Array = near.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	assert_eq(vertices.size(), soup.size() * 2, "la quieta y la que se mece; la que no daba sombra, no")
+	assert_true(vertices[0].is_equal_approx(soup[0] + Vector3(3, 0, 3)) or vertices[0].is_equal_approx(soup[0] + Vector3(10, 0, 3)), "cada pieza en su sitio")
+	root.free()
+
+
+## v1.0: un trozo del bosque proyecta toda su sombra con una malla (antes una por variante
+## de copa, pino y el sólido fundido).
+func test_forest_chunk_casts_one_shadow() -> void:
+	var decor := ForestDecor.new()
+	var ground := ShaderMaterial.new()
+	ground.shader = ArenaBuilder.GROUND_SHADER
+	decor.materials = {
+		&"solid": ToonMaterials.vertex_colored(0.25, true),
+		&"solid_merged": ToonMaterials.vertex_colored(0.25, true),
+		&"foliage": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.FOLIAGE, 0.25, true),
+		&"grass": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS),
+		&"flat": ToonMaterials.vertex_colored(),
+		&"contact": ToonMaterials.contact_shadow(),
+		&"ground": ground,
+	}
+	decor.prepare()
+	var chunk: Dictionary = decor.build(Vector2i(-2, -2))
+	var node := chunk["node"] as Node3D
+	var proxies := 0
+	var casting := 0
+	for geo in node.find_children("*", "GeometryInstance3D", true, false):
+		var setting := (geo as GeometryInstance3D).cast_shadow
+		if setting == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			proxies += 1
+		elif setting != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			casting += 1
+	assert_eq(proxies, 1, "una malla de sombra por trozo")
+	assert_eq(casting, 0, "ni copas ni sólido proyectan la suya")
+	node.free()
+
+
 ## v1.0: en el juego (silueta) las mallas con piel del héroe se cambian por una versión
 ## ligera; al quitar la silueta (retratos, vistas previas) vuelve la entera.
 func test_game_hero_swaps_to_light_meshes() -> void:

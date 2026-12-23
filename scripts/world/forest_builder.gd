@@ -125,10 +125,15 @@ var sap_gates: Dictionary = {}
 ## MeshBatcher.bake_cell): la cascada bajó de 156 a 134 llamadas de dibujo. Sólo en el
 ## bosque: en la cueva, con pocas piezas, subían los triángulos más que bajaban las llamadas.
 const BAKE_CELL := 20.0
+## Lado de las celdas de las mallas «sólo sombra» del decorado colocado (v1.0,
+## MeshBatcher.shadow_cell). Las sombras llegan a 36 m de la cámara: con celdas de 40 m
+## entran 3–4 en vez de 7 con las de 20.
+const SHADOW_CELL := 40.0
 
 
 func build() -> void:
 	_batch.bake_cell = BAKE_CELL
+	_batch.shadow_cell = SHADOW_CELL
 	var half := RegionOne.HALF_EXTENTS
 	half_size = maxf(half.x, half.y)
 	ground_extent = half_size + ForestDecor.OUTER

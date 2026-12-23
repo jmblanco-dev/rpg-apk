@@ -971,3 +971,49 @@ nuevas: tercer anillo del pulso, raíces y coletazo en la Penumbra):
 - nada queda tapado por el HUD.
 
 Inspeccionado visualmente; sin probar en Android.
+
+## 42. Tercera higuera: sombras del decorado en una malla
+
+**Triángulos, ya dentro.** `measure_combat.gd` en la pelea de la tercera higuera
+(−40, −30):
+- sin enemigos, 79 992 triángulos;
+- con un grupo de cinco, 88 128;
+- el tope es 100 000.
+
+El suelo por bloques (§20) y el héroe ligero (§26) lo dejaron bajo el presupuesto. Lo que
+se pasaba eran las **llamadas**: 129 + 46 de sombras con el grupo. Nueva opción
+`--shadow-split`: apaga la sombra de cada grupo de objetos y mide cuántas se van.
+
+| De dónde | Antes | Ahora |
+|---|---|---|
+| Trozos del bosque (`ForestDecor`): sólido fundido + pino, pino seco y dos copas, cada uno su sombra | 25 | 11 (una por trozo) |
+| Decorado colocado (`MeshBatcher`): una por malla y celda | 8 | 5 (una por celda de 40 m) |
+| Higuera, nudos de corrupción, atajos | 12 | 11 |
+| **Total de sombras** | **45** | **27** |
+
+La pelea con cinco enemigos pasa de 175 a unas 160 llamadas (~132 + 28).
+
+**Cómo:**
+- Las piezas visibles ya no proyectan sombra. La proyecta una malla «sólo sombra»
+  (`SHADOWS_ONLY`) con los triángulos de todas, quietas y con viento:
+  - en el bosque, una por trozo (`ForestDecor._shadow_proxy`);
+  - en el decorado colocado, una por celda (`MeshBatcher.shadow_cell`, sólo en el bosque).
+- La sombra de las copas no se mece; el vaivén es de centímetros. En las capturas de
+  antes y después (higuera 3 y el bosque en (10, 40)) se ve igual.
+- Las mallas salen de `MeshBatcher.triangle_soup`: los triángulos de cada malla sin
+  índices, calculados una vez por malla. Cada pieza se transforma con una sola operación
+  nativa (`Transform3D * PackedVector3Array`).
+- Primeros intentos descartados:
+  - vértice a vértice en GDScript costaba ~0,4 s al cargar el bosque;
+  - con `SurfaceTool.append_from`, lo mismo.
+- Ahora la carga queda en 2,23–2,25 s en la segunda pasada (antes 2,10–2,20, dentro del
+  ruido).
+- En frío, el bosque tarda hoy 4,2–4,6 s también sin el cambio: los 2,1–2,4 s de §36 eran
+  con el equipo en otro estado.
+- `ForestDecor` precalcula sus mallas en `prepare` (en el hilo principal), y los hilos de
+  los trozos sólo las leen.
+- Descartado: quitar la sombra de las piedrecitas de `ForestChunks`. Es el generador de
+  prueba de la fase 2 y el bosque no lo usa.
+
+Pruebas: dos unitarias nuevas (una malla de sombra por celda y por trozo; las piezas
+visibles sin sombra; cada pieza en su sitio). Sin medir en un móvil.

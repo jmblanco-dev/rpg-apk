@@ -21,6 +21,11 @@ var shadow_whole := false
 ## materiales toon de color de vértice sin viento; la dirección del contorno de cada pieza
 ## va en CUSTOM0 (outline.gdshader `use_custom`).
 var bake_cell := 0.0
+## v1.0: las sombras del decorado toon (quieto o con viento) van en una malla «sólo sombra»
+## por celda de este lado (0 = no). Cada malla de cada celda proyectaba la suya: en una
+## pelea del bosque, 8 de las 31 llamadas de sombra. La sombra no se mece (el vaivén es de
+## centímetros).
+var shadow_cell := 0.0
 ## Se llama con cada copia de material que crea la fusión, para que quien lleve los
 ## materiales del decorado (la Penumbra del bosque: ClearingBuilder._dim) la apunte también.
 var material_added: Callable
@@ -39,9 +44,17 @@ func add(mesh: Mesh, material: Material, xform: Transform3D, color: Color = Colo
 
 func commit(parent: Node3D) -> void:
 	var bakes := {}
+	var proxies := {}
 	for key: String in _batches:
 		var batch: Dictionary = _batches[key]
 		var xforms: Array = batch["xforms"]
+		if shadow_cell > 0.0 and batch["shadow"] and _proxyable(batch):
+			for xform: Transform3D in xforms:
+				var cell := Vector2i(floori(xform.origin.x / shadow_cell), floori(xform.origin.z / shadow_cell))
+				if not proxies.has(cell):
+					proxies[cell] = []
+				proxies[cell].append([batch["mesh"], xform])
+			batch["shadow"] = false
 		if cell_size <= 0.0 or xforms.size() <= split_min:
 			if bake_cell > 0.0 and _bakeable(batch):
 				_queue_bake(bakes, batch)
@@ -63,7 +76,81 @@ func commit(parent: Node3D) -> void:
 			_emit(parent, batch, xforms, batch["colors"], GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 	for key: String in bakes:
 		_emit_baked(parent, bakes[key])
+	for cell: Vector2i in proxies:
+		_emit_shadow(parent, proxies[cell])
 	_batches.clear()
+
+
+static var _shadow_mat: StandardMaterial3D
+
+
+## Material de las mallas «sólo sombra» (MeshBatcher y ForestDecor), compartido. Por las
+## dos caras: al unir piezas en espejo (escala negativa) sus caras quedan del revés. Se
+## crea la primera vez en el hilo principal.
+static func shadow_material() -> StandardMaterial3D:
+	if _shadow_mat == null:
+		_shadow_mat = StandardMaterial3D.new()
+		_shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shadow_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _shadow_mat
+
+
+## Sólo materiales toon opacos: su sombra es la de la malla tal cual.
+static func _proxyable(batch: Dictionary) -> bool:
+	var material := batch["material"] as ShaderMaterial
+	return material != null and material.shader == ToonMaterials.TOON_SHADER and batch["mesh"] is Mesh
+
+
+## Una malla sólo de sombra con todas las piezas de la celda: cada pieza es su lista de
+## triángulos sin índices (`triangle_soup`) transformada de una vez, todo en C++. Vértice a
+## vértice en GDScript costaba unos 0,3 s al cargar el bosque.
+func _emit_shadow(parent: Node3D, parts: Array) -> void:
+	var vertices := PackedVector3Array()
+	for part: Array in parts:
+		vertices.append_array((part[1] as Transform3D) * cached_soup(part[0]))
+	parent.add_child(shadow_proxy(vertices))
+
+
+static var _soups: Dictionary = {}
+
+## `triangle_soup` con caché (sólo en el hilo principal).
+static func cached_soup(mesh: Mesh) -> PackedVector3Array:
+	var id := mesh.get_instance_id()
+	if not _soups.has(id):
+		_soups[id] = triangle_soup(mesh)
+	return _soups[id]
+
+
+## Los triángulos de una malla (todas sus superficies) como lista de vértices sin índices,
+## tres por triángulo.
+static func triangle_soup(mesh: Mesh) -> PackedVector3Array:
+	var soup := PackedVector3Array()
+	for surface in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(surface)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: Variant = arrays[Mesh.ARRAY_INDEX]
+		if indices == null or (indices as PackedInt32Array).is_empty():
+			soup.append_array(vertices)
+			continue
+		for index in indices as PackedInt32Array:
+			soup.append(vertices[index])
+	return soup
+
+
+## La malla «sólo sombra» con estos triángulos (tres vértices cada uno).
+static func shadow_proxy(vertices: PackedVector3Array) -> MeshInstance3D:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	var mesh := ArrayMesh.new()
+	if not vertices.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var instance := MeshInstance3D.new()
+	instance.name = "ShadowProxy"
+	instance.mesh = mesh
+	instance.material_override = shadow_material()
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	return instance
 
 
 static func _bakeable(batch: Dictionary) -> bool:

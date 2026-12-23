@@ -77,6 +77,8 @@ func _run() -> void:
 		_census(main, camera)
 	if args.has("--casters"):
 		_casters(main, at)
+	if args.has("--shadow-split"):
+		await _shadow_split(main, base)
 	if args.has("--loose"):
 		# Mallas sueltas colgadas directamente del mapa (sin lote ni fundido).
 		var arena := main.get_node_or_null("Arena")
@@ -346,6 +348,41 @@ func _list_parts(foe: Node) -> void:
 
 ## Lo que proyecta sombra cerca del héroe (la sombra del sol cubre más que el encuadre):
 ## cada nodo con sombra, su malla, instancias y triángulos, por tamaño de caja.
+## De dónde salen las llamadas de sombra: apaga la sombra de cada grupo (por el nodo del que
+## cuelga, como en --census) y mide cuántas se van. `--shadow-split`.
+func _shadow_split(main: Node, base: Vector3i) -> void:
+	var groups := {}
+	for node in main.find_children("*", "GeometryInstance3D", true, false):
+		var geo := node as GeometryInstance3D
+		if not geo.is_visible_in_tree() or geo.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			continue
+		var key: String = _owner_key(main, geo)
+		if String(geo.get_path()).contains("Chunks"):
+			key = "Chunks · %s" % geo.get_class()
+		elif key.begins_with("@"):
+			# Sin nombre: por el nodo del que cuelga.
+			key = "%s · %s" % [String(geo.get_parent().get_path()).trim_prefix(String(main.get_path()) + "/"), geo.get_class()]
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(geo)
+	var rows := []
+	for key: String in groups:
+		var list: Array = groups[key]
+		var saved := []
+		for geo: GeometryInstance3D in list:
+			saved.append(geo.cast_shadow)
+			geo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var cost: Vector3i = await _cost()
+		for k in list.size():
+			(list[k] as GeometryInstance3D).cast_shadow = saved[k]
+		if base.z - cost.z > 0:
+			rows.append([base.z - cost.z, key, list.size()])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("Llamadas de sombra por grupo (de %d):" % base.z)
+	for row: Array in rows:
+		print("  %3d  %s (%d nodos)" % row)
+
+
 func _casters(main: Node, at: Vector3) -> void:
 	var rows := []
 	for node in main.find_children("*", "GeometryInstance3D", true, false):

@@ -87,6 +87,8 @@ var blooms_visible := false
 var obstacles: Dictionary = {}
 
 var _meshes: Dictionary = {}
+## id de malla → sus triángulos sin índices (MeshBatcher.triangle_soup), para las sombras.
+var _soups: Dictionary = {}
 var _shapes: Dictionary = {}
 var _reserved: Array[Vector2] = []
 var _avoid: Array = []  # [centro Vector2, radio]: nada de árboles (aldea, estanque, puertas…)
@@ -96,6 +98,7 @@ var _bloom_centers: Array = []  # [centro Vector2, radio menor, radio mayor]
 
 ## En el hilo principal, una vez (ChunkStreamer la llama antes del primer trozo).
 func prepare() -> void:
+	MeshBatcher.shadow_material()
 	for i in BLOB_VARIANTS:
 		_meshes[StringName("blob%d" % i)] = PropFactory.blob_lite(i)
 	for i in ROCK_VARIANTS:
@@ -126,6 +129,11 @@ func prepare() -> void:
 	# generan en hilos y la caché de MeshLod no se debe tocar desde ellos.
 	for key: StringName in _meshes:
 		_meshes[key] = MeshLod.of(_meshes[key])
+	# Triángulos de cada malla para las sombras de los trozos (_shadow_proxy). Aquí, en el
+	# hilo principal; los hilos sólo los leen.
+	_soups.clear()
+	for key: StringName in _meshes:
+		_soups[(_meshes[key] as Mesh).get_instance_id()] = MeshBatcher.triangle_soup(_meshes[key])
 	ForestLayout.glades()
 	crags(world_seed)
 	_reserved.clear()
@@ -805,8 +813,15 @@ func _add(batches: Dictionary, mesh_key: StringName, material_key: StringName, a
 
 func _pack(batches: Dictionary, parent: Node3D) -> void:
 	var solid: Array = []
+	var casters: Array = []
+	# v1.0: con el decorado sólido fundido, las sombras del trozo van todas en una malla sólo
+	# de sombra (`_shadow_proxy`).
+	var proxy := materials.has(&"solid_merged")
 	for key: String in batches:
 		var batch: Dictionary = batches[key]
+		var shadow: bool = batch["key"] == &"solid" or batch["key"] == &"foliage"
+		if shadow and proxy:
+			casters.append(batch)
 		# v1.0: el decorado sólido (no se mece) va en una malla por trozo (`_merge_solid`).
 		if batch["key"] == &"solid" and materials.has(&"solid_merged"):
 			solid.append(batch)
@@ -820,11 +835,34 @@ func _pack(batches: Dictionary, parent: Node3D) -> void:
 		var instance := MultiMeshInstance3D.new()
 		instance.multimesh = multimesh
 		instance.material_override = batch["material"]
-		var shadow: bool = batch["key"] == &"solid" or batch["key"] == &"foliage"
-		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow and not proxy else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(instance)
 	if not solid.is_empty():
-		parent.add_child(_merge_solid(solid))
+		var merged := _merge_solid(solid)
+		if proxy:
+			merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(merged)
+	if not casters.is_empty():
+		parent.add_child(_shadow_proxy(casters))
+
+
+## Sombra de todo el decorado de un trozo en una malla (v1.0). Las copas y los matorrales
+## van en un MultiMesh por variante (pino, pino seco, dos copas) porque el viento mueve cada
+## uno por su cuenta, y cada uno costaba una llamada de sombra; con el sólido, unas cinco por
+## trozo y 25 de las 45 de una pelea del bosque. Aquí sólo hacen falta las posiciones: la
+## sombra no se mece (el vaivén de las copas es de centímetros). Corre en el hilo del trozo.
+func _shadow_proxy(batches: Array) -> MeshInstance3D:
+	var vertices := PackedVector3Array()
+	for batch: Dictionary in batches:
+		var soup: PackedVector3Array = _soups[(batch["mesh"] as Mesh).get_instance_id()]
+		var buffer: PackedFloat32Array = batch["buffer"]
+		for n in int(batch["count"]):
+			var o := n * 16
+			var xform := Transform3D(Basis(Vector3(buffer[o], buffer[o + 4], buffer[o + 8]), Vector3(buffer[o + 1], buffer[o + 5], buffer[o + 9]), Vector3(buffer[o + 2], buffer[o + 6], buffer[o + 10])), Vector3(buffer[o + 3], buffer[o + 7], buffer[o + 11]))
+			vertices.append_array(xform * soup)
+	return MeshBatcher.shadow_proxy(vertices)
+
+
 
 
 ## Decorado sólido de un trozo en una sola malla (v1.0). Rocas, piedras, tocones, troncos,
@@ -1028,6 +1066,9 @@ func warm_up_node() -> Node3D:
 		sample.material_override = materials[&"solid_merged"]
 		sample.extra_cull_margin = 16384.0
 		root.add_child(sample)
+		var shadow := _shadow_proxy([{"mesh": _meshes[&"stone"], "count": 1, "buffer": PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1])}])
+		shadow.extra_cull_margin = 16384.0
+		root.add_child(shadow)
 	return root
 
 
