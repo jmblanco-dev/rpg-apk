@@ -22,7 +22,7 @@ signal enraged
 @export_group("Raíces")
 @export var roots_windup: float = 1.15
 @export var roots_radius: float = 1.15
-@export var roots_damage: int = 25
+@export var roots_damage: int = 38
 ## Brotes alrededor del jugador (más uno justo debajo); en furia, más.
 @export var roots_ring: int = 2
 @export var roots_ring_enraged: int = 4
@@ -32,7 +32,7 @@ signal enraged
 ## La marca deja de seguir al jugador este tiempo antes de salir.
 @export var emerge_lock: float = 0.55
 @export var emerge_radius: float = 2.3
-@export var emerge_damage: int = 30
+@export var emerge_damage: int = 45
 ## Cada cuántos ataques se entierra.
 @export var burrow_every: int = 3
 

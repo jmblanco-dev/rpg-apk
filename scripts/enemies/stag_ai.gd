@@ -40,13 +40,13 @@ const GUARD_STUN := 3.0
 @export var charge_speed: float = 15.0
 @export var charge_length: float = 17.0
 @export var charge_width: float = 2.4
-@export var charge_damage: int = 42
+@export var charge_damage: int = 63
 @export var crash_stun: float = 2.2
 @export_group("Barrido y pisotón")
 @export var sweep_reach: float = 1.9
 @export var sweep_radius: float = 2.3
 @export var stomp_radius: float = 3.6
-@export var stomp_damage: int = 30
+@export var stomp_damage: int = 45
 
 const SWEEP_RANGE := 4.2
 const ENRAGE_RATIO := 0.5

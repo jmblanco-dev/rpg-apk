@@ -98,6 +98,8 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	hero.global_position = spot
 	(main.get_node("Camera") as IsoCamera).snap_to_target()
 	await physics_frame
+	# El escalado de su zona (en la Plaza no hay): el jefe crece con el nivel del héroe.
+	EnemyScaling.zone_levels = Vector2i(level, level)
 	var boss: Enemy = main.get("spawner").spawn_special(load("res://scenes/enemies/%s.tscn" % boss_id), 0.0, spot + Vector3(0, 0, -6), false)
 	var max_hp := float(hero.health.max_health)
 	var hp_before := float(hero.health.current)

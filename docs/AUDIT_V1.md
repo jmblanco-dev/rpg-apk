@@ -705,8 +705,7 @@ esquivando cada aviso del suelo o sin esquivar nada. Dos peleas por caso.
 | Sylvaryn (12) | 30–37 s, 27–44 % | 36–52 s, 4–10 % | 5 % |
 
 Ningún jefe gana nunca, ni al bot que no esquiva. Es el mismo síntoma del §2 («5–6 % por
-golpe, caen en 15–30 s»): el ×1,4 no lo ha cambiado. **Sin aplicar**: cambiar la vida o el
-daño de los jefes es un cambio de equilibrio y lo decide el usuario.
+golpe, caen en 15–30 s»): el ×1,4 no lo ha cambiado. Ajuste aprobado en el §34.
 
 Al montarlo salió que en la Plaza el héroe no puede golpear a un jefe al otro lado de un
 murete aunque lo toque (línea de visión). Es correcto; el bot pelea en un claro.
@@ -746,3 +745,29 @@ campamentos (~1,0 s) y precalentar sombreadores (~0,5 s).
 El recuento de 982 triángulos sumaba dos pasadas (malla y contorno). El modelo del héroe
 en el juego son unos 2 550 triángulos por pasada (cuerpo 1 607, cabeza 491): dentro del
 presupuesto de 3 000. Sin cambios.
+
+## 34. Jefes más duros (aprobado por el usuario)
+
+| Jefe | Vida | Daño | Daños fijos |
+|---|---|---|---|
+| Raíz Apagada | 1 500 → 3 000 | 36 → 54 | raíces 25 → 38, salida 30 → 45 |
+| Rey Limo | 1 250 → 2 500 | 34 → 51 | (la onda es un 70 % del daño) |
+| Ciervo de Ceniza | 1 500 → 1 800 | 32 → 48 | embestida 42 → 63, pisotón 30 → 45 |
+| Sylvaryn | 3 200 → 6 400 | 30 → 48 | (todo sale del daño) |
+
+El Ciervo sólo sube ×1,2 de vida: con ×2 ganaba al bot que no esquiva y el que esquiva no
+lo acababa en 4 min (sus brasas ya alargan la pelea). El duelo usa ahora el escalado de la
+zona (en la Plaza no había: los jefes salían hasta un 15 % más flojos que en su sitio).
+
+Duelo del bot, dos peleas por caso (tiempo · vida perdida · pociones):
+
+| Jefe (nivel) | Sin esquivar | Esquivando |
+|---|---|---|
+| Raíz Apagada (7) | 34–37 s · 135–170 % · 2–3 | 56–70 s · 17–33 % · 0 |
+| Rey Limo (9) | 26–28 s · 60–155 % · 0–2 | 69–102 s · 51–94 % · 0–1 |
+| Ciervo de Ceniza (10) | 20–64 s · 76–203 % · 1–3 | 125–217 s · 52–72 % · 0–1 |
+| Sylvaryn (12) | 50–61 s · 75–122 % · 1–2 | 67–100 s · 4–12 % · 0 |
+
+Ahora quien no esquiva gasta sus pociones y el golpe más fuerte quita un 8–16 %. El bot
+que esquiva rueda de más y pega poco: un jugador que esquive bien acabará antes. Probado
+(unitaria y prueba del juego). **Sin jugar en Android.**
