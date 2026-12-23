@@ -246,3 +246,26 @@ func test_small_static_batches_bake_into_one_mesh_per_cell() -> void:
 			outward += 1
 	assert_true(outward > vertices.size() * 0.9, "el contorno sale hacia fuera de cada pieza (%d de %d)" % [outward, vertices.size()])
 	root.free()
+
+
+## v1.0: en el juego (silueta) las mallas con piel del héroe se cambian por una versión
+## ligera; al quitar la silueta (retratos, vistas previas) vuelve la entera.
+func test_game_hero_swaps_to_light_meshes() -> void:
+	var model := HeroModel.new()
+	model._build()
+	var full := _skinned_triangles(model)
+	model.silhouette = true
+	var light := _skinned_triangles(model)
+	assert_true(light < full * 0.5, "en el juego, menos de la mitad (%d de %d)" % [light, full])
+	model.silhouette = false
+	assert_eq(_skinned_triangles(model), full, "sin silueta, la malla entera otra vez")
+	model.free()
+
+
+func _skinned_triangles(model: HeroModel) -> int:
+	var total := 0
+	for mesh in model.get_meshes():
+		if mesh.mesh is ArrayMesh and mesh.get_parent() == model.skeleton:
+			var indices: Variant = mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX]
+			total += (indices as PackedInt32Array).size() / 3 if indices != null else 0
+	return total

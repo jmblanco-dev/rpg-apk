@@ -73,6 +73,14 @@ var _cape_time := 0.0
 ## mitad de triángulos y, a ese tamaño, se ve igual (.preview/hero_lod_*.png). Sólo el
 ## héroe del jugador: en retratos y vistas previas, que se ven grandes, se queda en 1.
 const GAME_LOD_BIAS := 0.25
+## v1.0: además, en el juego cada malla con piel se cambia por una versión ligera con este
+## tanto de sus triángulos (el nivel reducido más cercano por encima, ya generado; si la
+## malla no trae niveles, como la cabeza y el pelo, se generan). Con el contorno y la
+## silueta cada triángulo se dibuja tres veces, y el elegido por GAME_LOD_BIAS sólo
+## llegaba a la mitad. Retratos y vistas previas siguen con la malla entera.
+const GAME_DETAIL := 0.22
+## Malla entera → su versión ligera (débil: se va con la malla).
+static var _lite_cache: Dictionary = {}
 
 ## Silueta cuando algo lo tapa (v1.0): sólo el héroe del jugador, no retratos ni vistas
 ## previas. Las mallas la llevan como `material_overlay`; los destellos la sustituyen un
@@ -118,6 +126,7 @@ func _apply_silhouette() -> void:
 	for mesh in _meshes:
 		if is_instance_valid(mesh):
 			mesh.lod_bias = GAME_LOD_BIAS if silhouette else 1.0
+			_use_lite(mesh, silhouette)
 		if is_instance_valid(mesh) and (mesh.material_overlay == null or mesh.material_overlay == ToonMaterials.hero_silhouette()):
 			mesh.material_overlay = _rest_overlay(mesh)
 
@@ -826,3 +835,76 @@ func _process(delta: float) -> void:
 	var to_chest := skeleton.get_bone_global_pose(chest).basis.orthonormalized().inverse()
 	var swing := Quaternion((to_chest * Vector3.RIGHT).normalized(), _cape_angle.x) * Quaternion((to_chest * Vector3.BACK).normalized(), _cape_angle.y)
 	skeleton.set_bone_pose_rotation(_cape_bone, swing)
+
+
+# --- Malla ligera del juego (v1.0) ----------------------------------------------------
+
+## Pone (o quita) la versión ligera de una malla con piel. La entera se guarda en la meta.
+func _use_lite(mesh: MeshInstance3D, lite: bool) -> void:
+	if mesh.skin == null and mesh.get_parent() != skeleton:
+		return
+	if lite:
+		if mesh.has_meta(&"full_mesh") or mesh.mesh == null:
+			return
+		var light := lite_mesh(mesh.mesh)
+		if light != mesh.mesh:
+			mesh.set_meta(&"full_mesh", mesh.mesh)
+			mesh.mesh = light
+	elif mesh.has_meta(&"full_mesh"):
+		mesh.mesh = mesh.get_meta(&"full_mesh")
+		mesh.remove_meta(&"full_mesh")
+
+
+## La versión con ~GAME_DETAIL de los triángulos de `mesh` (la misma si no baja).
+static func lite_mesh(mesh: Mesh) -> Mesh:
+	if not mesh is ArrayMesh or mesh.get_surface_count() != 1:
+		return mesh
+	var held: WeakRef = _lite_cache.get(mesh.get_instance_id())
+	var cached: Mesh = held.get_ref() if held else null
+	if cached:
+		return cached
+	var arrays: Array = mesh.surface_get_arrays(0)
+	var full: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if full.size() < 300:
+		return mesh
+	var flags: int = mesh.surface_get_format(0) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+	var levels := _lod_indices(mesh, arrays, flags)
+	var target := int(full.size() * GAME_DETAIL)
+	var chosen := full
+	for level: PackedInt32Array in levels:
+		if level.size() >= target and level.size() < chosen.size():
+			chosen = level
+	if chosen.size() >= full.size() * 0.9:
+		return mesh
+	var light_arrays := arrays.duplicate()
+	light_arrays[Mesh.ARRAY_INDEX] = chosen
+	var light := ArrayMesh.new()
+	light.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, light_arrays, [], {}, flags)
+	light.surface_set_material(0, mesh.surface_get_material(0))
+	_lite_cache[mesh.get_instance_id()] = weakref(light)
+	return light
+
+
+## Índices de cada nivel reducido de la malla: los suyos o, si no tiene, unos nuevos.
+static func _lod_indices(mesh: Mesh, arrays: Array, flags: int) -> Array[PackedInt32Array]:
+	var levels: Array[PackedInt32Array] = []
+	var surface: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), 0)
+	var wide: bool = int(surface.get("vertex_count", 0)) > 65535
+	for lod: Dictionary in surface.get("lods", []):
+		var bytes: PackedByteArray = lod["index_data"]
+		if wide:
+			levels.append(bytes.to_int32_array())
+			continue
+		var level := PackedInt32Array()
+		level.resize(bytes.size() / 2)
+		for i in level.size():
+			level[i] = bytes.decode_u16(i * 2)
+		levels.append(level)
+	if levels.is_empty():
+		var importer := ImporterMesh.new()
+		importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, null, "", flags)
+		importer.generate_lods(25.0, 60.0, [])
+		for i in importer.get_surface_lod_count(0):
+			levels.append(importer.get_surface_lod_indices(0, i))
+	return levels
+

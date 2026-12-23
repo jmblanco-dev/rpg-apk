@@ -150,9 +150,10 @@ Están fuera de lo que se puede cambiar sin aprobación, según el brief.
 - Jugar los tres jefes con el ajuste ×1,4.
 - ~~Fundir el sello de raíces, las higueras y las llamas de guardián.~~ Hecho (§9).
 - ~~Revisar el resto de textos en masculino y las incoherencias menores.~~ Hecho (§12, §25).
-- El final de capítulo marca su bandera antes de la secuencia: si se cierra a medias, no
-  se repite. Hace falta relanzarla al cargar.
-- Excluir `tools/*` de la exportación (`export_presets.cfg`).
+- ~~El final de capítulo marca su bandera antes de la secuencia.~~ Hecho (§9).
+- ~~Excluir `tools/*` de la exportación.~~ Hecho (§9).
+- ~~Escenas del bosque por encima de 100 000 triángulos o 150 llamadas.~~ Hecho (§26).
+- ~~Héroe por encima de su presupuesto.~~ Hecho en el juego (§28).
 - P2/P3 de combate: hechos en la fase C (§10).
 
 ## 8. Fase A (rendimiento, robustez y textos)
@@ -650,3 +651,29 @@ Bien: textos dentro de sus cajas, contraste y tamaño de botones correctos en to
 La versión de Ajustes («v0.1.0») es la del editor: el APK pone la suya al arrancar.
 
 Probado (unitaria y prueba del juego). Inspeccionado visualmente. Sin verificar en Android.
+
+## 28. Héroe ligero en el juego
+
+**Antes:** el héroe del juego dibujaba unos 15 700 triángulos (`measure_hero`). Cada
+triángulo sale tres veces (malla, contorno y silueta). El nivel elegido con
+`GAME_LOD_BIAS` sólo llegaba a la mitad, y la cabeza y el pelo no tenían niveles. Con la
+malla entera, la pícara tiene ~15 000 triángulos (cuerpo fundido 12 866); presupuesto 3 000.
+
+**Cambio:** con la silueta puesta (sólo el héroe del jugador), cada malla con piel se
+cambia por una versión ligera (`HeroModel.lite_mesh`, `GAME_DETAIL` 0,22). Usa el nivel
+reducido más cercano por encima de ese tanto, con los mismos vértices y pesos de hueso.
+Si la malla no trae niveles, se generan. Al quitar la silueta (retratos, vistas previas)
+vuelve la entera.
+
+| | Antes | Ahora |
+|---|---|---|
+| `measure_hero` (dibujado, con contorno y silueta) | 15 663 | 8 631 |
+| Pícara en la cascada (malla, `measure_combat --only Player`) | 15 082 | 5 106 |
+| Cuerpo fundido de la pícara | 12 866 | 3 214 |
+
+Inspeccionado visualmente: el héroe a tamaño real y ×4 (`.preview/hero_lite_before_after.png`)
+y la pícara en la plaza ×3 (`.preview/hero_lite_game.png`). A tamaño real, igual; a ×4,
+algo más de línea de contorno en la cara. Probado (unitaria y prueba del juego). Sin
+verificar en Android.
+
+La cabeza de la pícara (`Rogue_Head`, 982) no baja: no se le generan niveles. Queda así.
