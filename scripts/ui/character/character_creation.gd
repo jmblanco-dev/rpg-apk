@@ -178,7 +178,7 @@ func _on_name_changed(text: String) -> void:
 		_feedback.text = "Entre %d y %d caracteres." % [NameValidator.MIN_LENGTH, NameValidator.MAX_LENGTH]
 		_feedback.add_theme_color_override("font_color", Color(0.72, 0.74, 0.88))
 	elif check.ok:
-		_feedback.text = "✓  ¡Buen nombre para un héroe!"
+		_feedback.text = "✓  ¡Buen nombre!"
 		_feedback.add_theme_color_override("font_color", UiStyle.HP)
 	else:
 		_show_error(check.error)

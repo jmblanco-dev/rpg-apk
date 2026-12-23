@@ -148,11 +148,8 @@ Están fuera de lo que se puede cambiar sin aprobación, según el brief.
 - Verificar en Android: llamadas de dibujo y triángulos en una pelea de 5, tiempo de
   fotograma, aspecto de los contornos fundidos y el gris de Penumbra.
 - Jugar los tres jefes con el ajuste ×1,4.
-- Fundir el sello de raíces, las higueras y las llamas de guardián.
-- Revisar el resto de textos en masculino y las incoherencias menores:
-  - «Cristal de Vida» y «fragmento».
-  - «Rama me lo contaba de pequeño», dicho por Lumo.
-  - La línea del mapa de Sefi antes de conocerla.
+- ~~Fundir el sello de raíces, las higueras y las llamas de guardián.~~ Hecho (§9).
+- ~~Revisar el resto de textos en masculino y las incoherencias menores.~~ Hecho (§12, §25).
 - El final de capítulo marca su bandera antes de la secuencia: si se cierra a medias, no
   se repite. Hace falta relanzarla al cargar.
 - Excluir `tools/*` de la exportación (`export_presets.cfg`).
@@ -577,3 +574,20 @@ guarda. El mango sin contorno no se junta con la guarda con contorno.
 
 Inspeccionado visualmente: las cinco familias de arma antes y después
 (`.preview/weapon_merge_before_after.png`), iguales. Probado (unitaria). Sin verificar en Android.
+
+## 25. Repaso de textos
+
+Búsqueda en todos los textos del juego (cadenas de `scripts/`, `resources/` y `scenes/`)
+de trato en masculino al jugador y de las incoherencias del §7:
+
+- «¡Buen nombre para un héroe!» (creación de personaje) → «¡Buen nombre!»: el aviso no
+  cambiaba al elegir «Mujer» después de escribir el nombre.
+- Colgante del Ciervo: «Una astilla… Lo soltó el guardián del fragmento» → «La soltó el
+  guardián del Cristal de Vida».
+- Ya resueltas antes: «Rama me lo contaba de pequeño» no está; la línea del mapa de Sefi
+  sólo sale con el cántaro (tras conocerla); los títulos y sus avisos usan la forma
+  femenina (`GemRewards.title_text`).
+- Se quedan: «pequeño farol» (farol es masculino; Rama también dice «pequeña luz»), «Crea
+  tu héroe» y «Túnica de viajero» (nombres genéricos).
+
+Probado (unitaria y prueba del juego). Sin verificar en Android.
