@@ -1506,3 +1506,77 @@ secundaria) y cada senda, contra el Ciervo, tres peleas por fila:
 
 Probado automáticamente con los valores definitivos: 462 pruebas unitarias y 790
 comprobaciones de humo, en verde. Sin jugar a mano. Sin verificar en Android.
+
+## 46. Lo que le falta al caballero (propuesta, sin aplicar)
+
+Tras §45 el caballero sigue tardando más que nadie contra el Ciervo (+35 %) y Sylvaryn
+(+50 %). Medido de dónde sale, con el bot corregido de §45 y dos añadidos a `boss_duel.gd`:
+`--set S` (el héroe lleva otro conjunto) y, con `--trace`, la vida, la defensa y la
+mitigación del héroe.
+
+**La causa: ni su pasiva ni sus conjuntos dan ataque.**
+
+- `set_report.gd` (Épico, nivel 10), ataque / aguante que da a su clase cada conjunto:
+
+  | Clase | Estándar | Avanzado |
+  |---|---|---|
+  | Caballero | +0 % / +136 % | +0 % / +120 % |
+  | Bárbaro | +36 % / +45 % | +26 % / +59 % |
+  | Pícaro | +56 % / +16 % | +37 % / +36 % |
+  | Mago | +52 % / +15 % | +36 % / +32 % |
+  | Explorador | +51 % / +19 % | +38 % / +37 % |
+
+- La Guardia bloquea; las otras cuatro pasivas suman daño (el Impulso del bárbaro, hasta
+  un 32 %).
+- Muñeco, nivel 12, equipo final, sin talentos, 30 s: caballero con su conjunto 264–269 de
+  daño por segundo y con el del bárbaro 367; bárbaro con el suyo 519 y con el del
+  caballero 351.
+- Por eso la diferencia crece con el equipo: +6–15 % en la Raíz y el Rey Limo (niveles 7
+  y 9), +35 % en el Ciervo (10) y +50 % en Sylvaryn (12, Épico). Las piezas de los demás
+  suben su ataque con el nivel y la calidad; las suyas suben su defensa.
+- Lo que recibe a cambio: 62 de defensa en el nivel 7, 79 en el 10 y 106 en el 12 (38, 44
+  y 51 % de mitigación), contra los 36–43 del bárbaro (27–30 %). Recibe un 40 % menos de
+  daño por segundo, pero la pelea dura más: sin esquivar pierde algo menos de vida que los
+  demás, y esquivando, lo mismo (4 % contra 6–17 % en el Ciervo).
+- El mismo caballero contra Sylvaryn según el conjunto (sin esquivar): Guardián de piedra
+  34–35 s y 19–21 % de vida; Guardia de Asta 35–36 s y 29–33 %; Furia del berserker
+  29–32 s y 33–36 %; Ceniza Viva 33–34 s y 42–57 %. Al bárbaro, el Guardián de piedra le
+  alarga la pelea de 22–23 a 33–35 s y pierde la misma vida (35–42 % contra 36–46 %).
+
+**Candidatos, medidos con valores temporales y deshechos.** Caballero sin talentos; equipo
+de primera vez contra los tres jefes de la historia y final contra Sylvaryn; tres peleas
+por celda; tiempo · vida perdida:
+
+| | Raíz | Rey Limo | Ciervo, sin esquivar | Ciervo, esquivando | Sylvaryn, sin esquivar | Sylvaryn, esquivando | Muñeco (nivel 10 / 12) |
+|---|---|---|---|---|---|---|---|
+| Ahora | 28–29 s · 72–89 % | 19–21 s · 18–46 % | 28 s · 46–52 % | 35–36 s · 4 % | 35 s · 18–24 % | 41–44 s · 5–18 % | 134 / 269 |
+| **A.** Guardia: +1 % de daño por cada 4 de defensa | 28 s · 72–82 % | 18 s · 27–30 % | 21–24 s · 36–41 % | 31–35 s · 4–9 % | 29–33 s · 19–22 % | 34–37 s · 5–10 % | 170 / 319 |
+| **A′.** Guardia: +1 % por cada 2,5 de defensa por encima de 40 | 28–30 s · 79–82 % | 18 s · 30–33 % | 21–28 s · 36–47 % | 31–35 s · 4–9 % | 28–31 s · 17–28 % | 31–37 s · 2–12 % | 151 / 341 |
+| **B.** Estocada ×1,7 → ×2,3 (sin mecánica nueva) | 26–28 s · 75–82 % | 18–19 s · 31–42 % | 27–28 s · 42–57 % | 35 s · 4–9 % | 31–34 s · 27–31 % | 36–47 s · 4–7 % | 152 / 285 |
+
+- **A** da al caballero +16 % de daño en el nivel 7, +20 % en el 10 y +26 % en el 12 (con
+  la Guardia de Asta, +23 %): crece con el equipo, como el ataque de los conjuntos ajenos.
+  Sin esquivar queda tercero de cinco contra los tres jefes de la historia (Ciervo 21–24 s;
+  bárbaro 19–21, mago 19, pícaro 23–25, explorador 25–28) y sigue siendo el que menos vida
+  pierde. Esquivando sigue el último, con el pícaro. Contra Sylvaryn queda a un 25 % de la
+  mediana de los demás, no a un 50 %.
+- Con talentos y sendas (A, dos peleas): Sylvaryn sin senda 29–35 s (antes 34–35),
+  Baluarte 32–33 (35), Juicio 30 (35); Ciervo 22–24 (30–33), 24–26 (27–32) y 24 (28–31).
+  Con la Guardia de Asta contra Sylvaryn, 33–34 s (35–36).
+- Contra Sylvaryn rinde menos de lo que da en el muñeco porque el Salto del Juicio ya toca
+  su límite de ráfaga: hace 748–860 (traza de una pelea) y el Draco sólo deja entrar
+  entero el 15 % de su vida (960) cada 1,5 s. Lo que suba el Salto por encima se cuenta al
+  25 %.
+- Contra la Raíz casi no cambia con ninguno: se entierra (invulnerable) cada tres ataques
+  y esa parte de la pelea no depende del daño.
+- Un punto de Vitalidad da 0,5 de defensa, es decir +0,125 % de daño con A: la Fuerza
+  sigue siendo el atributo de daño.
+- **B** se queda corto y no sigue al equipo. **A′** se ajusta algo mejor a la curva (menos
+  al principio, más al final), pero es más difícil de explicar y con el bot no se distingue
+  de A.
+- Dar ataque a sus conjuntos (lo que mide la fila del berserker) borra el único conjunto de
+  puro aguante y cambia también a quien lo lleve con otra arma.
+
+**Recomendado: A**, con tope del +50 % (en la región 1 no pasa del +27 %). Sin aplicar:
+espera aprobación. Sin medir en campamentos y élites. Sin jugar a mano. Sin verificar en
+Android.

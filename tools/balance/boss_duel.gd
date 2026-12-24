@@ -8,7 +8,7 @@ extends SceneTree
 ## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
 ## los atributos repartidos; sin talentos (cota prudente).
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets | --sendas [--first]] [--stand] [--sap] [--basic] [--plain [--kit]] [--trace] [--window S] [--level N]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets | --sendas [--first]] [--stand] [--sap] [--basic] [--plain [--kit]] [--trace] [--window S] [--level N] [--set S]
 ##
 ## Con --sets, en vez de los dos equipos de referencia, el héroe lleva cada conjunto entero
 ## (Épica, con el arma avanzada de su clase): compara el conjunto estándar y el avanzado de
@@ -37,9 +37,12 @@ extends SceneTree
 ## S segundos y cuenta el daño hecho. Con «training_dummy» como jefe, el héroe (de nivel
 ## --level N, 10 si no se dice) pega a un muñeco que no se mueve ni se defiende: el daño
 ## por segundo limpio de cada clase.
+## Con --set S (con --sets o --sendas), el héroe lleva el conjunto S en vez del suyo
+## (cualquiera puede llevar cualquiera): lo que cuesta o da un conjunto a otra clase.
 ## Con --plain (junto a --sendas), sólo las cinco clases sin senda; con --kit, además, sin
 ## talentos y con las dos habilidades con las que viene el arma. Con --trace, una línea
-## por ataque y por golpe que entra (para ver cuánto hace cada habilidad, o qué falla).
+## por ataque y por golpe que entra (para ver cuánto hace cada habilidad, o qué falla) y,
+## antes, la vida, la defensa y la mitigación del héroe.
 
 const SAVE_DIR := "user://tests/duel_save"
 const LIMIT_SECONDS := 240.0
@@ -193,6 +196,10 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 		await process_frame
 		hud.dialogue.skip_all()
 	hero.health.heal(hero.health.max_health)
+	if OS.get_cmdline_user_args().has("--trace"):
+		print("  héroe: vida %d · defensa %.1f · mitigación %.0f %% · daño recibido ×%.2f" % [
+				hero.health.max_health, hero.stats.get_value(Stat.DEFENSE),
+				100.0 * hero.stats.get_mitigation(), hero.stats.get_value(Stat.DAMAGE_TAKEN)])
 	# Ningún otro enemigo: sólo el jefe, a 7 m.
 	for node in get_nodes_in_group(&"enemies"):
 		node.queue_free()
@@ -333,7 +340,10 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 ## Un equipo de SET_BUILDS con la forma de los de BUILDS: las seis piezas del conjunto, Épicas.
 func _set_build(build_name: String) -> Dictionary:
 	var entry: Array = SET_BUILDS[build_name]
-	var gear_set := GearSetCatalog.get_default().find(entry[1])
+	var args := OS.get_cmdline_user_args()
+	var set_at := args.find("--set")
+	var set_id: StringName = StringName(args[set_at + 1]) if set_at >= 0 and set_at + 1 < args.size() else entry[1]
+	var gear_set := GearSetCatalog.get_default().find(set_id)
 	return {"weapon": entry[0], "armor": Array(gear_set.pieces), "split": entry[2], "quality": WeaponQuality.Grade.EPIC}
 
 
