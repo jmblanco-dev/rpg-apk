@@ -14,6 +14,13 @@ func damage_multiplier(_combat: PlayerCombat) -> float:
 	return 1.0
 
 
+## La parte de `damage_multiplier` que sale sólo de las estadísticas del portador, sin
+## estado de combate (v1.0: la Guardia convierte defensa en daño). La ficha del héroe y
+## GearAdvisor la cuentan: para ese portador, esas estadísticas también son ataque.
+func stat_damage_multiplier(_stats: CharacterStats) -> float:
+	return 1.0
+
+
 ## Multiplicador del daño contra un enemigo concreto (p. ej. según la distancia).
 func damage_against(_combat: PlayerCombat, _enemy: Enemy) -> float:
 	return 1.0

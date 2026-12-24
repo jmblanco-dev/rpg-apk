@@ -216,7 +216,11 @@ Lo que un arma ya tuviera afinado con la lista común anterior se conserva, pero
 Un conjunto estándar por clase (caballero, pícaro, mago, bárbaro y explorador), aunque
 cualquiera puede llevar cualquiera. `tools/balance/set_report.gd` los compara: con las seis
 piezas Épicas a nivel 10, el conjunto de cada clase vale entre 30 y 34 (ataque y aguante
-sumados, ×100), y los avanzados entre 30 y 32 más su efecto.
+sumados, ×100), y los avanzados entre 30 y 32 más su efecto. La excepción son los dos del
+caballero desde que la Guardia convierte su defensa en daño (v1.0, `docs/WEAPONS.md`):
+el Guardián de piedra le da +13 % de ataque y vale 41,6, y la Guardia de Asta, +10 % y
+37,0. No se rebajan: esa cuenta da al aguante más peso del que tiene en una pelea, y con
+el bot el caballero sigue siendo el más lento contra Sylvaryn (`AUDIT_V1.md` §46).
 
 **Aspecto (v1.0):** las prendas de conjunto van a **dos tonos**: el tinte de la pieza y un
 **ribete** (`ArmorData.trim`) que toma el cuero, las correas y la capa. Las piezas nuevas se

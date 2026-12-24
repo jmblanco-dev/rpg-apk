@@ -22,7 +22,7 @@ lunge = 1.2
 [sub_resource type="Resource" id="Passive"]
 script = ExtResource("2_v3cmb")
 display_name = "Guardia"
-description = "25 % de probabilidad de bloquear por completo un golpe que llega de frente."
+description = "25 % de probabilidad de bloquear por completo un golpe que llega de frente. Además, tu defensa suma daño: +1 % por cada 4 puntos (hasta +50 %)."
 
 [sub_resource type="Resource" id="Skill"]
 script = ExtResource("4_vbu7p")

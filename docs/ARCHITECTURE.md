@@ -183,7 +183,8 @@ obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_s
 - **Golpe con ventaja**: el enemigo está en su ventana de castigo (además recibe +15 % de daño) o la
   pasiva del arma da ventaja (Puñalada por la espalda, Lejanía a partir de ~6 m).
 - **Bloqueo**: sólo pasivo. La Guardia del escudo tiene un 25 % de probabilidad de anular por
-  completo un golpe frontal; no hay bloqueo activo.
+  completo un golpe frontal; no hay bloqueo activo. Desde la v1.0 la Guardia también suma
+  daño según la defensa del portador (`docs/WEAPONS.md`).
 
 ### Animación
 

@@ -2532,6 +2532,44 @@ func _check_sendas(main: Node, player: Player) -> void:
 			behind.queue_free()
 			await _frames(2)
 
+	# --- Guardia (v1.0): la defensa del caballero suma daño, en golpes de verdad ---
+	# Sin nombrar aquí la clase de la pasiva: con sólo citarla en este script, la carga en
+	# hilos del arranque de esta prueba no termina (ya pasaba antes de la v1.0; la pantalla
+	# de carga del juego no la cita y carga en 2 s).
+	for sword_id: StringName in [&"knight_sword", &"antler_aegis"]:
+		await _senda_setup(player, sword_id, [])
+		var guard := player.equipment.get_weapon_data().passive
+		var per_point: float = guard.get(&"damage_per_defense") if guard and guard.get(&"damage_per_defense") != null else 0.0
+		var defense := player.stats.get_value(Stat.DEFENSE)
+		var guard_rule := 1.0 + defense * per_point
+		_check(per_point > 0.0 and absf(guard.damage_multiplier(combat) - guard_rule) < 0.001 and guard_rule > 1.0,
+				"%s: la Guardia multiplica el daño por la defensa (%.0f de defensa, ×%.3f)" % [sword_id, defense, guard_rule])
+		var guard_dummy := _dummy_at(main, origin + Vector3(-2, 0, 0))
+		await _frames(3)
+		# El golpe más flojo de una tanda es uno sin crítico: se comparan ésos. Golpes de
+		# ×10 para que el redondeo a enteros no mueva la proporción.
+		var weakest_hit := func() -> int:
+			var least := 1 << 30
+			for i in 14:
+				least = mini(least, combat.deal_damage(guard_dummy, 10.0, 0.0, player.global_position))
+			return least
+		var bare_hit: int = weakest_hit.call()
+		player.stats.set_source(&"smoke_guard", [StatModifier.make(Stat.DEFENSE, 80.0)])
+		var raised_rule := 1.0 + (defense + 80.0) * per_point
+		var armored_hit: int = weakest_hit.call()
+		player.stats.clear_source(&"smoke_guard")
+		var hit_ratio := float(armored_hit) / maxf(1.0, float(bare_hit))
+		_check(absf(hit_ratio - raised_rule / guard_rule) < 0.015, "%s: con 80 de defensa más, el golpe sube lo que dice la regla (%d → %d, ×%.3f; regla ×%.3f)" % [sword_id, bare_hit, armored_hit, hit_ratio, raised_rule / guard_rule])
+		_check(absf(guard.damage_multiplier(combat) - guard_rule) < 0.001, "%s: y al quitarla vuelve a lo de antes" % sword_id)
+		guard_dummy.queue_free()
+		await _frames(2)
+	await _senda_setup(player, &"greatsword", [])
+	var other_defense := player.stats.get_value(Stat.DEFENSE)
+	player.stats.set_source(&"smoke_guard", [StatModifier.make(Stat.DEFENSE, 80.0)])
+	_check(is_equal_approx(player.equipment.get_weapon_data().passive.stat_damage_multiplier(player.stats), 1.0) and player.stats.get_value(Stat.DEFENSE) > other_defense,
+			"Guardia: con otra arma la defensa no da daño")
+	player.stats.clear_source(&"smoke_guard")
+
 	# --- Formas: la habilidad cambia sola y se puede lanzar ---
 	var forms := [
 		[&"knight_sword", &"sw_shield_wall", &"sw_baluarte", "Muro de espinas"], [&"knight_sword", &"sw_shield_wall", &"sw_juicio", "Veredicto"],

@@ -1507,7 +1507,7 @@ secundaria) y cada senda, contra el Ciervo, tres peleas por fila:
 Probado automáticamente con los valores definitivos: 462 pruebas unitarias y 790
 comprobaciones de humo, en verde. Sin jugar a mano. Sin verificar en Android.
 
-## 46. Lo que le falta al caballero (propuesta, sin aplicar)
+## 46. Lo que le faltaba al caballero: la Guardia convierte defensa en daño (aprobado por el usuario)
 
 Tras §45 el caballero sigue tardando más que nadie contra el Ciervo (+35 %) y Sylvaryn
 (+50 %). Medido de dónde sale, con el bot corregido de §45 y dos añadidos a `boss_duel.gd`:
@@ -1578,6 +1578,51 @@ por celda; tiempo · vida perdida:
 - Dar ataque a sus conjuntos (lo que mide la fila del berserker) borra el único conjunto de
   puro aguante y cambia también a quien lo lleve con otra arma.
 
-**Recomendado: A**, con tope del +50 % (con el equipo medido no pasa del +27 %). Sin aplicar:
-espera aprobación. Sin medir en campamentos y élites. Sin jugar a mano. Sin verificar en
-Android.
+**Recomendado: A**, con tope del +50 % (con el equipo medido no pasa del +27 %).
+
+**Aplicado (aprobado por el usuario): la opción A.**
+
+- `GuardPassive`: `damage_per_defense = 0,0025` y `max_damage_bonus = 0,5`. Vale para los
+  golpes básicos y las habilidades (va por `WeaponPassive.damage_multiplier`, como el
+  Impulso).
+- Gancho nuevo `WeaponPassive.stat_damage_multiplier(stats)`: la parte del daño de una
+  pasiva que sale sólo de las estadísticas. Lo usan la ficha del héroe (junto al daño
+  físico: «Guardia +16 %», y sigue a la vista previa al repartir puntos) y `GearAdvisor`
+  (a quien lleva espada y escudo, una pieza de defensa también le sube el ataque).
+- Texto de la Guardia en las dos espadas: «… Además, tu defensa suma daño: +1 % por cada
+  4 puntos (hasta +50 %).» Una prueba comprueba que el texto dice los números de la regla.
+- `set_report.gd` cuenta lo mismo: el Guardián de piedra da ahora al caballero +13 % de
+  ataque (valor 41,6; antes 34,3) y la Guardia de Asta +10 % (37,0; antes 31,5). Quedan por
+  encima de la banda de 30–34 de los demás; no se rebajan (`docs/EQUIPMENT.md`).
+
+Comprobación con la regla ya en el juego (caballero sin talentos; equipo de primera vez y,
+contra Sylvaryn, el final; tres peleas por celda, todas ganadas):
+
+| | Raíz | Rey Limo | Ciervo, sin esquivar | Ciervo, esquivando | Sylvaryn, sin esquivar | Sylvaryn, esquivando | Muñeco (nivel 10 / 12) |
+|---|---|---|---|---|---|---|---|
+| Antes | 28–29 s · 72–89 % | 19–21 s · 18–46 % | 28 s · 46–52 % | 35–36 s · 4 % | 35 s · 18–24 % | 41–44 s · 5–18 % | 134 / 269 |
+| Ahora | 23–28 s · 75–82 % | 16–18 s · 32–40 % | 21–25 s · 36–46 % | 28–32 s · 9 % | 30–34 s · 8–22 % | 35–36 s · 8–13 % | 164 / 326 |
+
+- Con talentos (dos peleas): Sylvaryn sin senda 27–32 s, Baluarte 30–32, Juicio 33–34
+  (antes 34–35, 35 y 35); Ciervo 23 s, 26–27 y 21–22 (antes 30–33, 27–32 y 28–31). Con la
+  Guardia de Asta contra Sylvaryn, 31 s (antes 35–36).
+- Campamentos del bosque (nivel 5, equipo Poco común, `camp_bot.gd --build espada`), los
+  19 limpios con la regla y sin ella: 58 s en total frente a 68 s; vida perdida media
+  4,6 % frente a 5,1 %; el peor, 22 % frente a 20 %. Élites sueltas: 2,3 s de media frente
+  a 2,8 s. Ninguna poción ni caída. A ese nivel la defensa es poca y la regla da un 12 %.
+- Ficha del héroe y Códice vistos en captura (`capture_place.gd --set antler_guard --bag
+  hero` y `--codex WEAPONS`): «Daño físico ×1,1 · Guardia +16 %» cabe en su casilla y el
+  texto de la pasiva se parte en seis líneas sin cortarse.
+
+Pruebas: 464 unitarias (dos nuevas: la regla con su tope y su texto, y `GearAdvisor`; las
+dos fallan con `damage_per_defense = 0`) y 797 comprobaciones de humo (siete nuevas: el
+multiplicador en el juego y golpes de verdad con 80 de defensa más, ×1,187 y ×1,189 frente
+al ×1,190 de la regla).
+
+Nota de la prueba de humo: con sólo nombrar la clase `GuardPassive` en `smoke_main.gd`, la
+carga en hilos del arranque de esa prueba no termina en 30 s. Pasa igual en el commit
+anterior, sin estos cambios; la pantalla de carga del juego, que no la nombra, carga en
+1,9 s con ellos. El bloque nuevo lee la pasiva sin nombrar su clase. La causa no está
+buscada.
+
+Sin jugar a mano. Sin verificar en Android.

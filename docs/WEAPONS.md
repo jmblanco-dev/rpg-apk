@@ -15,7 +15,7 @@ y cualquier héroe puede usar cualquier arma (sin clases):
 
 | Arma | Atributo | Ataque básico | Remate (3.er golpe) | Pasiva | Secundaria |
 |---|---|---|---|---|---|
-| **Espada y escudo** | Fuerza + Agilidad | 2,3 m · 150° · 1,75/s · 50 % de movilidad | **Estocada**: +0,8 m, 55°, ×1,7 y avance | **Guardia**: 25 % de probabilidad de bloquear por completo un golpe frontal (único bloqueo del juego, siempre pasivo) | **Embestida** (6 s): carga de 4,5 m que golpea (×2,5; ×1,2 hasta la v1.0) y **aturde 1 s**. Interrumpe la preparación del salto de los slimes. Frente de energía y emblema de escudo al chocar (`ShieldBashFX`). |
+| **Espada y escudo** | Fuerza + Agilidad | 2,3 m · 150° · 1,75/s · 50 % de movilidad | **Estocada**: +0,8 m, 55°, ×1,7 y avance | **Guardia**: 25 % de probabilidad de bloquear por completo un golpe frontal (único bloqueo del juego, siempre pasivo). Además, la defensa suma daño: +1 % por cada 4 puntos, hasta +50 % (v1.0) | **Embestida** (6 s): carga de 4,5 m que golpea (×2,5; ×1,2 hasta la v1.0) y **aturde 1 s**. Interrumpe la preparación del salto de los slimes. Frente de energía y emblema de escudo al chocar (`ShieldBashFX`). |
 | **Mandoble** | Fuerza | 2,8 m · 200° · 0,9/s · 25 % de movilidad | **Torbellino**: giro de 360°, ×1,5 | **Impulso**: +8 % de daño por ataque que acierta (máx. 4; 5 en el Hachón de brasa). Se pierde al esquivar o tras 2,5 s sin acertar. | **Golpe sísmico** (8 s): se planta y golpea el suelo; cono de 6 m y 75°, ×2,2 y gran retroceso. Se ve como grietas incandescentes con picos de roca (`GroundFissureFX`). |
 | **Dagas dobles** | Agilidad | 1,6 m · 100° · 3,2/s · **sin penalización al moverte** | **Tajo cruzado**: 120°, ×1,6 | **Puñalada**: +50 % de crítico golpeando por la espalda | **Danza de sombras** (7 s): 3 acometidas invulnerables que atraviesan al enemigo más cercano (×1,3 por enemigo cruzado) y te dejan a su espalda. Recorrido morado y cortes en cruz (`ShadowDanceFX`). |
 | **Bastón arcano** | Espíritu | **Proyectil** de 7 m que explota (1,2 m) · daño **mágico** · 1,25/s | **Triple descarga** (v0.64.0): tres orbes más grandes en abanico de 30°, ×0,85 cada uno | **Sobrecarga**: cada 4.º ataque libera una nova elemental de 3,5 m (×1,2) | **Esfera de Éter** (3 s, **30 de energía**): orbe lento que atraviesa y daña cada 0,3 s a todo lo que toca. Orbe con contorno, dos anillos que giran y brillitos detrás (`EtherOrbFX`). |
@@ -165,6 +165,15 @@ Todo golpe del héroe pasa por `PlayerCombat.deal_damage()` y termina en
   (`WeaponSkill.damage_multiplier`) y la pasiva (`WeaponPassive.damage_multiplier`, p. ej. Impulso).
 - La pasiva puede sumar probabilidad de crítico (`crit_bonus`, p. ej. Puñalada) y
   bloquear golpes por probabilidad (`block_chance_against`, sólo la Guardia del escudo).
+- **La Guardia convierte defensa en daño (v1.0).** `GuardPassive.damage_per_defense`
+  (0,0025: +1 % por cada 4 puntos de defensa) con tope `max_damage_bonus` (+50 %). Las
+  otras pasivas suman daño y los conjuntos de las demás clases dan ataque; los del
+  caballero sólo dan aguante, y tardaba un 35–50 % más que nadie contra los jefes
+  (`AUDIT_V1.md` §46). Con el equipo de la región 1 da entre +16 % (nivel 7) y +27 %
+  (nivel 12, Épico). La parte de una pasiva que sale sólo de las estadísticas va en
+  `WeaponPassive.stat_damage_multiplier(stats)`: la ficha del héroe la enseña junto al
+  daño físico («Guardia +20 %») y `GearAdvisor` la cuenta como ataque al recomendar una
+  pieza (a quien lleva espada y escudo, una pieza de defensa también le sube el ataque).
 - **Maná** (en el código, `energy`): máximo = 50 + 4 × T(INT); se regenera 1,2 + 0,04 × T(INT) por segundo, siempre igual (`Stat.MANA_REGEN`, v0.62.0; antes 6/s). Pociones de maná en la botica de la Plaza.
   El coste de una habilidad se multiplica por *Coste de maná* (utilidad) y su enfriamiento por
   *Enfriamiento* (Intelecto). Fórmulas completas en `docs/CHARACTER.md` §3.

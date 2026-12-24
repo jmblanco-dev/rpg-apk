@@ -310,6 +310,13 @@ func _stat_detail(stat: StringName, stats: CharacterStats) -> String:
 	match stat:
 		Stat.DEFENSE:
 			return "−%s daño" % Stat.percent_text(stats.get_mitigation())
+		Stat.PHYSICAL_DAMAGE:
+			# v1.0: lo que la pasiva del arma saca de las estadísticas (la Guardia, de la
+			# defensa). Va aquí, con el daño, y sigue a la vista previa al repartir puntos.
+			var weapon := _progression.inventory.get_weapon()
+			var passive: WeaponPassive = weapon.weapon.passive if weapon and weapon.weapon else null
+			var bonus := passive.stat_damage_multiplier(stats) - 1.0 if passive else 0.0
+			return "%s +%d %%" % [passive.display_name, roundi(bonus * 100.0)] if bonus >= 0.005 else ""
 		Stat.CRIT_CHANCE:
 			return "daño ×%s" % Stat.decimal_text(stats.get_value(Stat.CRIT_DAMAGE))
 		Stat.MAGIC_DAMAGE:

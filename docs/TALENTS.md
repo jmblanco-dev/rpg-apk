@@ -103,7 +103,8 @@ Los números de las reglas son constantes de `scripts/player/senda_rules.gd`; la
 
 ### Espada y escudo
 
-Pasiva del arma: **Guardia** (25 % de bloquear un golpe de frente).
+Pasiva del arma: **Guardia** (25 % de bloquear un golpe de frente; además, +1 % de daño por
+cada 4 puntos de defensa, hasta +50 %).
 
 | | **Baluarte** — aguanta y devuelve | **Juicio** — castiga cada error |
 |---|---|---|

@@ -121,6 +121,34 @@ func test_guard_blocks_by_chance_only_in_front() -> void:
 	_near(bow.block_chance_against(null, Vector3.ZERO), 0.0)
 
 
+## v1.0: la defensa del caballero suma daño (docs/AUDIT_V1.md §46).
+func test_guard_turns_defense_into_damage() -> void:
+	for id: StringName in [&"knight_sword", &"antler_aegis"]:
+		var guard := catalog.find(id).passive as GuardPassive
+		assert_true(guard != null, "%s lleva Guardia" % id)
+		_near(guard.damage_bonus(0.0), 0.0)
+		_near(guard.damage_bonus(-20.0), 0.0, "una defensa negativa no resta daño")
+		_near(guard.damage_bonus(80.0), 80.0 * guard.damage_per_defense)
+		_near(guard.damage_bonus(100000.0), guard.max_damage_bonus, "con tope")
+		assert_true(guard.damage_per_defense > 0.0 and guard.max_damage_bonus > 0.0, "%s: suma daño" % id)
+		# El texto que lee el jugador dice los mismos números que la regla.
+		var every := roundi(0.01 / guard.damage_per_defense)
+		assert_true(guard.description.contains("+1 %% por cada %d puntos" % every), "%s: el texto dice cada cuántos puntos (%d)" % [id, every])
+		assert_true(guard.description.contains("hasta +%d %%" % roundi(guard.max_damage_bonus * 100.0)), "%s: el texto dice el tope" % id)
+	# Con las estadísticas de un héroe: más defensa, más daño; y sólo con la Guardia.
+	var guard := catalog.find(&"knight_sword").passive as GuardPassive
+	var knight := CharacterProgression.create(CharacterProfile.create("Caballero", CharacterProfile.Sex.MALE, "knight"))
+	var before := guard.stat_damage_multiplier(knight.stats)
+	_near(before, 1.0 + guard.damage_bonus(knight.stats.get_value(Stat.DEFENSE)))
+	assert_true(before > 1.0, "la defensa de partida ya suma algo (×%.3f)" % before)
+	var plate := GearItem.create(&"stone_plate", WeaponQuality.Grade.EPIC, "", 10)
+	knight.inventory.add(plate)
+	assert_eq(knight.equip_item(plate), "", "se pone la coraza")
+	assert_true(guard.stat_damage_multiplier(knight.stats) > before + 0.01, "con una coraza de defensa pega más (×%.3f → ×%.3f)" % [before, guard.stat_damage_multiplier(knight.stats)])
+	for id: StringName in [&"greatsword", &"twin_daggers", &"arcane_staff", &"hunter_bow"]:
+		_near(catalog.find(id).passive.stat_damage_multiplier(knight.stats), 1.0, "%s no saca daño de la defensa" % id)
+
+
 func test_damage_number_kinds() -> void:
 	assert_eq(CombatFX.hit_kind(false, false, false), CombatFX.Hit.NORMAL)
 	assert_eq(CombatFX.hit_kind(false, false, true), CombatFX.Hit.ADVANTAGE)

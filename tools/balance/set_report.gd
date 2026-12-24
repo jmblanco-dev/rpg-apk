@@ -7,6 +7,7 @@ extends SceneTree
 ## entero (6 piezas de esa calidad y ese nivel, sin nada más) y lo compara con el héroe sin
 ## armadura, con la cuenta de GearAdvisor y dos añadidos que aquí importan:
 ##   ataque  = daño × (1 + crítico × (precisión − 1)) × vel. de ataque ÷ √enfriamiento
+##             × lo que la pasiva del arma saca de las estadísticas (la Guardia, de la defensa)
 ##             (con bastón, el 40 % del daño son habilidades elementales: × potencia de efectos)
 ##   aguante = (vida + regeneración × 30 s) ÷ (1 − mitigación) ÷ daño recibido
 ##   valor   = 0,6 · ln(ataque) + 0,4 · ln(aguante)        (×100 en la tabla)
@@ -60,8 +61,9 @@ static func measure(look: String, gear_set: GearSet, level: int, grade: int) -> 
 		var item := GearItem.create(piece_id, grade, "", level)
 		dressed.inventory.add(item)
 		dressed.equip_item(item)
-	var magic := dressed.inventory.get_weapon().weapon.is_magic()
-	var offense := _offense(dressed.stats, magic) / _offense(bare.stats, magic)
+	var weapon := dressed.inventory.get_weapon().weapon
+	var magic := weapon.is_magic()
+	var offense := _offense(dressed.stats, magic, weapon.passive) / _offense(bare.stats, magic, weapon.passive)
 	var toughness := _toughness(dressed.stats) / _toughness(bare.stats)
 	return {
 		"offense": offense, "toughness": toughness,
@@ -73,8 +75,8 @@ const SKILL_SHARE := 0.4
 const REGEN_WINDOW := 30.0
 
 
-static func _offense(stats: CharacterStats, magic: bool) -> float:
-	var base := GearAdvisor.offense(stats, magic)
+static func _offense(stats: CharacterStats, magic: bool, passive: WeaponPassive = null) -> float:
+	var base := GearAdvisor.offense(stats, magic, passive)
 	return base * (1.0 + SKILL_SHARE * (stats.get_value(Stat.EFFECT_POWER) - 1.0)) if magic else base
 
 

@@ -624,6 +624,30 @@ func test_gear_advice_follows_the_class() -> void:
 	assert_true(GearAdvisor.is_upgrade(empty, GearItem.create(&"iron_helm")), "ranura vacía, sí")
 
 
+## v1.0: para quien lleva espada y escudo, la defensa también es ataque (la Guardia la
+## convierte en daño), y la recomendación lo cuenta.
+func test_gear_advice_counts_the_guard() -> void:
+	var knight := CharacterProgression.create(CharacterProfile.create("Caballero", CharacterProfile.Sex.MALE, "knight"))
+	var barbarian := CharacterProgression.create(CharacterProfile.create("Bárbaro", CharacterProfile.Sex.MALE, "barbarian"))
+	var guard := knight.inventory.get_weapon().weapon.passive
+	assert_true(guard is GuardPassive, "el caballero empieza con espada y escudo")
+	_near(GearAdvisor.offense(knight.stats, false, guard) / GearAdvisor.offense(knight.stats, false), guard.stat_damage_multiplier(knight.stats))
+	var momentum := barbarian.inventory.get_weapon().weapon.passive
+	_near(GearAdvisor.offense(barbarian.stats, false, momentum), GearAdvisor.offense(barbarian.stats, false), "al bárbaro la defensa no le da ataque")
+	# Una pieza de pura defensa: al caballero le vale más que por el aguante solo.
+	for hero: CharacterProgression in [knight, barbarian]:
+		if hero.inventory.get_equipped(GearSlot.Slot.HEAD):
+			hero.unequip_slot(GearSlot.Slot.HEAD)
+		var worn := GearItem.create(&"iron_helm", WeaponQuality.Grade.COMMON)
+		hero.inventory.add(worn)
+		assert_eq(hero.equip_item(worn), "", "se pone un casco común")
+	var helm := GearItem.create(&"stone_helm", WeaponQuality.Grade.EPIC, "", 10)
+	var with_guard := GearAdvisor.gain(knight, helm)
+	var after := knight.stats.preview_with_source(CharacterProgression.SOURCE_EQUIPMENT, GearAdvisor._modifiers_with(knight.inventory, helm))
+	var toughness_only := GearAdvisor.TOUGHNESS_SHARE * log(GearAdvisor.toughness(after) / GearAdvisor.toughness(knight.stats))
+	assert_true(with_guard > toughness_only + 0.001, "el casco de piedra le sube también el ataque (%.4f > %.4f)" % [with_guard, toughness_only])
+
+
 ## v0.95.0: el grito, la nova y el muro tienen su propio efecto (antes, todos la misma onda
 ## fina que se perdía en la hierba).
 func test_mastery_bursts_have_their_own_effect() -> void:
