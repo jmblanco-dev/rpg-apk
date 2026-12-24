@@ -1344,7 +1344,7 @@ Lectura:
   ninguna poción sin esquivar, frente a 16–40 s y 1–2 pociones de la Raíz. En §34 se quedó
   con ×1,2 de vida (los demás, ×2) por el defecto 1 del bot.
 
-**Ajustes probados con el bot. Sin aplicar: esperan aprobación.**
+**Ajustes probados con el bot** (aprobados por el usuario y aplicados: ver «Aplicado» al final).
 
 1. *Caballero:* Embestida ×1,2 → ×2,5 y Salto del Juicio ×3 → ×8 (en la espada de
    caballero y en la Égida de asta). Sin esquivar:
@@ -1446,5 +1446,63 @@ la primera vez, cinco puntos (sin la forma) y con savia. Dos peleas por celda:
 **Estado.** Arreglo del remate del arco y bots corregidos: implementado y compilado.
 Probado automáticamente: 462 pruebas unitarias y 790 comprobaciones de humo, todas en verde
 (12 nuevas, del remate del arco). Validado funcionalmente con el bot contra los cuatro
-jefes y un muñeco. Los ajustes 1 y 2 están medidos con valores temporales y **no están
-aplicados**. Sin jugar a mano. Sin verificar en Android.
+jefes y un muñeco. Sin jugar a mano. Sin verificar en Android.
+
+**Aplicado (aprobado por el usuario).** Embestida ×2,5 y Salto del Juicio ×8 en
+`knight_sword.tres` y `antler_aegis.tres`; Ciervo de Ceniza con 3 600 de vida
+(`ash_stag.tres`). La «Doble embestida» de maestría usa el daño de la Embestida, así que
+sube en la misma proporción. Al comprobarlo salió un tercer sesgo del bot: los héroes a
+distancia no se acercaban a verter la savia y peleaban varios segundos contra la coraza;
+ahora, con la coraza puesta, se acercan.
+
+Comprobación con los valores definitivos (sin talentos, equipo de primera vez; contra
+Sylvaryn, el final). Tres peleas por celda contra el Ciervo y dos contra los demás;
+todas ganadas:
+
+| Clase | Raíz Apagada (7) | Rey Limo (9) | Ciervo (10), sin esquivar | Ciervo (10), esquivando | Sylvaryn (12) |
+|---|---|---|---|---|---|
+| Caballero | 28–32 s · 72–101 % · 1–2 | 21–23 s · 13–46 % · 0 | 29–31 s · 42–53 % · 0 | 35–40 s · 4 % · 0 | 35–37 s · 18–23 % · 0 |
+| Bárbaro | 20–23 s · 68–72 % · 1 | 15–16 s · 62 % · 1 | 19–21 s · 51–60 % · 0–1 | 24–31 s · 6 % · 0 | 21–22 s · 41 % · 0 |
+| Pícaro | 30–31 s · 122–137 % · 2 | 22–24 s · 107–108 % · 1–2 | 23–25 s · 58–67 % · 1 | 31–33 s · 8–17 % · 0 | 24–28 s · 52–57 % · 0–1 |
+| Mago | 16–19 s · 74–86 % · 1 | 8–10 s · 48–62 % · 0–1 | 19 s · 62 % · 1 | 18–19 s · 48–70 % · 0–1 | 21–23 s · 64–72 % · 1 |
+| Explorador | 32 s · 149 % · 3 | 19–21 s · 90–111 % · 1–2 | 25–28 s · 73–86 % · 1 | 25–30 s · 63–119 % · 1–2 | 26–27 s · 71–77 % · 1 |
+
+Con los dos equipos de referencia de §34, el Ciervo queda en: dagas 28 s · 87–95 % · 1 sin esquivar y 38–43 s · 8–17 % · 0 esquivando; espada 23–29 s · 57–66 % · 0–1 y 38–46 s · 5 % · 0.
+
+Con talentos (cinco puntos; la primera habilidad del árbol va en la ranura de la
+secundaria) y cada senda, contra el Ciervo, tres peleas por fila:
+
+| Equipo | Ciervo, sin esquivar |
+|---|---|
+| Caballero, sin senda | 30–33 s · 41–57 % · 0 |
+| · Baluarte | 27–32 s · 41–50 % · 0 |
+| · Juicio | 28–31 s · 48–52 % · 0 |
+| Bárbaro, sin senda | 21–22 s · 51 % · 0 |
+| · Furia | 19–21 s · 42–51 % · 0 |
+| · Coloso | 19–21 s · 42–51 % · 0 |
+| Pícaro, sin senda | 17–19 s · 55 % · 0 |
+| · Veneno | 17–18 s · 55 % · 0 |
+| · Sombra | 17–18 s · 55 % · 0 |
+| Mago, sin senda | 16–19 s · 44–70 % · 0–1 |
+| · Ascua | 15–16 s · 48–57 % · 0 |
+| · Escarcha | 11–15 s · 22–35 % · 0 |
+| Explorador, sin senda | 21–23 s · 60–73 % · 1 |
+| · Halcón | 17–19 s · 47–65 % · 0–1 |
+| · Zarza | 19–23 s · 47–60 % · 0–1 |
+
+- **El Ciervo** dura ahora 19–31 s sin esquivar y 18–40 s esquivando, como la Raíz y
+  Sylvaryn; quien no esquiva gasta a lo sumo una poción (el caballero, ninguna).
+- **El caballero** baja contra los cuatro jefes (Raíz 39–40 → 28–32 s; Rey Limo 25 → 21–23;
+  Sylvaryn 40–43 → 35–37) y es el que menos vida pierde contra el Rey Limo, el Ciervo y
+  Sylvaryn. Sigue siendo el más lento: contra el Ciervo de 3 600, un 35 % más que la
+  mediana de los demás con sus dos habilidades, y casi un 60 % más si cambia la Embestida
+  por el Muro de escudos del árbol, que es de aguante. Contra Sylvaryn, un 50 % más.
+- **Escarcha** acaba con el Ciervo un 25–40 % antes que el mago sin senda (11–15 s frente a
+  16–19 s) y pierde la mitad de vida. Contra Sylvaryn no saca ventaja. Lo más probable es
+  que frenar y congelar al Ciervo le ahorre golpes e interrupciones; no está aislado. A
+  vigilar.
+- El explorador que esquiva pierde mucha vida (63–119 %): el bot rueda a lo largo de la
+  franja de la embestida en vez de salirse de lado. Es del bot.
+
+Probado automáticamente con los valores definitivos: 462 pruebas unitarias y 790
+comprobaciones de humo, en verde. Sin jugar a mano. Sin verificar en Android.

@@ -261,8 +261,11 @@ salas (la luz pide también la de la manivela).
 coloso) y `t3_guard` (guardia, con Lobo alfa). El cuarto dato de `CHALLENGES` dice qué oleada
 trae un jefe de grupo.
 
-**Ciervo de Ceniza (v0.57.0)**: cada 15 s (10 s en furia) se cubre de brasas (`Enemy.armor`
-0,85). El chorro las apaga (`break_armor`) y `StagAI` lo deja aturdido 3 s.
+**Ciervo de Ceniza (v0.57.0)**: a los 7 s de pelea, y después cada 15 s (10 s en furia)
+desde que se le apagan, se cubre de brasas (`Enemy.armor` 0,85). El chorro las apaga
+(`break_armor`) y `StagAI` lo deja aturdido 3 s. Vida: 3 600 (v1.0; antes 1 800): con la
+savia caía en 9–19 s sin gastar una poción, menos que los jefes anteriores
+(`AUDIT_V1.md` §45).
 
 Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
 `r1_tcompass`, `r1_troom_<piso>_<c>_<f>`, `r1_tch_<reto>`, `r1_jug`, `r1_sd_<semillero>`,

@@ -27,7 +27,8 @@ extends SceneTree
 ##
 ## Con --sap, el bot usa el Cántaro de savia como un jugador: cuando el jefe levanta una
 ## coraza (la de brasas del Ciervo) y lo tiene a tiro, tarda SAP_REACTION s en verter la
-## savia, con el enfriamiento del cántaro. Sin --sap el bot no la apaga nunca y pelea
+## savia, con el enfriamiento del cántaro (el que pelea de lejos se acerca a verterla). Sin
+## --sap el bot no la apaga nunca y pelea
 ## contra el 85 % de coraza desde el segundo 7: las clases que no matan antes parecen
 ## mucho más lentas de lo que son.
 ##
@@ -311,6 +312,10 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 			away.y = 0.0
 			move = away.normalized() if away.length() > 0.2 else to_boss.cross(Vector3.UP).normalized()
 		elif not hero.combat.is_target_in_reach():
+			move = to_boss.normalized()
+		elif use_sap and armor_seen >= SAP_REACTION and to_boss.length() > SapJug.CONE_REACH + boss.get_radius():
+			# Con la coraza puesta, el que pelea de lejos (bastón, arco) se acerca a verter la
+			# savia, como haría un jugador: si no, pelea contra el 85 % hasta que el jefe venga.
 			move = to_boss.normalized()
 		_steer(hero, move)
 		var close := hero.combat.is_target_in_reach()

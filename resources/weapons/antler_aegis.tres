@@ -29,7 +29,7 @@ script = ExtResource("4_vbu7p")
 display_name = "Embestida"
 description = "Carga con el escudo, golpea a todo lo que encuentra y lo aturde 1 s. Interrumpe los saltos de los slimes."
 color = Color(1, 0.76, 0.3, 1)
-damage_multiplier = 1.2
+damage_multiplier = 2.5
 knockback = 9.0
 
 [sub_resource type="Resource" id="Ultimate"]
@@ -41,7 +41,7 @@ description = "Saltas hacia el objetivo (invulnerable) y caes con la espada: da√
 icon = 4
 color = Color(1, 0.85, 0.35, 1)
 cooldown = 16.0
-damage_multiplier = 3.0
+damage_multiplier = 8.0
 knockback = 10.0
 
 [resource]
