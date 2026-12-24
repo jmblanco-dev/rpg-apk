@@ -1531,13 +1531,14 @@ mitigación del héroe.
 - Muñeco, nivel 12, equipo final, sin talentos, 30 s: caballero con su conjunto 264–269 de
   daño por segundo y con el del bárbaro 367; bárbaro con el suyo 519 y con el del
   caballero 351.
-- Por eso la diferencia crece con el equipo: +6–15 % en la Raíz y el Rey Limo (niveles 7
-  y 9), +35 % en el Ciervo (10) y +50 % en Sylvaryn (12, Épico). Las piezas de los demás
+- Por eso la diferencia crece con el equipo: +15–25 % sobre la mediana de los demás en la
+  Raíz y el Rey Limo (niveles 7 y 9), +35 % en el Ciervo (10) y +50 % en Sylvaryn (12,
+  Épico). Las piezas de los demás
   suben su ataque con el nivel y la calidad; las suyas suben su defensa.
 - Lo que recibe a cambio: 62 de defensa en el nivel 7, 79 en el 10 y 106 en el 12 (38, 44
-  y 51 % de mitigación), contra los 36–43 del bárbaro (27–30 %). Recibe un 40 % menos de
-  daño por segundo, pero la pelea dura más: sin esquivar pierde algo menos de vida que los
-  demás, y esquivando, lo mismo (4 % contra 6–17 % en el Ciervo).
+  y 51 % de mitigación), contra los 36–43 del bárbaro (27–30 %). Pierde vida un 40 % más
+  despacio, pero la pelea dura más: sin esquivar acaba con algo más de vida que los demás,
+  y esquivando, como el bárbaro y el pícaro (4 % perdido contra 6–17 % en el Ciervo).
 - El mismo caballero contra Sylvaryn según el conjunto (sin esquivar): Guardián de piedra
   34–35 s y 19–21 % de vida; Guardia de Asta 35–36 s y 29–33 %; Furia del berserker
   29–32 s y 33–36 %; Ceniza Viva 33–34 s y 42–57 %. Al bárbaro, el Guardián de piedra le
@@ -1557,9 +1558,9 @@ por celda; tiempo · vida perdida:
 - **A** da al caballero +16 % de daño en el nivel 7, +20 % en el 10 y +26 % en el 12 (con
   la Guardia de Asta, +23 %): crece con el equipo, como el ataque de los conjuntos ajenos.
   Sin esquivar queda tercero de cinco contra los tres jefes de la historia (Ciervo 21–24 s;
-  bárbaro 19–21, mago 19, pícaro 23–25, explorador 25–28) y sigue siendo el que menos vida
-  pierde. Esquivando sigue el último, con el pícaro. Contra Sylvaryn queda a un 25 % de la
-  mediana de los demás, no a un 50 %.
+  bárbaro 19–21, mago 19, pícaro 23–25, explorador 25–28) y es el que menos vida pierde
+  contra el Rey Limo y el Ciervo. Esquivando sigue el último, con el pícaro. Contra
+  Sylvaryn queda a un 25–30 % de la mediana de los demás, no a un 50 %.
 - Con talentos y sendas (A, dos peleas): Sylvaryn sin senda 29–35 s (antes 34–35),
   Baluarte 32–33 (35), Juicio 30 (35); Ciervo 22–24 (30–33), 24–26 (27–32) y 24 (28–31).
   Con la Guardia de Asta contra Sylvaryn, 33–34 s (35–36).
@@ -1577,6 +1578,6 @@ por celda; tiempo · vida perdida:
 - Dar ataque a sus conjuntos (lo que mide la fila del berserker) borra el único conjunto de
   puro aguante y cambia también a quien lo lleve con otra arma.
 
-**Recomendado: A**, con tope del +50 % (en la región 1 no pasa del +27 %). Sin aplicar:
+**Recomendado: A**, con tope del +50 % (con el equipo medido no pasa del +27 %). Sin aplicar:
 espera aprobación. Sin medir en campamentos y élites. Sin jugar a mano. Sin verificar en
 Android.
