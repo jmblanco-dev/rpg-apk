@@ -8,7 +8,7 @@ extends SceneTree
 ## queda entre los dos. El héroe lleva el nivel de su zona, equipo poco común de ese nivel y
 ## los atributos repartidos; sin talentos (cota prudente).
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets | --sendas [--first]] [--stand]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/boss_duel.gd -- [jefe] [--runs N] [--build B] [--reaction S] [--sets | --sendas [--first]] [--stand] [--sap] [--basic] [--plain [--kit]] [--trace] [--window S] [--level N]
 ##
 ## Con --sets, en vez de los dos equipos de referencia, el héroe lleva cada conjunto entero
 ## (Épica, con el arma avanzada de su clase): compara el conjunto estándar y el avanzado de
@@ -24,9 +24,28 @@ extends SceneTree
 ##
 ## Con --reaction, el bot que esquiva tarda S segundos en reaccionar a cada aviso (una
 ## persona atenta, unos 0,3–0,5 s); sin ella, reacciona en el mismo fotograma.
+##
+## Con --sap, el bot usa el Cántaro de savia como un jugador: cuando el jefe levanta una
+## coraza (la de brasas del Ciervo) y lo tiene a tiro, tarda SAP_REACTION s en verter la
+## savia, con el enfriamiento del cántaro. Sin --sap el bot no la apaga nunca y pelea
+## contra el 85 % de coraza desde el segundo 7: las clases que no matan antes parecen
+## mucho más lentas de lo que son.
+##
+## Con --basic, el bot no lanza habilidades (sólo golpes básicos): la diferencia con la
+## pelea normal es lo que aportan las habilidades. Con --window S, la pelea se corta a los
+## S segundos y cuenta el daño hecho. Con «training_dummy» como jefe, el héroe (de nivel
+## --level N, 10 si no se dice) pega a un muñeco que no se mueve ni se defiende: el daño
+## por segundo limpio de cada clase.
+## Con --plain (junto a --sendas), sólo las cinco clases sin senda; con --kit, además, sin
+## talentos y con las dos habilidades con las que viene el arma. Con --trace, una línea
+## por ataque y por golpe que entra (para ver cuánto hace cada habilidad, o qué falla).
 
 const SAVE_DIR := "user://tests/duel_save"
 const LIMIT_SECONDS := 240.0
+## Lo que tarda el bot en verter la savia desde que ve la coraza (--sap).
+const SAP_REACTION := 0.6
+## Hasta aquí se cuenta el «daño de apertura»: lo que tarda el Ciervo en cubrirse de brasas.
+const OPENING_SECONDS := 7.0
 ## [jefe, nivel del héroe en esa pelea (docs/REGION1.md y xp_budget)].
 const FIGHTS := [[&"withered_root", 7], [&"slime_king", 9], [&"ash_stag", 10], [&"sylvaryn", 12]]
 const BUILDS := {
@@ -98,20 +117,27 @@ func _run() -> void:
 	if runs_at >= 0 and runs_at + 1 < args.size():
 		runs = int(args[runs_at + 1])
 	var only := args[0] if args.size() > 0 and not args[0].begins_with("--") else ""
-	print("Jefe | nivel | equipo | esquiva | resultado | tiempo | vida perdida (máx. de un golpe) | pociones | vida del jefe | esquivas · avisos | ataques · golpes al jefe | golpeado por")
-	for fight: Array in FIGHTS:
+	var fights: Array = FIGHTS.duplicate()
+	if only == "training_dummy":
+		var level_at := args.find("--level")
+		fights = [[&"training_dummy", int(args[level_at + 1]) if level_at >= 0 and level_at + 1 < args.size() else 10]]
+	print("Jefe | nivel | equipo | esquiva | resultado | tiempo | vida perdida (máx. de un golpe) | pociones | vida del jefe | esquivas · avisos | ataques · golpes al jefe | golpeado por | daño (por segundo) | daño en %d s | savia" % int(OPENING_SECONDS))
+	for fight: Array in fights:
 		if only != "" and String(fight[0]) != only:
 			continue
 		for build: String in (SENDA_BUILDS if args.has("--sendas") else SET_BUILDS if args.has("--sets") else BUILDS):
 			if args.has("--build") and args[args.find("--build") + 1] != build:
+				continue
+			# --plain: de las de --sendas, sólo las cinco clases sin senda.
+			if args.has("--plain") and SENDA_BUILDS.has(build) and SENDA_BUILDS[build][2] != &"":
 				continue
 			# --stand: sólo el bot que no esquiva (la mitad de duelos; contra el Ciervo el que
 			# esquiva se pasa la pelea rodando y dice poco del equipo).
 			for dodging in ([false] if args.has("--stand") else [true, false]):
 				for run in runs:
 					var r: Dictionary = await _duel(fight[0], fight[1], build, dodging)
-					print("%s | %d | %s | %s | %s | %.0f s | %d %% (%d %%) | %d | %d %% | %d · %d | %d · %d | %s" % [fight[0], fight[1], build, "sí" if dodging else "no",
-						r.result, r.time, r.lost, r.biggest, r.potions, r.boss_left, r.dodges, r.warned, r.swings, r.landed, r.sources])
+					print("%s | %d | %s | %s | %s | %.0f s | %d %% (%d %%) | %d | %d %% | %d · %d | %d · %d | %s | %d (%.0f/s) | %d | %d" % [fight[0], fight[1], build, "sí" if dodging else "no",
+						r.result, r.time, r.lost, r.biggest, r.potions, r.boss_left, r.dodges, r.warned, r.swings, r.landed, r.sources, r.dealt, r.dealt / maxf(r.time, 0.1), r.opening, r.sap])
 	quit()
 
 
@@ -159,7 +185,8 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 		left -= changes[attribute]
 	changes[build.split.keys()[0]] += left
 	progression.attributes.apply(changes)
-	if not senda_build.is_empty():
+	# --kit: sin talentos, con las dos habilidades con las que viene el arma.
+	if not senda_build.is_empty() and not OS.get_cmdline_user_args().has("--kit"):
 		_learn_senda(progression, senda_build[1], senda_build[2])
 	for i in 20:
 		await process_frame
@@ -196,19 +223,38 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	var boss_left := 100
 	# Quién pega: el jefe o su séquito.
 	var sources := {}
-	var tally := {"swings": 0, "landed": 0}
-	hero.combat.attack_started.connect(func(_t, _d, _f, _c) -> void:
-		tally.swings += 1)
+	var tally := {"swings": 0, "landed": 0, "dealt": 0, "opening": 0, "time": 0.0, "sap": 0}
+	var user_args := OS.get_cmdline_user_args()
+	var trace := user_args.has("--trace")
+	var use_sap := user_args.has("--sap")
+	var basic_only := user_args.has("--basic")
+	var limit := LIMIT_SECONDS
+	var window_at := user_args.find("--window")
+	if window_at >= 0 and window_at + 1 < user_args.size():
+		limit = float(user_args[window_at + 1])
+	var sap_cooldown := 0.0
+	var armor_seen := 0.0
+	boss.health.damaged.connect(func(amount: int, _from: Vector3) -> void:
+		tally.dealt += amount
+		if trace:
+			print("  %.2f s · daño %d" % [tally.time, amount])
+		if tally.time <= OPENING_SECONDS:
+			tally.opening += amount)
+	hero.combat.attack_started.connect(func(_t, _d, finisher: bool, combo: int) -> void:
+		tally.swings += 1
+		if trace:
+			print("  %.2f s · ataque %d%s · a %.1f m" % [tally.time, combo, " (remate)" if finisher else "", TargetFinder.flat_distance(hero.global_position, boss.global_position) if is_instance_valid(boss) else -1.0]))
 	hero.combat.hit_dealt.connect(func(enemy: Enemy, _c, _k) -> void:
 		if enemy == boss:
 			tally.landed += 1)
 	hero.health.damaged.connect(func(amount: int, from: Vector3) -> void:
 		var key := "jefe" if is_instance_valid(boss) and from.distance_to(boss.global_position) < 4.0 else "otros"
 		sources[key] = sources.get(key, 0) + amount)
-	while time < LIMIT_SECONDS:
+	while time < limit:
 		await physics_frame
 		var delta := 1.0 / Engine.physics_ticks_per_second
 		time += delta
+		tally.time = time
 		hud.dialogue.skip_all()
 		var hp := float(hero.health.current)
 		if hp < hp_before:
@@ -227,6 +273,14 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 			if hero.drink(PotionBelt.HEALTH) == "":
 				potions += 1
 		dodge_wait -= delta
+		# --sap: la savia apaga la coraza (lo mismo que hace SapJug.bind con un jefe).
+		sap_cooldown -= delta
+		armor_seen = armor_seen + delta if boss.armor_active() else 0.0
+		if use_sap and armor_seen >= SAP_REACTION and sap_cooldown <= 0.0 \
+				and TargetFinder.flat_distance(hero.global_position, boss.global_position) <= SapJug.CONE_REACH + boss.get_radius():
+			boss.break_armor(SapJug.ARMOR_BREAK)
+			sap_cooldown = SapJug.COOLDOWN
+			tally.sap += 1
 		var danger := _danger_at(boss, hero.global_position) if dodging else Vector3.INF
 		# Reflejos de persona (--reaction S): no ve el aviso hasta S segundos después de pisarlo.
 		if danger.is_finite():
@@ -261,12 +315,14 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 		_steer(hero, move)
 		var close := hero.combat.is_target_in_reach()
 		hero.set_attack_pressed(close and not danger.is_finite())
-		if close and not danger.is_finite():
-			hero.request_skill(PlayerSkill.Slot.MAIN)
-			hero.request_skill(PlayerSkill.Slot.SECONDARY)
+		if close and not danger.is_finite() and not basic_only:
+			# Una petición por fotograma: Player se queda con la última. Pidiendo las dos, la
+			# secundaria pisaba siempre a la principal y el bot no lanzaba nunca la fuerte (v1.0).
+			var main_ready := hero.skills.check_use(PlayerSkill.Slot.MAIN) == ""
+			hero.request_skill(PlayerSkill.Slot.MAIN if main_ready else PlayerSkill.Slot.SECONDARY)
 	_steer(hero, Vector3.ZERO)
 	hero.set_attack_pressed(false)
-	return {"result": result, "time": time, "lost": int(100.0 * lost / max_hp), "biggest": int(100.0 * biggest / max_hp), "potions": potions, "boss_left": boss_left, "dodges": dodges, "warned": warned, "sources": str(sources), "swings": tally.swings, "landed": tally.landed}
+	return {"result": result, "time": time, "lost": int(100.0 * lost / max_hp), "biggest": int(100.0 * biggest / max_hp), "potions": potions, "boss_left": boss_left, "dodges": dodges, "warned": warned, "sources": str(sources), "swings": tally.swings, "landed": tally.landed, "dealt": tally.dealt, "opening": tally.opening, "sap": tally.sap}
 
 
 ## Un equipo de SET_BUILDS con la forma de los de BUILDS: las seis piezas del conjunto, Épicas.

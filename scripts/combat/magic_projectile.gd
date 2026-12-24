@@ -181,7 +181,10 @@ func _physics_process(delta: float) -> void:
 	_animate(delta)
 	if spec.pierce:
 		_tick_left -= delta
-		if _tick_left <= 0.0:
+		# Las de un solo golpe por enemigo (flechas) miran en cada fotograma, no cada
+		# `tick_interval`: con el intervalo por defecto (0,3 s) el remate del arco, a 30 m/s,
+		# sólo miraba cada 9 m y atravesaba al enemigo sin tocarlo (v1.0).
+		if spec.hit_once or _tick_left <= 0.0:
 			_tick_left = spec.tick_interval
 			for enemy in _combat.enemies_in_radius(_ground(), spec.hit_radius):
 				if spec.hit_once:

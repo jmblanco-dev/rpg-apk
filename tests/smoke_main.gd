@@ -2512,6 +2512,26 @@ func _check_sendas(main: Node, player: Player) -> void:
 	_check(other.health.current < life, "Zarza: y daña a los de alrededor")
 	await _frames(70)
 
+	# --- Remate del arco: la Flecha cargada daña lo que atraviesa, a cualquier distancia.
+	# (v1.0: sólo miraba cada 9 m de vuelo y pasaba por encima del enemigo sin tocarlo.) ---
+	for bow_id: StringName in [&"hunter_bow", &"ivy_bow"]:
+		await _senda_setup(player, bow_id, [])
+		var bow := player.equipment.get_weapon_data()
+		var aside := Vector3(-1, 0, 0)
+		for distance: float in [3.0, 6.0, 8.5]:
+			var mark := _dummy_at(main, origin + aside * distance)
+			var behind := _dummy_at(main, origin + aside * (distance + 1.5))
+			await _frames(3)
+			var before := mark.health.current
+			var before_behind := behind.health.current
+			MagicProjectile.launch(combat, bow.finisher.projectile, origin + aside * 0.5, aside, bow.finisher.damage_multiplier, 0.0, CharacterStats.DamageKind.PHYSICAL)
+			await _frames(40)
+			_check(mark.health.current < before, "%s: el remate (%s) daña a un enemigo a %.1f m (%d → %d)" % [bow.display_name, bow.finisher.display_name, distance, before, mark.health.current])
+			_check(behind.health.current < before_behind, "%s: y atraviesa hasta el de detrás, a %.1f m" % [bow.display_name, distance + 1.5])
+			mark.queue_free()
+			behind.queue_free()
+			await _frames(2)
+
 	# --- Formas: la habilidad cambia sola y se puede lanzar ---
 	var forms := [
 		[&"knight_sword", &"sw_shield_wall", &"sw_baluarte", "Muro de espinas"], [&"knight_sword", &"sw_shield_wall", &"sw_juicio", "Veredicto"],

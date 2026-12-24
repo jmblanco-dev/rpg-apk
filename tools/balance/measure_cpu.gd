@@ -128,8 +128,10 @@ func _bot_frame() -> void:
 	var close := nearest != null and _hero.combat.is_target_in_reach()
 	_hero.set_attack_pressed(close)
 	if close:
-		_hero.request_skill(PlayerSkill.Slot.MAIN)
-		_hero.request_skill(PlayerSkill.Slot.SECONDARY)
+		# Una petición por fotograma: Player se queda con la última. Pidiendo las dos, la
+		# secundaria pisaba siempre a la principal y el bot no lanzaba nunca la fuerte (v1.0).
+		var main_ready := _hero.skills.check_use(PlayerSkill.Slot.MAIN) == ""
+		_hero.request_skill(PlayerSkill.Slot.MAIN if main_ready else PlayerSkill.Slot.SECONDARY)
 
 
 ## Media de reloj de `frames` fotogramas, en ms (sin dibujar: va con --headless). Los

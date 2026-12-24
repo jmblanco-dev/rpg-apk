@@ -218,7 +218,10 @@ habilidad y un test.
 - `tests/smoke_main.gd` › `_check_sendas`: en el juego de verdad, los cuatro estados sobre un
   muñeco (incluida la resistencia de un jefe), la regla de cada senda con golpes reales y la
   forma de cada una lanzada.
-- `tools/balance/boss_duel.gd --sendas [--first]`: cada clase contra un jefe sin senda y con
-  cada una de las dos, con el mismo equipo y los mismos puntos. Resultados en `AUDIT_V1.md` §44.
+- `tools/balance/boss_duel.gd --sendas [--first] [--sap]`: cada clase contra un jefe sin senda
+  y con cada una de las dos, con el mismo equipo y los mismos puntos. Contra el Ciervo, siempre
+  con `--sap` (sin la savia el bot pelea contra la coraza de brasas). Con `--plain --kit`, las
+  cinco clases sin talentos; con `training_dummy` como jefe, su daño por segundo. Resultados
+  en `AUDIT_V1.md` §45 (los de §44 se midieron con un bot que no lanzaba la habilidad principal).
 - `tools/preview/capture_place.gd -- plaza --level 12 --senda ID [--still]`: el héroe con esa
   senda contra dos muñecos, con la forma recién lanzada (o sólo los estados y el HUD).

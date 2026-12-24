@@ -756,7 +756,9 @@ presupuesto de 3 000. Sin cambios.
 | Sylvaryn | 3 200 → 6 400 | 30 → 48 | (todo sale del daño) |
 
 El Ciervo sólo sube ×1,2 de vida: con ×2 ganaba al bot que no esquiva y el que esquiva no
-lo acababa en 4 min (sus brasas ya alargan la pelea). El duelo usa ahora el escalado de la
+lo acababa en 4 min (sus brasas ya alargan la pelea). **Corregido en §45:** eso era del bot,
+que no usaba la savia y peleaba contra la coraza del 85 % desde el segundo 7; tampoco
+lanzaba la habilidad principal. Las duraciones de esta tabla, repetidas, están allí. El duelo usa ahora el escalado de la
 zona (en la Plaza no había: los jefes salían hasta un 15 % más flojos que en su sitio).
 
 Duelo del bot, dos peleas por caso (tiempo · vida perdida · pociones):
@@ -1044,6 +1046,9 @@ esta ronda: Manto del eterista +2 % de daño mágico en 4 y 6 piezas; Guardia de
 de daño recibido con 6; Acecho de Corteza +6 % crítico y +24 % daño crítico; Manto de
 Savia +12 % daño mágico con 4; Ceniza Viva +12 % daño físico con 4.
 
+> **Corregido en §45.** El bot de esta tabla no lanzaba la habilidad principal de ninguna
+> clase. La tabla repetida está allí; las conclusiones de abajo se mantienen.
+
 **Equilibrio en pelea** (`boss_duel.gd --sets`: el bot con cada conjunto entero, Épico, y
 el arma avanzada de su clase; mismo arma para los dos conjuntos de cada clase). Contra
 Sylvaryn a nivel 12, con esquiva / sin esquiva:
@@ -1126,6 +1131,11 @@ completo, números y lo que queda para la fase 2 en `docs/TALENTS.md`.
   con otro nombre. Duran lo mismo y siguen congelando siempre.
 - Una baja por Quemadura o Veneno da experiencia y botín, pero no dispara los efectos «al
   matar» del equipo.
+
+> **Corregido en §45.** El bot de estas dos tablas no lanzaba la habilidad principal de
+> ninguna clase y, contra el Ciervo, no usaba la savia: desde el segundo 7 (no el 15) peleaba
+> contra la coraza del 85 %. Los tiempos del Ciervo de abajo no valen; las dos tablas,
+> repetidas, están allí.
 
 **Equilibrio con el bot.** Mismo equipo en las tres filas de cada clase y los mismos puntos
 de talento: sin senda van a pasivos; con senda, a la regla y a la forma. La habilidad del
@@ -1240,3 +1250,201 @@ elección (bastón y dagas) y, en combate, el HUD, las marcas de estado, la coro
 cinco formas (Nova ígnea, Nova glacial, Tajo del coloso, Flecha de zarza y Abanico ponzoñoso)
 con `capture_place --senda`. Las otras cinco formas sólo están comprobadas por la prueba de
 humo, no vistas. Sin jugar a mano. Sin verificar en Android.
+
+## 45. Diferencia entre clases contra los jefes (pedido del usuario)
+
+Pregunta de partida (§44): contra el Ciervo con equipo de primera vez, el bárbaro acababa en
+8–10 s y el caballero en 55–60 s.
+
+**Casi toda esa diferencia era del bot, no del juego.** Dos defectos:
+
+1. **No usaba el Cántaro de savia.** El Ciervo se cubre de brasas (para el 85 % del daño) a
+   los 7 s de pelea y sólo la savia las apaga. El bot no la vertía nunca: quien no mataba
+   antes del segundo 7 peleaba el resto contra la coraza. `boss_duel.gd --sap`: el bot la
+   vierte 0,6 s después de ver la coraza, con el enfriamiento del cántaro.
+2. **No lanzaba nunca la habilidad principal** de ninguna clase. Pedía las dos habilidades
+   en el mismo fotograma, `Player.request_skill` se queda con la última y la secundaria
+   pisaba siempre a la principal. Corregido en `boss_duel.gd`, `camp_bot.gd` y
+   `measure_cpu.gd`: piden la principal si se puede lanzar y, si no, la secundaria.
+
+Alcance: todas las duraciones medidas con el bot (§30, §34, §37, §39–41, §43 y §44) son de
+peleas sin la habilidad principal, y las del Ciervo, además, sin savia. Un jugador que usa
+su habilidad fuerte acaba antes de lo que dicen esas tablas. Abajo están repetidas las de
+jefes, conjuntos y sendas; las de campamentos (§37, §40, §41) no se han repetido. El coste
+de procesador (§35) sí: con la habilidad principal no cambia (campamento 4,1 ms; Ciervo
+1,3 ms; Sylvaryn 1,6 ms por fotograma, sin dibujar).
+
+**Un fallo del juego: el remate del arco no daba.** La «Flecha cargada» (tercer disparo de
+la serie, ×2 y atraviesa) es un proyectil que atraviesa con «un golpe por enemigo», pero
+seguía mirando si tocaba algo cada `tick_interval`, que por defecto es 0,3 s: a 30 m/s,
+cada 9 m. Sólo daba a quien estuviera pegado al héroe o a unos 10 m; a media distancia
+pasaba por encima sin dañar. Contra un muñeco a 6 m, 17 remates de 17 fallados: el
+explorador perdía la mitad del daño de sus golpes básicos. Afectaba a los dos arcos. Ahora
+los proyectiles de un golpe por enemigo miran en cada fotograma
+(`MagicProjectile._physics_process`). La prueba de humo ponía al enemigo a 1,6 m, donde sí
+daba: ahora dispara el remate de los dos arcos a 3, 6 y 8,5 m y comprueba que daña y que
+atraviesa (12 comprobaciones; sin el arreglo fallan 10).
+
+**Medida corregida.** Cada clase «tal cual»: sin talentos, con las dos habilidades con las
+que viene su arma, el conjunto estándar Poco común y el arma básica (contra Sylvaryn, el
+conjunto Épico y el arma avanzada). Bot que no esquiva, con savia. Tiempo · vida perdida ·
+pociones. `boss_duel.gd -- <jefe> --sendas --plain --kit [--first] --stand --sap`:
+
+| Clase | Raíz Apagada (7) | Rey Limo (9) | Ciervo de Ceniza (10) | Sylvaryn (12) |
+|---|---|---|---|---|
+| Caballero | 39–40 s · 110–129 % · 2 | 25 s · 46–50 % · 0 | 18–19 s · 29–35 % · 0 | 40–43 s · 31–33 % · 0 |
+| Bárbaro | 21–24 s · 72–78 % · 1 | 15 s · 46–48 % · 0 | 11–12 s · 33 % · 0 | 21–22 s · 30–41 % · 0 |
+| Pícaro | 31 s · 121–137 % · 2 | 21–24 s · 90–121 % · 1–2 | 13–14 s · 43–44 % · 0 | 24 s · 22–57 % · 0–1 |
+| Mago | 16–19 s · 74–86 % · 1 | 8–9 s · 48–62 % · 0–1 | 9–10 s · 35–48 % · 0 | 23 s · 64–72 % · 1 |
+| Explorador | 29–31 s · 133–138 % · 2 | 19–20 s · 94–106 % · 1–2 | 12–13 s · 34 % · 0 | 25–27 s · 68–80 % · 1 |
+
+Daño por segundo contra un muñeco que no se mueve ni se defiende, 30 s, mismo equipo de
+primera vez (`boss_duel.gd -- training_dummy … --window 30 [--basic]`):
+
+| Clase | Sólo golpes básicos | Con sus dos habilidades | Lo que suman las habilidades |
+|---|---|---|---|
+| Caballero | 100/s | 103/s | +3 % |
+| Bárbaro | 150/s | 215/s | +43 % |
+| Pícaro | 121/s | 154/s | +27 % |
+| Mago | 104/s | 166/s | +60 % |
+| Explorador | 164/s | 189/s | +15 % |
+
+Lectura:
+- **Bárbaro contra caballero ante el Ciervo: 11–12 s frente a 18–19 s**, no 8–10 frente a
+  55–60.
+- **El caballero es el lento contra los cuatro jefes**: tarda entre un 45 y un 75 % más que
+  la mediana de las otras cuatro clases (Raíz 39–40 s frente a 26; Rey Limo 25 frente a 17;
+  Ciervo 18–19 frente a 12; Sylvaryn 40–43 frente a 24). Y frente al bárbaro, aguantar no
+  lo compensa: como la pelea dura más, pierde tanta vida como él (Rey Limo, Ciervo y
+  Sylvaryn) o más (Raíz, 110–129 % frente a 72–78 %).
+- **La causa son sus habilidades, no sus golpes.** Sus básicos van a la par de los del mago
+  (100 y 104 por segundo contra el muñeco). Lo que no suma son la Embestida (×1,2) y el
+  Salto del Juicio (×3): con un arma rápida que pega poco por golpe (46), un multiplicador
+  pequeño es muy poco daño. Las habilidades le suman un 3 %; a los demás, entre un 15 y un
+  60 %. Un lanzamiento de la habilidad principal contra el muñeco (`--trace`):
+
+  | Clase | Habilidad principal | Daño de un lanzamiento | En segundos de sus golpes básicos |
+  |---|---|---|---|
+  | Caballero | Salto del Juicio | 139 | 1,4 s |
+  | Bárbaro | Tormenta de acero | 870 (diez golpes, uno crítico) | 5,8 s |
+  | Pícaro | Ejecución | 255 (cinco puñaladas) | 2,1 s |
+  | Mago | Tormenta arcana | 1 545 (seis meteoros, uno crítico) | 14,9 s |
+  | Explorador | Lluvia de flechas | 182 | 1,1 s |
+
+  El Salto tarda 0,9 s en lanzarse: casi lo mismo que vale. La Lluvia de flechas y la
+  Ejecución también son pequeñas, pero al explorador y al pícaro les compensan sus golpes
+  básicos; al caballero, no. Contra un jefe, el freno de ráfagas (`BossGuard`) recorta la
+  Tormenta arcana más o menos a la mitad.
+- **El mago es el más rápido con el equipo de primera vez** (Rey Limo en 8–9 s): contra un
+  cuerpo grande le dan los seis meteoros de la Tormenta arcana y los tres orbes del remate.
+  Con el equipo final se iguala con el bárbaro y es el que más vida pierde. No se ha tocado.
+- **El explorador**, con el remate arreglado, queda en el medio (antes del arreglo, 18–21 s
+  contra el Ciervo; ahora 12–13 s).
+- **El Ciervo es el jefe más fácil de los cuatro y es el último de la historia**: 9–19 s y
+  ninguna poción sin esquivar, frente a 16–40 s y 1–2 pociones de la Raíz. En §34 se quedó
+  con ×1,2 de vida (los demás, ×2) por el defecto 1 del bot.
+
+**Ajustes probados con el bot. Sin aplicar: esperan aprobación.**
+
+1. *Caballero:* Embestida ×1,2 → ×2,5 y Salto del Juicio ×3 → ×8 (en la espada de
+   caballero y en la Égida de asta). Sin esquivar:
+
+| Pelea | Ahora | Con el ajuste |
+|---|---|---|
+| Muñeco, 30 s | 103/s | 131–145/s |
+| Raíz Apagada | 39–40 s · 110–129 % · 2 | 27–31 s · 82–98 % · 1 |
+| Rey Limo | 25 s · 46–50 % · 0 | 21 s · 34–37 % · 0 |
+| Ciervo de Ceniza | 18–19 s · 29–35 % · 0 | 14–16 s · 18–35 % · 0 |
+| Sylvaryn, sin talentos | 40–43 s · 31–33 % · 0 | 35 s · 19 % · 0 |
+| Sylvaryn, con talentos y sin senda | 39–40 s · 25–28 % · 0 | 34–35 s · 20–25 % · 0 |
+| Sylvaryn, Baluarte | 37 s · 20–25 % · 0 | 35 s · 14–19 % · 0 |
+| Sylvaryn, Juicio | 35–37 s · 21–25 % · 0 | 35 s · 19–32 % · 0 |
+
+   Con el equipo de primera vez queda a un 10–25 % de la mediana de los demás y es el que
+   menos vida pierde contra el Rey Limo y el Ciervo (contra la Raíz, como el mago). Contra
+   Sylvaryn sigue tardando un 50 % más: ahí la diferencia es de su pasiva (bloquea, no suma
+   daño) y de su conjunto (aguante), y es el que menos vida pierde con diferencia. Las
+   habilidades pasan de sumarle un 3 % a un 30–45 %; el Salto, de 139 a unos 370 de daño.
+2. *Ciervo de Ceniza:* vida 1 800 → 3 000 o 3 600 (el caballero, con el ajuste 1 puesto;
+   el bot que esquiva, con 0,4 s de reflejos):
+
+| Clase | 1 800 (ahora), sin esquivar | 3 000, sin esquivar | 3 000, esquivando | 3 600, sin esquivar | 3 600, esquivando |
+|---|---|---|---|---|---|
+| Caballero | 18–19 s · 29–35 % · 0 | 21–24 s · 36 % · 0 | 27–34 s · 9 % · 0 | 29–33 s · 48–53 % · 0 | 36–39 s · 4 % · 0 |
+| Bárbaro | 11–12 s · 33 % · 0 | 19 s · 51 % · 0 | 22–24 s · 6 % · 0 | 18–22 s · 42–60 % · 0–1 | 28–29 s · 13 % · 0 |
+| Pícaro | 13–14 s · 43–44 % · 0 | 17–20 s · 43 % · 0 | 30–31 s · 0–8 % · 0 | 25 s · 58–67 % · 1 | 31–32 s · 17 % · 0 |
+| Mago | 9–10 s · 35–48 % · 0 | 15–16 s · 62 % · 1 | 15–20 s · 35–48 % · 0 | 17–19 s · 48–62 % · 0–1 | 19–21 s · 62–70 % · 1 |
+| Explorador | 12–13 s · 34 % · 0 | 21–23 s · 86–94 % · 1–2 | 25 s · 84 % · 1 | 24–25 s · 86–94 % · 1–2 | 31–35 s · 63–71 % · 1 |
+
+   Todas las peleas ganadas. Con 3 600 dura como la Raíz y Sylvaryn (17–39 s), el que no
+   esquiva gasta alguna poción y la coraza de brasas sale una o dos veces. Se recomienda
+   3 600.
+
+**Tablas repetidas con el bot corregido** (valores actuales del juego, sin los ajustes).
+
+Jefes con los dos equipos de referencia de §34 (sin talentos, cinco piezas Poco comunes),
+`boss_duel.gd --sap --runs 2`:
+
+| Jefe (nivel) | Dagas, sin esquivar | Dagas, esquivando | Espada, sin esquivar | Espada, esquivando |
+|---|---|---|---|---|
+| Raíz Apagada (7) | 32 s · 111–120 % · 2 | 51–53 s · 25 % · 0 | 36–38 s · 124–147 % · 2 | 58–63 s · 17–26 % · 0 |
+| Rey Limo (9) | 23–25 s · 89–116 % · 1–2 | 78–79 s · 42–53 % · 0 | 24–27 s · 51–72 % · 0–1 | 59–62 s · 30–38 % · 0 |
+| Ciervo de Ceniza (10) | 14 s · 43 % · 0 | 22 s · 11–20 % · 0 | 16–18 s · 37–44 % · 0 | 34–36 s · 5 % · 0 |
+| Sylvaryn (12) | 40–47 s · 54–118 % · 0–2 | 56–63 s · 13–14 % · 0 | 53–54 s · 73–84 % · 1 | 92–94 s · 12 % · 0 |
+
+Conjuntos (§43), contra Sylvaryn sin esquivar, `boss_duel.gd -- sylvaryn --sets --stand`:
+
+| Clase | Conjunto | Tiempo · vida perdida · pociones |
+|---|---|---|
+| Caballero | Guardián de piedra | 41–43 s · 26–33 % · 0 |
+|  | Guardia de Asta | 39–42 s · 26–34 % · 0 |
+| Bárbaro | Furia del berserker | 21–22 s · 25–36 % · 0 |
+|  | Ceniza Viva | 22–23 s · 39–58 % · 0 |
+| Pícaro | Filo del duelista | 23–24 s · 50–57 % · 0–1 |
+|  | Acecho de Corteza | 27–28 s · 34–46 % · 0 |
+| Mago | Manto del eterista | 22–23 s · 64–70 % · 1 |
+|  | Manto de Savia | 21 s · 55 % · 0 |
+| Explorador | Paso del montaraz | 26 s · 69–78 % · 1 |
+|  | Senda del Musgo | 26 s · 67–76 % · 1 |
+
+Las conclusiones de §43 se mantienen: dentro de cada clase el conjunto avanzado mata al
+mismo ritmo que el estándar (Acecho de Corteza, 4 s más lento que el Filo del duelista) y el
+caballero tarda casi el doble con cualquiera de los suyos.
+
+Sendas (§44): Sylvaryn con el conjunto Épico y el arma avanzada, seis puntos; el Ciervo como
+la primera vez, cinco puntos (sin la forma) y con savia. Dos peleas por celda:
+
+| Equipo | Sylvaryn, esquivando | Sylvaryn, sin esquivar | Ciervo, sin esquivar |
+|---|---|---|---|
+| Caballero, sin senda | 51–62 s · 7–11 % | 39–40 s · 25–28 % · 0 | 17–18 s · 28 % · 0 |
+| · Baluarte | 51–53 s · 9 % | 37 s · 20–25 % · 0 | 18 s · 20–28 % · 0 |
+| · Juicio | 44–46 s · 12 % | 35–37 s · 21–25 % · 0 | 18–19 s · 28 % · 0 |
+| Bárbaro, sin senda | 24–25 s · 6–13 % | 21–22 s · 30–36 % · 0 | 9–11 s · 24–33 % · 0 |
+| · Furia | 21–118 s · 4–88 % | 21 s · 25–36 % · 0 | 8–11 s · 24–33 % · 0 |
+| · Coloso | 22–24 s · 4–17 % | 21–22 s · 31–36 % · 0 | 9–11 s · 24–33 % · 0 |
+| Pícaro, sin senda | 24–25 s · 0–7 % | 23–34 s · 22–89 % · 0–1 | 10 s · 32–41 % · 0 |
+| · Veneno | 25–26 s · 6–7 % | 34 s · 74–75 % · 1 | 9–10 s · 32–41 % · 0 |
+| · Sombra | 23–25 s · 0 % | 1/2 · 23–58 s · 37–203 % · 0–3 | 10 s · 32–41 % · 0 |
+| Mago, sin senda | 23–24 s · 13–24 % | 21–22 s · 64 % · 1 | 8 s · 22–26 % · 0 |
+| · Ascua | 23–30 s · 13–34 % | 20–21 s · 71–72 % · 1 | 7–8 s · 22–26 % · 0 |
+| · Escarcha | 23–26 s · 13–20 % | 21–22 s · 49–64 % · 0–1 | 7 s · 22 % · 0 |
+| Explorador, sin senda | 26–30 s · 13–17 % | 25–27 s · 63–83 % · 1 | 12 s · 34 % · 0 |
+| · Halcón | 26–33 s · 9–10 % | 21–22 s · 63–67 % · 1 | 9–10 s · 34 % · 0 |
+| · Zarza | 22–23 s · 7 % | 23–24 s · 54–63 % · 0–1 | 10–17 s · 34 % · 0 |
+
+- Sigue valiendo lo de §44: ninguna senda acorta la pelea contra Sylvaryn más de un 20 %.
+  Halcón es la de un solo blanco (25–27 → 21–22 s sin esquivar; 12 → 9–10 s contra el
+  Ciervo). Las dos del caballero recortan algo (39–40 → 35–37 s) y Baluarte pierde menos vida.
+- Lo que §44 decía del Ciervo no valía: Escarcha no es más lenta que el mago sin senda
+  (7 s frente a 8) ni Sombra peor que el pícaro (10 s los dos). Eran peleas que cruzaban el
+  segundo 7 contra la coraza.
+- El pícaro sin esquivar sale en dos tiempos contra Sylvaryn (23–24 s o 34 s), con senda y
+  sin ella: dos peleas no separan Veneno. Con Sombra, una de las dos se perdió (58 s, tres
+  pociones, 57 de daño por segundo: el bot dejó de alcanzar al Draco). Furia, esquivando,
+  tiene una pelea de 118 s por lo mismo. Son del bot.
+
+**Estado.** Arreglo del remate del arco y bots corregidos: implementado y compilado.
+Probado automáticamente: 462 pruebas unitarias y 790 comprobaciones de humo, todas en verde
+(12 nuevas, del remate del arco). Validado funcionalmente con el bot contra los cuatro
+jefes y un muñeco. Los ajustes 1 y 2 están medidos con valores temporales y **no están
+aplicados**. Sin jugar a mano. Sin verificar en Android.
