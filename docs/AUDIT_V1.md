@@ -1626,3 +1626,31 @@ anterior, sin estos cambios; la pantalla de carga del juego, que no la nombra, c
 buscada.
 
 Sin jugar a mano. Sin verificar en Android.
+
+## 47. Versión v0.99.10 publicada y campamentos con el bot corregido
+
+**Publicada la v0.99.10** (pedida por el usuario para probarla): `main` y la etiqueta en
+GitHub, y el flujo `android-release.yml` terminado bien, con APK (39,1 MB), parche
+(12,1 MB) y `update.json`. La huella nativa es la misma que la de la v0.99.9
+(`2086adb8ea9da0c9`): a quien tenga esa versión le llega como parche. Antes de subir, en el
+mismo commit: 464 pruebas unitarias y 797 comprobaciones de humo en verde.
+
+**Campamentos del bosque con el bot corregido** (`camp_bot.gd forest`, nivel 5, sin
+esquivar, 19 campamentos, todos limpios, ninguna poción ni caída):
+
+| Equipo | Duración de cada pelea | Tiempo total | Vida perdida por campamento | Con jefe de grupo |
+|---|---|---|---|---|
+| Dagas, equipo común | 2–10 s (mediana 4) | 90 s | 0–30 % (mediana 11 %) | 6–30 % |
+| Espada, equipo común | 1–7 s (mediana 3) | 68 s | 0–14 % (mediana 0 %) | 0–14 % |
+| Espada, equipo Poco común | 1–6 s (mediana 3) | 58 s | 0–22 % (mediana 4 %) | 0–22 % |
+
+- En §40, con el bot que no lanzaba la habilidad principal, las dagas con equipo común
+  perdían 0–44 % (21–39 % en los campamentos con jefe de grupo). El ritmo de la región de
+  §37, §40 y §41 se decidió con esas cifras.
+- Élites sueltas (espada, Poco común): un enemigo normal cae en 1,3 s de media y una élite
+  en 2,3 s (la que más, 4,6 s), quitando un 3,6 % de vida de media (la que más, un 7 %).
+- Lectura: entre jefe y jefe el mundo abierto casi no opone resistencia (peleas de 3–4 s),
+  mientras que los jefes tienen el doble de vida desde §34. Propuesto al usuario como
+  siguiente mejora (estructura de flujo); sin decidir ni aplicar nada.
+
+Sin jugar a mano. Sin verificar en Android.
