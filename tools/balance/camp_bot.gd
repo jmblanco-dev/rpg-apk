@@ -9,9 +9,29 @@ extends SceneTree
 ## a 1, cuenta una «caída» y se cura del todo (así se ve cuántas veces habría muerto).
 ## Antes de cada campamento se cura y rellena las pociones.
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites] [--sendas [--horde]]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites] [--sendas [--horde]] [--classes] [--floors] [--level N] [--slot N] [--health X | --rule A B] [--leader X] [--damage X] [--extra N]
 ##
 ## Sin --elites sólo los campamentos; con --elites sólo los élites (en el bosque).
+##
+## Con --classes, las cinco clases como la primera vez que pasan por la zona: arma básica,
+## su conjunto estándar Poco común (común con --common), el nivel de la zona y sin talentos
+## (las dos habilidades con las que viene el arma). Al acabar cada clase, una línea
+## «RESUMEN» con la mediana y los extremos.
+##
+## Con --floors, además de los cuatro lugares, los pisos 2 y 3 del templo y las Raíces
+## hondas (segundo piso de la cueva), que es donde están sus jefes de grupo.
+##
+## Con --level N, el héroe lleva ese nivel en vez del del medio de la zona (los enemigos
+## toman el suyo dentro de la franja del lugar, como en el juego).
+##
+## Con --slot N, la partida de prueba va en su propia carpeta: se pueden lanzar varias
+## medidas a la vez (una por --slot distinto).
+##
+## Para probar un ajuste sin tocar el juego (se aplica a los enemigos ya puestos):
+## --health X multiplica la vida de los enemigos del campamento (--rule A B, por A + B × el
+## nivel del enemigo, que es el del héroe dentro de la franja de la zona), --leader X la del jefe de
+## grupo además de lo anterior, --damage X su daño (sobre el que ya tienen, con el ×1,3 de
+## campamento) y --extra N añade N miembros normales más (repitiendo los del campamento).
 ##
 ## Con --sendas (v1.0, docs/TALENTS.md): cada clase, con su arma básica y su conjunto
 ## estándar Poco común, tres veces: sin senda y con cada una de sus dos sendas. A nivel 10
@@ -23,8 +43,10 @@ extends SceneTree
 
 const SAVE_DIR := "user://tests/camp_bot"
 const LIMIT_SECONDS := 90.0
-## [lugar, nivel del héroe]: el del medio de la franja de cada zona (RegionOne.LEVELS).
-const PLACES := [["forest", 5], ["grotto", 5], ["cave", 7], ["temple", 9]]
+## [lugar, nivel del héroe, piso]: el nivel del medio de la franja de cada zona
+## (RegionOne.LEVELS). Con --floors, también los pisos 2 y 3 del templo y las Raíces hondas.
+const PLACES := [["forest", 5, 0], ["grotto", 5, 0], ["cave", 7, 0], ["temple", 9, 1]]
+const FLOORS := [["temple", 9, 2], ["temple", 10, 3], ["cave", 11, 1]]
 const BUILDS := {
 	"dagas": {"weapon": &"twin_daggers", "armor": [&"rogue_hood", &"rogue_jerkin", &"rogue_gloves", &"rogue_breeches", &"rogue_boots"], "split": {&"agility": 0.6, &"vitality": 0.4}},
 	"espada": {"weapon": &"knight_sword", "armor": [&"squire_helm", &"squire_plate", &"squire_gauntlets", &"squire_greaves", &"squire_sabatons"], "split": {&"strength": 0.5, &"vitality": 0.5}},
@@ -48,6 +70,8 @@ const SENDA_BUILDS := {
 	"halcón": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_halcon"],
 	"zarza": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_zarza"],
 }
+## --classes: las cinco clases sin senda ni talentos, al nivel de la zona.
+const CLASS_BUILDS := ["caballero", "bárbaro", "pícaro", "mago", "arquero"]
 ## Horda (--sendas --horde): quiénes salen (el primero, de jefe de grupo) y a qué nivel.
 const HORDE := [&"beetle", &"wolf", &"wolf", &"wolf", &"beetle", &"wraith", &"wolf", &"wraith"]
 const HORDE_LEVEL := 12
@@ -68,6 +92,8 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only := args[0] if args.size() > 0 and not args[0].begins_with("--") else ""
 	var builds: Array = SENDA_BUILDS.keys() if args.has("--sendas") else BUILDS.keys()
+	if args.has("--classes"):
+		builds = CLASS_BUILDS
 	if args.has("--build"):
 		builds = [args[args.find("--build") + 1]]
 	# Campamentos siempre iguales: los élites al azar se miden aparte.
@@ -81,20 +107,52 @@ func _run() -> void:
 		quit()
 		return
 	print("Lugar | nivel | equipo | campamento | miembros | resultado | tiempo | vida perdida (golpe más fuerte) | pociones | caídas")
-	for entry: Array in PLACES:
+	for entry: Array in PLACES + (FLOORS if args.has("--floors") else []):
 		if only != "" and entry[0] != only:
 			continue
 		for build: String in builds:
-			if SENDA_BUILDS.has(build):
-				entry = [entry[0], SENDA_LEVEL]
-			await _load(entry[0], entry[1], build)
+			if SENDA_BUILDS.has(build) and not args.has("--classes"):
+				entry = [entry[0], SENDA_LEVEL, entry[2]]
+			if args.has("--level"):
+				entry = [entry[0], int(args[args.find("--level") + 1]), entry[2]]
+			await _load(entry[0], entry[1], build, entry[2])
+			var floor_tag := "p%d · " % entry[2] if entry[2] > 0 and (entry[0] == "cave" or entry[2] > 1) else ""
+			var rows: Array[Dictionary] = []
 			for i in _spawner.camps.size():
 				if args.has("--camp") and i != int(args[args.find("--camp") + 1]):
 					continue
 				var camp: Dictionary = _spawner.camps[i]
 				var r: Dictionary = await _fight_camp(i)
-				print("%s | %d | %s | %d %s | %s | %s | %.0f s | %d %% (%d %%) | %d | %d" % [entry[0], entry[1], build, i, _camp_spot(camp), _members(camp), r.result, r.time, r.lost, r.biggest, r.potions, r.falls])
+				r["leader"] = camp.has("leader")
+				r["size"] = (camp["members"] as Array).size()
+				rows.append(r)
+				print("%s | %d | %s | %s%d %s | %s | %s | %.1f s | %d %% (%d %%) | %d | %d" % [entry[0], entry[1], build, floor_tag, i, _camp_spot(camp), _members(camp), r.result, r.time, r.lost, r.biggest, r.potions, r.falls])
+			if args.has("--classes") and not rows.is_empty():
+				_summary(entry[0], entry[1], build, rows)
 	quit()
+
+
+## Una línea por clase y lugar: mediana y extremos del tiempo y de la vida perdida, también
+## sólo de los campamentos con jefe de grupo y sólo de los de tres miembros.
+func _summary(place: String, level: int, build: String, rows: Array[Dictionary]) -> void:
+	var stats := func(list: Array, key: String) -> String:
+		if list.is_empty():
+			return "—"
+		var values: Array = list.map(func(row: Dictionary) -> float: return float(row[key]))
+		values.sort()
+		return "%.1f–%.1f (mediana %.1f)" % [values[0], values[-1], values[values.size() / 2]]
+	var total := func(key: String) -> int:
+		var sum := 0
+		for row in rows:
+			sum += int(row[key])
+		return sum
+	var leaders := rows.filter(func(row: Dictionary) -> bool: return row.leader)
+	var plain := rows.filter(func(row: Dictionary) -> bool: return not row.leader)
+	var unclean := rows.filter(func(row: Dictionary) -> bool: return row.result != "limpio").size()
+	print("RESUMEN | %s | %d | %s | %d campamentos | tiempo %s s | vida %s %% | sin jefe: tiempo %s · vida %s | con jefe: tiempo %s · vida %s | pociones %d | caídas %d | no limpios %d" % [
+		place, level, build, rows.size(), stats.call(rows, "time"), stats.call(rows, "lost"),
+		stats.call(plain, "time"), stats.call(plain, "lost"), stats.call(leaders, "time"), stats.call(leaders, "lost"),
+		total.call("potions"), total.call("falls"), unclean])
 
 
 ## Un equipo de SENDA_BUILDS con la forma de los de BUILDS.
@@ -122,9 +180,10 @@ func _learn_senda(progression: CharacterProgression, prefix: String, senda: Stri
 	progression.select_skill(skill_node.path, 0, skill_node.unlocks_skill)
 
 
-func _load(place: String, level: int, build_name: String) -> void:
+func _load(place: String, level: int, build_name: String, floor_: int = 0) -> void:
 	var build: Dictionary = BUILDS[build_name] if BUILDS.has(build_name) else _senda_build(build_name)
-	GameSession.use_storage(SAVE_DIR)
+	var args := OS.get_cmdline_user_args()
+	GameSession.use_storage(SAVE_DIR + ("_%s" % args[args.find("--slot") + 1] if args.has("--slot") else ""))
 	GameSession.delete_hero()
 	GameSession.start_new("Lia", CharacterProfile.Sex.FEMALE, "rogue")
 	var story := GameSession.progression.story
@@ -133,6 +192,11 @@ func _load(place: String, level: int, build_name: String) -> void:
 	story.start_available()
 	story.profile.story["seen"] = {}
 	story.set_location(place)
+	# El piso lo guarda la historia (RegionState): el templo, 1–3; la cueva, 0–1.
+	if place == "temple":
+		story.set_flag("r1_floor", floor_)
+	elif place == "cave":
+		story.set_flag("r1_cave_floor", floor_)
 	GameSession.save_now()
 	Guides.enabled = false
 	change_scene_to_file("res://scenes/main/main.tscn")
@@ -159,7 +223,7 @@ func _load(place: String, level: int, build_name: String) -> void:
 		left -= changes[attribute]
 	changes[build.split.keys()[0]] += left
 	progression.attributes.apply(changes)
-	if SENDA_BUILDS.has(build_name):
+	if SENDA_BUILDS.has(build_name) and not OS.get_cmdline_user_args().has("--classes"):
 		_learn_senda(progression, SENDA_BUILDS[build_name][0], SENDA_BUILDS[build_name][4])
 	_hero.health.min_health = 1
 	_spawner.set_process(false)
@@ -182,7 +246,50 @@ func _fight_camp(i: int) -> Dictionary:
 		await physics_frame
 	_spawner._spawn_camp(i, false)
 	var center: Vector3 = camp["at"]
+	_tweak_camp(i)
 	return await _fight(func() -> bool: return _spawner.camp_alive_count() == 0 and _alive_near(center, 25.0) == 0)
+
+
+## Un número de la línea de órdenes (--health 2.5), o `fallback` si no está.
+func _option(flag: String, fallback: float) -> float:
+	var args := OS.get_cmdline_user_args()
+	return float(args[args.find(flag) + 1]) if args.has(flag) else fallback
+
+
+## Ajustes de prueba sobre el campamento `i` recién puesto (--extra, --health, --leader,
+## --damage): no tocan el juego, sólo a estos enemigos.
+func _tweak_camp(i: int) -> void:
+	var camp: Dictionary = _spawner.camps[i]
+	var members: Array = camp["members"]
+	var first := 1 if camp.has("leader") and members.size() > 1 else 0
+	var pool: Array = members.slice(first)
+	var enemies: Array = (_spawner._camp_alive[i] as Array).duplicate()
+	for k in int(_option("--extra", 0.0)):
+		var scene: PackedScene = _spawner.camp_scenes.get(pool[k % pool.size()])
+		if scene == null:
+			continue
+		var enemy := scene.instantiate() as Enemy
+		enemy.data = enemy.data.duplicate() as EnemyData
+		enemy.data.attack_damage = roundi(enemy.data.attack_damage * EnemySpawner.CAMP_DAMAGE)
+		var angle := TAU * k / 3.0 + 0.9 + i * 1.3
+		_spawner.add_extra(enemy, (camp["at"] as Vector3) + Vector3(cos(angle), 0, sin(angle)) * (EnemySpawner.CAMP_SPREAD + 1.2))
+		enemies.append(enemy)
+	var health := _option("--health", 1.0)
+	# --rule A B: la vida crece con el nivel del enemigo (A + B × nivel), en vez de un
+	# número fijo: el héroe gana daño más deprisa que los enemigos vida.
+	var args := OS.get_cmdline_user_args()
+	if args.has("--rule"):
+		var at := args.find("--rule")
+		health = float(args[at + 1]) + float(args[at + 2]) * EnemyScaling.effective_level(_hero.level.level)
+	var leader := _option("--leader", 1.0)
+	var damage := _option("--damage", 1.0)
+	for enemy: Enemy in enemies:
+		var factor := health * (leader if enemy.data.leader else 1.0)
+		if not is_equal_approx(factor, 1.0):
+			enemy.data.max_health = maxi(1, roundi(enemy.data.max_health * factor))
+			enemy.health.set_max_health(enemy.data.max_health, true)
+		if not is_equal_approx(damage, 1.0):
+			enemy.data.attack_damage = maxi(1, roundi(enemy.data.attack_damage * damage))
 
 
 ## Pelea hasta que `done` diga que sí, el tiempo se acabe o el héroe caiga muchas veces.
@@ -217,13 +324,26 @@ func _fight(done: Callable) -> Dictionary:
 				potions += 1
 		var nearest := _nearest()
 		var move := Vector3.ZERO
-		if nearest and not _hero.combat.is_target_in_reach():
+		if nearest == null:
+			# Un espectro emboscado bajo tierra no es objetivo hasta que el héroe se acerca
+			# (BeastAI: a menos de 0,6 de su alcance de aviso). Como haría una persona, ir
+			# hacia su montículo. Sin esto, el que pelea de lejos (o mata al resto sin
+			# acercarse) se quedaba quieto 90 s y el campamento salía como «tiempo» (v1.0).
+			var hidden := _nearest_hidden()
+			if hidden:
+				move = hidden.global_position - _hero.global_position
+				move.y = 0.0
+				move = move.normalized() if move.length() > 0.6 else Vector3.ZERO
+		# Algo fino en medio (un poste, un tronco): como haría una persona, rodearlo de lado
+		# en vez de empujar contra él. También con el enemigo a tiro por distancia (v1.0):
+		# el héroe pegaba al tronco y el enemigo, que tampoco lo rodea, no llegaba a él; los
+		# dos se quedaban así los 90 s.
+		var blocked := nearest != null and not WorldQuery.has_line_of_sight(_hero, _hero.global_position + Vector3.UP, nearest.global_position + Vector3.UP)
+		if nearest and (blocked or not _hero.combat.is_target_in_reach()):
 			move = nearest.global_position - _hero.global_position
 			move.y = 0.0
 			move = move.normalized()
-			# Algo fino en medio (un poste, un tronco): como haría una persona, rodearlo
-			# de lado en vez de empujar contra él.
-			if not WorldQuery.has_line_of_sight(_hero, _hero.global_position + Vector3.UP, nearest.global_position + Vector3.UP):
+			if blocked:
 				move = (move + move.cross(Vector3.UP) * 1.5).normalized()
 		_steer(move)
 		var close := nearest != null and _hero.combat.is_target_in_reach()
@@ -234,6 +354,17 @@ func _fight(done: Callable) -> Dictionary:
 			var main_ready := _hero.skills.check_use(PlayerSkill.Slot.MAIN) == ""
 			_hero.request_skill(PlayerSkill.Slot.MAIN if main_ready else PlayerSkill.Slot.SECONDARY)
 	if result == "tiempo":
+		# Todo lo que sigue vivo, también lo que no es objetivo (bajo tierra): dónde está,
+		# en qué estado y desde cuándo.
+		for node in _spawner.get_children():
+			var left := node as Enemy
+			if left and left.is_alive():
+				var brain := left.brain
+				print("    vivo: %s en (%.1f, %.1f, alto %.2f) a %.1f m · %d/%d de vida · %s · estado %s desde hace %.1f s · invulnerable %s" % [
+					left.data.id, left.global_position.x, left.global_position.z, left.global_position.y, left.global_position.distance_to(_hero.global_position),
+					left.health.current, left.health.max_health, "objetivo" if left.is_in_group(&"enemies") else "NO es objetivo",
+					str(brain.get(&"state")), float(brain.get(&"state_time")), str(left.health.invulnerable)])
+		print("    héroe en (%.1f, %.1f) · objetivo del héroe: %s · a tiro: %s" % [_hero.global_position.x, _hero.global_position.z, str(_hero.combat.target), str(_hero.combat.is_target_in_reach())])
 		for node in get_nodes_in_group(&"enemies"):
 			var enemy := node as Enemy
 			if enemy and enemy.is_alive() and enemy.global_position.distance_to(_hero.global_position) < 40.0:
@@ -327,10 +458,17 @@ func _clear_enemies() -> void:
 	await process_frame
 
 
+## Llega descansado, como quien viene andando del campamento anterior: vida y pociones
+## enteras y, desde v1.0, también las habilidades listas y la energía y la resistencia
+## llenas (antes cada pelea empezaba con las habilidades aún en enfriamiento de la
+## anterior, medio segundo antes, y los campamentos parecían durar casi el doble).
 func _refill() -> void:
 	_hero.health.heal(_hero.health.max_health)
 	var belt := _hero.progression.potions
 	belt._counts[PotionBelt.HEALTH] = belt.capacity()
+	_hero.skills.reset()
+	_hero.energy = _hero.get_max_energy()
+	_hero.stamina = _hero.get_max_stamina()
 
 
 func _nearest() -> Node3D:
@@ -339,6 +477,21 @@ func _nearest() -> Node3D:
 	for node in get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy == null or not enemy.is_alive():
+			continue
+		var d := enemy.global_position.distance_to(_hero.global_position)
+		if d < best_d:
+			best_d = d
+			best = enemy
+	return best
+
+
+## El enemigo vivo más cercano que no es objetivo ahora mismo (bajo tierra).
+func _nearest_hidden() -> Node3D:
+	var best: Node3D = null
+	var best_d := 40.0
+	for node in _spawner.get_children():
+		var enemy := node as Enemy
+		if enemy == null or not enemy.is_alive() or enemy.is_in_group(&"enemies"):
 			continue
 		var d := enemy.global_position.distance_to(_hero.global_position)
 		if d < best_d:

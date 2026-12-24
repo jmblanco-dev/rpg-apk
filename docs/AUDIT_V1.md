@@ -1654,3 +1654,106 @@ esquivar, 19 campamentos, todos limpios, ninguna poción ni caída):
   siguiente mejora (estructura de flujo); sin decidir ni aplicar nada.
 
 Sin jugar a mano. Sin verificar en Android.
+
+## 48. Campamentos con las cinco clases: medida y propuesta (sin aplicar)
+
+Pedido por el usuario tras §47. `camp_bot.gd --classes`: las cinco clases como la primera
+vez que pasan por cada zona (arma básica, su conjunto estándar Poco común o común, nivel
+de la zona, sin talentos, sin esquivar). 4 535 peleas con el bot ya corregido, 4 530
+terminadas.
+
+**Tres fallos del bot, corregidos** (las cifras de §37, §40, §44 y §47 los llevaban):
+- Empezaba cada campamento con las habilidades aún en enfriamiento de la pelea anterior
+  (acababa medio segundo antes). Ahora llega descansado, como quien viene andando:
+  habilidades listas, energía y resistencia llenas. **Las duraciones de §47 (2–10 s,
+  mediana 3–4) eran casi el doble de las reales.**
+- El espectro espera enterrado hasta que el héroe se acerca, y enterrado no es objetivo.
+  El que pelea de lejos se quedaba quieto 90 s. Ahora va hacia el montículo.
+- Con el enemigo a tiro por distancia pero con un tronco en medio, el bot pegaba al
+  tronco. Ahora lo rodea también en ese caso.
+
+Opciones nuevas del bot: `--classes`, `--floors` (pisos 2 y 3 del templo y Raíces hondas),
+`--level N`, `--slot N` (varias medidas a la vez) y, para probar un ajuste sin tocar el
+juego, `--health X`, `--rule A B` (vida × (A + B × nivel del enemigo)), `--leader X`,
+`--damage X` y `--extra N`.
+
+**Lo que hay publicado (v0.99.10).** Tiempo mediano de un campamento y vida perdida:
+
+| Zona (nivel del héroe) | Caballero | Bárbaro | Pícaro | Mago | Arquero | Todas | Vida perdida (mediana · peor) |
+|---|---|---|---|---|---|---|---|
+| Bosque (2, equipo común) | 1,2 s | 1,9 s | 4,6 s | 1,9 s | 2,5 s | 1,9 s | 0 % · 63 % |
+| Bosque (5) | 1,2 s | 1,6 s | 2,8 s | 1,6 s | 1,8 s | 1,6 s | 0 % · 27 % |
+| Bosque (8) | 1,2 s | 1,6 s | 2,3 s | 1,5 s | 1,7 s | 1,6 s | 0 % · 14 % |
+| Cueva y Raíces hondas (7 y 11) | 1,0 s | 1,3 s | 1,9 s | 1,1 s | 1,5 s | 1,2 s | 0 % · 5 % |
+| Templo, tres pisos (9–10) | 1,0 s | 1,1 s | 1,9 s | 1,2 s | 1,6 s | 1,2 s | 0 % · 11 % |
+
+Ninguna poción en ninguna zona, salvo una del pícaro a nivel 2.
+
+**Por qué.** A nivel 5 un lobo tiene 63 de vida, una seta 48, un espectro 80 y un
+escarabajo 128 (los jefes de grupo, ×2,6). El héroe con su primer equipo hace 84–132 de
+daño por segundo a un solo blanco (muñeco, 15 s: caballero 84, bárbaro 115, pícaro 87,
+mago 132, arquero 89) y 570–1 500 en los primeros 7 s, buena parte en área. El campamento
+entero cabe en la primera habilidad. Y va a más: del nivel 5 al 9 el héroe gana un 35–90 %
+de daño y los enemigos un 28 % de vida (`EnemyScaling.HEALTH_PER_LEVEL` 0,07). Sus ataques
+con aviso (0,7–1,0 s de preparación, 4–6,5 s de enfriamiento) casi nunca llegan a salir.
+
+**Lo medido con vida fija** (bosque, nivel 5, con el daño de hoy; tiempo mediano · vida
+perdida mediana): ×2 → 2,8 s · 0 %; ×3 → 4,7 s · 9 %; ×4 → 6,1 s · 12 %; ×5 → 7,5 s ·
+23 %. La misma duración pide más vida en cada zona: ×4 en el bosque a nivel 5, ×5–6 en la cueva, ×7–8 en el templo; y dentro del
+bosque, ×2 a nivel 2 y ×6 a nivel 8. Por eso la propuesta es una regla por nivel y no un
+número por zona. Un miembro más por campamento añade 1 s (cueva 4,0 → 4,7 s; templo 3,2 →
+4,3 s) y más llamadas de dibujo: descartado.
+
+**Tres reglas medidas**, todas con el daño de campamento de vuelta en ×1,0 (hoy ×1,3,
+§40). Tiempo mediano · con jefe de grupo · vida perdida mediana · pociones en la tanda:
+
+| Zona (nivel) | Suave: 0,5 + 0,5 × nivel | **Media: 0,75 × nivel** | Firme: 0,6 + 0,7 × nivel |
+|---|---|---|---|
+| Bosque (2, común) | 4,3 s · 7,7 s · 5 % · 7 | **4,7 s · 8,2 s · 8 % · 9** | 6,5 s · 9,6 s · 15 % · 15 |
+| Bosque (3, común) | — | **6,1 s · 9,1 s · 10 % · 9** | 6,9 s · 10,9 s · 17 % · 12 |
+| Bosque (5) | 4,5 s · 6,3 s · 7 % · 3 | **6,1 s · 7,7 s · 9 % · 3** | 6,6 s · 8,3 s · 13 % · 4 |
+| Bosque (8) | 4,9 s · 7,5 s · 7 % · 1 | **7,4 s · 11,1 s · 11 % · 4** | 7,5 s · 9,7 s · 13 % · 3 |
+| Cueva y Raíces hondas | 4,8 s · 8,9 s · 4 % · 1 | **7,0 s · 12,3 s · 8 % · 0** | 7,8 s · 12,5 s · 14 % · 0 |
+| Templo, tres pisos | 5,3 s · 6,7 s · 6 % · 0 | **7,1 s · 9,8 s · 14 % · 0** | 7,5 s · 9,1 s · 12 % · 1 |
+
+Cada tanda del bosque son 95 peleas (19 campamentos × 5 clases); la de la cueva, 25; la del
+templo, 30. La regla media multiplica la vida por 1,5 a nivel 2, 3,75 a nivel 5, 6 a nivel
+8 y 9 a nivel 12 (un lobo de nivel 5 pasa de 63 a 236). Con el daño de campamento en ×1,3
+(regla firme, bosque 5): 15 % de mediana y 7 pociones, en vez de 13 % y 4.
+
+**Por clase, con la regla media** (bosque, nivel 5; hoy → propuesta, vida perdida mediana):
+caballero 1,2 → 3,9 s (2 %), bárbaro 1,6 → 3,3 s (3 %), pícaro 2,8 → 9,9 s (22 %), mago
+1,6 → 4,0 s (7 %), arquero 1,8 → 7,5 s (19 %). El pícaro y el arquero tardan el doble o el
+triple y pierden diez veces más vida: con su primer equipo no tienen daño en área. La
+diferencia ya existe hoy (2,8 s frente a 1,2 s) pero no se nota porque nada dura. A nivel
+2–3 con equipo común el pícaro pierde un 35–38 % de mediana por campamento sin esquivar
+(el bot pelea a ese nivel contra los 19 campamentos, también los del fondo, que a ese
+nivel no se pisan).
+
+**Repetibilidad.** La misma medida dos veces (bosque 5, ×4, daño ×1,0): 6,2 y 6,3 s de
+mediana, 12 % y 9 % de vida. Por clase baila ±1,5 s. Los peores casos (una pelea) bailan
+mucho: no decidir con ellos.
+
+**Propuesta (sin aplicar; la decide el usuario):** la regla media. La vida de los cuatro
+enemigos comunes (lobo, seta, espectro, escarabajo) × 0,75 × su nivel, allá donde salgan
+en la región (campamentos, emboscadas, salas de reto del templo, oleadas de misión), y
+`CAMP_DAMAGE` de 1,3 a 1,0. No toca jefes, lo que los jefes invocan ni el prólogo. La
+experiencia no cambia y `time_budget` ya cuenta 30 s por campamento. Mi objetivo de §47
+(8–12 s por pelea) era demasiado: sólo lo alcanzan los campamentos con jefe de grupo;
+llevarlos todos ahí deja al pícaro por encima del 50 % de vida por campamento.
+
+**Encontrado de paso, sin tocar:**
+- En 4 de 4 535 peleas un enemigo se queda quieto 80 s a 2–3 m del héroe con algo fino en
+  medio (un tronco; en el piso 3 del templo, algo bajo que no tapa la vista). `BeastAI`
+  persigue en línea recta y a esa distancia no tiene ataque: el lobo muerde hasta 1,9 m y
+  salta desde 3,2 m; el escarabajo embiste desde 3,5 m. Si el jugador se mueve, se
+  deshace. Arreglo posible: que rodee de lado si lleva medio segundo sin avanzar.
+- Al cambiar de escena desde el templo, el registro apunta errores del motor («Condition
+  !is_inside_tree()»): `Main._notification(EXIT_TREE)` guarda la vida, eso refresca el
+  mapa del templo y `TempleRooms.refresh_map` pide la posición de cofres que ya no están
+  en el árbol. No afecta al jugador. Ya pasaba antes.
+- En el piso 3 del templo el bot (pícaro) entró en una sala vecina durante la pelea y
+  quedó peleando con otra cosa: los dos enemigos del campamento pasaron a no ser objetivo.
+  Una pelea; no investigado.
+
+Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un techo.
