@@ -96,7 +96,7 @@ func physics_tick(delta: float) -> Vector3:
 				_choose_attack(player, to_player.length())
 				return Vector3.ZERO
 			if to_player.length() > SLAM_REACH + 0.6:
-				return to_player.normalized() * data.move_speed
+				return steer(to_player.normalized() * data.move_speed, player.global_position, delta)
 		State.SLAM_WINDUP:
 			_fill(0, state_time / (data.attack_windup * speed))
 			if state_time >= data.attack_windup * speed:

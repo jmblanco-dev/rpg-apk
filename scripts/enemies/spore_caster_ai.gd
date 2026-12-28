@@ -136,7 +136,8 @@ func _move(player: Player, delta: float) -> Vector3:
 		return Vector3.ZERO
 	moving = true
 	walk_phase = fmod(walk_phase + delta * 3.2, 1.0)
-	return desired.normalized() * data.move_speed
+	# Ronda y se retira: no va a un punto, así que sólo cuenta el tiempo bordeando.
+	return steer(desired.normalized() * data.move_speed, Vector3.INF, delta)
 
 
 func on_hit() -> void:

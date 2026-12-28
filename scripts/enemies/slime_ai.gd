@@ -97,7 +97,7 @@ func physics_tick(delta: float) -> Vector3:
 			hop_phase = fmod(hop_phase + delta / hop_interval, 1.0)
 			# Avanza sólo en el aire durante el saltito.
 			var hop_speed := sin(clampf(hop_phase / 0.7, 0.0, 1.0) * PI)
-			return to_player.normalized() * data.move_speed * 1.6 * hop_speed
+			return steer(to_player.normalized() * data.move_speed * 1.6 * hop_speed, player.global_position, delta)
 		State.WINDUP:
 			enemy.face(_leap_to - enemy.global_position, delta, 14.0)
 			_telegraph.set_instance_shader_parameter(&"fill", clampf(state_time / windup_time, 0.02, 1.0))

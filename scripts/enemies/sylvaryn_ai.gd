@@ -211,7 +211,7 @@ func physics_tick(delta: float) -> Vector3:
 			if _cooldown <= 0.0 and _choose_attack(player, to_player):
 				return Vector3.ZERO
 			if to_player.length() > MELEE_RANGE * 0.7:
-				return to_player.normalized() * data.move_speed
+				return steer(to_player.normalized() * data.move_speed, player.global_position, delta)
 		State.BITE_WINDUP:
 			_fill(state_time / windup(bite_windup))
 			if state_time >= windup(bite_windup):

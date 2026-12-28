@@ -55,8 +55,8 @@ scripts/
                      # (las reglas de la forja, en items/gear_forge.gd; su pantalla, en ui/forge/)
   player/            # Player (orquestador), PlayerMovement, PlayerDodge, PlayerCombat, PlayerSkill,
                      #        PlayerAnimator, HeroClips, Equipment.
-  enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), SlimeAI, SlimeAnimator,
-                     #        SporeCasterAI, SporeCasterAnimator, EnemyProjectile, EnemySpawner.
+  enemies/           # Enemy (base), EnemyData, EnemyBrain (IA base), Detour (rodeo), SlimeAI,
+                     #        SlimeAnimator, SporeCasterAI, SporeCasterAnimator, EnemyProjectile, EnemySpawner.
   combat/            # TargetFinder, WorldQuery, MagicProjectile, DelayedBlast, WeaponPassive (+ passives/), WeaponSkill,
                      #        SkillAction (+ skills/). Ver docs/WEAPONS.md.
   camera/            # IsoCamera.
@@ -138,6 +138,21 @@ Escarabajo acorazado, Champiñón saltarín y Espectro de raíz. Cada `kit` es u
 relativo y si avisa. `BeastModel` construye los cuatro modelos sin descargas y `BeastAnimator` los
 anima por estado. `PoisonCloud` y `RootSpikes` son los efectos de la nube y de las raíces.
 Datos y escenas salen de `tools/enemies/make_beasts.py`.
+
+**Rodear lo sólido** (v1.0, `Detour`, `EnemyBrain.steer`): todas las IA andaban en línea
+recta hacia el héroe y, con un tronco, una roca o una columna en medio, se quedaban
+empujando contra ello. `Enemy` apunta en `world_contacts` las normales de lo sólido que
+tocó en el último paso (el héroe y los demás enemigos no cuentan) y `steer()` devuelve la
+velocidad con la que andar: la misma si nada corta el paso; si choca de frente, a lo largo
+del estorbo, siempre con el mismo giro mientras dura el rodeo, hasta que el camino queda
+libre. El lado se elige al empezar con unos pocos rayos (`_open_side`: dónde hay paso más
+cerca, hasta 6 m); de frente y a igual distancia, cada enemigo tiene el suyo y una manada
+se abre. Si en 3 s no lo libra o sólo se aleja, prueba el otro lado; si tampoco, descansa
+2,5 s empujando de frente (un muro sin paso) y vuelve a intentarlo. Con el héroe en lo alto
+de una loma no rodea nada: las lomas siguen siendo sitios tranquilos. `Detour` es sólo la
+decisión, sin física, y tiene sus pruebas (`tests/test_detour.gd`). Una IA nueva pasa por
+`steer()` lo que sea **andar**; las embestidas, los saltos y los viajes bajo tierra van en
+línea recta a propósito y no pasan por ahí.
 
 **Campamentos fijos**: cada mapa da `ArenaBuilder.camp_layout()` (grupos con sitio fijo) y
 `EnemySpawner.spawn_camps()` los pone al cargar. Un grupo no reaparece al caer; vuelven todos al

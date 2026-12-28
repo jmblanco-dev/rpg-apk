@@ -19,6 +19,10 @@ var armor := 0.0
 var _armor_broken := 0.0
 var _armor_note := 0.0
 var _knockback: Vector3 = Vector3.ZERO
+## Lo sólido del decorado contra lo que chocó en el último paso de física: normales en el
+## plano, del estorbo hacia el enemigo (v1.0, `EnemyBrain.steer`). El héroe y los demás
+## enemigos no cuentan.
+var world_contacts: Array[Vector3] = []
 var _dead: bool = false
 var _pop_tween: Tween
 ## Bajas recientes (tiempo en ms): para saber si una muerte cierra una pelea de verdad.
@@ -232,6 +236,15 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0
 	_knockback *= exp(-9.0 * delta)
 	move_and_slide()
+	world_contacts.clear()
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		if hit.get_collider() is CharacterBody3D:
+			continue
+		var normal := hit.get_normal()
+		normal.y = 0.0
+		if normal.length_squared() > 0.25:
+			world_contacts.append(normal.normalized())
 	# v0.85.0: el alto del suelo (Ground). Las rampas tienen al pie una barrera para ellos.
 	global_position.y = Ground.height_at(global_position)
 

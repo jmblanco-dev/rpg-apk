@@ -110,7 +110,7 @@ func physics_tick(delta: float) -> Vector3:
 				_choose_attack(to_player.length())
 				return Vector3.ZERO
 			if to_player.length() > SWEEP_RANGE * 0.6:
-				return to_player.normalized() * data.move_speed
+				return steer(to_player.normalized() * data.move_speed, player.global_position, delta)
 		State.CHARGE_WINDUP:
 			var total := charge_windup * speed
 			aim_progress = clampf(state_time / total, 0.0, 1.0)

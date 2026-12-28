@@ -2000,9 +2000,110 @@ una. La guardia del piso 3 con talentos: la senda Sombra cae una vez en 7 intent
 
 - Los enemigos siguen persiguiendo en línea recta (`BeastAI`, propuesto en §48): fuera
   de las salas de pelea aún pueden quedarse contra una columna o un tronco hasta que el
-  jugador se mueve. Sin decidir.
+  jugador se mueve. Hecho en §51.
 - Las medidas de Sylvaryn de §45–49 con clases cuerpo a cuerpo y sin esquivar valen menos
   de lo que parecía; la referencia es la tabla de arriba.
 - Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un
   techo.
+
+## 51. Los enemigos rodean lo que les estorba (aprobado por el usuario)
+
+Lo que quedaba abierto en §48 y §50. Todas las IA andaban hacia el héroe en línea recta
+(`to_player.normalized() * move_speed`). Chocando de frente con algo sólido el cuerpo no
+resbala, así que con un tronco, una roca o una columna en medio el enemigo se quedaba
+andando en el sitio hasta que el jugador se movía.
+
+### Qué hace ahora
+
+- Al chocar de frente con el decorado lo bordea, siempre con el mismo giro mientras dura
+  el rodeo, y suelta en cuanto el camino queda libre (`Detour`, `EnemyBrain.steer`,
+  `Enemy.world_contacts`).
+- Elige el lado al empezar: donde haya paso más cerca, mirando hasta 6 m a cada lado (el
+  final de una roca, la puerta de un muro). De frente y a igual distancia, cada enemigo
+  tiene su lado: una manada se abre por los dos.
+- Si en 3 s no lo libra, o bordeando sólo se aleja, prueba el otro lado; si tampoco,
+  descansa 2,5 s empujando de frente, como antes, y vuelve a intentarlo.
+- Lo llevan todos los que andan hacia el héroe: lobo, escarabajo, seta y espectro
+  (`BeastAI`), limos, lanzaesporas, raíz marchita, Ciervo de Ceniza y Sylvaryn en tierra.
+- No cambia lo que va en línea recta a propósito: la embestida del escarabajo (que sigue
+  estrellándose contra lo que haya, con su ventana de castigo), los saltos y los viajes
+  bajo tierra. Tampoco qué ataque elige cada uno.
+- Con el héroe en lo alto de una loma no rodean nada: las lomas siguen siendo sitios
+  tranquilos (v0.85.0).
+- Un enemigo no rodea a otro enemigo ni al héroe, sólo el decorado.
+
+Coste: nada por paso (usa los choques que el motor ya calcula) y hasta 16 rayos al empezar
+cada rodeo.
+
+### Medido en el juego
+
+El héroe quieto, el enemigo al otro lado del estorbo y en línea recta con él, a 7–10 m;
+14 s de límite. «Parado» son los segundos queriendo andar sin moverse.
+
+| estorbo | enemigo | antes | ahora |
+|---|---|---|---|
+| tronco o roca del bosque (6, de 0,3 a 1,6 m de radio) | lobo | 0 de 12 · parado 9,1 s | 12 de 12 · 2,1 s |
+| | escarabajo | 0 de 12 · parado 6,4 s | 12 de 12 · 5,8 s |
+| | seta | 12 de 12 · 7,0 s (salta) | 12 de 12 · 4,0 s |
+| | limo | 0 de 12 · parado 8,5 s | 12 de 12 · 4,0 s |
+| columna caída del templo | lobo | 0 de 4 | 4 de 4 · 1,9 s |
+| | escarabajo | 0 de 4 | 4 de 4 · 9,5 s |
+| | limo | 0 de 4 | 4 de 4 · 3,8 s |
+| muro del templo con la puerta a 3,4 m | lobo | 0 de 4 | 4 de 4 · 2,6 s |
+| | escarabajo | 0 de 4 | 2–3 de 4 · 5,6–8,5 s |
+| | limo | 0 de 4 | 4 de 4 · 4,9 s |
+| héroe en lo alto de una loma (3 lomas) | lobo | se queda al pie | igual |
+
+El escarabajo tarda más porque anda despacio y porque embiste contra el estorbo antes de
+rodearlo. El espectro no entra en la tabla: espera enterrado a que el héroe se acerque.
+
+Un muro sin paso (dos salas del templo sin puerta entre ellas, 25 s): el enemigo recorre
+el muro unos 5 m a cada lado buscando paso y vuelve; antes se quedaba andando en el sitio
+contra él.
+
+### El equilibrio no se mueve
+
+Las mismas medidas de §49–50, cinco clases, primer equipo, sin esquivar. 530 campamentos
+y 55 peleas por oleadas, todas terminadas, ninguna caída en campamentos.
+
+| medida | antes | ahora |
+|---|---|---|
+| bosque nivel 2, equipo Común | 5,2 s · 10 % | 4,7 s · 8 % |
+| bosque nivel 3, equipo Común | 5,6 s · 12 % | 5,7 s · 9 % |
+| bosque nivel 5, equipo Común | 6,3 s · 12 % | 6,6 s · 12 % |
+| bosque nivel 5 | 5,5 s · 8 % | 5,7 s · 8 % |
+| bosque nivel 8 | 7,4 s · 13 % | 7,4 s · 14 % |
+| cueva y Raíces hondas | 6,6 s · 10 % | 7,5 s · 9 % |
+| templo, pisos 1–3 | 8,1 s · 13 % | 6,8 s · 12 % |
+| salas de reto del templo | 12–87 s | 11–87 s |
+| Raíces hondas | 30–62 s | 30–68 s |
+| Alimañas de la higuera | 4–23 s | 2–31 s |
+| Prueba del ocaso | 72–161 s | 70–156 s, mismas caídas |
+
+(Mediana de tiempo y de vida perdida por campamento; en las oleadas, de la clase más
+rápida a la más lenta.)
+
+Jefes, un duelo por clase con el código final (sin esquivar): Rey Limo 6–12 s, Ciervo de
+Ceniza 7–17 s y Sylvaryn 23–32 s, quince victorias de quince. Sylvaryn sale como en §50
+(21–33 s). El claro de los duelos no tiene estorbos: sólo confirma que pasar por `steer`
+no les cambia nada cuando no hay nada que rodear.
+
+### Pruebas
+
+- `tests/test_detour.gd` (10 casos): camino libre sin tocar, bordear de frente, la manada
+  se abre, lado según a dónde iba, el lado con paso gana, mismo giro en un rincón, soltar
+  al librarlo, probar el otro lado y descansar, dar la vuelta si sólo se aleja, `reset`.
+- Humo: con un pilar de 0,7 m entre ambos, un lobo y un limo lo bordean y llegan al héroe
+  (2,2 s y 4,0 s). Con `steer` apagado los dos fallan a los 10 s: la prueba mide el cambio.
+- Unitarias 477 de 477, humo 809 de 809.
+
+### Lo que queda
+
+- El escarabajo ante un muro con la puerta lejos llega 2–3 veces de 4 en 14 s: anda a
+  1,7 m/s y gasta parte del tiempo embistiendo contra el muro. No se queda parado (0,1 s).
+- Esto no es búsqueda de caminos: bordea lo que toca. Un recinto en U más hondo que 6 m o
+  un rodeo de más de 3 s por lado lo hace rendirse y volver a empezar. En la región 1 no
+  hay ninguno entre un campamento y por donde anda el héroe; si una región futura los
+  trae, tocará una malla de navegación.
+- Sin jugar a mano y sin verificar en Android.
 

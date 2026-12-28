@@ -228,7 +228,7 @@ func _chase(player: Player, delta: float) -> Vector3:
 		return Vector3.ZERO
 	moving = true
 	walk_phase = fmod(walk_phase + delta * data.move_speed * 0.55, 1.0)
-	return desired.normalized() * data.move_speed
+	return steer(desired.normalized() * data.move_speed, player.global_position, delta)
 
 
 func _melee_ready(distance: float) -> bool:

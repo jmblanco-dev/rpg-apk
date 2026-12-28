@@ -2418,6 +2418,60 @@ func _check_execution_lands(main: Node, player: Player, dummy: Enemy) -> void:
 	await _frames(2)
 
 
+## v1.0 (AUDIT §51): con algo sólido entre un enemigo y el héroe, el enemigo lo bordea.
+## Antes se quedaba empujando contra ello hasta que el jugador se movía.
+func _check_enemies_go_around(main: Node, player: Player, around: Vector3) -> void:
+	# Una línea despejada de 9 m, y un pilar en su punto medio.
+	var middle := Vector3.INF
+	var line := Vector3.ZERO
+	for k in 8:
+		var dir := Vector3(0, 0, 1).rotated(Vector3.UP, TAU * k / 8.0)
+		for shift: float in [0.0, 5.0, 10.0]:
+			var at := around + dir * (shift + 1.0)
+			var clear := WorldQuery.hit_point(player, at - dir * 5.5 + Vector3(0, 0.5, 0), at + dir * 5.5 + Vector3(0, 0.5, 0)) == null
+			for step in 10:
+				clear = clear and WorldQuery.can_stand(player, at, at + dir * (step - 4.5), 1.2)
+			if clear and middle == Vector3.INF:
+				middle = at
+				line = dir
+	_check(middle != Vector3.INF, "rodeo: hay sitio para la prueba")
+	if middle == Vector3.INF:
+		return
+	var pillar := StaticBody3D.new()
+	pillar.collision_layer = WorldQuery.WORLD_LAYER_MASK
+	pillar.collision_mask = 0
+	var piece := CollisionShape3D.new()
+	var trunk := CylinderShape3D.new()
+	trunk.radius = 0.7
+	trunk.height = 3.0
+	piece.shape = trunk
+	pillar.add_child(piece)
+	main.add_child(pillar)
+	pillar.global_position = middle + Vector3(0, 1.5, 0)
+	for kind: String in ["ash_wolf", "slime"]:
+		player.global_position = middle + line * 4.5
+		player.health.heal(99999)
+		await _frames(3)
+		var foe := (load("res://scenes/enemies/%s.tscn" % kind) as PackedScene).instantiate() as Enemy
+		main.add_child(foe)
+		foe.global_position = middle - line * 4.5
+		var reach := foe.get_radius() + 1.4
+		var frames := 0
+		var rounded := false
+		while frames < 600 and TargetFinder.flat_distance(foe.global_position, player.global_position) > reach:
+			await physics_frame
+			frames += 1
+			rounded = rounded or foe.brain.detour.is_active()
+			player.global_position = middle + line * 4.5
+			player.health.heal(99999)
+		_check(frames < 600 and rounded, "rodeo: %s bordea el pilar y llega al héroe (%.1f s)" % [foe.data.display_name, frames / 60.0])
+		foe.queue_free()
+		await _frames(3)
+	pillar.queue_free()
+	player.health.heal(99999)
+	await _frames(2)
+
+
 ## Pone al héroe ese arma y exactamente esos talentos (a rango 1).
 func _senda_setup(player: Player, weapon_id: StringName, talents: Array) -> void:
 	var progression := player.progression
@@ -2787,6 +2841,10 @@ func _check_sendas(main: Node, player: Player) -> void:
 	player.skills.reset()
 	player.health.heal(99999)
 	await _frames(4)
+	# Ya sin los muñecos: un enemigo no rodea a otro enemigo, sólo el decorado.
+	await _check_enemies_go_around(main, player, origin)
+	player.global_position = origin
+	await _frames(2)
 	(main.get_node("EnemySpawner") as Node).process_mode = Node.PROCESS_MODE_INHERIT
 
 
