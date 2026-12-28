@@ -2201,3 +2201,6 @@ a mostrar sus instancias con datos ya escritos) y el que se está apagando no se
   esconde todo lo que dependa de memoria sin inicializar.
 - El fallo es del motor y se puede avisar a Godot; no se ha hecho.
 
+Sale en la **v0.99.11**, junto con §49–§51, como parche de contenido (no cambia nada de la
+parte nativa: se aplica al volver a abrir el juego, sin reinstalar).
+
