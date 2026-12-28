@@ -138,6 +138,21 @@ minimizan su ventana nada más abrirse y dibujan igual (`background_window.gd`).
 se pone delante, el foco vuelve a la app que se estaba usando. Las pruebas
 (`--headless`) no abren ventana.
 
+**Con el driver de Android (v1.0).** En el Mac, Godot dibuja con Metal, que entrega la
+memoria nueva a cero y esconde lo que dependa de memoria sin escribir. Android usa
+Vulkan. Para ver lo que verá el móvil, añadir `--rendering-driver vulkan
+--rendering-method mobile` a cualquier herramienta con ventana. Así se reprodujo la franja
+de luz (AUDIT §52), y así se comprueba que no vuelve:
+
+```
+tools/godot_bg.sh --rendering-driver vulkan --rendering-method mobile --path . \
+    -s res://tools/preview/check_idle_particles.gd [-- --shots]
+```
+
+Un `CPUParticles3D` creado con `emitting = false` se dibujaba con el búfer sin escribir;
+`ParticleGuard` lo evita para todos los que entren en el árbol. Un `MultiMesh` hecho a
+mano tiene que escribir todas sus instancias antes de dibujarse.
+
 Hay que repetirlo al añadir o cambiar el aspecto de un arma. `ItemIcon` usa estos PNG si
 el arma no trae su propio `icon` (y si no hay PNG, el glifo dibujado de su estilo).
 

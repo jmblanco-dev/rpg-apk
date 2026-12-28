@@ -106,6 +106,8 @@ var region: RegionDirector
 
 
 func _enter_tree() -> void:
+	# Antes de que entren los hijos: los emisores apagados no dibujan basura (AUDIT §52).
+	ParticleGuard.install(get_tree())
 	# Antes del _ready de los hijos: el jugador ya encuentra el héroe cargado.
 	_needs_hero = not GameSession.ensure_loaded()
 	if _needs_hero:

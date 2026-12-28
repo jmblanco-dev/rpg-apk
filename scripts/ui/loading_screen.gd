@@ -64,6 +64,8 @@ var _title_size: int = 0
 
 
 func _ready() -> void:
+	# Primera escena del juego tras el arranque: vigila los emisores desde ya (AUDIT §52).
+	ParticleGuard.install(get_tree())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_font = FontVariation.new()

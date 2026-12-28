@@ -31,6 +31,7 @@ var _start: Button
 
 
 func _ready() -> void:
+	ParticleGuard.install(get_tree())
 	GraphicsSettings.apply(get_viewport())
 	# Si se llegó aquí desde «Entrando al mundo» (partida vacía), fuera la cortina.
 	SceneTransition.reveal(get_tree())

@@ -762,6 +762,32 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 
 ## Región 1 · Bosque sin color (prompt 4): exterior, fogatas, semillas, espinas,
 ## cascada, esquirlas, viaje, cueva y la puerta del templo.
+## AUDIT §52: los emisores de partículas que nacen apagados pasan por ParticleGuard (su búfer
+## sin escribir se dibujaba en Vulkan como una franja de luz enorme). Recién cargado el
+## sitio, apagado = nacido apagado.
+func _check_idle_particles(main: Node, place: String) -> void:
+	var idle := 0
+	var unseen: Array[String] = []
+	var unguarded: Array[String] = []
+	for node in main.find_children("*", "CPUParticles3D", true, false):
+		var particles := node as CPUParticles3D
+		if not particles.has_meta(ParticleGuard.META):
+			unseen.append(str(main.get_path_to(particles)))
+		if particles.emitting or particles.is_processing_internal():
+			continue
+		idle += 1
+		if particles.get_meta(ParticleGuard.META, false) != true:
+			unguarded.append(str(main.get_path_to(particles)))
+	_check(unseen.is_empty(), "ParticleGuard mira todos los emisores de %s (sin mirar: %s)" % [place, ", ".join(unseen)])
+	_check(idle > 0 and unguarded.is_empty(), "ningún emisor apagado de %s se dibuja con el búfer sin escribir (%d apagados; sin guardar: %s)" % [place, idle, ", ".join(unguarded)])
+	# El que entra emitiendo y se apaga después sigue procesando: no se toca.
+	var fading := CPUParticles3D.new()
+	main.add_child(fading)
+	fading.emitting = false
+	_check(fading.is_processing_internal() and not ParticleGuard.quiet(fading), "un emisor que se está apagando no se toca")
+	fading.queue_free()
+
+
 func _check_forest() -> void:
 	var main := current_scene
 	var story: StoryProgress = main.story
@@ -784,6 +810,7 @@ func _check_forest() -> void:
 	_check(forest_main != null and forest_main.get("arena") is ForestBuilder and forest_main.get("region") != null, "el portal lleva al Bosque sin color")
 	if forest_main == null or not forest_main.get("arena") is ForestBuilder:
 		return
+	_check_idle_particles(forest_main, "el Bosque")
 	await _frames(100)
 	forest_main.hud.dialogue.skip_all()
 	# La vuelta del color: onda dorada, pétalos, su acorde y la música baja.

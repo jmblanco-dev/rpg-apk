@@ -1053,6 +1053,10 @@ func warm_up_node() -> Node3D:
 			multimesh.use_colors = true
 			multimesh.mesh = _meshes[mesh_key]
 			multimesh.instance_count = 1
+			# Con sus datos: un búfer sin escribir es basura en Vulkan (AUDIT §52). Diminuta,
+			# que sólo está para que se compile su variante.
+			multimesh.set_instance_transform(0, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO))
+			multimesh.set_instance_color(0, Color.WHITE)
 			var instance := MultiMeshInstance3D.new()
 			instance.multimesh = multimesh
 			instance.material_override = materials[material_key]

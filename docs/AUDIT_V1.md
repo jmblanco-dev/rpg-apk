@@ -465,6 +465,10 @@ disco; los **rayos de luz** (blanco cálido), sólo en sus bordes.
 Pruebas: 422 unitarias y 659 del smoke. **No verificado en Android**: en el ordenador no
 se reproduce; hay que confirmarlo en el móvil donde salía.
 
+> **Corrección (§52):** no era esto. La franja siguió saliendo en v0.99.10 y la causa
+> estaba en los emisores de partículas que nacen apagados. Los cambios de esta sección se
+> quedan (son inocuos), pero no arreglaban la franja.
+
 ## 19. El héroe con su nivel de detalle
 
 El .glb del héroe trae niveles de detalle y `SkinMerger` los rehace al fundir, pero a
@@ -2106,4 +2110,94 @@ no les cambia nada cuando no hay nada que rodear.
   hay ninguno entre un campamento y por donde anda el héroe; si una región futura los
   trae, tocará una malla de navegación.
 - Sin jugar a mano y sin verificar en Android.
+
+## 52. La franja de luz: causa encontrada y reproducida (pedido del usuario)
+
+La franja de §18 seguía saliendo en v0.99.10 (captura del usuario: media pantalla lavada
+en blanco azulado, con el borde recto, nada más salir de una cueva). Esta vez se ha
+reproducido en el ordenador y se ha medido antes y después.
+
+### Qué era
+
+Un `CPUParticles3D` reserva al crearse el búfer de sus instancias (posición, tamaño y
+color de cada partícula) **sin escribirlo** y lo deja con «todas las instancias visibles».
+El motor sólo lo arregla cuando el emisor ha emitido alguna vez: al apagarse esconde las
+instancias, pero el que **nace apagado** (`emitting = false`) nunca pasa por ahí, porque
+para el motor «ya estaba sin dibujar». Resultado: se dibuja en cada fotograma con lo que
+hubiera en esa memoria.
+
+- En Metal (Mac) y en OpenGL la memoria nueva llega a cero: tamaño cero, no se ve nada.
+  Por eso nunca salió en el ordenador.
+- En Vulkan (Android) la memoria de un búfer liberado se reutiliza tal cual. Leídos como
+  transformación, esos restos son mallas de decenas de metros, con el color del emisor.
+
+En el Bosque nacen apagados 14 emisores, y explican lo que se veía:
+
+| Emisor | Color | Cuándo está a la vista |
+|---|---|---|
+| Luciérnagas (dos emisores que van con el héroe; esperan a que vuelva el color) | amarillo | siempre, mientras el Bosque está gris |
+| Brasas de cada fogata sin encender (7) | amarillo anaranjado | cerca de una fogata |
+| Polvo de correr del héroe | claro | siempre, hasta la primera carrera (en todos los sitios) |
+| Chispas de la puerta del templo y tres emisores de la cascada | claro | cerca de ellos |
+
+- **«Al salir de portales y cuevas»**: al cambiar de escena se liberan cientos de búferes y
+  los nuevos caen sobre esa memoria. Además, el precalentado del Bosque quita el recorte a
+  todo durante tres fotogramas: en cada llegada se dibujaban los 14, estuvieran donde
+  estuvieran.
+- **«Cerca de una fogata»**: sus brasas, hasta que se enciende.
+- **Amarilla en unos sitios y blanca en otros**: según qué emisor tocaba.
+- La captura del usuario cuadra con una malla aplastada en un plano (una fila de la
+  transformación a cero): el borde mide 53,35° y el de un plano vertical cortado por el
+  plano cercano de la cámara es 53,38°. Qué emisor fue en esa captura no se puede saber.
+
+Es un fallo del motor (Godot 4.7.2, `CPUParticles3D`), no de un sombreador: por eso los
+arreglos anteriores (v0.61, v0.63–0.73, v0.83, v0.97.1 y §18) no lo quitaban.
+
+### Reproducido y medido
+
+Con el driver de Android en el Mac (`--rendering-driver vulkan --rendering-method mobile`),
+entrando y saliendo de la cueva tres veces (`tools/preview/check_idle_particles.gd --shots`):
+
+| | antes | ahora |
+|---|---|---|
+| Emisores apagados que el motor dibuja (Bosque) | 14 de 14 | 0 de 14 |
+| Con datos sin escribir, primera carga | 2 | 0 |
+| Con datos sin escribir, al volver de la cueva | todos (12 de 12 y 14 de 14) | 0 |
+| Emisor apagado dibujándose dentro de la cueva | 1 (polvo de correr) | 0 |
+| Capturas con la franja | la aldea en la primera carga, las 3 veces que se probó (54–62 % de la pantalla); en otras pasadas, una fogata lavada entera, rayos amarillos desde el héroe y una barra amarilla | 0 de 15 (menos del 1 % de la pantalla clara en todas, con la cámara comprobada en cada una) |
+
+Con Metal, antes: los mismos 14 se dibujan, pero con todo a cero.
+Capturas: `.preview/franja/` (`antes_despues_aldea.png`).
+
+### Cambios
+
+| Cambio | Estado |
+|---|---|
+| `ParticleGuard`: vigila cada emisor que entra en el árbol y, si sigue apagado al acabar el fotograma, le escribe el búfer a cero y lo deja sin instancias visibles (lo mismo que hace el motor al terminar un emisor). Instalado en la pantalla de carga, la creación de personaje y la escena de juego | Implementado · Probado (unitaria y humo) · Medido con Vulkan en el Mac |
+| Precalentado del Bosque (`ForestDecor.warm_up_node`): sus ~200 `MultiMesh` de una pieza tenían la instancia sin escribir (mismo fallo, tres fotogramas por llegada). Ahora llevan transformación y color | Implementado · Probado (unitaria) |
+| `tools/preview/check_idle_particles.gd`: comprueba con el renderizador de verdad que ningún emisor apagado se dibuja | Implementado · Usado para la tabla de arriba |
+
+No cambia nada que se vea: los emisores se encienden igual (al encenderse, el motor vuelve
+a mostrar sus instancias con datos ya escritos) y el que se está apagando no se toca.
+
+### Pruebas
+
+- `tests/test_particle_guard.gd` (5 casos): se aplica al que nace apagado, no al que emite,
+  ignora lo que no es un emisor, instalarlo dos veces no lo duplica y el precalentado
+  escribe sus instancias.
+- Humo: en el Bosque, `ParticleGuard` ha mirado todos los emisores, los 14 apagados quedan
+  guardados y uno que se está apagando no se toca.
+- Sin ventana no hay búferes que leer: el efecto real sólo lo mide la herramienta, con
+  Vulkan. Con el guardián quitado la herramienta falla (14 de 14): mide el cambio.
+- Unitarias 482 de 482, humo 812 de 812.
+
+### Lo que queda
+
+- **No verificado en Android.** La causa está reproducida con el mismo driver, pero en otra
+  GPU; que la franja no vuelva a salir en el móvil sólo se confirma jugando ahí.
+- Si a un emisor apagado se le cambia `amount` más tarde, reserva otro búfer sin escribir:
+  hay que llamar a `ParticleGuard.quiet`. Hoy nadie lo hace (todos fijan `amount` al crear).
+- Para lo que sólo falla en el móvil, probar con Vulkan en el Mac antes de publicar: Metal
+  esconde todo lo que dependa de memoria sin inicializar.
+- El fallo es del motor y se puede avisar a Godot; no se ha hecho.
 
