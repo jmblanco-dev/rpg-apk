@@ -9,7 +9,7 @@ extends SceneTree
 ## a 1, cuenta una «caída» y se cura del todo (así se ve cuántas veces habría muerto).
 ## Antes de cada campamento se cura y rellena las pociones.
 ##
-##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites] [--sendas [--horde]] [--classes] [--floors] [--level N] [--slot N] [--health X | --rule A B] [--leader X] [--damage X] [--extra N]
+##   Godot --headless --fixed-fps 60 --path . -s res://tools/balance/camp_bot.gd -- [lugar] [--build dagas|espada] [--camp N] [--common] [--elites] [--sendas [--horde]] [--classes] [--rare | --epic] [--floors] [--waves] [--no-rule] [--level N] [--slot N] [--health X | --rule A B] [--leader X] [--damage X] [--extra N]
 ##
 ## Sin --elites sólo los campamentos; con --elites sólo los élites (en el bosque).
 ##
@@ -24,14 +24,24 @@ extends SceneTree
 ## Con --level N, el héroe lleva ese nivel en vez del del medio de la zona (los enemigos
 ## toman el suyo dentro de la franja del lugar, como en el juego).
 ##
+## Con --waves, en vez de campamentos, las peleas por oleadas tal como las lanza el juego:
+## las seis salas de reto del templo, el reto de las Raíces hondas, las seis alimañas de la
+## misión de la higuera (a nivel 4 y 6) y la Prueba del ocaso (a nivel 10 y 12). Sin descanso entre oleadas; hasta 300 s. Con --only a,b sólo esos retos
+## (t1_guard, t1_map, t2_jars, t2_roots, t3_trial, t3_guard, c_depths, vermin, dusk). Con --no-rule, los enemigos
+## comunes salen sin su vida por nivel (EnemyData.level_health): cómo era antes de v1.0.
+##
+## Con --rare o --epic, el mismo equipo en esa calidad (sin ellas, Poco común; con --common,
+## Común): la cota de un héroe que ya ha mejorado su equipo.
+##
 ## Con --slot N, la partida de prueba va en su propia carpeta: se pueden lanzar varias
 ## medidas a la vez (una por --slot distinto).
 ##
-## Para probar un ajuste sin tocar el juego (se aplica a los enemigos ya puestos):
+## Para probar un ajuste sin tocar el juego (se aplica a los enemigos ya puestos, encima
+## de lo que el juego ya les da: desde v1.0, su vida × 0,75 × su nivel):
 ## --health X multiplica la vida de los enemigos del campamento (--rule A B, por A + B × el
 ## nivel del enemigo, que es el del héroe dentro de la franja de la zona), --leader X la del jefe de
-## grupo además de lo anterior, --damage X su daño (sobre el que ya tienen, con el ×1,3 de
-## campamento) y --extra N añade N miembros normales más (repitiendo los del campamento).
+## grupo además de lo anterior, --damage X su daño (sobre el que ya tienen) y --extra N
+## añade N miembros normales más (repitiendo los del campamento).
 ##
 ## Con --sendas (v1.0, docs/TALENTS.md): cada clase, con su arma básica y su conjunto
 ## estándar Poco común, tres veces: sin senda y con cada una de sus dos sendas. A nivel 10
@@ -70,6 +80,23 @@ const SENDA_BUILDS := {
 	"halcón": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_halcon"],
 	"zarza": ["bw", &"hunter_bow", &"strider_step", {&"agility": 0.6, &"vitality": 0.4}, &"bw_zarza"],
 }
+## Peleas por oleadas (--waves): [nombre, lugar, piso, nivel del héroe, reto].
+const WAVE_FIGHTS := [
+	["Templo 1 · guardia", "temple", 1, 9, &"t1_guard"],
+	["Templo 1 · mapa", "temple", 1, 9, &"t1_map"],
+	["Templo 2 · tinajas", "temple", 2, 9, &"t2_jars"],
+	["Templo 2 · raíces", "temple", 2, 9, &"t2_roots"],
+	["Templo 3 · prueba", "temple", 3, 10, &"t3_trial"],
+	["Templo 3 · guardia", "temple", 3, 10, &"t3_guard"],
+	["Raíces hondas", "cave", 1, 11, &"c_depths"],
+	["Alimañas de la higuera", "forest", 0, 4, &"vermin"],
+	["Alimañas de la higuera", "forest", 0, 6, &"vermin"],
+	["Prueba del ocaso", "forest", 0, 10, &"dusk"],
+	["Prueba del ocaso", "forest", 0, 12, &"dusk"],
+]
+const WAVES_LIMIT := 300.0
+## Los cuatro enemigos comunes (para --no-rule).
+const COMMONS := ["ash_wolf", "hop_shroom", "root_wraith", "armored_beetle"]
 ## --classes: las cinco clases sin senda ni talentos, al nivel de la zona.
 const CLASS_BUILDS := ["caballero", "bárbaro", "pícaro", "mago", "arquero"]
 ## Horda (--sendas --horde): quiénes salen (el primero, de jefe de grupo) y a qué nivel.
@@ -98,6 +125,17 @@ func _run() -> void:
 		builds = [args[args.find("--build") + 1]]
 	# Campamentos siempre iguales: los élites al azar se miden aparte.
 	EliteAffix.chance = 0.0
+	# --no-rule: las fichas se comparten, así que basta con quitarles la vida por nivel aquí.
+	var kept: Array[EnemyData] = []
+	if args.has("--no-rule"):
+		for id: String in COMMONS:
+			var data := load("res://resources/enemies/%s.tres" % id) as EnemyData
+			data.level_health = 0.0
+			kept.append(data)
+	if args.has("--waves"):
+		await _waves(builds)
+		quit()
+		return
 	if args.has("--elites"):
 		await _elites(builds)
 		quit()
@@ -211,7 +249,13 @@ func _load(place: String, level: int, build_name: String, floor_: int = 0) -> vo
 		progression.grant_xp(200)
 	var inventory := progression.inventory
 	for id: StringName in [build.weapon] + build.armor:
-		var grade := WeaponQuality.Grade.COMMON if OS.get_cmdline_user_args().has("--common") else WeaponQuality.Grade.UNCOMMON
+		var grade := WeaponQuality.Grade.UNCOMMON
+		if args.has("--common"):
+			grade = WeaponQuality.Grade.COMMON
+		elif args.has("--rare"):
+			grade = WeaponQuality.Grade.RARE
+		elif args.has("--epic"):
+			grade = WeaponQuality.Grade.EPIC
 		var item := GearItem.create(id, grade, "", level)
 		inventory.add(item)
 		inventory.equip(item)
@@ -293,7 +337,7 @@ func _tweak_camp(i: int) -> void:
 
 
 ## Pelea hasta que `done` diga que sí, el tiempo se acabe o el héroe caiga muchas veces.
-func _fight(done: Callable) -> Dictionary:
+func _fight(done: Callable, limit: float = LIMIT_SECONDS) -> Dictionary:
 	_refill()
 	var max_hp := float(_hero.health.max_health)
 	var tally := {"lost": 0.0, "biggest": 0.0}
@@ -305,7 +349,7 @@ func _fight(done: Callable) -> Dictionary:
 	var potions := 0
 	var falls := 0
 	var result := "tiempo"
-	while time < LIMIT_SECONDS:
+	while time < limit:
 		await physics_frame
 		time += 1.0 / Engine.physics_ticks_per_second
 		_main.get_node("HUD").dialogue.skip_all()
@@ -405,6 +449,44 @@ func _elites(builds: Array) -> void:
 						total += float(row[key])
 					return total / rows.size()
 				print("%s | %s | %s | %.1f s | %.0f %% (%.0f %%) | %.1f | %.1f" % [build, id, kind if kind != &"" else "normal", avg.call("time"), avg.call("lost"), avg.call("biggest"), avg.call("potions"), avg.call("falls")])
+
+
+## Oleadas (--waves): cada pelea la lanza el propio juego (el héroe entra en la sala de
+## reto, o toca la piedra de la Prueba) y el bot pelea hasta que el juego la da por ganada.
+func _waves(builds: Array) -> void:
+	var args := OS.get_cmdline_user_args()
+	print("OLEADAS | pelea | nivel | equipo | resultado | tiempo | vida perdida (golpe más fuerte) | pociones | caídas")
+	for entry: Array in WAVE_FIGHTS:
+		if args.has("--only") and not String(entry[4]) in args[args.find("--only") + 1].split(","):
+			continue
+		for build: String in builds:
+			await _load(entry[1], entry[3], build, entry[2])
+			await _clear_enemies()
+			var region: RegionDirector = _main.get("region")
+			var id: StringName = entry[4]
+			var done: Callable
+			if id == &"dusk":
+				_hero.global_position = SideQuests.DUSK_CENTER
+				region.side_quests._start()
+				done = func() -> bool: return not region.side_quests.running
+			elif id == &"vermin":
+				# La misión de las alimañas: seis a la vez alrededor del nido.
+				_hero.global_position = RegionOne.VERMIN_NEST + Vector3(6.0, 0, 0)
+				region._place_vermin()
+				done = func() -> bool:
+					for enemy: Enemy in region._vermin:
+						if is_instance_valid(enemy) and enemy.is_alive():
+							return false
+					return true
+			elif id == CaveDepths.CHALLENGE:
+				_hero.global_position = CaveDepths.HALL
+				done = func() -> bool: return region.state.challenge_done(id)
+			else:
+				_hero.global_position = TempleLayout.center(TempleLayout.CHALLENGES[id][1])
+				done = func() -> bool: return region.state.challenge_done(id)
+			(_main.get_node("Camera") as IsoCamera).snap_to_target()
+			var r: Dictionary = await _fight(done, WAVES_LIMIT)
+			print("OLEADAS | %s | %d | %s | %s | %.1f s | %d %% (%d %%) | %d | %d" % [entry[0], entry[3], build, r.result, r.time, r.lost, r.biggest, r.potions, r.falls])
 
 
 ## Horda: cada equipo contra el mismo grupo grande, HORDE_RUNS veces.

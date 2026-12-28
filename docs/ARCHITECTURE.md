@@ -147,9 +147,19 @@ jugable.
 
 **Escalado suave** (`EnemyScaling`): cada mapa tiene una franja de niveles (`main.zone_levels_for`,
 subida al mínimo del nivel de mundo: 12 por cristal recuperado, `WorldRegions.with_floor`). El
-enemigo toma el nivel del héroe acotado a esa franja y gana un 7 % de vida y un 5 % de daño por nivel
+enemigo toma el nivel del héroe acotado a esa franja y gana un 7 % de vida y un 6,5 % de daño por nivel
 sobre `EnemyData.base_level`. Ningún golpe quita más del 40 % de la vida máxima del héroe
 (`Player.MAX_HIT_FRACTION`).
+
+**Vida por nivel de los enemigos comunes** (v1.0, `EnemyData.level_health`,
+`EnemyScaling.health_at`): los que llevan ese campo multiplican además su vida por
+`level_health` × su nivel. Lobo, seta, espectro y escarabajo llevan 0,75: ×1,5 a nivel 2,
+×3,75 a nivel 5, ×9 a nivel 12 (`LEVEL_HEALTH_CAP`: por encima no crece más, no está
+medido). El héroe gana daño mucho más deprisa que el +7 %, y sin esto un campamento caía en
+1–2 s. Se aplica allá donde salgan (campamentos, emboscadas, salas de reto, oleadas de
+misión). Los jefes no llevan el campo, y lo que invoca un jefe sale sin él
+(`EnemySpawner.spawn_special(…, summon = true)`). El Códice enseña la vida al nivel para
+el que está hecho cada enemigo.
 
 **Muerte e incursión** (`RaidLedger`): al salir de la Plaza se guarda una foto de la cartera. Al
 morir se pierde el 30 % del oro y de los materiales ganados desde entonces (nunca equipo ni gemas).

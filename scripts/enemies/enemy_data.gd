@@ -13,6 +13,10 @@ enum Rank { NORMAL, ELITE, BOSS }
 @export var max_health: int = 40
 ## Nivel del héroe para el que se ajustaron vida y daño (EnemyScaling).
 @export var base_level: int = 1
+## Vida que gana con el nivel, además del escalado normal (v1.0, EnemyScaling): la vida se
+## multiplica por `level_health` × su nivel. Con 0,75, ×1,5 a nivel 2, ×3,75 a nivel 5 y ×9
+## a nivel 12. La llevan los enemigos comunes de una región; 0 = sin ella (jefes, prólogo).
+@export_range(0.0, 2.0, 0.05) var level_health: float = 0.0
 @export var body_radius: float = 0.55
 ## Altura de la barra de vida sobre el suelo.
 @export var bar_height: float = 1.35

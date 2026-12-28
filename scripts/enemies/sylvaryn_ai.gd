@@ -650,7 +650,7 @@ func _summon() -> void:
 		var angle := TAU * k / 2.0 + randf() * 0.6
 		var at := _flat(enemy.global_position) + Vector3(cos(angle), 0, sin(angle)) * 3.5
 		at = _center + (at - _center).limit_length(RegionOne.LAIR_RADIUS - 2.5)
-		var summon := spawner.spawn_special(scene, 0.0, at, false)
+		var summon := spawner.spawn_special(scene, 0.0, at, false, "", true)
 		if summon:
 			summons.append(summon)
 			CombatFX.penumbra_pool(at, 1.4)

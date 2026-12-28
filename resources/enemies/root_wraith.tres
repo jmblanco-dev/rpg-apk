@@ -9,6 +9,7 @@ id = &"root_wraith"
 display_name = "Espectro de raíz"
 max_health = 75
 base_level = 4
+level_health = 0.75
 body_radius = 0.55
 bar_height = 2.15
 knockback_scale = 0.5

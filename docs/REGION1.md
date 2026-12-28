@@ -109,11 +109,19 @@ en una fogata o al morir.
 
 ### Contenido y dificultad (v0.54.0)
 
+- **Vida de los enemigos comunes (v1.0)**: lobo, seta, espectro y escarabajo multiplican
+  su vida por 0,75 × su nivel (`EnemyData.level_health`, `EnemyScaling`): un lobo de nivel
+  5 tiene 235 de vida (antes 63). El daño de campamento vuelve a ×1,0 (fue ×1,3). Un
+  campamento dura 5–7 s con el primer equipo y 8–12 s si lleva jefe de grupo; antes, 1–2 s
+  en toda la región. Las peleas por oleadas se alargan con ella: las salas de reto, de
+  4–18 s a 11–51 s (pisos 1–2) y 34–86 s (piso 3); la Prueba del ocaso, de medio minuto
+  a 1–2,5 min. Lo que invoca un jefe no la lleva. Medido con `tools/balance/camp_bot.gd`
+  (docs/AUDIT_V1.md §48–49).
 - **Campamentos**: 19 en el exterior (cuatro nuevos: camino del tronco, camino del oeste,
   camino del este y el vado del norte) y 4 en la cueva. Sólo los cuatro tipos base.
 - **Jefes de grupo**: en 7 campamentos (6 del exterior y 1 de la cueva; 9 desde la v0.60.0) el primer miembro es
   un jefe (`EnemyData.as_leader`): mismo tipo y mismo id (cuenta para las misiones de bajas),
-  ×2,6 de vida, ×1,3 de daño, ×3,5 de experiencia, ×1,3 de tamaño, sin retroceso, rango
+  ×2,6 de vida, ×1,4 de daño, ×3,5 de experiencia, ×1,3 de tamaño, sin retroceso, rango
   élite (barra arriba con su nombre, botín de subjefe) y una **corona de brasas dorada**
   (`BeastModel`) que se ve de lejos incluso en la Penumbra. Nombres: *Lobo alfa*,
   *Escarabajo coloso*, *Champiñón anciano* y *Espectro mayor*.

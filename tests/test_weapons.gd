@@ -246,3 +246,34 @@ func test_enemy_scaling_is_soft_and_capped_by_zone() -> void:
 	assert_eq(EnemyScaling.apply(data, 40).max_health, 156, "no pasa del tope de la zona")
 	assert_eq(data.max_health, 100, "los datos compartidos no se tocan")
 	EnemyScaling.zone_levels = old_zone
+
+
+## v1.0: los enemigos comunes multiplican su vida por 0,75 × su nivel (AUDIT §48–49). Con su
+## primer equipo el héroe limpiaba un campamento en 1–2 s en toda la región.
+func test_common_enemies_gain_health_with_level() -> void:
+	var wolf := load("res://resources/enemies/ash_wolf.tres") as EnemyData
+	var old_zone := EnemyScaling.zone_levels
+	EnemyScaling.zone_levels = Vector2i.ZERO
+	assert_true(EnemyScaling.apply(wolf, 9) == wolf, "sin zona no cambia")
+	EnemyScaling.zone_levels = Vector2i(2, 9)
+	# Lobo: 55 de vida a nivel 3. A nivel 5, ×1,14 del escalado normal y ×3,75 de la regla.
+	assert_eq(EnemyScaling.apply(wolf, 5).max_health, roundi(55 * 1.14 * 3.75), "×3,75 a nivel 5")
+	assert_eq(EnemyScaling.apply(wolf, 2).max_health, roundi(55 * 0.93 * 1.5), "×1,5 a nivel 2")
+	assert_eq(EnemyScaling.apply(wolf, 5).attack_damage, roundi(wolf.attack_damage * EnemyScaling.damage_factor(wolf.base_level, 5)), "la regla no toca el daño")
+	assert_eq(wolf.max_health, 55, "los datos compartidos no se tocan")
+	# Nunca baja la vida y deja de crecer en el nivel 12 (hasta donde está medida).
+	assert_true(is_equal_approx(EnemyScaling.level_health_factor(wolf, 1), 1.0), "a nivel 1 no la baja")
+	assert_true(is_equal_approx(EnemyScaling.level_health_factor(wolf, 12), 9.0), "×9 a nivel 12")
+	assert_true(is_equal_approx(EnemyScaling.level_health_factor(wolf, 40), 9.0), "no crece por encima del nivel 12")
+	# El jefe de grupo y la élite la conservan: su vida extra va encima.
+	var leader := wolf.as_leader("Lobo alfa")
+	assert_eq(EnemyScaling.apply(leader, 5).max_health, roundi(roundi(55 * EnemyData.LEADER_HEALTH) * 1.14 * 3.75), "el jefe de grupo, ×2,6 encima")
+	assert_true(is_equal_approx(EliteAffix.make_data(wolf, EliteAffix.ARMORED).level_health, 0.75), "la élite la conserva")
+	EnemyScaling.zone_levels = old_zone
+	# La llevan los cuatro comunes de la región; jefes, sus ayudantes y el prólogo, no.
+	for id: String in ["ash_wolf", "hop_shroom", "root_wraith", "armored_beetle"]:
+		assert_true(is_equal_approx((load("res://resources/enemies/%s.tres" % id) as EnemyData).level_health, 0.75), "%s lleva la vida por nivel" % id)
+	for id: String in ["withered_root", "slime_king", "ash_stag", "sylvaryn", "gel_guard", "dim_slime", "dim_spore", "slime", "spore_caster", "training_dummy"]:
+		assert_true(is_zero_approx((load("res://resources/enemies/%s.tres" % id) as EnemyData).level_health), "%s no la lleva" % id)
+	# Y a cambio el daño de campamento vuelve a ×1,0.
+	assert_true(is_equal_approx(EnemySpawner.CAMP_DAMAGE, 1.0), "daño de campamento ×1,0")

@@ -826,6 +826,15 @@ func _check_forest() -> void:
 	var camp_data := plain.data.duplicate() as EnemyData
 	camp_data.attack_damage = roundi(plain.data.attack_damage * EnemySpawner.CAMP_DAMAGE)
 	var expected_damage := EnemyScaling.apply(camp_data, player.level.level).attack_damage
+	# v1.0: los comunes multiplican su vida por 0,75 × su nivel; lo que invoca un jefe, no.
+	var camp_level := EnemyScaling.effective_level(player.level.level)
+	var camp_enemy_data := plain.data
+	var expected_health := EnemyScaling.health_at(plain.data, camp_level)
+	var plain_health := roundi(plain.data.max_health * EnemyScaling.health_factor(plain.data.base_level, camp_level))
+	var camp_health := camp_enemy.health.max_health
+	var summoned := camp_spawner.spawn_special(load(camp_enemy.scene_file_path) as PackedScene, 0.0, camp_enemy.global_position + Vector3(2.0, 0, 0), false, "", true)
+	var summon_health := summoned.health.max_health
+	summoned.free()
 	plain.free()
 	var camp_damage := camp_enemy.data.attack_damage
 	for extra: Enemy in camp_spawner._camp_alive[0]:
@@ -835,6 +844,8 @@ func _check_forest() -> void:
 	else:
 		camp_spawner._camp_alive.clear()
 	_check(camp_damage == expected_damage, "los enemigos de campamento pegan ×%.1f (%d, esperado %d)" % [EnemySpawner.CAMP_DAMAGE, camp_damage, expected_damage])
+	_check(camp_health == expected_health and camp_health > plain_health, "un enemigo común de nivel %d tiene su vida ×%.2f (%d; sin la regla, %d)" % [camp_level, EnemyScaling.level_health_factor(camp_enemy_data, camp_level), camp_health, plain_health])
+	_check(summon_health == plain_health, "el mismo enemigo invocado por un jefe sale sin la vida por nivel (%d, esperado %d)" % [summon_health, plain_health])
 	_check(story.is_active(&"r1_figs_call"), "empieza la historia de las higueras")
 	_check(not forest.temple_door.lit, "el templo sigue sellado")
 	await _check_river_crossings(forest_main, forest, player)

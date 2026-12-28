@@ -9,6 +9,7 @@ id = &"hop_shroom"
 display_name = "Champiñón saltarín"
 max_health = 42
 base_level = 3
+level_health = 0.75
 body_radius = 0.42
 bar_height = 1.25
 knockback_scale = 1.2

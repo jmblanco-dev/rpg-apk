@@ -1757,3 +1757,89 @@ llevarlos todos ahí deja al pícaro por encima del 50 % de vida por campamento.
   Una pelea; no investigado.
 
 Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un techo.
+
+## 49. Vida por nivel de los enemigos comunes: aplicada y medida
+
+El usuario aprobó la regla media de §48. Aplicada tal cual:
+
+- `EnemyData.level_health` (nuevo, 0 = no la lleva) y `EnemyScaling.health_at`: la vida se
+  multiplica además por `level_health` × nivel, nunca por menos de 1 y sin crecer por
+  encima del nivel 12 (`LEVEL_HEALTH_CAP`: el nivel de mundo sube las zonas hasta 60 y
+  eso no está medido). Lobo, seta, espectro y escarabajo llevan 0,75.
+- `EnemySpawner.CAMP_DAMAGE` de 1,3 a 1,0.
+- Lo que invoca un jefe sale sin la regla (`spawn_special(…, summon = true)`): los dos
+  espectros de Sylvaryn. Los ayudantes del Rey Limo son limos, que no la llevan.
+- El Códice enseña la vida al nivel para el que está hecho cada enemigo.
+
+**Campamentos, ya con el juego cambiado** (cinco clases, primer equipo, sin esquivar; 530
+peleas, todas terminadas, ninguna caída). Sale lo que predijo el ensayo de §48:
+
+| medida | mediana | sin jefe | con jefe | vida perdida (mediana) | pociones |
+|---|---|---|---|---|---|
+| bosque nivel 2, equipo Común | 5,2 s | 3,3 s | 8,5 s | 10 % | 10 |
+| bosque nivel 3, equipo Común | 5,6 s | 4,1 s | 7,7 s | 12 % | 7 |
+| bosque nivel 5, equipo Común | 6,3 s | 4,8 s | 9,5 s | 12 % | 8 |
+| bosque nivel 5 | 5,5 s | 4,2 s | 8,1 s | 8 % | 7 |
+| bosque nivel 8 | 7,4 s | 6,4 s | 10,3 s | 13 % | 5 |
+| cueva y Raíces hondas | 7,1 s | 5,0 s | 11,7 s | 12 % | 2 |
+| templo, pisos 1–3 | 7,0 s | 6,3 s | 11,1 s | 13 % | 0 |
+
+Antes: 1,2–1,9 s y 0 % en todas. Por clase (bosque nivel 5): caballero 4,2 s y 2 %,
+bárbaro 3,3 s y 4 %, mago 3,5 s y 7 %, arquero 7,8 s y 28 %, pícaro 10,8 s y 28 %.
+
+**Peleas por oleadas.** La regla va con el enemigo, así que también las alarga, y ahí no
+había ×1,3 de daño que quitar: duran 3–4 veces más y el héroe recibe en proporción. El
+bot las lanza ahora como el juego (`camp_bot.gd --waves`; `--no-rule` para comparar).
+Cinco clases, primer equipo, sin esquivar; rango de la más rápida a la más lenta:
+
+| pelea (nivel) | antes | ahora | pociones ahora |
+|---|---|---|---|
+| Alimañas de la higuera (4 y 6), historia | 1–8 s · 0–14 % | 4–24 s · 5–74 % | 0–1 |
+| Templo 1 · guardia (9), llave | 5–7 s · 0–3 % | 12–22 s · 11–41 % | 0 |
+| Templo 1 · mapa (9) | 5–10 s · 0–6 % | 11–23 s · 11–43 % | 0 |
+| Templo 2 · tinajas (9), llave | 4–11 s · 0–9 % | 13–24 s · 15–57 % | 0 |
+| Templo 2 · raíces (9) | 9–15 s · 4–24 % | 31–51 s · 49–142 % | 0–3 |
+| Templo 3 · prueba (10), llave | 10–18 s · 2–20 % | 34–63 s · 39–190 % | 0–3 |
+| Templo 3 · guardia (10) | 10–18 s · 8–37 % | 43–86 s · 66–221 % | 0–3 |
+| Raíces hondas (11) | 9–18 s · 4–43 % | 30–76 s · 52–187 % | 0–3 |
+| Prueba del ocaso (10 y 12) | 22–39 s · 17–96 % | 70–149 s · 137–530 % | 2–3 |
+
+El porcentaje es la vida perdida en toda la pelea (más de 100 % = hicieron falta
+pociones). Lectura:
+
+- Lo que pide la historia (alimañas y las tres salas con llave) se pasa con las cinco
+  clases sin caer. La del piso 3 es la más dura: pícaro y arquero gastan 2–3 pociones si
+  no esquivan.
+- Las salas opcionales del piso 3 y las Raíces hondas son parecidas; en la guardia del
+  piso 3 el arquero cae una vez.
+- **La Prueba del ocaso es lo que más cambia**: de medio minuto a 1–2,5 min (nueve jefes
+  de grupo en cinco oleadas, unos 34 000 de vida en total a nivel 12). El caballero la
+  pasa con 2 pociones y el bárbaro con 3 (a nivel 10 cae una vez); pícaro y arquero caen
+  2–3 veces sin esquivar y el mago una (en el juego, caer corta la prueba). Con el mismo
+  equipo en calidad Rara (`--rare`): 62–133 s, caen pícaro, arquero y mago. En Épica
+  (`--epic`): 53–106 s; a nivel 12 caen pícaro (1) y arquero (2). Con talentos
+  (`--sendas`), casi igual. Es opcional y de final
+  de región; antes no pedía nada. Si jugada resulta larga, lo que hay que tocar es cuántos
+  jefes de grupo lleva (9 de 18 enemigos), no la regla. Sin decidir.
+
+**Sylvaryn.** Sus espectros salen con la vida de antes (lo comprueba la prueba de humo).
+Caballero, bárbaro, mago y arquero la ganan en 21–33 s, tres duelos cada uno
+(`boss_duel.gd sylvaryn --sendas --plain --stand`).
+
+**Pruebas.** Unitarias 465 correctas, 0 fallidas (una nueva: la regla, su tope, sin zona
+no cambia, jefe de grupo y élite la conservan, qué fichas la llevan y `CAMP_DAMAGE`).
+Humo 799 ✓, 0 ✗ (dos nuevas: la vida de un enemigo de campamento y la del mismo enemigo
+invocado por un jefe).
+
+**Encontrado de paso, sin tocar (ya pasaba antes del cambio):**
+- El pícaro sin esquivar pierde parte de sus duelos con Sylvaryn (8 de 36 con el código
+  anterior, 6 de 47 con el nuevo) y gana otros en 34 s en vez de 22 s. Se decide en la
+  fase de vuelo, con ella al 44–49 % de vida: el pícaro pasa 12–25 s, o el resto de la
+  pelea, lanzando golpes a 3,2–3,5 m que no entran. Los espectros no salen hasta el 25 %,
+  así que la regla no interviene. Puede ser del bot (da por alcanzable lo que no lo es) o
+  del juego; sin investigar.
+- El pícaro de la senda Sombra no termina «Templo 3 · prueba» en 3 de 5 intentos (230 s,
+  cinco caídas), uno de ellos sin la regla. Puede ser el caso de §48 (el héroe acaba
+  fuera de la sala). Sin investigar; es una sala con llave.
+
+Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un techo.

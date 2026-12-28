@@ -469,7 +469,8 @@ func _enemies() -> Control:
 		var enemy := load(path) as EnemyData
 		if enemy == null:
 			continue
-		var lines: PackedStringArray = ["Vida %d · Golpe %d · %s" % [enemy.max_health, enemy.attack_damage, "A distancia" if enemy.preferred_distance > 0.0 else "Cuerpo a cuerpo"]]
+		# La vida, al nivel para el que está hecho: los comunes la multiplican por su nivel.
+		var lines: PackedStringArray = ["Vida %d · Golpe %d · %s" % [EnemyScaling.health_at(enemy, enemy.base_level), enemy.attack_damage, "A distancia" if enemy.preferred_distance > 0.0 else "Cuerpo a cuerpo"]]
 		if WeeklyBoss.is_dragon(enemy.id):
 			var region := WeeklyBoss.region_of(enemy.id)
 			lines.append("Draco guardián. Tres fases: muerde, barre con la cola y escupe esporas; al 60 %% alza el vuelo y siembra semillas que estallan; al 25 %% lo cubre la Penumbra (rómpele la coraza del pecho).")

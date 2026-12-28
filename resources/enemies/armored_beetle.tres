@@ -9,6 +9,7 @@ id = &"armored_beetle"
 display_name = "Escarabajo acorazado"
 max_health = 120
 base_level = 4
+level_health = 0.75
 body_radius = 0.85
 bar_height = 1.65
 knockback_scale = 0.3

@@ -34,8 +34,10 @@ var paused: bool = false
 var _regular: Array[Enemy] = []
 ## id de enemigo de los campamentos → escena (lo da main.gd según el mapa).
 var camp_scenes: Dictionary = {}
-## Daño de los enemigos de campamento (v1.0), sobre el de sus datos y su escalado.
-const CAMP_DAMAGE := 1.3
+## Daño de los enemigos de campamento, sobre el de sus datos y su escalado. Fue 1,3
+## mientras caían en 1–2 s sin llegar a pegar; con la vida por nivel de los comunes
+## (EnemyScaling, v1.0) viven lo bastante y vuelve a 1,0 (docs/AUDIT_V1.md §48–49).
+const CAMP_DAMAGE := 1.0
 ## Campamentos del mapa: [{"at": Vector3, "members": [id, …], "leader": nombre?}]
 ## (ArenaBuilder.camp_layout). Con "leader", el primer miembro es jefe de grupo.
 var camps: Array = []
@@ -98,10 +100,16 @@ func _spawn() -> void:
 ## da. No cuenta para la población normal; al morir también avisa con enemy_killed.
 ## `fanfare` falso: sin onda de aviso (guardias que ya estaban ahí al llegar).
 ## `leader`: título si sale como jefe de grupo (salas de reto del templo).
-func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = Vector3.INF, fanfare: bool = true, leader: String = "") -> Enemy:
+## `summon`: lo invoca un jefe en mitad de su pelea; sale sin la vida por nivel de los
+## enemigos comunes (EnemyData.level_health), que está medida para campamentos y no para
+## acompañar a un jefe.
+func spawn_special(scene: PackedScene, min_distance: float = 9.0, at: Vector3 = Vector3.INF, fanfare: bool = true, leader: String = "", summon: bool = false) -> Enemy:
 	var enemy := scene.instantiate() as Enemy
 	if leader != "" and enemy.data:
 		enemy.data = enemy.data.as_leader(leader)
+	if summon and enemy.data and enemy.data.level_health > 0.0:
+		enemy.data = enemy.data.duplicate() as EnemyData
+		enemy.data.level_health = 0.0
 	var point := at if at != Vector3.INF else _arena.random_spawn_point(_rng, _player.global_position, min_distance)
 	add_child(enemy)
 	enemy.global_position = point
@@ -158,8 +166,7 @@ func _spawn_camp(i: int, puff: bool) -> void:
 			var affix := EliteAffix.roll(_rng, enemy.data)
 			if affix != &"":
 				enemy.data = EliteAffix.make_data(enemy.data, affix)
-		# v1.0: los campamentos pegan más (el bot de campamentos los limpiaba perdiendo un
-		# 0–35 % de la vida, sin pociones ni con equipo común). Emboscadas y jefes, igual.
+		# El daño de campamento va sobre los datos (CAMP_DAMAGE); el escalado, en _ready.
 		if enemy.data:
 			enemy.data = enemy.data.duplicate() as EnemyData
 			enemy.data.attack_damage = roundi(enemy.data.attack_damage * CAMP_DAMAGE)
