@@ -238,6 +238,13 @@ Cada piso es una rejilla de 3 × 3 salas de 18 m (`TempleLayout`, `TempleBuilder
 | 2 | **Reto de las vasijas** (llave) → candado → tesoro (llave) → paso de raíces → antesala. Los bloques abren la antesala desde el otro lado. Candado → sala del Rey Limo (llave de la escalera, cofre épico, esquirla). Sala de los ecos: jefe de grupo y botín. |
 | 3 | **Reto de la prueba** (llave, tres oleadas) → sala de la luz. Su sello abre la cámara de la **llave grande** y la esquirla. **Puerta del jefe** → sala del corazón. El candado lleva al ala opcional (mirador y nido de cuervos, jefe de grupo y cofre raro). |
 
+**Decorado y peleas (v1.0)**: los pisos 2 y 3 reparten columnas caídas macizas
+(`TempleBuilder._build_ruins`). En las salas de reto y de jefe no caen a menos de 6,5 m del
+centro (`TempleLayout.FIGHT_CLEAR`, `in_fight_zone`): ahí quedan como cascotes que se
+pisan. Había una a medio metro del centro de la Sala de la prueba, donde salen las oleadas.
+Los pilares de cada puerta son macizos (`TempleDoor.JAMB`): el paso mide 2,8 m y no queda
+ranura entre el portón o los barrotes y el muro (docs/AUDIT_V1.md §50).
+
 **Cántaro de savia (v0.56.0, `SapJug`)**: lo deja el Rey Limo en su pedestal. Los pasos
 de savia son puertas de `TempleLayout.DOORS` de tipo `pit`, `ledge`, `stone` o `grate`;
 su condición es el semillero (`TempleLayout.SEEDS`, bandera `r1_sd_<id>`).

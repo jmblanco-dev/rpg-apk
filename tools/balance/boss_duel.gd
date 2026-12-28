@@ -41,8 +41,9 @@ extends SceneTree
 ## (cualquiera puede llevar cualquiera): lo que cuesta o da un conjunto a otra clase.
 ## Con --plain (junto a --sendas), sólo las cinco clases sin senda; con --kit, además, sin
 ## talentos y con las dos habilidades con las que viene el arma. Con --trace, una línea
-## por ataque y por golpe que entra (para ver cuánto hace cada habilidad, o qué falla) y,
-## antes, la vida, la defensa y la mitigación del héroe.
+## por ataque y por golpe que entra (para ver cuánto hace cada habilidad, o qué falla), cada
+## segundo qué hace el jefe y si el héroe lo tiene a tiro y, antes, la vida, la defensa y la
+## mitigación del héroe.
 
 const SAVE_DIR := "user://tests/duel_save"
 const LIMIT_SECONDS := 240.0
@@ -206,13 +207,20 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 	main.get("spawner").set_process(false)
 	main.get("spawner").set_physics_process(false)
 	# Un claro: un sitio sin nada sólido a 9 m a la redonda (en la plaza hay muros y el altar).
-	var spot := _clearing(hero)
+	# Sylvaryn necesita el suyo entero: planea a 8 m del centro y su picado llega a 12 m.
+	var arena := RegionOne.LAIR_RADIUS if boss_id == &"sylvaryn" else 9.0
+	var spot := _clearing(hero, arena)
 	hero.global_position = spot
 	(main.get_node("Camera") as IsoCamera).snap_to_target()
 	await physics_frame
 	# El escalado de su zona (en la Plaza no hay): el jefe crece con el nivel del héroe.
 	EnemyScaling.zone_levels = Vector2i(level, level)
 	var boss: Enemy = main.get("spawner").spawn_special(load("res://scenes/enemies/%s.tscn" % boss_id), 0.0, spot + Vector3(0, 0, -6), false)
+	# Sylvaryn da por hecho que su claro está en el origen (la Hondonada). Aquí el claro es
+	# otro: sin esto volaba sobre el centro de la Plaza, entre muros, y el picado dejaba al
+	# héroe detrás de algo sólido, sin verla (AUDIT §50).
+	if boss.brain is SylvarynAI:
+		(boss.brain as SylvarynAI)._center = spot
 	var max_hp := float(hero.health.max_health)
 	var hp_before := float(hero.health.current)
 	var lost := 0.0
@@ -277,6 +285,13 @@ func _duel(boss_id: StringName, level: int, build_name: String, dodging: bool) -
 			boss_left = 0
 			break
 		boss_left = int(100.0 * boss.health.current / boss.health.max_health)
+		# --trace: cada segundo, qué hace el jefe y si el héroe lo tiene a tiro.
+		if trace and int(time) != int(time - delta):
+			var brain := boss.brain
+			var doing := str(brain.get("state"))
+			if brain is SylvarynAI:
+				doing = SylvarynAI.State.keys()[(brain as SylvarynAI).state]
+			print("  %.0f s · jefe %s%s · vida %d %% · a %.1f m · %s · objetivo %s · héroe en %s" % [time, doing, " (invulnerable)" if boss.health.invulnerable else "", boss_left, TargetFinder.flat_distance(hero.global_position, boss.global_position), "a tiro" if hero.combat.is_target_in_reach() else "fuera de alcance", "el jefe" if hero.combat.target == boss else str(hero.combat.target), "(%.1f, %.1f)" % [hero.global_position.x, hero.global_position.z]])
 		if hp < max_hp * 0.45 and progression.potions.count(PotionBelt.HEALTH) > 0:
 			if hero.drink(PotionBelt.HEALTH) == "":
 				potions += 1
@@ -364,20 +379,26 @@ func _danger_at(boss: Enemy, at: Vector3) -> Vector3:
 
 
 ## El punto más cercano al héroe sin decorado sólido en 9 m (rayos en 16 direcciones).
-func _clearing(hero: Player) -> Vector3:
+func _clearing(hero: Player, radius: float = 9.0) -> Vector3:
 	var origin := hero.global_position
-	for ring in range(0, 60, 3):
+	# Más rayos cuanto más grande el claro: que no quede un hueco de más de ~2 m en el borde.
+	var rays := maxi(16, ceili(TAU * radius / 2.0))
+	for ring in range(0, 90, 3):
 		for k in maxi(1, ring * 2):
 			var angle := TAU * k / maxi(1, ring * 2)
 			var c := origin + Vector3(cos(angle), 0, sin(angle)) * ring
 			var clear := true
-			for d in 16:
-				var dir := Vector3(cos(TAU * d / 16.0), 0, sin(TAU * d / 16.0))
-				if not WorldQuery.has_line_of_sight(hero, c, c + dir * 9.0):
+			for d in rays:
+				var dir := Vector3(cos(TAU * d / rays), 0, sin(TAU * d / rays))
+				if not WorldQuery.has_line_of_sight(hero, c, c + dir * radius):
 					clear = false
 					break
 			if clear:
 				return c
+	# No hay un claro así de grande: el mayor que haya.
+	if radius > 9.0:
+		print("  (sin un claro de %.0f m: se busca uno de %.0f m)" % [radius, radius - 2.0])
+		return _clearing(hero, radius - 2.0)
 	return origin
 
 

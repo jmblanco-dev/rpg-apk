@@ -33,6 +33,9 @@ extends SceneTree
 ## Con --rare o --epic, el mismo equipo en esa calidad (sin ellas, Poco común; con --common,
 ## Común): la cota de un héroe que ya ha mejorado su equipo.
 ##
+## Con --trace, una línea por segundo de cada pelea: dónde está el héroe, a quién apunta y
+## qué enemigo tiene más cerca (y si algo sólido lo tapa).
+##
 ## Con --slot N, la partida de prueba va en su propia carpeta: se pueden lanzar varias
 ## medidas a la vez (una por --slot distinto).
 ##
@@ -349,10 +352,45 @@ func _fight(done: Callable, limit: float = LIMIT_SECONDS) -> Dictionary:
 	var potions := 0
 	var falls := 0
 	var result := "tiempo"
+	var trace := OS.get_cmdline_user_args().has("--trace")
+	# Para rodear lo que no deja avanzar: dónde estaba la última vez que avanzó, cuánto
+	# lleva sin moverse de ahí, cuánto le queda de rodeo y por qué lado.
+	var anchor := _hero.global_position
+	var still_for := 0.0
+	var round_for := 0.0
+	var round_side := 1.0
 	while time < limit:
 		await physics_frame
-		time += 1.0 / Engine.physics_ticks_per_second
+		var step := 1.0 / Engine.physics_ticks_per_second
+		time += step
 		_main.get_node("HUD").dialogue.skip_all()
+		# --trace: cada segundo, dónde está el héroe, a quién apunta y qué tiene más cerca.
+		if trace and int(time) != int(time - step):
+			var near := _nearest()
+			print("    %.0f s · héroe en (%.1f, %.1f) con %d/%d · objetivo %s · más cerca: %s · vivos %d%s" % [time, _hero.global_position.x, _hero.global_position.z,
+				_hero.health.current, _hero.health.max_health, ((_hero.combat.target as Enemy).data.id if _hero.combat.target else &"ninguno"),
+				("%s en (%.1f, %.1f) a %.1f m, %s" % [(near as Enemy).data.id, near.global_position.x, near.global_position.z, near.global_position.distance_to(_hero.global_position),
+					"a la vista" if WorldQuery.has_line_of_sight(_hero, _hero.global_position + Vector3.UP, near.global_position + Vector3.UP) else "TAPADO"]) if near else "nada",
+				get_nodes_in_group(&"enemies").size(), " · a tiro" if _hero.combat.is_target_in_reach() else ""])
+			# Y qué le deja o no moverse y atacar.
+			print("      mando %s · velocidad %.1f (tope %.1f × %.2f × %.2f)%s%s%s%s%s" % [str(_hero.move_input.snapped(Vector3.ONE * 0.1)), _hero.velocity.length(), _hero.get_move_speed(),
+				_hero.combat.get_move_multiplier(), _hero.skills.get_move_multiplier(), " · guionizado" if _hero.scripted else "", " · habilidad en curso" if _hero.skills.is_active() else "",
+				" · la habilidad fija el movimiento" if _hero.skills.locks_movement() else "", " · esquivando" if _hero.dodge.is_active else "", " · atacando" if _hero.combat.is_attacking else ""])
+			# Contra qué choca (lo que no es suelo).
+			for i in _hero.get_slide_collision_count():
+				var bump := _hero.get_slide_collision(i)
+				if bump.get_normal().y > 0.7:
+					continue
+				var body := bump.get_collider() as Node
+				var piece := ""
+				var body_3d := body as CollisionObject3D
+				if body_3d:
+					var owner_node := body_3d.shape_owner_get_owner(body_3d.shape_find_owner(bump.get_collider_shape_index())) as Node3D
+					if owner_node:
+						var shape := (owner_node as CollisionShape3D).shape if owner_node is CollisionShape3D else null
+						piece = " · pieza %s (%s) en (%.1f, %.1f, alto %.2f)%s" % [owner_node.name, shape.get_class() if shape else "?", owner_node.global_position.x, owner_node.global_position.z, owner_node.global_position.y,
+							(" tamaño %s" % str((shape as BoxShape3D).size)) if shape is BoxShape3D else (" radio %.2f alto %.2f" % [(shape as CylinderShape3D).radius, (shape as CylinderShape3D).height]) if shape is CylinderShape3D else ""]
+				print("      choca con %s en (%.2f, %.2f, alto %.2f)%s" % [body.get_path() if body else "?", bump.get_position().x, bump.get_position().z, bump.get_position().y, piece])
 		if done.call():
 			result = "limpio"
 			break
@@ -389,6 +427,24 @@ func _fight(done: Callable, limit: float = LIMIT_SECONDS) -> Dictionary:
 			move = move.normalized()
 			if blocked:
 				move = (move + move.cross(Vector3.UP) * 1.5).normalized()
+		# Algo bajo que no tapa la vista (una columna caída): el héroe empuja contra ello sin
+		# avanzar. Como haría una persona, si lleva medio segundo queriendo andar sin moverse
+		# del sitio, lo rodea un rato, cada vez por un lado. Vale igual camino de un enemigo a
+		# la vista que de un espectro enterrado (v1.0: el pícaro de la senda Sombra se quedaba
+		# así cuatro minutos en la Sala de la prueba; AUDIT §50).
+		var pushing := move.length() > 0.1 and not _hero.skills.is_active() and not _hero.combat.is_attacking and not _hero.dodge.is_active
+		if pushing and _hero.global_position.distance_to(anchor) < 0.4:
+			still_for += step
+			if still_for >= 0.5:
+				still_for = 0.0
+				round_for = 0.8
+				round_side = -round_side
+		elif pushing or move.length() <= 0.1:
+			still_for = 0.0
+			anchor = _hero.global_position
+		if round_for > 0.0 and move.length() > 0.1:
+			round_for -= step
+			move = (move + move.cross(Vector3.UP) * 1.5 * round_side).normalized()
 		_steer(move)
 		var close := nearest != null and _hero.combat.is_target_in_reach()
 		_hero.set_attack_pressed(close)
@@ -397,7 +453,7 @@ func _fight(done: Callable, limit: float = LIMIT_SECONDS) -> Dictionary:
 			# secundaria pisaba siempre a la principal y el bot no lanzaba nunca la fuerte (v1.0).
 			var main_ready := _hero.skills.check_use(PlayerSkill.Slot.MAIN) == ""
 			_hero.request_skill(PlayerSkill.Slot.MAIN if main_ready else PlayerSkill.Slot.SECONDARY)
-	if result == "tiempo":
+	if result == "tiempo" or result == "muro":
 		# Todo lo que sigue vivo, también lo que no es objetivo (bajo tierra): dónde está,
 		# en qué estado y desde cuándo.
 		for node in _spawner.get_children():

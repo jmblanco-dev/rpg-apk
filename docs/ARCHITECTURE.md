@@ -167,6 +167,9 @@ Se reaparece en la última hoguera encendida o usada para descansar, o en la Pla
 
 `WorldQuery` (`scripts/combat/world_query.gd`) centraliza los rayos contra el mundo (capa 1,
 obstáculos y muros) a la altura de los disparos: `hit_point()` y `has_line_of_sight()`.
+`can_stand()` (v1.0) dice si alguien cabe de pie en un punto llegando desde otro: sin nada
+sólido en el sitio (tampoco bajo) ni un muro por medio. Lo usa lo que coloca al héroe de
+golpe, sin andar (la Ejecución); cualquier teletransporte nuevo debe pasar por ahí.
 
 ### Combate híbrido
 

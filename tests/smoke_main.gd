@@ -1437,6 +1437,8 @@ func _check_temple() -> void:
 	builder = temple.arena as TempleBuilder
 	player = temple.get_node("Player") as Player
 	_check(builder.temple_floor == 2 and not builder.stairs_up.enabled, "piso 2: la escalera espera la llave")
+	_check_fight_rooms_clear(builder)
+	_check_door_jambs(builder)
 	var blocks := temple.region.block_puzzle as RegionPuzzles.BlockPuzzle
 	_check(not blocks.push(2, Vector2i.UP, false), "el bloque pesado no se mueve andando")
 	# v0.76.1: la palanca deshace el último empujón; sin empujones no hace nada.
@@ -1497,6 +1499,8 @@ func _check_temple() -> void:
 	builder = temple.arena as TempleBuilder
 	player = temple.get_node("Player") as Player
 	jug = temple.region.sap_jug as SapJug
+	_check_fight_rooms_clear(builder)
+	_check_door_jambs(builder)
 	var boulder := builder.doors[&"t3_c_l"] as TempleDoor
 	_check(not boulder.is_open and not temple.region.state.is_temple_door_open(&"t3_c_l"), "piso 3: una roca tapa el camino")
 	# v0.73.0: los de salas aún sin ver duermen fuera del grupo «enemies»: se buscan todos.
@@ -1968,6 +1972,43 @@ func _travel_region(from: Node, cross: Callable, kind: Variant) -> Node:
 	return next
 
 
+## v1.0: en la zona de pelea de las salas de reto y de jefe no hay estorbos bajos (una
+## columna caída: sólida, pero no tapa la vista ni la rodea quien persigue en línea recta).
+## Se mira en las formas de colisión, no en lo que apunta el constructor.
+func _check_fight_rooms_clear(builder: TempleBuilder) -> void:
+	var low := 0
+	var inside: Array = []
+	for child in builder.get_node("Collision").get_children():
+		var piece := child as CollisionShape3D
+		var cylinder := (piece.shape as CylinderShape3D) if piece else null
+		if cylinder == null or cylinder.height > 0.9:
+			continue
+		low += 1
+		if TempleLayout.in_fight_zone(builder.temple_floor, piece.global_position):
+			inside.append(piece.global_position)
+	_check(low >= 5 and low == builder.fallen_columns.size() and inside.is_empty(), "piso %d: %d columnas caídas, ninguna en la zona de pelea de una sala de reto o de jefe %s" % [builder.temple_floor, low, inside])
+
+
+## v1.0 (AUDIT §50): los pilares de las puertas son macizos. Entre el portón o los barrotes
+## y el muro quedaba una ranura de medio metro donde el héroe, empujado, se quedaba encajado.
+func _check_door_jambs(builder: TempleBuilder) -> void:
+	var space := builder.get_world_3d().direct_space_state
+	var doors := 0
+	var gaps: PackedStringArray = []
+	for id: StringName in builder.doors:
+		var door := builder.doors[id] as TempleDoor
+		if door.outdoor:
+			continue
+		doors += 1
+		for side: float in [-1.0, 1.0]:
+			var query := PhysicsPointQueryParameters3D.new()
+			query.position = door.to_global(Vector3(side * (TempleDoor.WIDTH + TempleDoor.JAMB) * 0.5, 1.0, 0))
+			query.collision_mask = WorldQuery.WORLD_LAYER_MASK
+			if space.intersect_point(query, 1).is_empty():
+				gaps.append(String(id))
+	_check(doors >= 3 and gaps.is_empty(), "piso %d: %d puertas, sin ranura entre el hueco y el muro %s" % [builder.temple_floor, doors, gaps])
+
+
 ## Cruza una puerta o escalera del templo y espera la escena nueva (o null).
 func _travel_temple(from: Node, cross: Callable, before: Callable = Callable()) -> Node:
 	if before.is_valid():
@@ -2131,6 +2172,13 @@ func _check_forge(main: Node, player: Player) -> void:
 		progression.wallet.add_gold(500)
 		progression.wallet.add_material(GearForge.ORE, 10)
 		var weapon := progression.inventory.get_weapon()
+		# El arma puesta puede venir ya al nivel del héroe (según el botín de las pruebas
+		# anteriores): la forja no la sube y esta prueba fallaba a veces. Se le deja margen.
+		var cap := GearForge.level_cap(weapon, progression.profile.level)
+		if weapon.level >= cap:
+			weapon.level = maxi(1, cap - 1)
+			progression.inventory.item_changed(weapon)
+			await process_frame
 		var level := weapon.level
 		forge.select(weapon)
 		forge.set_mode(ForgeScreen.Mode.LEVEL)
@@ -2309,6 +2357,65 @@ func _dummy_at(main: Node, at: Vector3) -> Enemy:
 	main.add_child(dummy)
 	dummy.global_position = at
 	return dummy
+
+
+## Lanza la Ejecución sobre `dummy`, puesto en `at` de cara a +Z, desde 3 m por delante, y
+## devuelve dónde aparece el héroe.
+func _execution_spot(player: Player, dummy: Enemy, at: Vector3) -> Vector3:
+	dummy.global_position = at
+	dummy.model.rotation.y = 0.0
+	player.global_position = at + Vector3(0, 0, 3.0)
+	player.skills.reset()
+	player.energy = player.get_max_energy()
+	player.combat.target = dummy
+	await _frames(2)
+	player.request_skill(PlayerSkill.Slot.MAIN)
+	await _frames(3)
+	var spot := player.global_position
+	for i in 200:
+		if not player.skills.is_active():
+			break
+		await physics_frame
+	return spot
+
+
+## v1.0 (AUDIT §50): la Ejecución aparece a la espalda del objetivo; con el objetivo de
+## espaldas a un muro dejaba al pícaro dentro del muro o al otro lado, y ya no volvía.
+func _check_execution_lands(main: Node, player: Player, dummy: Enemy) -> void:
+	await _senda_setup(player, &"twin_daggers", [])
+	_check(player.skills.get_skill(PlayerSkill.Slot.MAIN) is ExecutionSkill, "dagas: la habilidad principal es la Ejecución")
+	var at := dummy.global_position
+	var radius := dummy.get_radius()
+	# Quieto: el remate lo empujaría y el muro dejaría de estar a su espalda.
+	dummy.process_mode = Node.PROCESS_MODE_DISABLED
+	var open: Vector3 = await _execution_spot(player, dummy, at)
+	_check(open.z < at.z - radius and absf(open.x - at.x) < 0.3, "Ejecución: en campo abierto aparece a la espalda del objetivo")
+	# Un muro como los del templo (0,8 m de grueso, 3 de alto) a su espalda, cada vez más cerca.
+	var wall := StaticBody3D.new()
+	wall.collision_layer = WorldQuery.WORLD_LAYER_MASK
+	wall.collision_mask = 0
+	var piece := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(8.0, 3.0, 0.8)
+	piece.shape = box
+	wall.add_child(piece)
+	main.add_child(wall)
+	var held := true
+	var notes: PackedStringArray = []
+	for gap: float in [0.6, 0.3, 0.1]:
+		# La cara del muro que mira al objetivo queda a `gap` de su espalda.
+		var face := at.z - radius - gap
+		wall.global_position = Vector3(at.x, at.y + 1.5, face - 0.4)
+		await _frames(3)
+		var spot: Vector3 = await _execution_spot(player, dummy, at)
+		notes.append("%.2f" % (spot.z - face))
+		# Entero a este lado del muro (el héroe mide 0,38 de radio) y junto al objetivo.
+		if spot.z - face < 0.36 or TargetFinder.flat_distance(spot, at) > radius + 1.2 or TargetFinder.flat_distance(spot, at) < 0.3:
+			held = false
+	_check(held, "Ejecución: con el objetivo de espaldas a un muro aparece a su lado, no dentro ni detrás (a %s m de la pared)" % ", ".join(notes))
+	wall.queue_free()
+	dummy.process_mode = Node.PROCESS_MODE_INHERIT
+	await _frames(2)
 
 
 ## Pone al héroe ese arma y exactamente esos talentos (a rango 1).
@@ -2659,6 +2766,9 @@ func _check_sendas(main: Node, player: Player) -> void:
 	await _senda_setup(player, &"arcane_staff", [&"st_skill_frost_nova", &"st_ascua_rule"])
 	progression.select_skill(WeaponData.Style.STAFF, 0, &"st_frost_nova")
 	_check(player.skills.get_skill(PlayerSkill.Slot.SECONDARY).display_name == "Nova de escarcha", "formas: sin su nodo, la habilidad no cambia")
+
+	await _check_execution_lands(main, player, dummy)
+	player.global_position = origin
 
 	# Se deja todo como estaba.
 	for i in 320:

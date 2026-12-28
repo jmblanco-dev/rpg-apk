@@ -546,6 +546,36 @@ func test_challenge_rooms_hold_no_camps_and_leaders_are_valid() -> void:
 	assert_eq(TempleLayout.CHALLENGES.size(), 6, "dos salas de reto por piso")
 
 
+## v1.0: el decorado sólido deja libre la zona de pelea de las salas de reto y de jefe (una
+## columna caída a medio metro del centro de la Sala de la prueba dejaba a los enemigos, y
+## al héroe, empujando contra ella).
+func test_fight_rooms_keep_their_middle_clear() -> void:
+	# Cabe el corro de las oleadas (a 4,5 m del centro) con su margen, y queda sitio junto
+	# a los muros para el decorado.
+	assert_true(TempleLayout.FIGHT_CLEAR >= 4.5 + 1.5 and TempleLayout.FIGHT_CLEAR < TempleLayout.ROOM * 0.5 - 1.0, "la zona libre cubre el corro de las oleadas y no toda la sala")
+	for id: StringName in TempleLayout.CHALLENGES:
+		var floor_: int = TempleLayout.CHALLENGES[id][0]
+		var cell: Vector2i = TempleLayout.CHALLENGES[id][1]
+		var middle := TempleLayout.center(cell)
+		assert_true(TempleLayout.is_fight_room(floor_, cell), "%s es sala de pelea" % id)
+		assert_true(TempleLayout.in_fight_zone(floor_, middle), "%s: su centro" % id)
+		assert_true(TempleLayout.in_fight_zone(floor_, middle + Vector3(0, 0, 4.5)), "%s: donde salen las oleadas" % id)
+		assert_true(not TempleLayout.in_fight_zone(floor_, middle + Vector3(TempleLayout.FIGHT_CLEAR + 0.5, 0, 0)), "%s: junto al muro, no" % id)
+	for id: StringName in TempleLayout.BOSS_ROOMS:
+		var floor_: int = TempleLayout.BOSS_ROOMS[id][0]
+		var cell: Vector2i = TempleLayout.BOSS_ROOMS[id][1]
+		assert_true(TempleLayout.is_fight_room(floor_, cell) and TempleLayout.in_fight_zone(floor_, TempleLayout.center(cell)), "%s: su sala" % id)
+	# La misma celda en otro piso, o una sala sin pelea, no cuenta.
+	var stag_cell: Vector2i = TempleLayout.BOSS_ROOMS[&"ash_stag"][1]
+	assert_true(not TempleLayout.is_fight_room(1, stag_cell) and not TempleLayout.in_fight_zone(1, TempleLayout.center(stag_cell)), "la sala del Ciervo sólo es de pelea en su piso")
+
+
+## v1.0: los pilares de una puerta llenan lo que queda entre el hueco y el muro (AUDIT §50).
+func test_door_jambs_reach_the_wall() -> void:
+	assert_true(TempleDoor.WIDTH + TempleDoor.JAMB * 2.0 >= TempleBuilder.DOOR_GAP, "sin ranura entre los barrotes y el muro")
+	assert_true(TempleDoor.WIDTH >= 2.4, "y el hueco que queda deja pasar a un escarabajo con holgura")
+
+
 # --- v0.59.0: el cántaro fuera del templo y las Raíces hondas ---------------------------
 
 ## Cada semillero de fuera abre un paso de un tipo conocido; su cofre está en su lugar y

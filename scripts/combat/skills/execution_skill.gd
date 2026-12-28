@@ -61,9 +61,7 @@ class Action extends SkillAction:
 		var from := player.global_position
 		ShadowDanceFX.smoke(from, execution.fx_color)
 		CombatFX.afterimage(player.model, Color(0.65, 0.4, 1.0, 0.7))
-		var yaw := target.model.rotation.y
-		var back := -Vector3(sin(yaw), 0.0, cos(yaw))
-		player.global_position = target.global_position + back * (target.get_radius() + execution.behind_distance * 0.6)
+		player.global_position = _landing(execution)
 		var to_target := target.global_position - player.global_position
 		to_target.y = 0.0
 		player.facing = to_target.normalized() if to_target.length_squared() > 0.0001 else player.facing
@@ -72,6 +70,23 @@ class Action extends SkillAction:
 		ShadowDanceFX.smoke(player.global_position, execution.fx_color)
 		_stab_left = 0.08
 		_mark_target(execution)
+
+	## Giros que se prueban alrededor del objetivo, desde su espalda (0) hasta su frente (PI).
+	const LANDING_TURNS: Array[float] = [0.0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1, PI]
+
+	## Dónde aparece: a la espalda del objetivo. Si ahí hay algo sólido o un muro por medio,
+	## lo más atrás que quepa (a un lado y, si no, delante); si no cabe en ningún sitio, no
+	## se mueve y apuñala desde donde está. v1.0: aparecía dentro del muro o al otro lado
+	## cuando el objetivo estaba de espaldas a una pared, y ya no volvía (AUDIT §50).
+	func _landing(execution: ExecutionSkill) -> Vector3:
+		var yaw := target.model.rotation.y
+		var back := -Vector3(sin(yaw), 0.0, cos(yaw))
+		var distance := target.get_radius() + execution.behind_distance * 0.6
+		for turn: float in LANDING_TURNS:
+			var spot := target.global_position + back.rotated(Vector3.UP, turn) * distance
+			if WorldQuery.can_stand(player, target.global_position, spot):
+				return spot
+		return player.global_position
 
 	## Marca de sombra bajo el objetivo: aparece llena y se cierra hasta el remate.
 	func _mark_target(execution: ExecutionSkill) -> void:

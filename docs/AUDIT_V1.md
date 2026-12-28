@@ -1831,7 +1831,8 @@ no cambia, jefe de grupo y élite la conservan, qué fichas la llevan y `CAMP_DA
 Humo 799 ✓, 0 ✗ (dos nuevas: la vida de un enemigo de campamento y la del mismo enemigo
 invocado por un jefe).
 
-**Encontrado de paso, sin tocar (ya pasaba antes del cambio):**
+**Encontrado de paso, sin tocar (ya pasaba antes del cambio).** Los dos casos están
+investigados y resueltos en §50: el primero era de la herramienta y el segundo, del juego.
 - El pícaro sin esquivar pierde parte de sus duelos con Sylvaryn (8 de 36 con el código
   anterior, 6 de 47 con el nuevo) y gana otros en 34 s en vez de 22 s. Se decide en la
   fase de vuelo, con ella al 44–49 % de vida: el pícaro pasa 12–25 s, o el resto de la
@@ -1843,3 +1844,165 @@ invocado por un jefe).
   fuera de la sala). Sin investigar; es una sala con llave.
 
 Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un techo.
+
+## 50. Los dos casos del pícaro, investigados (pedido del usuario)
+
+Los dos casos que §49 dejó sin investigar. Uno era de la herramienta de medir; el otro,
+del juego. Al repetir las medidas con ambos corregidos salieron dos fallos más del juego,
+de los que dejan al héroe sin poder moverse; también están corregidos.
+
+### Caso 1: el pícaro contra Sylvaryn — defecto de la herramienta, no del juego
+
+`boss_duel.gd` monta el duelo en un claro de la Plaza, pero Sylvaryn vuela alrededor de
+su guarida, que para ella es el origen del mundo (`SylvarynAI._center`). En el duelo
+planeaba sobre el centro de la Plaza, a 27 m del héroe, y su picado lo tiraba contra los
+muros y el altar. El pícaro quedaba detrás de algo sólido, sin línea de visión, y el bot
+empujaba contra ello hasta morir (traza del duelo perdido: sin objetivo desde el segundo
+19 al 57, el héroe clavado en el mismo punto). Las clases a distancia lo notaban menos.
+
+Corregido en la herramienta: el duelo con Sylvaryn busca un claro del tamaño de su
+guarida (15 m) y le pone ahí el centro. `--trace` enseña ahora, segundo a segundo, estado
+del jefe, si es invulnerable, distancia, si está a tiro y qué objetivo lleva el héroe.
+
+| pícaro sin esquivar contra Sylvaryn | duelos | gana | tiempo |
+|---|---|---|---|
+| herramienta anterior, juego de §48 | 36 | 28 | 22 s (o 34 s) |
+| herramienta anterior, juego de §49 | 47 | 41 | igual |
+| herramienta corregida | 24 | 24 | 23–24 s, 8–23 % de vida |
+
+Referencia nueva, tres duelos por caso (`sylvaryn --sendas --plain --runs 3`, quieto y
+esquivando); las de §45–49 contra Sylvaryn con clases cuerpo a cuerpo salían torcidas por
+este defecto:
+
+| clase | quieto | esquivando |
+|---|---|---|
+| caballero | 3/3 · 30–33 s · 4–8 % | 3/3 · 37–56 s · 0–8 % |
+| bárbaro | 3/3 · 25–26 s · 18–25 % | 3/3 · 21–24 s · 5–12 % |
+| pícaro | 3/3 · 23–24 s · 8 % | 3/3 · 24–28 s · 0–7 % |
+| mago | 3/3 · 24–27 s · 65–76 %, 1 poción | 3/3 · 24–31 s · 13–25 % |
+| arquero | 3/3 · 26–27 s · 69–77 %, 1 poción | 3/3 · 25–28 s · 7–17 % |
+
+### Caso 2: la senda Sombra en la Sala de la prueba — una columna en mitad de la sala
+
+`TempleBuilder._build_ruins` reparte por los pisos 2 y 3 hasta diez columnas caídas por
+piso: un cilindro macizo de 0,7 m de radio y 0,8 de alto, que no tapa la vista. El
+reparto no miraba qué sala era. De las 20 que salían, cinco caían en la zona donde se
+pelea:
+
+| sala | a qué distancia del centro |
+|---|---|
+| Piso 3 · Sala de la prueba (reto con llave) | **0,5 m** |
+| Piso 3 · sala del Ciervo de Ceniza | 3,5 m |
+| Piso 2 · reto de las vasijas (llave) | 4,4 m y 6,1 m |
+| Piso 2 · sala del Rey Limo | 5,1 m |
+
+Las oleadas salen a 4,5 m del centro. La traza del pícaro atascado lo enseña a 2,3 m de un
+espectro a la vista, a toda velocidad y sin avanzar, chocando con ese cilindro. Es también
+el «algo bajo» de §48 contra lo que se quedaban parados los enemigos. Los jefes se han
+medido siempre en un claro vacío, así que esas columnas nunca entraron en sus medidas.
+
+Corregido en el juego: en las salas de reto y de jefe no cae ninguna columna maciza a
+menos de 6,5 m del centro (`TempleLayout.FIGHT_CLEAR`, `is_fight_room`, `in_fight_zone`);
+ahí queda un montón de cascotes que se pisa. Se hacen los mismos sorteos en el mismo
+orden, así que el resto del decorado no se mueve: quedan 7 columnas en el piso 2 y 8 en el
+3, en el mismo sitio que antes.
+
+### Encontrado al repetir las medidas: una ranura junto a las puertas
+
+Un bárbaro acabó la Sala de la prueba sin terminarla, parado en (−1,7, 9,1): dentro del
+muro, al lado de la puerta. El portón y los barrotes miden 2,8 m y el hueco del muro casi
+4; a cada lado quedaba una ranura de 0,58 m, justo donde se dibuja el pilar del marco, que
+no era macizo. El héroe mide 0,76 m de ancho: andando no entra (se queda a 0,65 m del eje
+del muro), pero empujado sí. Medido en el juego:
+
+| | antes | ahora |
+|---|---|---|
+| andando contra la ranura | a 0,65–0,78 m del eje, sale | igual |
+| 40 s con tres escarabajos embistiendo | a 0,44 m del eje | a 0,75 m |
+| colocado a 0,3 m del eje o menos | **no sale andando** | no se llega |
+
+Corregido en el juego: los pilares de las puertas con marco son macizos
+(`TempleDoor.JAMB`, 0,6 m a cada lado). El paso de una puerta abierta mide ahora los 2,8 m
+que se ven, en vez de dejar atravesar los pilares. Las puertas del exterior (`outdoor`)
+no llevan marco y no cambian.
+
+### Encontrado al repetir las medidas: la Ejecución atravesaba muros
+
+La Ejecución del pícaro lo colocaba a la espalda del objetivo sin mirar qué había allí.
+Con un escarabajo de espaldas al muro de la Sala de la prueba (probado en el juego):
+
+| el objetivo, a… del muro | antes | ahora |
+|---|---|---|
+| 0,6 m | al otro lado del muro, en la sala vecina | a su lado, dentro de la sala |
+| 0,9 m | al otro lado del muro | a su lado |
+| 1,2 m | **dentro del muro; no sale andando** | a su lado |
+| 1,6 m | a su espalda, pegado al muro | a su espalda, en diagonal |
+
+Con las puertas cerradas por los barrotes de un reto, quedar al otro lado es quedarse
+fuera de la pelea sin poder volver. Pasaba igual con rocas, árboles y las barandas de lo
+alto del bosque.
+
+Corregido en el juego: `WorldQuery.can_stand` dice si un cuerpo cabe de pie en un punto y
+si no hay un muro por medio; la Ejecución prueba a la espalda y, si no cabe, alrededor del
+objetivo (a los lados y, por último, delante). Si no cabe en ningún sitio, no se mueve y
+apuñala desde donde está. Comprobado que acepta el suelo donde ya hay alguien de pie en
+los siete lugares de la región (79 de 80 puntos; el que falla está pegado a una roca) y en
+lo alto de las terrazas del bosque (rechaza sólo junto a las barandas).
+
+### El bot
+
+`camp_bot.gd`: si el héroe lleva medio segundo queriendo andar sin moverse del sitio,
+rodea el estorbo, cada vez por un lado, como haría una persona; vale camino de un enemigo
+a la vista o de un espectro enterrado. `--trace` enseña posición, objetivo, velocidad, y
+contra qué pieza sólida choca (dueño, forma, posición y tamaño): así se encontró la
+columna. Al acabarse el tiempo dice qué queda vivo y dónde.
+
+### Medidas con todo corregido
+
+284 peleas, todas terminadas (antes quedaban sin acabar la senda Sombra en la Sala de la
+prueba, 5 de 11 intentos, y dos sueltas más). Los tiempos no se mueven: las correcciones
+quitan atascos, no cambian el equilibrio.
+
+| medida | antes | ahora |
+|---|---|---|
+| Templo 1 · guardia, primer equipo | 12–22 s | 12–26 s |
+| Templo 1 · mapa | 11–23 s | 12–22 s |
+| Templo 2 · tinajas | 13–24 s | 12–28 s |
+| Templo 2 · raíces | 31–51 s | 29–60 s |
+| Templo 3 · prueba | 34–63 s | 31–64 s |
+| Templo 3 · guardia | 43–86 s, cae el arquero 1 vez | 36–87 s, cae el arquero 1 vez |
+| Templo 3 · prueba, las 15 sendas | 26–229 s, Sombra sin acabar | 27–56 s, ninguna cae |
+| Templo 3 · prueba, senda Sombra | 5 de 11 sin acabar | 6 de 6: 52–61 s, 2–3 pociones |
+| Templo 3 · prueba, senda Veneno | — | 6 de 6: 50–54 s, 1–2 pociones |
+| Raíces hondas | 30–76 s | 30–62 s |
+| Alimañas de la higuera | 4–24 s | 4–23 s |
+| Prueba del ocaso | 70–149 s | 72–161 s, mismas caídas |
+| Campamentos del templo (30) | mediana 7,0 s · 13 % | 8,1 s · 13 % |
+| Campamentos de la cueva (25) | mediana 7,1 s · 12 % | 6,6 s · 10 % |
+
+«Ahora» del primer equipo en el templo son tres pasadas por clase (90 peleas); «antes»,
+una. La guardia del piso 3 con talentos: la senda Sombra cae una vez en 7 intentos.
+
+### Pruebas
+
+- Unitarias: 467 correctas, 0 fallidas (dos nuevas: las salas de pelea guardan su centro
+  libre; los pilares llegan hasta el muro).
+- Humo: 806 ✓, 0 ✗ (siete nuevas: columnas fuera de la zona de pelea en los pisos 2 y 3,
+  puertas sin ranura en los pisos 2 y 3, y la Ejecución en campo abierto y con un muro a
+  0,6, 0,3 y 0,1 m de la espalda del objetivo). Comprobado que fallan sin las
+  correcciones: sin los pilares, las 16 puertas dan ranura; sin `can_stand`, el pícaro
+  acaba 1,18 m detrás de la cara del muro.
+- La comprobación de la forja de la prueba de humo fallaba a veces (1 de 4 pasadas hoy):
+  según el botín de las pruebas anteriores, el arma puesta venía ya al nivel del héroe y
+  la forja no podía subirla. Ahora se le deja un nivel de margen antes de probar.
+
+### Lo que queda
+
+- Los enemigos siguen persiguiendo en línea recta (`BeastAI`, propuesto en §48): fuera
+  de las salas de pelea aún pueden quedarse contra una columna o un tronco hasta que el
+  jugador se mueve. Sin decidir.
+- Las medidas de Sylvaryn de §45–49 con clases cuerpo a cuerpo y sin esquivar valen menos
+  de lo que parecía; la referencia es la tabla de arriba.
+- Sin jugar a mano. Sin verificar en Android. El bot no esquiva: la vida perdida es un
+  techo.
+

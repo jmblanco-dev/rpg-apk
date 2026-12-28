@@ -106,6 +106,11 @@ const CHALLENGES := {
 ## Salas de jefe: también se cierran mientras dura la pelea.
 const BOSS_ROOMS := {&"slime_king": [2, Vector2i(0, 1)], &"ash_stag": [3, Vector2i(0, 0)]}
 
+## Radio, desde el centro de una sala de reto o de jefe, que queda libre de estorbos
+## sólidos del decorado (v1.0). Las oleadas salen a 4,5 m del centro y enemigos y jefes
+## persiguen en línea recta: una columna caída ahí los dejaba parados contra ella.
+const FIGHT_CLEAR := 6.5
+
 ## Cofres del templo que guardan un objeto en vez de botín (RegionOne.CHESTS los coloca).
 const CHEST_ITEMS := {
 	&"t_key1a": &"small_key", &"t_key1b": &"small_key", &"t_map": &"map", &"t_compass": &"compass",
@@ -120,6 +125,25 @@ static func center(cell: Vector2i) -> Vector3:
 
 static func cell_at(point: Vector3) -> Vector2i:
 	return Vector2i(clampi(floori((point.x + HALF) / ROOM), 0, GRID - 1), clampi(floori((point.z + HALF) / ROOM), 0, GRID - 1))
+
+
+## ¿Se pelea en esa sala? (reto por oleadas o jefe)
+static func is_fight_room(floor_: int, cell: Vector2i) -> bool:
+	if challenge_in(floor_, cell) != &"":
+		return true
+	for id: StringName in BOSS_ROOMS:
+		if int(BOSS_ROOMS[id][0]) == floor_ and BOSS_ROOMS[id][1] == cell:
+			return true
+	return false
+
+
+## ¿Cae `point` en la zona de pelea de una sala de reto o de jefe de ese piso?
+static func in_fight_zone(floor_: int, point: Vector3) -> bool:
+	var cell := cell_at(point)
+	if not is_fight_room(floor_, cell):
+		return false
+	var middle := center(cell)
+	return Vector2(point.x - middle.x, point.z - middle.z).length() < FIGHT_CLEAR
 
 
 ## Centro del hueco de una puerta (en el muro entre sus dos salas).

@@ -24,6 +24,8 @@ const LIGHT_BEAM := Color(1.6, 1.45, 0.9)
 const SYMBOL_COLORS := {&"sun": Color(1.0, 0.8, 0.3), &"leaf": Color(0.4, 0.78, 0.35), &"stone": Color(0.62, 0.62, 0.66), &"drop": Color(0.4, 0.66, 1.0)}
 
 var temple_floor := 1
+## Dónde hay una columna caída sólida (pisos 2 y 3, `_build_ruins`).
+var fallen_columns: Array[Vector3] = []
 ## Escalera al piso de arriba (pisos 1 y 2).
 var stairs_up: Interactable
 var _stairs_arch: Doorway
@@ -993,7 +995,11 @@ func _build_decor() -> void:
 ## Pisos 2 y 3: se veían como un suelo liso y vacío. Losas sueltas, columnas caídas,
 ## montones de escombro y alfombras de musgo; todo va al mismo lote de mallas (sin
 ## luces ni partículas) y respeta los puzzles, cofres y esquirlas (`_busy`). Las columnas
-## caídas sí estorban: llevan obstáculo para no atravesarlas.
+## caídas sí estorban: llevan obstáculo para no atravesarlas. En la zona de pelea de una
+## sala de reto o de jefe (TempleLayout.in_fight_zone) no cae ninguna (v1.0): había una a
+## medio metro del centro de la Sala de la prueba y otra a 3,5 m del centro de la sala del
+## Ciervo, y enemigos y jefes, que persiguen en línea recta, se quedaban parados contra
+## ellas. Allí va un montón de escombro que no estorba.
 func _build_ruins() -> void:
 	var tries := int(200 * decor_density)
 	var fallen := 0
@@ -1004,9 +1010,23 @@ func _build_ruins() -> void:
 		var roll := _rng.randf()
 		if roll < 0.12 and fallen < 10:
 			fallen += 1
+			# Los mismos sorteos y en el mismo orden caiga donde caiga: el resto del decorado
+			# no se mueve.
 			var yaw := _rng.randf() * TAU
-			_put(PropFactory.prism_column(_rng.randi() % 3), at + Vector3(0, 0.32, 0), Vector3(0.55, 2.6, 0.55), _vary(STONE_TEMPLE.darkened(0.08), 0.04), yaw, true, Vector3(PI * 0.5, 0, 0))
-			_add_obstacle(at, 0.7, 0.8)
+			var kind := _rng.randi() % 3
+			var color := _vary(STONE_TEMPLE.darkened(0.08), 0.04)
+			if TempleLayout.in_fight_zone(_floor, at):
+				# Sin sorteos nuevos: las tres piedras salen del giro que ya tocó.
+				for k in 3:
+					var turn := yaw + TAU * k / 3.0
+					var size := 0.28 + 0.06 * k
+					_put(PropFactory.blob(k, 0.25), at + Vector3(cos(turn), 0, sin(turn)) * 0.42 + Vector3(0, size * 0.45, 0), Vector3(size, size * 0.8, size), color, turn, k == 0)
+				# El hueco sigue contando como ocupado para lo que se reparte después.
+				obstacles.append({"position": at, "radius": 0.7})
+			else:
+				_put(PropFactory.prism_column(kind), at + Vector3(0, 0.32, 0), Vector3(0.55, 2.6, 0.55), color, yaw, true, Vector3(PI * 0.5, 0, 0))
+				_add_obstacle(at, 0.7, 0.8)
+				fallen_columns.append(at)
 		elif roll < 0.4:
 			# Montón de escombro: tres o cuatro piedras juntas.
 			for k in _rng.randi_range(3, 4):

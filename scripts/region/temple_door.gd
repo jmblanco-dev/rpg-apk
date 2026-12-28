@@ -30,6 +30,8 @@ const EMBER := Color(1.0, 0.45, 0.2)
 const ROOT := Color(0.36, 0.3, 0.26)
 const RUNE := Color(0.5, 1.0, 0.65)
 const WIDTH := 2.8
+## Ancho de lo macizo a cada lado del hueco (los pilares del marco), hasta el muro.
+const JAMB := 0.6
 
 var id: StringName
 var kind: StringName = &"open"
@@ -102,6 +104,13 @@ func _ready() -> void:
 	_bar_shape = _shape(Vector3(bar_width, 3.0, 0.8))
 	_bar_shape.disabled = true
 	_gate_shape.disabled = is_open
+	# v1.0: los pilares del marco son macizos. Entre el portón o los barrotes (WIDTH) y el
+	# muro (hueco de TempleBuilder.DOOR_GAP) quedaba una ranura de medio metro, justo donde
+	# se dibuja el pilar: el héroe, empujado dentro en plena pelea, ya no salía (AUDIT §50).
+	if not outdoor:
+		for side: float in [-1.0, 1.0]:
+			var jamb := _shape(Vector3(JAMB, 3.0, 0.8))
+			jamb.position.x = side * (WIDTH + JAMB) * 0.5
 	var material := ToonMaterials.vertex_colored(0.3, true)
 	if not outdoor:
 		_add_mesh(self, _mesh_for(&"frame"), material)
