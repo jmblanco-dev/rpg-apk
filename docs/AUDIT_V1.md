@@ -2204,3 +2204,63 @@ a mostrar sus instancias con datos ya escritos) y el que se está apagando no se
 Sale en la **v0.99.11**, junto con §49–§51, como parche de contenido (no cambia nada de la
 parte nativa: se aplica al volver a abrir el juego, sin reinstalar).
 
+## 53. Fusión rápida en la forja, candado y Sets guardados protegidos (pedido del usuario)
+
+Pedido: una fusión rápida para lo que está por debajo de Épica, sin perjudicar las piezas
+que hacen falta para otros sets, sabiendo que se puede mezclar cualquier pieza de la misma
+ranura y calidad.
+
+### Lo que se encontró antes de construir
+
+- **Un Set guardado podía perder piezas (comprobado).** Una pieza guardada en un set y que
+  no se lleva puesta está en la mochila como cualquier otra: la venta rápida la vendía y
+  la forja la proponía como material. Tras fusionar con lo propuesto, cargar el set daba
+  «Falta una pieza de Casco».
+- **Fundir «cualquier trío» destruye conjuntos.** 30 de los 73 modelos que caen como botín
+  son de conjunto (41 %), y un conjunto sólo cuenta en Épica: una pieza Común de conjunto
+  es la base que luego se sube. Simulación con las probabilidades del botín (70/24/5/1 %),
+  200 mochilas de 120 piezas, sin nada puesto ni afinado:
+
+| Regla | Fusiones | Qué pasa |
+|---|---|---|
+| Cualquier trío | 41 | Destruye la única o la mejor copia de unas 12 piezas de conjunto |
+| No tocar ninguna pieza de conjunto | 22 | Seguro, pero deja casi la mitad sin fundir |
+| Guardar la mejor copia de cada arma, conjunto o pasiva (la elegida) | 29 | No pierde ninguna; la mochila baja de 120 a 62 y cuesta unos 1.900 de oro |
+
+### Lo que se hizo
+
+| Cambio | Estado |
+|---|---|
+| `GearSpares`: una sola definición de «qué sobra» (candado, Sets guardados, afinadas y la mejor copia de lo que tiene nombre) | Implementado · Probado (unitaria) |
+| Fusión rápida (`QuickFusion.plan_spares`, `QuickFusionPanel`): funde lo que sobra hasta Rara, con resumen por ranura, las piezas que se gastan a la vista y lo que no se toca | Implementado · Probado (unitaria y humo) · Inspeccionado (captura) |
+| «Subir hasta Épica de un toque» (`QuickFusion.plan_raise`): sube la pieza elegida y fabrica el material intermedio | Implementado · Probado (unitaria y humo) · Inspeccionado (captura) |
+| Candado por pieza (`GearItem.locked`): botón en la ficha, marca en la casilla; no se vende ni se gasta | Implementado · Probado (unitaria y humo) · Inspeccionado (captura) |
+| Sets guardados: la venta rápida no los vende, la forja no los propone, vender uno a mano pide confirmación y, elegido a mano como material, va marcado «SET» con su aviso | Implementado · Probado (unitaria y humo) |
+| El material que propone la forja a mano sale primero de lo que sobra | Implementado · Probado (unitaria) |
+
+La regla de mezclar cualquier modelo de la misma ranura y calidad no cambia, ni los
+precios (40 / 120 / 360 de oro por fusión).
+
+### Pruebas
+
+- `tests/test_quick_fusion.gd` (12 casos): el candado se guarda y bloquea venta y gasto;
+  la pieza de un set ni se vende ni se propone; qué copia se guarda; la fusión rápida funde
+  9 Comunes en 1 Rara, no toca nada protegido, usa de base la pieza sin nombre, se para
+  donde no llega el oro; «subir» fabrica lo que falta (8 Comunes → Rara, 26 → Épica), usa
+  antes lo que ya hay, es todo o nada con el oro y respeta lo guardado.
+- Humo: en la forja, la fusión rápida (4 fusiones, 8 piezas, sin tocar la del set ni lo que
+  tiene candado), la marca «SET» y su aviso, y subir un casco de conjunto a Rara; en la
+  ficha, el candado apaga «Vender».
+- Unitarias 494 de 494, humo 822 de 822. Capturas con `capture_place --loot 120 --hud
+  open_forge --fuse 1 [--quick|--raise]` y `--bag equipment --pick-bag 1 --lock`.
+
+### Lo que queda
+
+- **No jugado a mano ni verificado en Android.** Los paneles se han visto en capturas a
+  1280 × 720; falta tocarlos en el móvil.
+- La venta rápida sigue sin vender ninguna pieza de conjunto: sus duplicados se acumulan.
+  Podría usar la misma regla de «mejor copia» (no pedido).
+- `WeaponFusion` (la regla antigua de tres iguales) ya no la usa nada: se puede retirar.
+- El oro no se ha medido: una mochila de 120 piezas pide unos 1.900 para fundirla entera.
+  Si resulta caro o barato, se ajusta `GearForge.FUSION_GOLD`.
+

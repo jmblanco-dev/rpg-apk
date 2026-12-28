@@ -11,6 +11,11 @@ extends SceneTree
 ## Conjuntos (v1.0): `--set ID` viste ese conjunto entero (Épico, con su arma avanzada);
 ## `--bag equipment --slot N` abre la ficha con la pieza de esa ranura elegida;
 ## `--codex SETS --scroll PX` baja la lista; `--hud open_forge --craft ID|armas` abre «Fabricar».
+## Fusión rápida (v1.0): `--loot N` mete N piezas de botín en la mochila (con una en un Set
+## guardado, otra con candado y otra afinada); `--hud open_forge --fuse RANURA` deja la forja
+## en «Fusionar» con una pieza de esa ranura, y con `--quick` abre la fusión rápida o con
+## `--raise` «subir de un toque». `--bag equipment --pick-bag RANURA [--lock]` elige en la ficha
+## una pieza de la mochila (y le pone el candado).
 ## Sendas (v1.0): `--senda ID` pone el arma de esa senda con su habilidad, su regla y su forma,
 ## dos muñecos delante con el estado de la senda y la forma recién lanzada (con `--still`,
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
@@ -19,7 +24,7 @@ extends SceneTree
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
+const VALUE_OPTIONS := ["--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
 ## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
 const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
 
@@ -258,6 +263,33 @@ func _run() -> void:
 			wearer.progression.equip_item(item)
 		for i in 10:
 			await process_frame
+	# --loot N: botín de N enemigos con pieza (mismas probabilidades que el juego), y lo que
+	# la forja no debe tocar: una pieza de un Set guardado, una con candado y una afinada.
+	var loot_at := args.find("--loot")
+	if loot_at >= 0 and loot_at + 1 < args.size():
+		var looter := (main.get_node("Player") as Player).progression
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 20261228
+		var ids := LootRoll.all_gear_ids()
+		for i in int(args[loot_at + 1]):
+			var roll := rng.randf() * 100.0
+			var grade := 0 if roll < 70.0 else (1 if roll < 94.0 else (2 if roll < 99.0 else 3))
+			looter.inventory.add(GearItem.create(ids[rng.randi_range(0, ids.size() - 1)], grade, "", rng.randi_range(6, looter.profile.level)))
+		var plain: Array[GearItem] = []
+		for item in looter.inventory.bag:
+			if item.quality == WeaponQuality.Grade.UNCOMMON and not GearSpares.is_named(item):
+				plain.append(item)
+		if plain.size() >= 3:
+			var worn := looter.inventory.get_equipped(plain[0].slot())
+			looter.inventory.equip(plain[0])
+			looter.sets.save(-1, "Tanque")
+			if worn:
+				looter.inventory.equip(worn)
+			else:
+				looter.inventory.unequip(plain[0].slot())
+			looter.inventory.set_locked(plain[1], true)
+			plain[2].set_tuning(0, GearTuning.allowed_for(plain[2])[0])
+			looter.inventory.item_changed(plain[2])
 	# --bag [pestaña]: mochila con un arma de cada calidad, y la ficha abierta en esa
 	# pestaña (por defecto la de equipo), para ver iconos y marcos.
 	var bag_at := args.find("--bag")
@@ -276,6 +308,18 @@ func _run() -> void:
 			var slot_at := args.find("--slot")
 			if sheet and slot_at >= 0 and slot_at + 1 < args.size():
 				sheet.equipment_tab.select_slot(int(args[slot_at + 1]))
+			# --pick-bag N (v1.0): elige la mejor pieza de la mochila de esa ranura; con --lock
+			# le pone el candado (se ve su marca y el botón encendido).
+			var pick_at := args.find("--pick-bag")
+			if sheet and pick_at >= 0 and pick_at + 1 < args.size():
+				var picked: GearItem = null
+				for item in player.progression.inventory.bag:
+					if item.slot() == int(args[pick_at + 1]) and (picked == null or item.quality > picked.quality):
+						picked = item
+				if picked:
+					sheet.equipment_tab.select_bag_item(picked)
+					if args.has("--lock"):
+						sheet.equipment_tab.toggle_lock()
 			# --branch N [--talent ID] (v1.0): con la ficha en Talentos, abre la rama de ese
 			# estilo de arma (0 espada … 4 arco) y, si se da, elige un talento.
 			var branch_at := args.find("--branch")
@@ -379,6 +423,25 @@ func _run() -> void:
 		if craft_at >= 0 and craft_at + 1 < args.size() and opened is ForgeScreen:
 			opened.set_mode(ForgeScreen.Mode.CRAFT)
 			opened.choose_craft_group(&"" if args[craft_at + 1] == "armas" else StringName(args[craft_at + 1]))
+		# --fuse RANURA (v1.0): la forja en «Fusionar» con una pieza de la mochila de esa
+		# ranura (si hay, una Común de conjunto). --quick abre la fusión rápida; --raise,
+		# «subir de un toque» para esa pieza.
+		var fuse_at := args.find("--fuse")
+		if fuse_at >= 0 and fuse_at + 1 < args.size() and opened is ForgeScreen:
+			var forge_hero := (main.get_node("Player") as Player).progression
+			var base: GearItem = null
+			for item in forge_hero.inventory.bag:
+				if item.slot() != int(args[fuse_at + 1]) or item.quality > WeaponQuality.Grade.UNCOMMON:
+					continue
+				if base == null or (GearSetCatalog.get_default().for_item(item.id) != null and GearSetCatalog.get_default().for_item(base.id) == null):
+					base = item
+			opened.set_mode(ForgeScreen.Mode.FUSION)
+			if base:
+				opened.select(base)
+			if args.has("--quick"):
+				opened.open_quick_fusion()
+			elif args.has("--raise"):
+				opened.open_quick_fusion(opened.selected)
 		# --confirm: pulsa la acción principal de la pantalla (forja: subir nivel) y
 		# saca la foto en mitad de su efecto.
 		# En la tienda abre el cofre mágico y saca la foto cuando aparece la pieza.

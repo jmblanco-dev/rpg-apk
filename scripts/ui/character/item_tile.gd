@@ -88,6 +88,12 @@ func _draw() -> void:
 				draw_circle(Vector2(12 + i * 9, 14), 3.2, grade_color.lightened(0.2))
 	elif slot >= 0:
 		draw_glyph(self, slot, -1, center, k, Color(1, 1, 1, silhouette_alpha))
+	if item and item.locked:
+		# Candado: el jugador la guarda (no se vende ni se gasta en la forja).
+		var lock_at := Vector2(14.0, 33.0) * k
+		draw_circle(lock_at, 10.5 * k, UiStyle.INK)
+		draw_circle(lock_at, 8.5 * k, Color(0.24, 0.19, 0.12))
+		UiIcons.padlock(self, lock_at + Vector2(0, 1.0) * k, 4.6 * k, UiStyle.GOLD)
 	if caption != "":
 		UiStyle.text(self, Vector2(0, rect.size.y - 10), caption, 13, Color(0.82, 0.8, 0.94) if item else Color(0.6, 0.58, 0.72), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 4)
 	if badge != "":

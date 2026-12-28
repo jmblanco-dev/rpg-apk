@@ -97,15 +97,17 @@ static func level_up(progression: CharacterProgression, item: GearItem) -> Strin
 # --- Fusión ------------------------------------------------------------------
 
 ## ¿Puede `other` servir de material para fusionar `base`? Misma ranura y misma
-## calidad (el modelo da igual), de la mochila, y ninguna de las dos avanzada.
+## calidad (el modelo da igual), ninguna de las dos avanzada y `other` sin candado.
 static func can_fuse_with(base: GearItem, other: GearItem) -> bool:
 	return base != null and other != null and other != base \
 		and other.slot() == base.slot() and other.quality == base.quality \
-		and not is_advanced(base) and not is_advanced(other)
+		and not is_advanced(base) and not is_advanced(other) and not other.locked
 
 
 ## Todas las piezas de la mochila que sirven de material para `base`, de la que menos
-## se pierde a la que más: menor nivel, menos afinada y fuera de conjunto primero.
+## se pierde a la que más: primero las que sobran (GearSpares), de menor a mayor nivel;
+## después las afinadas y las mejores copias de algo con nombre; al final, las que
+## están en un Set guardado. Las que tienen candado no salen.
 static func fusion_candidates(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
 	var candidates: Array[GearItem] = []
 	if base == null or WeaponQuality.is_max(base.quality) or is_advanced(base):
@@ -113,34 +115,45 @@ static func fusion_candidates(inventory: HeroInventory, base: GearItem) -> Array
 	for item in inventory.bag:
 		if can_fuse_with(base, item):
 			candidates.append(item)
+	var ctx := GearSpares.context(inventory, base)
+	var rank := {}
+	var order := {}
+	for item in candidates:
+		rank[item] = _material_rank(GearSpares.keep_reason(item, ctx))
+		order[item] = order.size()
 	candidates.sort_custom(func(a: GearItem, b: GearItem) -> bool:
+		if rank[a] != rank[b]:
+			return rank[a] < rank[b]
 		if a.level != b.level:
 			return a.level < b.level
-		var a_tuned := _tuned_count(a)
-		var b_tuned := _tuned_count(b)
-		if a_tuned != b_tuned:
-			return a_tuned < b_tuned
-		var a_set := GearSetCatalog.get_default().for_item(a.id) != null
-		var b_set := GearSetCatalog.get_default().for_item(b.id) != null
-		return not a_set and b_set)
+		if a.tuned_count() != b.tuned_count():
+			return a.tuned_count() < b.tuned_count()
+		return order[a] < order[b])
 	return candidates
 
 
-## Las dos piezas que se usarían por defecto (vacío si no hay dos).
+## 0: sobra · 1: se puede proponer si no hay otra · 2: sólo si el jugador la elige.
+static func _material_rank(reason: int) -> int:
+	match reason:
+		GearSpares.Keep.NONE:
+			return 0
+		GearSpares.Keep.SAVED, GearSpares.Keep.LOCKED:
+			return 2
+	return 1
+
+
+## Las dos piezas que se usarían por defecto (vacío si no hay dos). Nunca una que esté
+## en un Set guardado: ésa sólo se gasta si el jugador la toca.
 static func fusion_partners(inventory: HeroInventory, base: GearItem) -> Array[GearItem]:
-	var candidates := fusion_candidates(inventory, base)
-	if candidates.size() < WeaponQuality.FUSION_COST - 1:
-		candidates.clear()
-		return candidates
-	return candidates.slice(0, WeaponQuality.FUSION_COST - 1)
-
-
-static func _tuned_count(item: GearItem) -> int:
-	var count := 0
-	for stat in item.tunings:
-		if stat != &"":
-			count += 1
-	return count
+	var saved := inventory.saved_uids()
+	var partners: Array[GearItem] = []
+	for item in fusion_candidates(inventory, base):
+		if not saved.has(item.uid):
+			partners.append(item)
+		if partners.size() == WeaponQuality.FUSION_COST - 1:
+			return partners
+	partners.clear()
+	return partners
 
 
 static func fusion_cost(base: GearItem) -> Wallet.Cost:
@@ -168,6 +181,8 @@ static func fuse(progression: CharacterProgression, base: GearItem, partners: Ar
 	if partners.size() != WeaponQuality.FUSION_COST - 1:
 		return "Necesitas 3 piezas de %s %s." % [GearSlot.display_name(base.slot()), base.quality_name()]
 	for other in partners:
+		if other != null and other.locked and inventory.bag.has(other):
+			return "%s tiene candado: quítaselo en la mochila para gastarla." % other.display_name()
 		if not inventory.bag.has(other) or not can_fuse_with(base, other):
 			return "Las piezas deben ser de la misma ranura y calidad, y estar en la mochila."
 	if partners[0] == partners[1]:

@@ -16,6 +16,8 @@ const UP := Color(0.45, 0.92, 0.45)
 const MUTED := Color(0.72, 0.72, 0.86)
 ## Piezas que sirven para fusionar (no se confunde con el verde de Poco común).
 const FUSE_MARK := Color(1.0, 0.6, 0.22)
+## Material que está en un Set guardado: se puede gastar, pero sólo si se elige a mano.
+const SET_MARK := Color(0.45, 0.75, 1.0)
 
 var mode: Mode = Mode.LEVEL
 var selected: GearItem
@@ -43,6 +45,9 @@ var _body: VBoxContainer
 var _cost: CostView
 var _message: Label
 var _action: Button
+var _quick: Button
+## Piezas de los Sets guardados (identificador → nombre del set), al día en cada refresco.
+var _saved: Dictionary = {}
 var _refresh_queued: bool = false
 
 
@@ -128,6 +133,31 @@ func toggle_fusion_partner(item: GearItem) -> void:
 
 func _reset_fusion_choice() -> void:
 	fusion_choice = GearForge.fusion_partners(_progression.inventory, selected) if selected else ([] as Array[GearItem])
+
+
+## Abre la fusión rápida: sin pieza, funde lo que sobra de la mochila; con `raise_item`,
+## sube esa pieza de un toque. null si la fusión aún no está abierta por la historia.
+func open_quick_fusion(raise_item: GearItem = null) -> QuickFusionPanel:
+	if not is_mode_open(Mode.FUSION):
+		Sfx.play(Sfx.SKILL_FAIL)
+		return null
+	var panel := QuickFusionPanel.new()
+	panel.name = "QuickFusionPanel"
+	add_child(panel)
+	panel.open(_progression, raise_item)
+	panel.fused.connect(_on_quick_fused.bind(raise_item))
+	return panel
+
+
+func _on_quick_fused(outcome: QuickFusion.Outcome, raised: GearItem) -> void:
+	_reset_fusion_choice()
+	_refresh()
+	_flash()
+	if raised:
+		UiBurst.play(self, _tile.get_global_rect().get_center(), raised.color(), "¡%s!" % raised.quality_name(), 1.3)
+		_say("¡%s ya es %s! Te ha costado %d de oro." % [raised.display_name(), raised.quality_name(), outcome.gold], UP)
+	else:
+		_say("%s por %d de oro." % ["1 fusión hecha" if outcome.done == 1 else "%d fusiones hechas" % outcome.done, outcome.gold], UP)
 
 
 ## Elige qué fabricar: un arma avanzada o una pieza de conjunto avanzado.
@@ -289,6 +319,11 @@ func _build() -> void:
 	lists.add_child(_bag_header)
 	_grid = _item_grid("Items")
 	lists.add_child(_grid)
+	_quick = UiStyle.make_button("Fusión rápida", Color(0.78, 0.42, 0.24), Vector2(0, 50), 18)
+	_quick.name = "QuickFusion"
+	UiStyle.tighten_button(_quick)
+	_quick.pressed.connect(open_quick_fusion)
+	left_column.add_child(_quick)
 
 	# Derecha: la pieza elegida y lo que se le puede hacer.
 	var right := UiCard.new()
@@ -367,7 +402,9 @@ func _refresh() -> void:
 	var inventory := _progression.inventory
 	if selected and not inventory.owns(selected):
 		selected = inventory.get_weapon()
+	_saved = inventory.saved_uids()
 	_refresh_grid()
+	_refresh_quick()
 	_modes.queue_redraw()
 	for child in _body.get_children():
 		_body.remove_child(child)
@@ -394,6 +431,16 @@ func _refresh() -> void:
 			_build_fusion()
 		Mode.TUNING:
 			_build_tuning()
+
+
+## El botón de fusión rápida dice cuántas fusiones hay a mano con lo que sobra.
+func _refresh_quick() -> void:
+	_quick.visible = is_mode_open(Mode.FUSION)
+	if not _quick.visible:
+		return
+	var count := QuickFusion.plan_spares(_progression).steps.size()
+	_quick.text = "Fusión rápida" if count == 0 else "Fusión rápida · %d con lo que sobra" % count
+	_quick.modulate.a = 0.6 if count == 0 else 1.0
 
 
 func _item_grid(grid_name: String) -> GridContainer:
@@ -444,6 +491,9 @@ func _grid_tile(item: GearItem, worn: bool) -> ItemTile:
 		if fusion_choice.has(item):
 			tile.badge = "USAR"
 			tile.badge_color = FUSE_MARK
+		elif _saved.has(item.uid):
+			tile.badge = "SET"
+			tile.badge_color = SET_MARK
 	tile.pressed.connect(select.bind(item))
 	return tile
 
@@ -510,6 +560,10 @@ func _build_fusion() -> void:
 		var verb := "Activa" if GearPassive.tier(item.quality) < 0 else "Mejora"
 		_add_line("[color=#%s]✦ %s %s:[/color] %s" % [passive.color.to_html(false), verb, passive.display_name, passive.describe(result.quality)], 16)
 	_add_note("Sirven 2 piezas de %s %s cualesquiera (marcadas en naranja): toca una para usarla o quitarla. La base conserva su modelo, conjunto y afinación, y se queda con el nivel más alto." % [GearSlot.display_name(item.slot()), item.quality_name()])
+	for partner in partners:
+		if _saved.has(partner.uid):
+			_add_line("[color=#%s]%s está en tu set «%s»: si la gastas, ese set se queda sin ella.[/color]" % [SET_MARK.to_html(false), partner.display_name(), _saved[partner.uid]], 14)
+	_add_raise_button(item)
 	var cost := GearForge.fusion_cost(item)
 	_cost.show_cost(cost, _progression.wallet)
 	_cost.visible = true
@@ -520,6 +574,19 @@ func _build_fusion() -> void:
 			_hint("Tienes %d de 3 piezas de %s %s." % [available + 1, GearSlot.display_name(item.slot()), item.quality_name()])
 		else:
 			_hint("Elige %d pieza(s) más de las marcadas en naranja." % (2 - partners.size()))
+
+
+## «Subir hasta Épica»: sólo si hace más que una fusión normal (varias seguidas, o
+## fabricar antes el material que falta).
+func _add_raise_button(item: GearItem) -> void:
+	var plan := QuickFusion.plan_raise(_progression, item)
+	if plan.steps.size() < 2:
+		return
+	var button := UiStyle.make_button("Subir hasta %s de un toque · %d fusiones" % [WeaponQuality.display_name(plan.reach), plan.steps.size()], WeaponQuality.color(plan.reach).darkened(0.25), Vector2(0, 46), 17)
+	button.name = "Raise"
+	UiStyle.tighten_button(button)
+	button.pressed.connect(open_quick_fusion.bind(item))
+	_body.add_child(button)
 
 
 ## Armas y piezas de conjunto avanzadas: suben de calidad con la esencia del Draco de su

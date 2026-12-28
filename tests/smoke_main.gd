@@ -2216,6 +2216,7 @@ func _check_forge(main: Node, player: Player) -> void:
 		_check(player.equipment.weapon.level == held_level + 1, "el arma en mano sube con ella")
 		forge.set_mode(ForgeScreen.Mode.TUNING)
 		_check(forge.confirm() != "", "una pieza común no se afina")
+		await _check_quick_fusion(forge, progression)
 		forge.close()
 		await process_frame
 		_check(not paused, "al cerrar la forja sigue el juego")
@@ -2228,6 +2229,77 @@ func _check_forge(main: Node, player: Player) -> void:
 	_check(player.passives.is_buff_active(&"ember"), "la pasiva del anillo se activa con un crítico")
 	player.global_position = back
 	await _check_potions(main, player)
+
+
+## Fusión rápida (v1.0): funde lo que sobra sin tocar lo guardado y sube una pieza de un
+## toque. Lo que ya había en la mochila se aparta con el candado y al final queda como
+## estaba: las pruebas siguientes cuentan con ella.
+func _check_quick_fusion(forge: ForgeScreen, progression: CharacterProgression) -> void:
+	var inventory := progression.inventory
+	var before: Array[GearItem] = inventory.bag.duplicate()
+	for item in before:
+		item.locked = true
+	progression.wallet.add_gold(5000)
+	for i in 9:
+		inventory.add(GearItem.create(&"iron_helm"))
+	var in_set := GearItem.create(&"iron_helm")
+	inventory.add(in_set)
+	progression.profile.sets.append({"name": "Prueba", "gear": {str(GearSlot.Slot.HEAD): in_set.uid}})
+	await process_frame
+	var button := forge.find_child("QuickFusion", true, false) as Button
+	_check(forge.is_mode_open(ForgeScreen.Mode.FUSION) and button != null and button.is_visible_in_tree() and button.text.contains("4"), "con piezas repetidas se abre la fusión y la forja ofrece la fusión rápida [%s]" % (button.text if button else "sin botón"))
+	var size_before := inventory.bag.size()
+	var panel := forge.open_quick_fusion()
+	await process_frame
+	var planned := panel.plan.steps.size() if panel else 0
+	var spent := panel.plan.consumed.size() if panel else 0
+	var kept_text := (panel.find_child("Kept", true, false) as Label).text if panel else ""
+	_check(panel != null and planned == 4 and spent == 8 and panel.get_spent_tiles().size() == spent and not panel.plan.consumed.has(in_set) and kept_text.contains("sets guardados") and kept_text.contains("candado"), "la fusión rápida enseña lo que gasta y lo que no toca [%d fusiones, %d piezas · %s]" % [planned, spent, kept_text])
+	var outcome := panel.confirm() if panel else null
+	await process_frame
+	var rare := 0
+	for item in inventory.bag:
+		if item.id == &"iron_helm" and item.quality == WeaponQuality.Grade.RARE:
+			rare += 1
+	_check(outcome != null and outcome.problem == "" and outcome.done == 4 and inventory.bag.size() == size_before - 8 and rare == 1 and inventory.owns(in_set) and in_set.quality == WeaponQuality.Grade.COMMON, "al confirmar funde las nueve en una Rara y la del set guardado sigue ahí [%d → %d piezas]" % [size_before, inventory.bag.size()])
+	_check(forge.find_child("QuickFusionPanel", true, false) == null or forge.find_child("QuickFusionPanel", true, false).is_queued_for_deletion(), "y el panel se cierra")
+	# Subir una pieza de conjunto de un toque: con ocho Comunes llega a Rara.
+	var target := GearItem.create(&"stone_helm")
+	inventory.add(target)
+	for i in 8:
+		inventory.add(GearItem.create(&"iron_helm", WeaponQuality.Grade.COMMON, "", 3))
+	forge.set_mode(ForgeScreen.Mode.FUSION)
+	forge.select(target)
+	await process_frame
+	var raise_button := forge.find_child("Raise", true, false) as Button
+	_check(forge.selected == target and raise_button != null and raise_button.text.contains("Rara"), "la forja ofrece subir la pieza elegida de un toque [%s]" % (raise_button.text if raise_button else "sin botón"))
+	# A mano, la pieza del set guardado se puede elegir, pero va marcada y con su aviso.
+	var set_badge := ""
+	for tile in forge.get_item_tiles():
+		if tile.item == in_set:
+			set_badge = tile.badge
+	forge.toggle_fusion_partner(in_set)
+	await process_frame
+	var warned := false
+	for label in forge.find_child("ModeBody", true, false).get_children():
+		if label is RichTextLabel and (label as RichTextLabel).text.contains("está en tu set «Prueba»"):
+			warned = true
+	_check(set_badge == "SET" and not GearForge.fusion_partners(inventory, target).has(in_set) and forge.fusion_choice.has(in_set) and warned, "la pieza de un set guardado no se propone; elegida a mano, lleva su marca y su aviso [%s]" % set_badge)
+	forge.select(target)
+	await process_frame
+	var raise := forge.open_quick_fusion(target)
+	await process_frame
+	var reach := raise.plan.reach if raise else -1
+	var raised := raise.confirm() if raise else null
+	await process_frame
+	_check(raised != null and raised.problem == "" and reach == WeaponQuality.Grade.RARE and target.quality == WeaponQuality.Grade.RARE and target.id == &"stone_helm" and target.level == 3 and inventory.owns(in_set), "sube el casco de conjunto a Rara con lo que sobra, sin gastar la del set [%s]" % target.quality_name())
+	progression.profile.sets.pop_back()
+	inventory.bag.assign(before)
+	for item in before:
+		item.locked = false
+	inventory.item_changed(null)
+	forge.select(inventory.get_weapon())
+	await process_frame
 
 
 ## Pociones y botica (v0.62.0): el mostrador junto a la forja, comprar y beber.
@@ -3232,6 +3304,18 @@ func _run() -> void:
 		_check(gear.equip_selected() == "", "se equipan las dagas desde la mochila")
 	await process_frame
 	_check(player.equipment.get_weapon_data().variant_id == &"twin_daggers" and player.model.style == WeaponData.Style.DAGGERS, "el jugador lleva las dagas (modelo incluido)")
+	# Candado (v1.0): la pieza elegida se guarda y deja de poder venderse.
+	var keepsake := GearItem.create(&"iron_helm")
+	player.progression.inventory.add(keepsake)
+	await _frames(2)
+	gear.select_bag_item(keepsake)
+	var lock_button := gear.find_child("Lock", true, false) as Button
+	var sell_button := gear.find_child("Sell", true, false) as Button
+	_check(lock_button != null and lock_button.is_visible_in_tree() and gear.toggle_lock() and keepsake.locked and sell_button.disabled, "el candado guarda la pieza elegida y apaga «Vender»")
+	_check(gear.sell_selected(true) == 0 and player.progression.inventory.owns(keepsake), "con candado no se vende")
+	_check(not gear.toggle_lock() and not sell_button.disabled, "al quitarlo se puede vender otra vez")
+	player.progression.inventory.remove_from_bag(keepsake)
+	await _frames(2)
 	sheet.close()
 	await process_frame
 	var diary := hud.open_codex(CodexScreen.Section.DIARY)

@@ -75,6 +75,25 @@ func find_by_uid(item_uid: String) -> GearItem:
 	return null
 
 
+## Piezas que usa algún Set guardado (HeroSets): identificador único → nombre del set.
+## Una pieza guardada que no se lleva puesta está en la mochila como cualquier otra: la
+## forja y la venta rápida la respetan (GearSpares).
+func saved_uids() -> Dictionary:
+	var result := {}
+	for index in _profile.sets.size():
+		var entry: Variant = _profile.sets[index]
+		if not entry is Dictionary:
+			continue
+		var gear: Variant = (entry as Dictionary).get("gear", {})
+		if not gear is Dictionary:
+			continue
+		for key: Variant in gear:
+			var item_uid := str(gear[key])
+			if not item_uid.is_empty() and not result.has(item_uid):
+				result[item_uid] = str((entry as Dictionary).get("name", "Set %d" % (index + 1)))
+	return result
+
+
 func find_in_bag(item_id: StringName) -> GearItem:
 	var best: GearItem = null
 	for item in bag:
@@ -185,6 +204,17 @@ func item_changed(item: GearItem) -> void:
 	changed.emit()
 	if item and get_equipped(item.slot()) == item:
 		slot_changed.emit(item.slot())
+
+
+## Pone o quita el candado de una pieza propia (puesta o de la mochila). false si no es suya.
+func set_locked(item: GearItem, on: bool) -> bool:
+	if item == null or not owns(item):
+		return false
+	if item.locked != on:
+		item.locked = on
+		_store()
+		changed.emit()
+	return true
 
 
 ## Quita de la mochila (para venderlo). false si no está en la mochila: lo puesto no se toca.

@@ -2,7 +2,7 @@ class_name GearItem
 extends RefCounted
 ## Un objeto concreto que posee el héroe: un arma (WeaponCatalog) o una pieza de
 ## armadura (ArmorCatalog), con su calidad, su nivel y su afinación.
-## Se guarda como {"uid", "id", "q", "lv", "t"} (lv y t sólo si no son los de partida).
+## Se guarda como {"uid", "id", "q", "lv", "t", "lk"} (lv, t y lk sólo si no son los de partida).
 
 var uid: String = ""
 var id: StringName = &""
@@ -10,6 +10,9 @@ var quality: int = WeaponQuality.Grade.COMMON
 var level: int = 1
 ## Estadística elegida en cada hueco de afinación (&"" = libre). Tantos como da la calidad.
 var tunings: Array[StringName] = []
+## Candado: el jugador la guarda. No se vende ni se gasta como material hasta quitárselo
+## (HeroInventory.set_locked). Se puede llevar puesta, mejorar y usar de base.
+var locked: bool = false
 var weapon: WeaponData
 var armor: ArmorData
 
@@ -39,6 +42,8 @@ static func from_dict(data: Variant) -> GearItem:
 	if item and raw_tunings is Array:
 		for i in mini(item.tunings.size(), (raw_tunings as Array).size()):
 			item.set_tuning(i, StringName(str(raw_tunings[i])))
+	if item:
+		item.locked = bool(data.get("lk", false))
 	return item
 
 
@@ -48,6 +53,8 @@ func to_dict() -> Dictionary:
 		data["lv"] = level
 	if tunings.any(func(stat: StringName) -> bool: return stat != &""):
 		data["t"] = tunings.map(func(stat: StringName) -> String: return String(stat))
+	if locked:
+		data["lk"] = true
 	return data
 
 
@@ -76,6 +83,11 @@ func set_tuning(index: int, stat: StringName) -> String:
 ## Huecos libres.
 func free_tunings() -> int:
 	return tunings.count(&"")
+
+
+## Huecos con una estadística puesta.
+func tuned_count() -> int:
+	return tunings.size() - free_tunings()
 
 
 func is_weapon() -> bool:

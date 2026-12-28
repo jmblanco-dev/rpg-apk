@@ -36,7 +36,8 @@ Mítica**.
 - **Fusión (v0.22.0):** tres objetos de la **misma ranura y la misma calidad**, del modelo que
   sea (antes tenían que ser idénticos: con tantos modelos era casi imposible reunirlos) → uno de
   la calidad siguiente. El jugador elige cuál es la **base**: el resultado conserva su modelo,
-  conjunto y afinación, y el nivel más alto de los tres. Los objetos equipados o bloqueados no se pueden usar. Es atómica: o sale
+  conjunto y afinación, y el nivel más alto de los tres. Como material sólo sirven piezas de
+  la mochila sin candado (lo puesto nunca; la base sí puede estar puesta). Es atómica: o sale
   el resultado o no se consume nada. Antes de confirmar se ven los tres objetos y el resultado.
 
 ## 2b. Calidad por región (v0.51.0)
@@ -319,11 +320,17 @@ Las seis piezas son casco, pechera, guantes, pantalones, botas y anillo; el coll
   la mochila (no tiene límite).
 - **Mochila sin límite (v0.24.0):** filtros por ranura, orden y venta rápida a mano (hasta
   Comunes / Poco comunes / Raras); no toca piezas de conjunto, afinadas, avanzadas ni lo
-  puesto. Antes había un tope de 30 y lo que no cabía se vendía. **v0.51.0:** se quitó la
+  puesto, ni (v1.0) lo que tiene candado o usa un Set guardado. Antes había un tope de 30 y
+  lo que no cabía se vendía. **v0.51.0:** se quitó la
   venta al recoger (vendía sin avisar y salía como «Mochila llena»); el formato 10 del
   guardado borra la preferencia y Lumo avisa una vez a quien la tenía puesta.
 - **Vender:** sólo desde la mochila (lo puesto no). Valor = (5 + 3 × (nivel − 1)) × 1/2/4/8/16/32
-  según la calidad. Las Épicas o mejores piden confirmación.
+  según la calidad. Las Épicas o mejores piden confirmación; también las que usa un Set
+  guardado, diciendo cuál.
+- **Candado (v1.0):** un botón junto a «Vender» guarda la pieza elegida (puesta o de la
+  mochila): no se vende ni se gasta como material hasta quitárselo. Se puede seguir
+  llevando, mejorando y usando de base. Se ve en la casilla y se guarda con la pieza
+  (`GearItem.locked`, clave `lk`).
 
 ## 9. Cofres
 
@@ -374,6 +381,8 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Estadísticas | `CharacterStats`, fuente `equipment` (no se calculan en otro sitio) |
 | Reglas de calidad | `WeaponQuality` (multiplicador, huecos) y `GearTuning` (qué se puede afinar) |
 | Forja (nivel, fusión, afinación) | `GearForge` (reglas, cobra por `Wallet`) y `ForgeScreen`; el yunque es un `Interactable` de la arena. `WeaponUpgrade`/`WeaponFusion` quedan sólo para `WeaponInstance` sueltas |
+| Qué piezas sobran | `GearSpares`: la única definición; la usan la fusión rápida, «subir de un toque» y el material que la forja propone a mano |
+| Fusión en bloque | `QuickFusion` (planes: no cambian nada hasta `run`) y `QuickFusionPanel` (enseña el plan y lo confirma) |
 | Cartera (oro, materiales, gemas) | `Wallet` (en `CharacterProgression`); `Wallet.Cost` + `pay()` cobra todo o nada |
 | Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |
 | Pasivas | `GearPassive`, `GearPassiveCatalog`, `GearPassiveRunner` (en `Player`) |
@@ -399,6 +408,41 @@ cualquier pieza, puesta o de la mochila:
   límite.
 
 Todo cobra con `Wallet.pay` (todo o nada) y, si algo falla, no se toca nada.
+
+### Fusión rápida y «subir de un toque» (v1.0)
+
+Reunir material para una Épica son hasta 13 fusiones por pieza (26 Comunes). Dos botones
+las hacen de un toque, al mismo precio que a mano y enseñando antes qué se gasta:
+
+- **Fusión rápida** (bajo la lista de piezas; dice cuántas fusiones hay): funde de tres en
+  tres lo que sobra de cada ranura, de Común a Poco común y de ahí a Rara (o sólo las
+  Comunes). **No hace Épicas**: en Épica el modelo decide el conjunto y la pasiva, y eso lo
+  elige el jugador. La base de cada trío es una pieza sin nombre, para que el resultado
+  siga sirviendo de material. Si no llega el oro, hace las que pueda y lo dice.
+- **Subir hasta Épica de un toque** (en «Fusionar», con la pieza elegida, cuando hace
+  falta más de una fusión): sube esa pieza con lo que sobra de su ranura y fabrica por el
+  camino el material intermedio. Si no alcanza para Épica, llega hasta donde pueda y lo
+  dice. Con el oro es todo o nada.
+
+**Qué sobra** (`GearSpares`). La fusión admite cualquier pieza de la misma ranura y
+calidad, así que un automatismo se comería lo que el jugador guarda. No sobra, y por
+tanto ninguno de los dos botones lo gasta:
+
+| No se toca | Por qué |
+|---|---|
+| Lo puesto | Nunca es material |
+| Lo que tiene candado | Lo decide el jugador (§8) |
+| Lo que usa un Set guardado | Ese set se quedaría sin la pieza |
+| Lo afinado | Lleva oro y material invertidos |
+| La mejor copia de cada arma, pieza de conjunto o pieza con pasiva | Es la base que luego se sube. Lo puesto cuenta: si ya lleva ese casco en Épica, el Común de la mochila sí sobra |
+
+Al subir una pieza, las demás copias de su mismo modelo sí sobran (la base queda por
+encima de todas). El panel dice cuántas piezas no se tocan y por qué.
+
+**A mano** todo sigue igual, con dos cambios: el material que se propone sale primero de
+lo que sobra, y una pieza de un Set guardado no se propone nunca (se puede elegir
+tocándola: va marcada «SET» y avisa de qué set es). Las que tienen candado no se pueden
+elegir.
 
 ## 11. Orden de trabajo
 

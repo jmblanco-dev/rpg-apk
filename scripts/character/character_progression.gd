@@ -198,10 +198,10 @@ func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
 	return kept
 
 
-## ¿Entra en una venta rápida hasta `max_quality`? Nunca piezas de conjunto, afinadas
-## ni armas avanzadas: ésas se deciden a mano. -1 = ninguna.
+## ¿Entra en una venta rápida hasta `max_quality`? Nunca piezas de conjunto, afinadas,
+## con candado ni armas avanzadas: ésas se deciden a mano. -1 = ninguna.
 static func is_quick_sellable(item: GearItem, max_quality: int) -> bool:
-	if item == null or max_quality < 0 or item.quality > max_quality:
+	if item == null or max_quality < 0 or item.quality > max_quality or item.locked:
 		return false
 	if GearForge.is_advanced(item) or GearSetCatalog.get_default().for_item(item.id) != null:
 		return false
@@ -211,11 +211,13 @@ static func is_quick_sellable(item: GearItem, max_quality: int) -> bool:
 	return true
 
 
-## Lo que vendería una venta rápida hasta `max_quality` (sólo de la mochila).
+## Lo que vendería una venta rápida hasta `max_quality` (sólo de la mochila). Tampoco
+## lo que usa un Set guardado: se quedaría sin esa pieza.
 func quick_sell_items(max_quality: int) -> Array[GearItem]:
 	var items: Array[GearItem] = []
+	var saved := inventory.saved_uids()
 	for item in inventory.bag:
-		if is_quick_sellable(item, max_quality):
+		if is_quick_sellable(item, max_quality) and not saved.has(item.uid):
 			items.append(item)
 	return items
 
@@ -233,9 +235,10 @@ func quick_sell(max_quality: int) -> int:
 	return gold
 
 
-## Vende una pieza de la mochila. Devuelve el oro recibido (0 si no se pudo).
+## Vende una pieza de la mochila. Devuelve el oro recibido (0 si no se pudo: no está
+## en la mochila o tiene candado).
 func sell_item(item: GearItem) -> int:
-	if item == null or not inventory.remove_from_bag(item):
+	if item == null or item.locked or not inventory.remove_from_bag(item):
 		return 0
 	var value := item.sell_value()
 	wallet.add_gold(value)

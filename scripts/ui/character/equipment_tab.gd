@@ -55,6 +55,7 @@ var _detail_note: Label
 var _action: Button
 var _sell: Button
 var _sell_armed: bool = false
+var _lock: Button
 var wallet_bar: WalletBar
 var _selected: GearItem
 var _selected_slot: int = -1
@@ -103,14 +104,21 @@ func equip_selected() -> String:
 	return problem
 
 
-## Vende lo elegido de la mochila. Las piezas Épicas o mejores piden un segundo toque.
+## Vende lo elegido de la mochila. Las piezas Épicas o mejores y las que usa un Set
+## guardado piden un segundo toque; las que tienen candado no se venden.
 ## Devuelve el oro recibido (0 si no se vendió todavía o no se pudo).
 func sell_selected(confirmed: bool = false) -> int:
 	if _selected == null or _selected_slot >= 0:
 		return 0
-	if _selected.quality >= WeaponQuality.Grade.EPIC and not confirmed and not _sell_armed:
+	if _selected.locked:
+		_show_problem("Tiene candado: quítaselo para venderla.")
+		return 0
+	var saved_in := str(_progression.inventory.saved_uids().get(_selected.uid, ""))
+	if (_selected.quality >= WeaponQuality.Grade.EPIC or not saved_in.is_empty()) and not confirmed and not _sell_armed:
 		_sell_armed = true
 		_sell.text = "¿Seguro? +%d" % _selected.sell_value()
+		if not saved_in.is_empty():
+			_show_problem("Está en tu set «%s»: si la vendes, ese set se queda sin ella." % saved_in)
 		return 0
 	var gold := _progression.sell_item(_selected)
 	_sell_armed = false
@@ -119,6 +127,17 @@ func sell_selected(confirmed: bool = false) -> int:
 		_selected = null
 		_selected_slot = -1
 	return gold
+
+
+## Pone o quita el candado de la pieza elegida (puesta o de la mochila). Devuelve cómo
+## queda. Con candado no se vende ni se gasta como material en la forja.
+func toggle_lock() -> bool:
+	if _selected == null:
+		return false
+	var item := _selected
+	_progression.inventory.set_locked(item, not item.locked)
+	_refresh_detail()
+	return item.locked
 
 
 ## Quita lo de la ranura elegida. "" si se hizo; si no, el motivo.
@@ -403,6 +422,11 @@ func _build() -> void:
 	_action.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action.pressed.connect(_on_action)
 	actions.add_child(_action)
+	_lock = UiStyle.make_button("", Color(0.5, 0.46, 0.62), Vector2(58, 58), 17)
+	_lock.name = "Lock"
+	_lock.pressed.connect(toggle_lock)
+	_lock.draw.connect(_draw_lock)
+	actions.add_child(_lock)
 	_sell = UiStyle.make_button("Vender", Color(0.5, 0.46, 0.62), Vector2(110, 58), 17)
 	_sell.name = "Sell"
 	_sell.pressed.connect(_on_sell)
@@ -638,6 +662,7 @@ func _refresh_detail() -> void:
 		_detail_note.text = "Elige en la mochila una pieza de este tipo para ponértela."
 		_action.visible = false
 		_sell.visible = false
+		_lock.visible = false
 		return
 	_detail_name.text = item.display_name()
 	_detail_name.add_theme_color_override("font_color", item.color().lightened(0.25))
@@ -645,9 +670,16 @@ func _refresh_detail() -> void:
 	if item.weapon:
 		kind = WeaponsTab.style_name(item.weapon.style) + (" avanzada" if item.weapon.advanced else "")
 	_detail_kind.text = "%s · %s · Nv.\u00a0%d%s" % [kind, item.quality_name(), item.level, "  ·\u00a0Puesto" if _selected_slot >= 0 else ""]
+	var saved_in := str(_progression.inventory.saved_uids().get(item.uid, ""))
+	if item.locked:
+		_detail_kind.text += "  ·\u00a0Con candado"
+	if not saved_in.is_empty() and _selected_slot < 0:
+		_detail_kind.text += "  ·\u00a0En tu set «%s»" % saved_in
 	var current: GearItem = null if _selected_slot >= 0 else _progression.inventory.get_equipped(item.slot())
 	_detail_stats.text = _stats_text(item, current)
 	_detail_note.text = item.description()
+	if item.locked:
+		_detail_note.text = "Con candado: no se vende ni se gasta en la forja. " + _detail_note.text
 	if item.weapon:
 		var mastery := _progression.mastery
 		var style := item.weapon.style
@@ -667,6 +699,12 @@ func _refresh_detail() -> void:
 	_sell_armed = false
 	_sell.visible = _selected_slot < 0
 	_sell.text = "Vender +%d" % item.sell_value()
+	_sell.disabled = item.locked
+	_lock.visible = true
+	var lock_color := UiStyle.GOLD.darkened(0.1) if item.locked else Color(0.5, 0.46, 0.62)
+	_lock.add_theme_stylebox_override("normal", UiStyle.button_box(lock_color))
+	_lock.add_theme_stylebox_override("hover", UiStyle.button_box(lock_color.lightened(0.12)))
+	_lock.queue_redraw()
 
 
 ## Estadísticas del objeto con la diferencia frente a lo puesto (▲ mejora, ▼ empeora).
@@ -786,6 +824,21 @@ func _summary_text() -> String:
 
 func _on_sell() -> void:
 	sell_selected()
+
+
+## El candado del botón: cerrado y oscuro si está puesto; abierto y claro si no.
+func _draw_lock() -> void:
+	var on := _selected != null and _selected.locked
+	var center := _lock.size * 0.5 + Vector2(0, 3)
+	var color := UiStyle.INK if on else Color(1, 1, 1, 0.8)
+	if on:
+		UiIcons.padlock(_lock, center, 10.0, color)
+	else:
+		# Abierto: el arco, levantado y girado hacia un lado.
+		_lock.draw_arc(center + Vector2(5.5, -8.5), 5.5, PI, TAU, 12, color, 2.6)
+		_lock.draw_line(center + Vector2(0, -8.5), center + Vector2(0, -3.0), color, 2.6)
+		_lock.draw_rect(Rect2(center + Vector2(-8.5, -3.0), Vector2(17, 13)), color)
+		_lock.draw_circle(center + Vector2(0, 3.0), 2.0, UiStyle.INK)
 
 
 func _on_action() -> void:
