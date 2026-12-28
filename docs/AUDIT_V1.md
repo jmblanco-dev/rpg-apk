@@ -2264,3 +2264,5 @@ precios (40 / 120 / 360 de oro por fusión).
 - El oro no se ha medido: una mochila de 120 piezas pide unos 1.900 para fundirla entera.
   Si resulta caro o barato, se ajusta `GearForge.FUSION_GOLD`.
 
+Sale en la **v0.99.12** como parche de contenido (no cambia nada de la parte nativa: se
+aplica al volver a abrir el juego, sin reinstalar).
