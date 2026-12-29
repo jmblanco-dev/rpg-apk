@@ -58,7 +58,7 @@ grande» y `docs/STREAMING.md`).
 
 | Lugar | Carga | Fogata | Nivel | Qué hay |
 |---|---|---|---|---|
-| Aldea de Rama | exterior (esquina +X+Z) | altar (viaje a la Plaza) | — | Rama, Sefi, Brezo, Tilo, Cano, piedra de sets, base, portal |
+| Aldea de Rama | exterior (esquina +X+Z) | altar (viaje a la Plaza) | — | Rama, Sefi, Brezo, Tilo, Cano, piedra de sets, base, portal; huerto y mástil de banderines (v1.0.1) |
 | Bosque marchito | exterior (centro) | sí | 2–9 | corro de tocones, recinto de espinas, semilla |
 | Cascada gris | exterior (norte) | sí | 2–9 | cascada, estanque, compuertas y molino, hueco tras la cascada |
 | Claro de la higuera | exterior (oeste) | sí | 2–9 | 1.ª higuera, camino a la cueva |

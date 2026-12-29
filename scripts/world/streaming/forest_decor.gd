@@ -39,6 +39,8 @@ const GROUND_PATCH_TOLERANCE := 0.12
 const GROUND_LIGHT_TOLERANCE := 0.2
 const GROUND_HEIGHT_TOLERANCE := 0.01
 const TREES_PER_M2 := 0.05
+## Cuánto despeja de árboles la pradera (0 = repartidos por igual, 1 = ninguno en lo más verde).
+const GROVE_CLEARING := 0.92
 ## Intentos por m² (v0.68.0): sólo cuajan en proporción a PropFactory.meadow.
 const TUFTS_PER_M2 := 0.55
 const STONES_PER_M2 := 0.0125
@@ -100,9 +102,9 @@ var _bloom_centers: Array = []  # [centro Vector2, radio menor, radio mayor]
 func prepare() -> void:
 	MeshBatcher.shadow_material()
 	for i in BLOB_VARIANTS:
-		_meshes[StringName("blob%d" % i)] = PropFactory.blob_lite(i)
+		_meshes[StringName("blob%d" % i)] = PropFactory.crown(i)
 	for i in ROCK_VARIANTS:
-		_meshes[StringName("rock%d" % i)] = PropFactory.blob_lite(i, 0.24)
+		_meshes[StringName("rock%d" % i)] = PropFactory.boulder(i)
 	_meshes[&"stone"] = PropFactory.pebble(1)
 	_meshes[&"root"] = PropFactory.root_arc()
 	_meshes[&"trunk"] = PropFactory.trunk()
@@ -355,7 +357,7 @@ func _trees(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 	var target := roundi(CHUNK * CHUNK * TREES_PER_M2 * density * maxf(multiplier, 0.5))
 	var placed: Array = ctx["placed"]
 	var grown := 0
-	for attempt in target * 3:
+	for attempt in target * 4:
 		if grown >= target:
 			break
 		var point := rect.position + Vector2(rng.randf_range(0.4, CHUNK - 0.4), rng.randf_range(0.4, CHUNK - 0.4))
@@ -367,6 +369,10 @@ func _trees(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 		if outside < 0.0 and rng.randf() > float(TREE_DENSITY.get(zone, 1.0)):
 			continue
 		if noise.get_noise_2d(point.x, point.y) < -0.2:
+			continue
+		# v1.0.1: arboledas y praderas. Los árboles se juntan donde la hierba clarea y dejan
+		# libre la pradera; el tope por trozo es el mismo, así que no hay más que antes.
+		if outside < 0.0 and rng.randf() < PropFactory.meadow(point.x, point.y) * GROVE_CLEARING:
 			continue
 		if outside < 0.9 and not _free_for_tree(ctx, point):
 			continue

@@ -6,10 +6,10 @@ extends Node3D
 ## dorados, cintas de color y un estallido de luz. El interactuable lo usa main.gd
 ## cuando la misión lo pide («Acércate a la higuera», «Devuelve las semillas»…).
 
-const BARK := Color(0.5, 0.42, 0.36)
-const BARK_DARK := Color(0.36, 0.29, 0.25)
-const LEAF_DIM := Color(0.55, 0.56, 0.54)
-const LEAF_LIVE := Color(0.3, 0.66, 0.28)
+const BARK := Color(0.56, 0.45, 0.36)
+const BARK_DARK := Color(0.45, 0.35, 0.29)
+const LEAF_DIM := Color(0.68, 0.66, 0.53)
+const LEAF_LIVE := Color(0.36, 0.76, 0.33)
 const FIG := Color(0.62, 0.34, 0.62)
 const RIBBONS: Array[Color] = [Color(1.0, 0.4, 0.4), Color(1.0, 0.82, 0.3), Color(0.45, 0.75, 1.0)]
 
@@ -69,31 +69,47 @@ func restore(animated: bool = true) -> void:
 
 func _build() -> void:
 	add_child(ToonMaterials.make_blob_shadow(2.4))
-	var bark := ToonMaterials.toon(BARK, 0.25, true)
-	var bark_dark := ToonMaterials.toon(BARK_DARK, 0.25, true)
-	# Tronco de varios troncos trenzados.
-	for i in 3:
-		var angle := TAU * i / 3.0
-		var trunk := _part(self, PropFactory.trunk(), Vector3(cos(angle) * 0.3, 1.5, sin(angle) * 0.3), Vector3(0.55, 3.0, 0.55), bark)
-		trunk.rotation = Vector3(sin(angle) * 0.12, angle, -cos(angle) * 0.12)
-	# Raíces aéreas que bajan desde la copa y se abren en el suelo.
+	# v1.0.1: un tronco de cordones trenzados que se abre en raíces abajo y en ramas arriba.
+	# Antes, tres troncos y siete postes rectos: parecía una mesa de patas negras.
+	var wood := MergedParts.new(0.25)
+	wood.piece_outline = true
+	for i in 4:
+		var turn := TAU * i / 4.0
+		var low := _ring(turn, 0.62, 0.0)
+		var waist := _ring(turn + 0.9, 0.3, 1.5)
+		var high := _ring(turn + 1.7, 0.62, 2.9)
+		var tone := BARK.lightened(0.08 * (i % 2))
+		_bough(wood, low, waist, 0.46, 0.34, tone)
+		_bough(wood, waist, high, 0.36, 0.24, tone.lightened(0.04))
+		_bough(wood, high, _ring(turn + 1.9, 1.5, 3.6), 0.22, 0.1, tone)
 	for i in 7:
-		var angle := TAU * i / 7.0 + 0.2
-		var direction := Vector3(cos(angle), 0, sin(angle))
-		# v1.0: blob_lite (112 triángulos en vez de 396): son bultos bajos, con contorno.
-		var root := _part(self, PropFactory.blob_lite(i % 4, 0.1), direction * 1.2 + Vector3(0, 0.14, 0), Vector3(0.9, 0.26, 0.34), bark_dark)
-		root.rotation.y = -angle
-		var hang := _part(self, PropFactory.trunk(), direction * 1.9 + Vector3(0, 1.6, 0), Vector3(0.09, 3.0, 0.09), bark_dark)
-		hang.rotation.z = 0.08
-	_leaf_material = ToonMaterials.toon(LEAF_DIM, 0.3, true).duplicate() as ShaderMaterial
-	_leaf_material.next_pass = ToonMaterials.outline()
+		var turn := TAU * i / 7.0 + 0.2
+		var reach := 1.75 + 0.35 * (i % 3)
+		var knee := _ring(turn, 0.95, 0.34)
+		_bough(wood, _ring(turn - 0.15, 0.42, 0.85), knee, 0.28, 0.2, BARK_DARK)
+		_bough(wood, knee, _ring(turn + 0.12, reach, -0.04), 0.2, 0.05, BARK_DARK)
+	# Raíces aéreas: pocas, finas y curvadas, colgando del borde de la copa.
+	for i in 4:
+		var turn := TAU * i / 4.0 + 0.55
+		var elbow := _ring(turn + 0.12, 1.42, 1.5)
+		_bough(wood, _ring(turn, 1.6, 3.4), elbow, 0.06, 0.07, BARK)
+		_bough(wood, elbow, _ring(turn + 0.3, 1.2, 0.0), 0.07, 0.11, BARK)
+	wood.build(self)
+	_leaf_material = ToonMaterials.toon_vertex(0.3, true).duplicate() as ShaderMaterial
+	_leaf_material.set_shader_parameter(&"albedo", LEAF_DIM)
 	_crown = Node3D.new()
 	_crown.position = Vector3(0, 3.6, 0)
 	add_child(_crown)
-	var clumps := [Vector3(0, 0.6, 0), Vector3(1.5, 0.1, 0.4), Vector3(-1.4, 0.2, 0.6), Vector3(0.4, 0.1, -1.5), Vector3(-0.5, 0.0, 1.5), Vector3(1.1, 0.5, -1.0)]
-	for i in clumps.size():
-		var clump := _part(_crown, PropFactory.blob(i % 4, 0.14), clumps[i], Vector3(1.6, 1.0, 1.5) * (1.0 - 0.05 * (i % 3)), _leaf_material)
-		_leaves.append(clump)
+	# Copa de matas de tres tonos (claras arriba, oscuras en el borde): el tono va en los
+	# vértices y el color lo pone el material, que se anima al despertar.
+	var clumps := [[PropFactory.blob_lite(0, 0.3), Transform3D(Basis.from_scale(Vector3(1.4, 0.95, 1.4)), Vector3(0, 0.75, 0)), Color.WHITE]]
+	for i in 5:
+		var size := 1.08 - 0.08 * (i % 3)
+		clumps.append([PropFactory.blob_lite(i % 4, 0.3), Transform3D(Basis(Vector3.UP, i * 1.3) * Basis.from_scale(Vector3(size, size * 0.72, size)), _ring(TAU * i / 5.0 + 0.3, 1.25, 0.3 + 0.12 * (i % 2))), Color(0.9, 0.9, 0.9)])
+	for i in 8:
+		var size := 0.74 + 0.12 * (i % 3)
+		clumps.append([PropFactory.blob_lite(i % 4, 0.3), Transform3D(Basis(Vector3.UP, i * 0.9) * Basis.from_scale(Vector3(size, size * 0.66, size)), _ring(TAU * i / 8.0, 1.95 + 0.14 * (i % 2), -0.12 - 0.1 * (i % 3))), Color(0.76, 0.77, 0.78)])
+	_leaves.append(_part(_crown, PropFactory.painted(clumps, true), Vector3.ZERO, Vector3.ONE, _leaf_material))
 	_figs = Node3D.new()
 	_figs.visible = false
 	_figs.scale = Vector3.ONE * 0.01
@@ -117,16 +133,27 @@ func _build() -> void:
 		ribbon.material_override = ToonMaterials.toon(Color(0.62, 0.6, 0.64), 0.3)
 		_ribbons.append(ribbon)
 	_pool = MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = 3.0
-	disc.bottom_radius = 3.0
-	disc.height = 0.01
-	disc.radial_segments = 24
-	_pool.mesh = disc
-	_pool.material_override = ToonMaterials.unshaded(Color(0.22, 0.12, 0.3, 0.4), true).duplicate()
+	# v1.0.1: mancha de borde suave (dos triángulos); era un disco de borde duro.
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 7.4
+	_pool.mesh = plane
+	var stain := ToonMaterials.soft_particle(false).duplicate() as StandardMaterial3D
+	stain.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	stain.albedo_color = Color(0.22, 0.12, 0.3, 0.55)
+	_pool.material_override = stain
 	_pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pool.position = Vector3(0, 0.03, 0)
 	add_child(_pool)
+
+
+## Punto a `radius` del eje y a `height` del suelo.
+static func _ring(turn: float, radius: float, height: float) -> Vector3:
+	return Vector3(cos(turn) * radius, height, sin(turn) * radius)
+
+
+static func _bough(wood: MergedParts, from: Vector3, to: Vector3, bottom: float, top: float, color: Color) -> void:
+	var limb := PropFactory._limb(from, to, bottom, top)
+	wood.add(limb[0], limb[1], color, true)
 
 
 func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_: Vector3, material: Material) -> MeshInstance3D:
@@ -139,15 +166,10 @@ func _part(parent: Node3D, mesh: Mesh, at: Vector3, scale_: Vector3, material: M
 	return instance
 
 
-## Tronco, raíces, copa e higos, una malla por material (v0.98.0): eran 28 piezas y 77
-## llamadas de dibujo con contorno y sombra. Las cintas no: cambian de color una a una.
+## Los higos, en una sola malla (v0.98.0). El tronco y la copa ya nacen fundidos.
 func _merge_parts() -> void:
 	var pieces: Array[MeshInstance3D] = []
-	for holder: Node in [self, _crown, _figs]:
-		for child in holder.get_children():
-			if child is MeshInstance3D and not child in _ribbons:
-				pieces.append(child as MeshInstance3D)
-	_leaves.clear()
-	for mesh in ModelMerger.merge(pieces):
-		if mesh.material_override == _leaf_material:
-			_leaves.append(mesh)
+	for child in _figs.get_children():
+		if child is MeshInstance3D:
+			pieces.append(child as MeshInstance3D)
+	ModelMerger.merge(pieces)

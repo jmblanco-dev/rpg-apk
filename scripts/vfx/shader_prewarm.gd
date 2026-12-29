@@ -57,6 +57,8 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 		ToonMaterials.unshaded(Color.WHITE),
 		ToonMaterials.unshaded(Color(1, 1, 1, 0.5), true),
 		ToonMaterials.unshaded(Color(1, 1, 1, 0.5), true, true),
+		ToonMaterials.soft_particle(true),
+		ToonMaterials.soft_particle(false),
 		ToonMaterials.blob_shadow(),
 		ToonMaterials.toon(Color.WHITE, 0.3, true),
 		ToonMaterials.toon(Color.WHITE, 0.5, true, Color(1, 1, 1), 0.8, 0.8),

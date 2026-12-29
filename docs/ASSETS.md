@@ -292,6 +292,9 @@ instancia sólo la aclara u oscurece). Coste de cada una (sin la sombra de conta
 | `ground_patch()`: charcos y ceniza (`ground_patch.gdshader`) | Ciénaga, nido, Cresta | 2 | polígonos planos de 32 y 48 |
 | `reeds()` | Ciénaga, orillas del río | 244 | hierba estirada |
 | `stump()` | bosque | 300 | 2 instancias, 156 |
+| `boulder(variante)` (v1.0.1): roca tallada | Cresta, poza, fogatas | ≤ 60 | `blob_lite`, 112 |
+| `crown(variante)` (v1.0.1): copa de lóbulos | árboles redondos y matas | ≤ 200 | `blob_lite`, 112 |
+| `VillageProps` (v1.0.1): cabañas, huerto, valla y banderines | Aldea de Rama | piezas sueltas fundidas por celda | 3 cajas con tejado |
 
 ### Piezas de la v0.54.0 (atajos, secretos y jefes de grupo)
 

@@ -381,3 +381,27 @@ func test_second_enemy_reuses_rigged_mesh() -> void:
 	assert_true(not meshes[0].is_empty() and meshes[0] == meshes[1], "el segundo lobo usa las mismas mallas con esqueleto")
 	for wolf: Node in wolves:
 		wolf.free()
+
+
+## v1.0.1: las piezas nuevas del bosque sustituyen a otras sin gastar más.
+func test_carved_rock_and_crowns_stay_cheap() -> void:
+	for variant in 2:
+		var rock := MeshBatcher.triangle_soup(PropFactory.boulder(variant)).size() / 3
+		assert_true(rock > 20 and rock <= 60, "roca tallada: %d triángulos (la esfera eran 112)" % rock)
+		var crown := MeshBatcher.triangle_soup(PropFactory.crown(variant)).size() / 3
+		assert_true(crown > 60 and crown <= 200, "copa de lóbulos: %d triángulos" % crown)
+
+
+## Las motas de ambiente comparten material: uno normal y otro aditivo.
+func test_soft_particles_share_material() -> void:
+	assert_true(ToonMaterials.soft_particle(true) == ToonMaterials.soft_particle(true), "aditivo compartido")
+	assert_true(ToonMaterials.soft_particle(true) != ToonMaterials.soft_particle(false), "y distinto del normal")
+
+
+## La higuera entera (dormida) cabe en un puñado de mallas.
+func test_fig_tree_is_a_few_meshes() -> void:
+	var fig := FigTree.new()
+	fig.call(&"_build")
+	var meshes := fig.find_children("*", "MeshInstance3D", true, false).size()
+	assert_true(meshes <= 7, "la higuera son %d mallas" % meshes)
+	fig.free()

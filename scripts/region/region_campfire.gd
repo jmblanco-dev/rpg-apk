@@ -92,14 +92,15 @@ func _build() -> void:
 	for i in rocks:
 		var angle := TAU * i / rocks
 		# v0.75.0: blob_lite (piedras pequeñas vistas desde arriba): deja sitio a los vecinos.
-		parts.add_part(PropFactory.blob_lite(i % 4, 0.2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), true, Vector3(0, angle, 0))
+		parts.add_part(PropFactory.boulder(i % 2), Vector3(cos(angle) * 0.95, 0.12, sin(angle) * 0.95), Vector3(0.28, 0.2, 0.26), STONE.darkened(0.05 * (i % 3)), true, Vector3(0, angle, 0))
 	for i in 3:
 		var angle := TAU * i / 3.0 + 0.4
 		parts.add_part(PropFactory.trunk(), Vector3(cos(angle) * 0.25, 0.25, sin(angle) * 0.25), Vector3(0.12, 0.9, 0.12), WOOD, true, Vector3(sin(angle) * 0.9, angle, -cos(angle) * 0.9))
 	if altar:
 		# Altar de portales: cuatro piedras altas con una runa cada una.
 		for i in 4:
-			var angle := TAU * i / 4.0 + PI * 0.25
+			# v1.0.1: a los lados de la vista (la cámara mira desde +X+Z): una tapaba el fuego.
+			var angle := TAU * i / 4.0
 			var at := Vector3(cos(angle), 0, sin(angle)) * 1.9
 			parts.add_part(PropFactory.prism_column(i % 3), at + Vector3(0, 0.9, 0), Vector3(0.32, 1.8, 0.32), STONE.lightened(0.1), true, Vector3(0, angle, 0))
 			var rune := MeshInstance3D.new()
@@ -153,13 +154,11 @@ func _build() -> void:
 	_embers = CPUParticles3D.new()
 	_embers.amount = 12
 	_embers.lifetime = 1.6
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.05
-	mesh.height = 0.1
-	mesh.radial_segments = 4
-	mesh.rings = 2
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 0.17
 	_embers.mesh = mesh
-	_embers.material_override = ToonMaterials.unshaded(Color(1.6, 1.1, 0.5), true, true)
+	_embers.material_override = ToonMaterials.soft_particle(true)
+	_embers.color = Color(1.6, 1.1, 0.5)
 	_embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	_embers.emission_sphere_radius = 0.35
 	_embers.position = Vector3(0, 0.9, 0)

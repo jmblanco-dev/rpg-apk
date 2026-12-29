@@ -10,8 +10,10 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 ## Cómo continuar
 
 1. Fase 2: cerrada en Mac. Queda por capturar el aro de subir de nivel (2.8).
-2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Seguir por la fase 4: roca en dos
-   lenguajes (ENV-08), higueras (ENV-13), motas cuadradas (ENV-11), rayos de luz (ENV-10) y aldea.
+2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Fase 4: hechas roca, higueras, motas,
+   aldea y arboledas; seguir por 4.7–4.10 (sombras, atmósfera, animación ambiental, viento) y la
+   composición de los demás parajes (4.5, 4.12).
+   La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: leer `brilloria-level-design` y presentar la propuesta de la Cresta antes de construir.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
@@ -19,7 +21,7 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 6. Por mirar: manchas claras sobre la capucha del héroe al andar (ya salían antes; se ven en las
    capturas del agua). Sospecha sin comprobar: la silueta que se dibuja cuando algo lo tapa.
 
-Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, sin commit. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
+Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La fase 4, sin commit. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
 ## Fase 1 · Correcciones P0
 
@@ -207,19 +209,50 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 4.1 | Diversidad de vegetación | brilloria-environment-art | Pendiente |
-| 4.2 | Árboles y arbustos | brilloria-environment-art | Pendiente |
-| 4.3 | Rocas | brilloria-environment-art | Pendiente |
-| 4.4 | Identidad de la aldea | brilloria-environment-art | Pendiente |
-| 4.5 | Composición | brilloria-environment-art | Pendiente |
-| 4.6 | Reparto del decorado | brilloria-environment-art | Pendiente |
+| 4.1 | Diversidad de vegetación | brilloria-environment-art | Validado técnicamente (copas; sin especies nuevas) |
+| 4.2 | Árboles y arbustos | brilloria-environment-art | Validado técnicamente |
+| 4.3 | Rocas | brilloria-environment-art | Validado técnicamente (faltan las piedras de las lomas) |
+| 4.4 | Identidad de la aldea | brilloria-environment-art | Validado técnicamente |
+| 4.5 | Composición | brilloria-environment-art | En implementación (aldea y arboledas hechas; faltan los demás parajes) |
+| 4.6 | Reparto del decorado | brilloria-environment-art | Validado técnicamente (árboles) |
 | 4.7 | Iluminación y sombras | brilloria-environment-art | Pendiente |
 | 4.8 | Profundidad atmosférica | brilloria-environment-art | Pendiente |
 | 4.9 | Animaciones ambientales | brilloria-environment-art | Pendiente |
 | 4.10 | Viento | brilloria-environment-art | Pendiente |
-| 4.11 | Partículas | brilloria-environment-art | Pendiente |
-| 4.12 | Personalidad de cada paraje | brilloria-environment-art | Pendiente |
-| 4.13 | Coherencia entre piezas | brilloria-environment-art | Pendiente |
+| 4.11 | Partículas | brilloria-environment-art | Validado técnicamente |
+| 4.12 | Personalidad de cada paraje | brilloria-environment-art | En implementación (aldea e higueras) |
+| 4.13 | Coherencia entre piezas | brilloria-environment-art | Validado técnicamente (roca) |
+
+### 4.1–4.6 y 4.11–4.13 · Roca, higueras, motas, aldea y arboledas
+
+- **Roca (ENV-08)**: las peñas de la cascada eran esferas estiradas junto a riscos tallados. Ahora
+  usan `crag`, y las rocas sueltas, la orilla de la poza y las fogatas, `boulder` (como mucho 60
+  triángulos; la esfera, 112). Las piedras de las lomas siguen siendo redondas.
+- **Higueras (ENV-13)**: tronco único de cordones trenzados, raíces que se abren, copa de catorce
+  matas con tres tonos y charco de Penumbra de borde suave. Dormida y despierta.
+- **Motas (ENV-11)**: `ToonMaterials.soft_particle`, un material para todas; eran esferas de cuatro
+  lados. Afecta también a la Plaza, las cuevas y las Dunas.
+- **Rayos (ENV-10)**: se deshacen antes del suelo y se apoyan en la altura real. Sobre hierba oscura
+  todavía puede verse alguna mancha pálida.
+- **Aldea (ENV-06)**: cocina de Brezo (chimenea, humo, toldo y huerto), casa del aprendiz de guardián
+  (escudo y leñera) y taller de telas; mástil con banderines; los pilares del altar ya no tapan el
+  fuego. Fuera la corona de vallas en cruz. Cabañas y caminos, en su sitio; colisión nueva sólo en
+  el huerto y el mástil.
+- **Arboledas (ENV-05)**: copa de lóbulos (`PropFactory.crown`) en árboles redondos y matas; los
+  árboles se juntan donde la hierba clarea y dejan libre la pradera, con el mismo tope por trozo.
+- **Archivos**: `prop_factory.gd`, `village_props.gd` (nuevo), `forest_builder.gd`, `arena_builder.gd`,
+  `forest_decor.gd`, `light_shafts.gd`, `fig_tree.gd`, `region_campfire.gd`, `toon_materials.gd`,
+  `shader_prewarm.gd`, `capture_place.gd` (el desglose fallaba si una pieza se liberaba a mitad).
+- **Capturas**: [peñas](visual-progress/fase-4/1-penas-cascada.jpg), [higuera y motas](visual-progress/fase-4/2-higuera-motas.jpg),
+  [aldea](visual-progress/fase-4/3-aldea.jpg), [arboledas](visual-progress/fase-4/4-arboledas.jpg), [rocas](visual-progress/fase-4/5-rocas.jpg).
+  Vistas además en gris (aldea, higuera, puente) y en Baja (aldea, puente).
+- **Pruebas**: 510 unitarias (tres nuevas) y la prueba del juego en verde. Con Vulkan:
+  `check_idle_particles` sin fallos (antes del cambio de arboledas) y capturas de aldea, Hondonada,
+  cascada y arboleda.
+- **Coste** (Mac, una medida): grupo de 5, de 82 736 a 72 808 triángulos y de 130+28 a 123+27
+  llamadas; aldea, de 65 352 a unos 65 500 y de 99 a entre 100 y 112 (con Metal y Vulkan, según lo que se
+  mueva); cascada, de 65 056 a 70 785 triángulos y de 114 a 124 llamadas: **sube** y se trata en la
+  fase 8. **Sin verificar en un Android.**
 
 ## Fase 5 · Level design y verticalidad
 

@@ -576,6 +576,75 @@ static func crag(variant: int) -> Mesh:
 		return painted(parts))
 
 
+## Copa de árbol redondo y mata (v1.0.1): un lóbulo grande y tres menores a distinta altura,
+## con los bajos en sombra. El tono va en los vértices y el verde lo pone la instancia.
+## Sustituye a la esfera única (`blob_lite`), que de lejos parecía una canica.
+static func crown(variant: int = 0) -> Mesh:
+	return _cached("crown%d" % variant, func() -> Mesh:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 860 + variant
+		var parts := [[_sphere(9, 3, 0.07, 861 + variant), Transform3D(Basis.from_scale(Vector3(0.8, 0.82, 0.8)), Vector3(0.0, 0.2, 0.0)), Color.WHITE]]
+		var start := rng.randf() * TAU
+		for i in 3:
+			var angle := start + TAU * i / 3.0 + rng.randf_range(-0.25, 0.25)
+			var size := rng.randf_range(0.5, 0.64)
+			var tone := 0.8 + 0.06 * i
+			parts.append([_sphere(7, 2, 0.07, 870 + variant * 4 + i), Transform3D(Basis.from_scale(Vector3(size, size * 0.86, size)), Vector3(cos(angle) * 0.56, -0.3 + 0.1 * i, sin(angle) * 0.56)), Color(tone, tone, tone)])
+		return painted(parts))
+
+
+## Roca tallada (v1.0.1): siete lados desiguales, bisel y cara de arriba, con la base oscura
+## y el canto claro en los vértices (se multiplica por el color de la instancia). Habla el
+## mismo idioma que `crag`; antes las rocas sueltas eran esferas aplastadas (112 triángulos).
+## Centrada y de radio ~1, como `blob_lite`: se cambia una por otra sin tocar medidas.
+static func boulder(variant: int = 0) -> Mesh:
+	return _cached("boulder%d" % variant, func() -> Mesh:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 730 + variant
+		const SIDES := 7
+		# [alto, radio] de abajo arriba, y el tono de la banda que sube desde cada anillo.
+		var rings := [[-0.75, 0.86], [-0.1, 1.02], [0.5, 0.8], [0.8, 0.46]]
+		var tones := [0.7, 0.84, 0.94]
+		var lean := Vector2(rng.randf_range(-0.16, 0.16), rng.randf_range(-0.16, 0.16))
+		var points: Array = []
+		var turns := PackedFloat32Array()
+		for side in SIDES:
+			turns.append(TAU * (side + rng.randf_range(-0.28, 0.28)) / SIDES)
+		for ring in rings.size():
+			var row := PackedVector3Array()
+			for side in SIDES:
+				var radius: float = rings[ring][1] * rng.randf_range(0.9, 1.08)
+				var y: float = rings[ring][0] + (rng.randf_range(-0.1, 0.1) if ring > 0 else 0.0)
+				row.append(Vector3(cos(turns[side]) * radius + lean.x * y, y, sin(turns[side]) * radius + lean.y * y))
+			points.append(row)
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for ring in rings.size() - 1:
+			for side in SIDES:
+				var next := (side + 1) % SIDES
+				var tone: float = tones[ring] + (0.05 if side % 2 == 0 else 0.0)
+				_facet(tool, points[ring][side], points[ring][next], points[ring + 1][next], tone)
+				_facet(tool, points[ring][side], points[ring + 1][next], points[ring + 1][side], tone)
+		var top: PackedVector3Array = points[rings.size() - 1]
+		for side in range(1, SIDES - 1):
+			_facet(tool, top[0], top[side], top[side + 1], 1.0)
+		return tool.commit())
+
+
+## Triángulo de cara plana que mira hacia fuera del origen, en gris `tone`.
+static func _facet(tool: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, tone: float) -> void:
+	var normal := Plane(a, b, c).normal
+	if normal.dot(a + b + c) < 0.0:
+		var swap := b
+		b = c
+		c = swap
+		normal = -normal
+	for point: Vector3 in [a, b, c]:
+		tool.set_color(Color(tone, tone, tone))
+		tool.set_normal(normal)
+		tool.add_vertex(point)
+
+
 ## Tocón con raíces y la cara del corte clara con un anillo.
 static func stump() -> Mesh:
 	return _cached("stump", func() -> Mesh:

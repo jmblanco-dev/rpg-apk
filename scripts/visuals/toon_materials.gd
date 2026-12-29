@@ -264,6 +264,35 @@ static func unshaded(color: Color, transparent: bool = false, additive: bool = f
 	return material
 
 
+## Mota suave que mira a la cámara (v1.0.1), para partículas de ambiente y salpicaduras:
+## el color lo pone cada partícula. `additive`: luciérnagas, chispas y brasas.
+static func soft_particle(additive: bool) -> StandardMaterial3D:
+	var key := "soft_particle|%s" % additive
+	if _cache.has(key):
+		return _cache[key]
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.45 if additive else 0.75), Color(1, 1, 1, 0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = 32
+	texture.height = 32
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	material.vertex_color_use_as_albedo = true
+	material.albedo_texture = texture
+	if additive:
+		material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_cache[key] = material
+	return material
+
+
 ## Contorno oscuro de grosor constante en pantalla.
 static func outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 	var key := "outline|%.2f" % width

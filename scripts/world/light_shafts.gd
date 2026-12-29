@@ -68,6 +68,8 @@ func _respawn(index: int) -> void:
 	var center := follow.global_position if follow and is_instance_valid(follow) else Vector3.ZERO
 	# Más bien detrás del héroe (arriba en pantalla, -X -Z): delante taparía la acción.
 	var ground := center + Vector3(_rng.randf_range(-AREA.x, AREA.x * 0.4), 0.0, _rng.randf_range(-AREA.y, AREA.y * 0.4))
+	# v1.0.1: el rayo se apoya en la altura real (sobre una loma acababa en un corte).
+	ground.y = Ground.height_at(ground)
 	# En el plano de la pantalla y bajando desde arriba a la izquierda (de donde viene la
 	# luz: las sombras caen hacia abajo a la derecha). Con la dirección real del sol, que
 	# llega casi desde detrás de la cámara, los rayos se veían de punta, como manchas.
@@ -103,14 +105,15 @@ uniform float fade = 0.0;
 
 void fragment() {
 	// UV.y = 0 arriba (copa), 1 abajo (suelo): fuerte arriba y se deshace al bajar.
-	float along = smoothstep(0.0, 0.25, UV.y) * (1.0 - smoothstep(0.55, 1.0, UV.y));
+	// v1.0.1: se deshace antes de llegar al suelo; sobre la tierra clara dejaba manchas.
+	float along = smoothstep(0.0, 0.25, UV.y) * (1.0 - smoothstep(0.3, 0.92, UV.y));
 	// v1.0: sin pow (base negativa en el borde = NaN en GPU de móvil: franjas de luz).
 	float s = max(sin(UV.x * 3.14159), 0.0);
 	float across = s * s;
 	// Un poco de ondulación lenta a lo largo, para que no sea una franja plana.
 	float shimmer = 0.85 + 0.15 * sin(UV.y * 9.0 - TIME * 0.8 + UV.x * 3.0);
 	ALBEDO = clamp(tint.rgb, vec3(0.0), vec3(1.0));
-	ALPHA = clamp(along * across * shimmer * fade * 0.55, 0.0, 0.6);
+	ALPHA = clamp(along * across * shimmer * fade * 0.5, 0.0, 0.6);
 }
 """
 	_material = ShaderMaterial.new()

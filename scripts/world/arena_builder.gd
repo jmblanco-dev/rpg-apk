@@ -1068,13 +1068,13 @@ func _make_particles(amount: int, lifetime: float, color: Color, size: float) ->
 	particles.amount = amount
 	particles.lifetime = lifetime
 	particles.preprocess = lifetime
-	var mesh := SphereMesh.new()
-	mesh.radius = size
-	mesh.height = size * 2.0
-	mesh.radial_segments = 4
-	mesh.rings = 2
+	# v1.0.1: mota redonda y suave que mira a la cámara. Eran esferas de cuatro lados, que
+	# desde arriba se veían como cuadrados blancos.
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * size * 3.4
 	particles.mesh = mesh
-	particles.material_override = ToonMaterials.unshaded(color, true, true)
+	particles.material_override = ToonMaterials.soft_particle(true)
+	particles.color = color
 	particles.direction = Vector3.UP
 	particles.spread = 180.0
 	particles.initial_velocity_min = 0.05

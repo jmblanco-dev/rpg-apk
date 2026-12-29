@@ -564,6 +564,8 @@ func _breakdown(main: Node) -> void:
 			continue
 		(part as Node3D).visible = false
 		var cost: Vector2i = await _median_cost()
+		if not is_instance_valid(part):
+			continue  # se liberó mientras se medía (un enemigo, un efecto).
 		(part as Node3D).visible = true
 		var saved := total - cost
 		if saved.x > 500 or saved.y > 1:

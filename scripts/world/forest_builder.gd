@@ -22,9 +22,10 @@ extends ClearingBuilder
 ## RegionDirector; el decorado deja libre su sitio (ForestLayout.reserved_points).
 
 const FIG_TIME := 3.2
-const HUT_WALL := Color(0.66, 0.52, 0.38)
 const HUT_ROOF := Color(0.5, 0.42, 0.4)
 const CLIFF := Color(0.55, 0.54, 0.58)
+## Tinte de los riscos (`PropFactory.crag` ya trae su gris en los vértices).
+const CRAG_TINT := Color(0.95, 0.95, 0.95)
 const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
 const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 ## Lecho del río y orilla mojada (v0.61.0).
@@ -311,7 +312,7 @@ func _turf_material() -> ShaderMaterial:
 ## Niebla baja en la Hondonada húmeda (un solo emisor).
 func _build_hollow_mist() -> void:
 	var entry: Array = RegionOne.ZONES[&"hollow"]
-	var mist := _make_particles(int(28 * decor_density), 6.0, Color(0.78, 0.82, 0.98), 0.16)
+	var mist := _make_particles(int(28 * decor_density), 6.0, Color(0.45, 0.8, 1.05), 0.075)
 	mist.name = "HollowMist"
 	mist.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 	var reach: float = entry[2]
@@ -674,9 +675,25 @@ func _build_village() -> void:
 		_add_obstacle(at, 0.45, 1.4)
 		villager_models[id] = model
 		villagers[id] = _talk_spot("Talk_%s" % id, "Hablar con %s" % entry[0], at, 2.2)
-	# Chozas bajas (la aldea está del lado de la cámara: nada alto).
+	# Cabañas bajas (la aldea está del lado de la cámara: nada alto). v1.0.1: cada una con
+	# su oficio, el huerto y los banderines (VillageProps).
 	for i in RegionOne.VILLAGE_HUTS.size():
-		_add_hut(RegionOne.VILLAGE_HUTS[i], 0.4 + i * 1.1)
+		var tone := _rng.randf_range(0.97, 1.03)
+		_rng.randf()  # las mismas tiradas que antes: nada más cambia de sitio.
+		_contact_shadow(RegionOne.VILLAGE_HUTS[i], 2.1)
+		VillageProps.hut(self, RegionOne.VILLAGE_HUTS[i], i as VillageProps.Trade, Color(tone, tone, tone))
+		_add_obstacle(RegionOne.VILLAGE_HUTS[i], 1.5, 2.2)
+	VillageProps.garden(self)
+	VillageProps.bunting(self)
+	var smoke := _make_particles(6, 3.2, Color.WHITE, 0.2)
+	smoke.name = "KitchenSmoke"
+	smoke.position = RegionOne.VILLAGE_HUTS[0] + Basis(Vector3.UP, VillageProps.YAW[0]) * Vector3(-0.75, 3.2, -0.5)
+	smoke.gravity = Vector3(0.18, 0.22, 0.05)
+	smoke.spread = 12.0
+	smoke.initial_velocity_min = 0.25
+	smoke.initial_velocity_max = 0.4
+	_soft_spray(smoke, 0.75, Color(0.93, 0.92, 0.95, 0.5))
+	add_child(smoke)
 	# Piedra de los sets: un menhir con tres marcas.
 	var stone := RegionOne.SET_STONE
 	_put(PropFactory.prism_column(1), stone + Vector3(0, 0.7, 0), Vector3(0.5, 1.4, 0.4), _vary(STONE, 0.04), 0.3)
@@ -693,23 +710,15 @@ func _build_village() -> void:
 	marker.kind = MinimapMarker.Kind.POINT_OF_INTEREST
 	marker.pin_to_edge = false
 	set_stone.add_child(marker)
-	# Vallas bajas y faroles apagados alrededor de la aldea.
+	# (v1.0.1: aquí iba una corona de vallas sueltas, en cruz; se conservan sus tiradas.)
 	var center: Vector3 = RegionOne.ZONES[&"village"][1]
 	for i in 10:
 		var angle := TAU * i / 10.0
 		var at := center + Vector3(cos(angle), 0, sin(angle)) * 8.6
 		if _path_amount(at.x, at.z) > 0.2 or _near_reserved(at, 2.0):
 			continue
-		_put(PropFactory.box(), at + Vector3(0, 0.35, 0), Vector3(0.1, 0.7, 0.1), _vary(DEAD_WOOD), angle)
-		_put(PropFactory.box(), at + Vector3(0, 0.55, 0), Vector3(0.06, 0.06, 1.2), _vary(DEAD_WOOD_DARK), -angle)
-
-
-func _add_hut(at: Vector3, yaw: float) -> void:
-	_contact_shadow(at, 1.9)
-	_put(PropFactory.box(), at + Vector3(0, 0.75, 0), Vector3(2.4, 1.5, 2.0), _vary(HUT_WALL, 0.04), yaw)
-	_put(PropFactory.cone(4), at + Vector3(0, 2.0, 0), Vector3(2.2, 1.1, 1.9), _vary(HUT_ROOF, 0.04), yaw + PI * 0.25)
-	_put(PropFactory.box(), at + Vector3(sin(yaw) * 1.01, 0.55, cos(yaw) * 1.01), Vector3(0.6, 1.0, 0.05), Color(0.36, 0.27, 0.22), yaw, false)
-	_add_obstacle(at, 1.5, 2.2)
+		_rng.randf()
+		_rng.randf()
 
 
 func _talk_spot(node_name: String, prompt: String, at: Vector3, radius: float) -> Interactable:
@@ -754,52 +763,37 @@ func _build_figs() -> void:
 
 # --- Acantilados, cascada y puertas ------------------------------------------------
 
+## Peña de la cascada. v1.0.1: el mismo risco tallado que los acantilados (antes, una
+## esfera estirada junto a ellos: dos maneras de dibujar la roca).
 func _add_cliff_rock(at: Vector3, size: float) -> void:
-	_put(PropFactory.blob_lite(_rng.randi() % 4, 0.24), at + Vector3(0, size * 0.9, 0), Vector3(size, size * 2.0, size * 0.9), _vary(CLIFF, 0.05), _rng.randf() * TAU)
+	_put(PropFactory.crag(_rng.randi() % 2), at + Vector3(0, -0.15, 0), _cliff_scale(size), _vary(CRAG_TINT, 0.05), _rng.randf() * TAU)
 
 
-## Como _add_cliff_rock, pero un nodo suelto (para poder esconderlo).
+## Como _add_cliff_rock, pero un nodo suelto (para poder esconderlo). El material del
+## decorado ya se ve a través si tapa al héroe y se apaga con la Penumbra.
 func _loose_cliff_rock(at: Vector3, size: float) -> MeshInstance3D:
 	var rock := MeshInstance3D.new()
-	rock.mesh = PropFactory.blob_lite(_rng.randi() % 4, 0.24)
-	rock.material_override = ToonMaterials.toon(_vary(CLIFF, 0.05), 0.25, true)
-	# Se ve a través si tapa al héroe (v0.97.0: la del lado de la cascada lo escondía entero).
-	ToonMaterials.track_cutaway(rock.material_override)
-	rock.position = at + Vector3(0, size * 0.9, 0)
-	rock.scale = Vector3(size, size * 2.0, size * 0.9)
+	rock.mesh = PropFactory.crag(_rng.randi() % 2)
+	_rng.randf()  # el tono de antes: que las tiradas de después no cambien.
+	rock.material_override = tint_material(ToonMaterials.Sway.NONE, true)
+	rock.position = at + Vector3(0, -0.15, 0)
+	rock.scale = _cliff_scale(size)
 	rock.rotation.y = _rng.randf() * TAU
 	add_child(rock)
 	return rock
 
 
+func _cliff_scale(size: float) -> Vector3:
+	return Vector3(size * 1.05, size * 1.45, size * 1.05)
+
+
 ## Gotas y bruma de la cascada (v0.97.0): discos suaves que miran a la cámara. Antes eran
 ## esferas de cuatro caras sumando luz, que se veían como cuadrados blancos.
-static var _spray_material: StandardMaterial3D
-
-
 func _soft_spray(particles: CPUParticles3D, size: float, color: Color) -> void:
-	if _spray_material == null:
-		var gradient := Gradient.new()
-		gradient.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
-		gradient.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0)])
-		var texture := GradientTexture2D.new()
-		texture.gradient = gradient
-		texture.fill = GradientTexture2D.FILL_RADIAL
-		texture.fill_from = Vector2(0.5, 0.5)
-		texture.fill_to = Vector2(1.0, 0.5)
-		texture.width = 32
-		texture.height = 32
-		_spray_material = StandardMaterial3D.new()
-		_spray_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_spray_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_spray_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		_spray_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-		_spray_material.vertex_color_use_as_albedo = true
-		_spray_material.albedo_texture = texture
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
 	particles.mesh = quad
-	particles.material_override = _spray_material
+	particles.material_override = ToonMaterials.soft_particle(false)
 	particles.color = color
 
 
@@ -1347,7 +1341,7 @@ func _build_pool_shore() -> void:
 		var big := absf(wrapf(angle + PI * 0.5, -PI, PI)) < 1.6
 		var size := _rng.randf_range(0.55, 0.85) if big else _rng.randf_range(0.3, 0.55)
 		var at := pool + Vector3(cos(angle), 0, sin(angle)) * (radius + size * 0.35)
-		_put(PropFactory.blob_lite(i % 4, 0.22), at + Vector3(0, size * 0.32, 0), Vector3(size, size * 0.6, size * 0.85), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
+		_put(PropFactory.boulder(i % 2), at + Vector3(0, size * 0.32, 0), Vector3(size, size * 0.6, size * 0.85), _vary(STONE_DARK, 0.05), _rng.randf() * TAU)
 		if i % 3 == 0:
 			var pebble := at + Vector3(cos(angle + 0.3), 0, sin(angle + 0.3)) * 0.6
 			_put(PropFactory.pebble(i % 3), pebble + Vector3(0, 0.05, 0), Vector3.ONE * 0.22, _vary(STONE, 0.05), angle, false)
@@ -1511,7 +1505,7 @@ func _build_thorn_pocket() -> void:
 		if absf(wrapf(angle - gap_angle, -PI, PI)) < 0.4:
 			continue
 		var at := center + Vector3(cos(angle), 0, sin(angle)) * 3.2
-		_put(PropFactory.blob_lite(i % 4, 0.24), at + Vector3(0, 0.7, 0), Vector3(1.2, 1.4, 1.1), _vary(STONE_DARK, 0.05), angle)
+		_put(PropFactory.boulder(i % 2), at + Vector3(0, 0.7, 0), Vector3(1.2, 1.4, 1.1), _vary(STONE_DARK, 0.05), angle)
 		_collider(at, Vector3(1.6, 2.5, 1.6))
 	var gap := center + Vector3(cos(gap_angle), 0, sin(gap_angle)) * 3.2
 	_add_thorns(gap, 1.4)
