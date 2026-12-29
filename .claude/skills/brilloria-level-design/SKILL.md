@@ -31,6 +31,8 @@ Léelo antes de proponer nada; aquí va el método y lo que ese documento no dic
   los tests. Lo nuevo lleva id nuevo.
 - Campamentos fijos (`RegionOne.CAMPS`); vuelven al descansar en una fogata o al morir.
 - Una fogata de viaje por subzona, y una sola misión seguida que guía la flecha.
+- La revelación global de la historia avanza a su ritmo (docs/STORY.md §5): el trazado y
+  los textos de una región cuentan sólo lo suyo.
 
 ## Verticalidad
 
@@ -63,11 +65,15 @@ ejecuta `tests/test_forest_layout.gd`):
 - Lo que guarda un paso del cántaro sólo se alcanza con su raíz; su semillero, sin ella.
 - Ningún camino atraviesa un obstáculo.
 
-Saca la planta antes y después de cambiar el trazado; lo que no se alcanza sale en rojo:
+Saca la planta antes y después de cambiar el trazado:
 
 ```bash
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tools/region/layout_map.gd -- --out .preview/layout.png
 ```
+
+El suelo que no se alcanza sale teñido de rojo y la salida acaba en «Problemas: N» (0 si
+se llega a todo). Los puntos rojos son campamentos, no fallos; los naranjas, fogatas; los
+verdes, higueras; los rosas, esquirlas; los amarillos, cofres; los blancos, lo demás.
 
 ## Ritmo: cada cosa nueva mueve las cuentas
 
@@ -86,21 +92,14 @@ de docs/REGION1.md.
 ## Navegación
 
 - **Flecha de objetivo** (`ObjectiveArrow`): apunta al paso de la misión seguida; si está
-  en otro lugar, a la puerta que lleva allí. Se oculta a menos de 4 m y en interiores, así
-  que dentro de un interior la sala guía sola (luz, forma, puertas).
+  en otro lugar, a la puerta que lleva allí (en la cueva, a la raíz por la que se cambia
+  de nivel). Se oculta a menos de 4 m. En el templo no sale: es una mazmorra de enigmas
+  que se recorre con su mapa y su brújula, así que allí la sala guía sola (luz, forma,
+  puertas).
 - **Marcas:** un `MinimapMarker` hijo del objeto, con su `kind`. Esquirlas y cofres
   escondidos aparecen al pasar cerca; los secretos no se marcan.
 - **Sin misión en curso**, el objetivo de pantalla lo decide `Main.idle_objective()`.
 - Para ver el mapa grande con tu cambio: `capture_place.gd -- forest x,z nombre --map`.
-
-## Pide permiso antes
-
-- Otras regiones jugables, misiones diarias y el resto de docs/PENDING.md se construyen
-  sólo cuando el usuario lo pide expresamente.
-- Cambios de fondo en mecánicas, combate, narrativa o progresión, y quitar contenido:
-  propón primero y espera respuesta.
-- La revelación global de la historia avanza a su ritmo (docs/STORY.md §5): el trazado y
-  los textos de una región cuentan sólo lo suyo.
 
 ## Antes de terminar
 

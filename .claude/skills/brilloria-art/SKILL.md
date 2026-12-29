@@ -15,8 +15,9 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
    tools/godot_bg.sh --path . -s res://tools/preview/render_preview.gd -- <qué> [id] [opciones]
    ```
    `<qué>`: `hero [aspecto]`, `weapon <variant_id|all>`, `armor <id,id…>`, `enemy <id|all>`,
-   `npc <id>` (bram, rama, sefi, brezo, tilo, cano, tamsa), `node <res://….gd|.tscn|.glb>`
-   (un modelo nuevo antes de meterlo en una escena). Opciones: `--weapon`, `--armor`,
+   `npc <id|all>` (bram, rama, pip, sefi, brezo, tilo, cano, tamsa),
+   `node <res://….gd|.tscn|.glb>` (un modelo nuevo antes de meterlo en una escena).
+   Opciones: `--weapon`, `--armor`,
    `--quality 0-5`, `--anim <clip>`, `--time <s>`, `--female`, `--look <aspecto>`, `--leader`
    (enemigo como jefe de grupo), `--cell <px>`, `--out <carpeta>`; la cabecera del script las
    lista todas.

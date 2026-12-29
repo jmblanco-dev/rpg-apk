@@ -52,10 +52,12 @@ Fotografía antes, cambia, fotografía el mismo punto y enseña las dos al usuar
 - **Piezas:** `PropFactory` (mallas redondeadas y cacheadas: `pine`, `dead_tree`, `crag`,
   `stump`, `reeds`, `giant_mushroom`, `painted`…). Para rellenar, `blob_lite`, `pebble` y
   `mound`: `blob` son 396 triángulos, y el doble con contorno.
-- **Lotes:** toda pieza de decorado entra en `MeshBatcher` (un `MultiMesh` por malla y
-  material, partido en celdas para que la cámara descarte; los lotes pequeños y quietos se
-  funden en una malla por celda). Lo que se mece con el viento queda sin fundir: el viento
-  toma la fase del origen de cada instancia.
+- **Lotes:** la pieza de decorado que se queda quieta entra en `MeshBatcher` (un
+  `MultiMesh` por malla y material, partido en celdas para que la cámara descarte; los
+  lotes pequeños y quietos se funden en una malla por celda). Lo que se mece con el viento
+  entra en el lote sin fundir: el viento toma la fase del origen de cada instancia. Nodo
+  propio sólo para el agua y para lo que se mueve, se usa o se esconde (las compuertas y
+  palancas del canal, una roca que se aparta).
 - **Materiales:** `ToonMaterials.vertex_colored`, `terrain` y los de viento (`Sway.GRASS`,
   `Sway.FOLIAGE`); contorno de decorado de 2,4 px. El material del lugar se apaga con la
   Penumbra y recupera el color por focos (`penumbra.gdshaderinc`, hasta cuatro a la vez).

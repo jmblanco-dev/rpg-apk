@@ -30,8 +30,10 @@ Cada una costó una versión; el porqué va con ella.
 
 - **Mezcla normal y color que contraste.** `blend_mix`, colores saturados u oscuros y un
   borde de tinta fino. Con aditivo y colores pálidos el efecto se lava sobre la hierba
-  clara (los tajos antes de la v0.88.0). El aditivo queda para cosas pequeñas sobre fondo
-  oscuro: destello de interacción, aura de conjunto, rayos de luz, estelas y proyectiles.
+  clara (los tajos antes de la v0.88.0). El aditivo queda para lo pequeño, lo que dura un
+  instante o lo que va sobre fondo oscuro: destello de interacción, aura de conjunto,
+  fogonazo de impacto (`impact_flash`), estela fantasma (`afterimage`), pilar de luz,
+  estelas, proyectiles, rayos de luz y los halos y chispas de portales y puertas.
 - **`CPUParticles3D`**, que es lo que usa todo el juego. Un emisor que nace apagado lo
   vigila solo `ParticleGuard`; si le cambias `amount` estando apagado, llama a
   `ParticleGuard.quiet(emisor)`. Sin eso, Vulkan (Android) dibuja restos de memoria: la
@@ -56,8 +58,10 @@ Cada una costó una versión; el porqué va con ella.
 - **Precalienta lo nuevo.** Cada combinación nueva de shader y estado se compila la primera
   vez que se dibuja y congela el móvil. Añádela a `ShaderPrewarm`: `_build` para efectos
   reales, `_effect_materials` para materiales que se crean bajo demanda.
-- **Respeta la calidad gráfica:** la cantidad de partículas de combate pasa por
-  `GraphicsSettings.particle_scale()` (50 / 75 / 100 %).
+- **Respeta la calidad gráfica:** `CombatFX.burst`, `streaks` y `poof` ya multiplican su
+  cantidad por `GraphicsSettings.particle_scale()` (50 / 75 / 100 %). Un emisor propio no
+  pasa por ahí: multiplica tú su `amount` si lleva muchas partículas (los pequeños, como
+  el polvo de los pasos, van con cantidad fija).
 - **El efecto vive en la escena y se libera solo** (`CombatFX._spawn`), así sobrevive a
   quien lo lanza. Lo que se repite sin parar (huellas) reutiliza un `MultiMesh`.
 
