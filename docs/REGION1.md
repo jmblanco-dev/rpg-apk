@@ -80,6 +80,8 @@ en una fogata o al morir.
   cascada), **acantilados** (la Cresta con tres subidas, el escarpe entre Ciénaga y Cascada y
   la pared de la cascada), **raíces gigantes** caídas y **zarzas** de Penumbra (hacen daño
   andando; rodando no) que cierran un atajo.
+  v1.0.1: cada camino tiene su ancho (`PATH_WIDTHS`): la llegada, la más ancha; los rodeos, más
+  estrechos; desvíos, atajos y sendas, medio borrados por la hierba.
   Desde la v0.61.0 cada cruce del río es una franja seca del ancho de lo que se pisa
   (`ForestLayout.CROSSING_HALF`: puente 1,2 m a cada lado, vados 3 m, tronco y puente de
   raíces 0,9 m). Las peñas de los acantilados (`ForestDecor.crags`) chocan con la forma de
@@ -210,7 +212,8 @@ Secundarias del final (v0.60.0, `SideQuests`):
 - `r1_lookouts` — *Los miradores de Sefi* (Sefi, tras su mapa): seis miradores
   (`SideQuests.LOOKOUTS`, `r1_look_<zona>`), cada uno con un cofre común (`c_look_<zona>`) y
   que descubre los cofres escondidos a menos de 60 m (`r1_hseen_<id>`). 240 XP, 180 de oro.
-  Desde la v0.76.1 la empieza también el primer mirador que se pisa.
+  Desde la v0.76.1 la empieza también el primer mirador que se pisa. v1.0.1: al llegar, la
+  cámara se asoma un momento (`IsoCamera.survey`); se corta si hay un enemigo delante.
 - `r1_dusk` — *La Prueba de la Penumbra* (Lumo, tras `r1_heart`): llegar al círculo del
   noroeste (`DUSK_CENTER`) y, con nivel 10 o más, tocar la piedra. Salen cinco oleadas
   (`DUSK_WAVES`) a nivel 10–12 con jefes de grupo, y los barrotes no se abren hasta acabar.
@@ -305,7 +308,8 @@ igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hue
 (`FALLS_TOP`) con un banco y un mojón y el cofre `r_millers_view` (raro); la Peña del Alba
 (`DAWN_ROCK`), con el manantial que alimenta la cascada, a la que sólo se llega por el tronco
 de `sd_falls`; el valle oculto tras una grieta de la escarpa norte (`VALE_CRACK`, tapada con
-matas) con `r_hidden_vale` (raro); cuatro miradores en loma (`LOOKOUT_HILLS`) y el de la
+matas) con `r_hidden_vale` (raro); cuatro miradores en loma (`LOOKOUT_HILLS`, cada uno
+con su planta y su pieza desde la v1.0.1: tocón, roca partida, piedra con flores y setas) y el de la
 Cresta en su cornisa (`CREST`, v1.0.1: 2,4 m sobre el río, escalera al sur junto a la fogata y
 desprendimiento de un solo sentido al este); y decorado
 sin mecánica: trigal con espantapájaros junto al molino, ceniza y tocones quemados en la

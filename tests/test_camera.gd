@@ -91,3 +91,32 @@ func test_tall_scenery_can_be_seen_through() -> void:
 	assert_eq(line.get_shader_parameter(&"cutaway"), value, "y su contorno también")
 	var grass := ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS, 0.0, false)
 	assert_true(grass.get_shader_parameter(&"cutaway") == null or (grass.get_shader_parameter(&"cutaway") as Vector4).w == 0.0, "la hierba no")
+
+
+## v1.0.1: en un mirador el encuadre se asoma hacia lo lejos y vuelve solo; con un enemigo
+## a la vista se corta.
+func test_survey_looks_out_and_comes_back() -> void:
+	var nodes := _camera()
+	var camera: IsoCamera = nodes[0]
+	var hero: FakeHero = nodes[1]
+	camera.snap_to_target()
+	var rest := camera.position.dot(camera.screen_up())
+	camera.survey(1.8)
+	for k in 90:
+		camera._physics_process(1.0 / 60.0)
+		camera._process(1.0 / 60.0)
+	assert_true(camera.position.dot(camera.screen_up()) - rest > 3.0, "se asoma")
+	assert_true(camera.size > camera.view_height * 1.05 and camera.size < camera.view_height * 1.11, "y se abre un poco (%.2f)" % camera.size)
+	for k in 300:
+		camera._physics_process(1.0 / 60.0)
+		camera._process(1.0 / 60.0)
+	assert_true(absf(camera.position.dot(camera.screen_up()) - rest) < 0.05, "vuelve al héroe")
+	assert_eq(camera.size, camera.view_height, "y a su tamaño")
+	var foe := Node3D.new()
+	hero.add_child(foe)
+	foe.position = Vector3(3, 0, 0)
+	hero.combat.target = foe
+	camera.survey(1.8)
+	camera._physics_process(1.0 / 60.0)
+	assert_eq(camera._survey_hold, 0.0, "con un enemigo delante, no")
+	_free(nodes)

@@ -76,6 +76,15 @@ const PATHS: Array = [
 	[Vector2(10, -60), Vector2(4, -72), Vector2(-1, -82), Vector2(-4, -89)],
 ]
 
+## Jerarquía de caminos (v1.0.1): cuánto mide cada uno de PATHS, en el mismo orden, respecto
+## a PATH_INNER / PATH_OUTER. El de la llegada, el más ancho; los que llevan a las higueras,
+## la cueva y el templo, enteros; los rodeos, más estrechos; desvíos, atajos y sendas, medio
+## borrados por la hierba (de TRAIL_WIDTH para abajo).
+const PATH_WIDTHS: Array[float] = [1.2, 1.0, 1.0, 0.75, 1.0, 1.0, 1.0, 0.75, 1.0, 0.6, 0.75, 0.75, 0.75, 0.75, 0.6, 0.6, 0.6, 0.6, 0.6]
+const TRAIL_WIDTH := 0.6
+## Lo más camino que llega a ser una senda: la tierra asoma entre la hierba.
+const TRAIL_WEAR := 0.5
+
 ## Río: baja del acantilado del norte y sale por el sur, entre el bosque y la aldea.
 ## v1.0: los extremos siguen más allá del borde del mapa (z ±100) hasta fuera del suelo
 ## exterior (±116): antes el agua se cortaba en recto a 4 m del borde, a la vista.
@@ -227,14 +236,29 @@ static func path_amount(x: float, z: float, wobble: float = 0.0) -> float:
 		var d := point.distance_to(glade)
 		if d < GLADE_RADIUS + 1.2:
 			amount = maxf(amount, 1.0 - smoothstep(GLADE_RADIUS - 0.4, GLADE_RADIUS + 0.6, d + wobble))
-	for path: Array in PATHS:
-		amount = maxf(amount, 1.0 - smoothstep(PATH_INNER, PATH_OUTER, polyline_distance(point, path) + wobble))
+	for i in PATHS.size():
+		amount = maxf(amount, _worn(polyline_distance(point, PATHS[i]), PATH_WIDTHS[i], wobble))
 		if amount >= 1.0:
 			break
 	return amount
 
 
-## Lo mismo, pero sólo con los tramos de `paths` (pares [a, b]) y claros de `glade_list`
+## Cuánto camino hay a `d` metros del eje de uno de ancho `width` (PATH_WIDTHS).
+static func _worn(d: float, width: float, wobble: float) -> float:
+	var amount := 1.0 - smoothstep(PATH_INNER * width, PATH_OUTER * width, d + wobble * minf(width, 1.0))
+	return amount if width > TRAIL_WIDTH else amount * TRAIL_WEAR
+
+
+## Tramos [a, b, ancho] de los caminos que pasan cerca de un rectángulo.
+static func path_segments_near(rect: Rect2, margin: float) -> Array:
+	var list: Array = []
+	for i in PATHS.size():
+		for segment: Array in segments_near(rect, [PATHS[i]], margin):
+			list.append([segment[0], segment[1], PATH_WIDTHS[i]])
+	return list
+
+
+## Lo mismo, pero sólo con los tramos de `paths` ([a, b, ancho], path_segments_near) y claros de `glade_list`
 ## que se le pasan: para el generador, que filtra primero los de su trozo.
 static func path_amount_in(point: Vector2, paths: Array, glade_list: Array, wobble: float) -> float:
 	var amount := 0.0
@@ -242,7 +266,7 @@ static func path_amount_in(point: Vector2, paths: Array, glade_list: Array, wobb
 		amount = maxf(amount, 1.0 - smoothstep(GLADE_RADIUS - 0.4, GLADE_RADIUS + 0.6, point.distance_to(glade) + wobble))
 	for segment: Array in paths:
 		var closest := Geometry2D.get_closest_point_to_segment(point, segment[0], segment[1])
-		amount = maxf(amount, 1.0 - smoothstep(PATH_INNER, PATH_OUTER, point.distance_to(closest) + wobble))
+		amount = maxf(amount, _worn(point.distance_to(closest), segment[2], wobble))
 	return amount
 
 
@@ -551,9 +575,13 @@ static func hills() -> Array[Terrace]:
 	# v1.0: cada mirador está en una loma baja con su escalera (se sube a mirar).
 	for id: StringName in LOOKOUT_HILLS:
 		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
-		var side: int = LOOKOUT_HILLS[id]
-		list.append(Terrace.make(Rect2(at.x - LOOKOUT_HILL * 0.5, at.z - LOOKOUT_HILL * 0.5, LOOKOUT_HILL, LOOKOUT_HILL), 1.3)
-			.add_stairs(side, 0.0, 1.8, 2.4))
+		var plan: Array = LOOKOUT_HILLS[id]
+		var area: Rect2 = plan[1]
+		area.position += Vector2(at.x, at.z)
+		var side: int = plan[0]
+		# La escalera, siempre a la altura del poste, aunque el llano no esté centrado en él.
+		var offset := at.x - area.get_center().x if side in [Terrace.Side.NORTH, Terrace.Side.SOUTH] else at.z - area.get_center().y
+		list.append(Terrace.make(area, LOOKOUT_HEIGHT).add_stairs(side, offset, 1.8, 2.4))
 	return list
 
 
@@ -564,18 +592,21 @@ static func hill_style(hill: Terrace) -> Dictionary:
 		return TerraceBuilder.CREST
 	if hill.height >= FALLS_TOP_HEIGHT - 0.01:
 		return TerraceBuilder.sparse_earth(1000.0, 0.0)
-	if hill.rect.size.x <= LOOKOUT_HILL + 0.01:
-		return TerraceBuilder.sparse_earth(2.2, 0.1)
+	if is_equal_approx(hill.height, LOOKOUT_HEIGHT):
+		return TerraceBuilder.lookout_earth()
 	return TerraceBuilder.EARTH
 
 
-## v1.0: miradores en loma y el lado de su escalera (el de la Ciénaga está junto
+## v1.0: miradores en loma: lado de su escalera y llano de arriba, medido desde el poste.
+## v1.0.1: cada uno con su planta; antes eran cuatro cuadrados iguales (el de la Ciénaga está junto
 ## al camino y el de la Cresta, en su cornisa).
 const LOOKOUT_HILLS := {
-	&"withered": Terrace.Side.SOUTH, &"waterfall": Terrace.Side.SOUTH, &"fig_glade": Terrace.Side.EAST,
-	&"hollow": Terrace.Side.NORTH,
+	&"withered": [Terrace.Side.SOUTH, Rect2(-3.9, -2.3, 6.4, 4.5)],
+	&"waterfall": [Terrace.Side.SOUTH, Rect2(-2.2, -4.2, 4.5, 6.5)],
+	&"fig_glade": [Terrace.Side.EAST, Rect2(-3.0, -3.0, 5.3, 5.3)],
+	&"hollow": [Terrace.Side.NORTH, Rect2(-3.4, -2.3, 5.8, 4.7)],
 }
-const LOOKOUT_HILL := 4.6
+const LOOKOUT_HEIGHT := 1.3
 ## Lo alto de la cascada (v1.0): una meseta de verdad, en el hueco entre las peñas de
 ## detrás de la pared. Se sube por el sendero del molinero (la escalera del sur, junto al
 ## lado este) y, regando el semillero, el árbol seco cae al este y hace de puente.

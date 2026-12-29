@@ -13,8 +13,8 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Fase 4: cerrada en Mac; la luz, las
    sombras y la niebla (4.7, 4.8) siguen con sus valores de antes y se ajustan en la fase 7.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
-3. Fase 5: la cornisa de la Cresta está construida. Seguir por 5.12 (otras zonas), las lomas cuadradas
-   de los miradores (5.3, LVL-07), la escalera del molinero (5.5) y los caminos (5.11, LVL-04).
+3. Fase 5: cerrada en Mac. Queda LVL-08 (un foco de luz por sala en cueva y templo), que va con la luz
+   de la fase 7. Seguir por la fase 6, empezando por capturar cada pantalla en 16:9, 20:9 y 4:3.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
 
@@ -284,17 +284,17 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
 | 5.1 | Propuesta técnica y visual para la Cresta | brilloria-level-design | Validado técnicamente |
-| 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | En implementación (Cresta hecha; faltan otras zonas, 5.12) |
-| 5.3 | Miradores | brilloria-level-design | En implementación (Cresta hecho; quedan cuatro lomas cuadradas y la apertura de cámara, LVL-02) |
+| 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | Validado técnicamente (Cresta y lomas; el bosque sigue llano entre ellas) |
+| 5.3 | Miradores | brilloria-level-design | Validado técnicamente |
 | 5.4 | Acantilados que separen niveles | brilloria-level-design | En implementación (pared del río en la Cresta) |
-| 5.5 | Escaleras integradas en el terreno | brilloria-level-design | En implementación (Cresta; falta la del molinero, LVL-03) |
-| 5.6 | Conexiones entre alturas | brilloria-level-design | Pendiente |
+| 5.5 | Escaleras integradas en el terreno | brilloria-level-design | Validado técnicamente |
+| 5.6 | Conexiones entre alturas | brilloria-level-design | Validado técnicamente (sin conexiones nuevas: subir y bajar de cada altura, comprobado) |
 | 5.7 | Pendientes de descenso naturales | brilloria-level-design | Validado técnicamente (derrame en arco en todas; canto rodado en la Cresta) |
 | 5.8 | Deslizamientos de un solo sentido | brilloria-level-design | Validado técnicamente (cápsula simulada) |
-| 5.9 | Rutas alternativas y exploración | brilloria-level-design | Pendiente |
-| 5.10 | Colisiones y navegación | brilloria-level-design | Pendiente |
-| 5.11 | Composición de caminos | brilloria-level-design | Pendiente |
-| 5.12 | Extender a otras zonas | brilloria-level-design | Pendiente |
+| 5.9 | Rutas alternativas y exploración | brilloria-level-design | Validado técnicamente (sendas legibles; sin contenido nuevo) |
+| 5.10 | Colisiones y navegación | brilloria-level-design | Validado técnicamente (cápsula simulada y trazado) |
+| 5.11 | Composición de caminos | brilloria-level-design | Validado técnicamente |
+| 5.12 | Extender a otras zonas | brilloria-level-design | Validado técnicamente (miradores, molinero y caminos) |
 
 ### 5.1 · Propuesta para la Cresta: la cornisa del río
 
@@ -331,9 +331,35 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
   simulada con las colisiones reales: mismos resultados que el prototipo.
 - **Coste** (Mac, una medida; antes → ahora): pie, 82 330 → 87 878 triángulos y 107+17 → 105+18
   llamadas; arriba, 70 291 → 83 063 y 81+18 → 89+18; pendiente, 65 934 → 81 504 y 94+20 → 108+21; grupo de
-  5 junto a la cornisa, 87 870 → 96 670 y 135+20 → 128+22 (entre 150 y 151: en el tope). El sitio del
+  5 junto a la cornisa, 87 870 → 96 670 y 135+20 → 128+22 (150–151 sin el HUD: con sus unas 30, cerca de 180;
+  antes, 185). El sitio del
   mirador antiguo ya pasaba de 100 000 (106 701) y queda en 104 002: fase 8.
 - **Sin verificar**: jugarlo a mano y en un Android.
+
+### 5.3, 5.5, 5.6 y 5.9–5.12 · Miradores, escalera del molinero y caminos
+
+- **Miradores (LVL-02, LVL-07)**: eran cuatro tartas cuadradas con la misma base de losas grises. Cada una
+  tiene ahora su planta (`LOOKOUT_HILLS`), borde a ondas y pieza propia (`SideProps._lookout_mark`). Al
+  descubrirlo, la cámara sube 4 m y se abre un 10 % durante 1,8 s (`IsoCamera.survey`); no quita el
+  control y se corta con un enemigo delante. Mismos puntos, cofres e ids.
+- **Escalera del molinero (LVL-03)**: la peña que tapaba el tramo alto es más pequeña y se aparta. Los
+  peldaños ya eran los de las lomas.
+- **Caminos (LVL-04)**: ancho por camino (`PATH_WIDTHS`), también en el minimapa y el mapa. Las sendas
+  dejan ver la hierba. El camino del molino acaba en un cargadero con carretilla y sacos.
+- **Copas (LVL-05)**: 5,5 m sin árboles por delante de cada campamento.
+- **Archivos**: `forest_layout.gd`, `side_quests.gd`, `terrace_builder.gd`, `forest_decor.gd`,
+  `forest_builder.gd`, `side_props.gd`, `iso_camera.gd`, `world_map.gd` y tres archivos de prueba.
+- **Capturas**: [miradores](visual-progress/fase-5/4-miradores.jpg), [molinero y sendas](visual-progress/fase-5/5-molinero-y-sendas.jpg),
+  [planta](visual-progress/fase-5/6-planta-caminos.jpg). También en gris, en Baja y con Vulkan.
+- **Pruebas**: 513 unitarias (dos nuevas), prueba del juego y trazado (0 problemas) en verde. Cápsula simulada
+  en las cuatro lomas: la escalera sube, los bordes paran por dentro y por fuera, el enemigo no sube.
+- **Coste** (Mac, una medida; antes → ahora, triángulos y llamadas visibles + sombras): Marchito 61 289 → 61 710
+  y 93+15 → 93+13; Cascada 52 484 → 58 444 y 93+24 → 98+24; Claro 66 533 → 73 787 y 90+18 → 99+20;
+  Hondonada 72 693 → 86 458 y 88+17 → 114+17 (la cámara asomada enseña las setas); molinero 95 443 → 94 301 y
+  122+33 → 117+33. Con las unas 30 del HUD (las herramientas no lo cuentan), pasan de 150 el
+  molinero (180; antes 185), la Hondonada (161; antes 135), la Cascada (152; antes 147) y, en la Cresta, la
+  pendiente (159; antes 144) y su pie (153; antes 154): fase 8.
+- **Sin verificar**: el movimiento de la cámara jugando, y todo en un Android.
 
 ## Fase 6 · UI/UX
 

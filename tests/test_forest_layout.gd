@@ -242,3 +242,17 @@ func _shared_diagonal(colors: PackedColorArray) -> Array:
 	var shared := uses.keys().filter(func(index: int) -> bool: return uses[index] == 2)
 	shared.sort()
 	return shared
+
+
+## v1.0.1: cada camino tiene su ancho; la llegada es el más ancho y los atajos, sendas.
+func test_paths_have_a_hierarchy() -> void:
+	assert_eq(ForestLayout.PATH_WIDTHS.size(), ForestLayout.PATHS.size(), "un ancho por camino")
+	assert_eq(ForestLayout.PATH_WIDTHS[0], ForestLayout.PATH_WIDTHS.max(), "el de la llegada, el más ancho")
+	var arrival: Vector2 = (ForestLayout.PATHS[0][2] + ForestLayout.PATHS[0][3]) * 0.5
+	var trail: Vector2 = (ForestLayout.PATHS[14][2] + ForestLayout.PATHS[14][3]) * 0.5
+	assert_true(ForestLayout.path_amount(arrival.x, arrival.y) > 0.95)
+	assert_true(absf(ForestLayout.path_amount(trail.x, trail.y) - ForestLayout.TRAIL_WEAR) < 0.02, "la senda, a medio borrar")
+	# Lo que usa el generador por trozos coincide con la cuenta entera.
+	for at: Vector2 in [arrival, trail, trail + Vector2(0.7, 0.4)]:
+		var near := ForestLayout.path_segments_near(Rect2(at - Vector2.ONE, Vector2.ONE * 2.0), 3.0)
+		assert_true(absf(ForestLayout.path_amount_in(at, near, [], 0.0) - ForestLayout.path_amount(at.x, at.y)) < 0.01)

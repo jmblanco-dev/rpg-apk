@@ -37,6 +37,11 @@ var _trauma: float = 0.0
 var _zoom := 0.0
 var _zoom_target := 0.0
 var _zoom_hold := 0.0
+## Vistazo (v1.0.1, `survey`): metros que el encuadre sube por la pantalla y cuánto queda.
+const SURVEY_REACH := 4.0
+const SURVEY_OPEN := 0.1
+var _survey := 0.0
+var _survey_hold := 0.0
 
 
 func _ready() -> void:
@@ -66,20 +71,26 @@ func punch(amount: float, hold: float = 0.35) -> void:
 	_zoom_hold = maxf(_zoom_hold, hold)
 
 
+## Desde un mirador: el encuadre se asoma un momento hacia lo lejos y se abre un poco. Se
+## corta en cuanto hay un enemigo a la vista del héroe; el jugador no pierde el control.
+func survey(hold: float = 1.8) -> void:
+	_survey_hold = hold
+
+
 func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.01)
 	if _zoom_hold > 0.0:
 		_zoom_hold -= real
 		if _zoom_hold <= 0.0:
 			_zoom_target = 0.0
-	if _zoom == _zoom_target and _zoom == 0.0:
+	if _zoom == _zoom_target and _zoom == 0.0 and _survey == 0.0 and size == view_height:
 		return
 	# Entra deprisa y sale despacio.
 	var sharp := 14.0 if _zoom_target > _zoom else 3.5
 	_zoom = lerpf(_zoom, _zoom_target, 1.0 - exp(-sharp * real))
 	if absf(_zoom - _zoom_target) < 0.001:
 		_zoom = _zoom_target
-	size = view_height * (1.0 - _zoom)
+	size = view_height * (1.0 - _zoom + SURVEY_OPEN * _survey)
 
 
 func _physics_process(delta: float) -> void:
@@ -87,7 +98,14 @@ func _physics_process(delta: float) -> void:
 		return
 	var desired_ahead := (ahead_offset() + framing_offset()).limit_length(4.6 if _boss_target() else 3.6)
 	_look_ahead_offset = _look_ahead_offset.lerp(desired_ahead, 1.0 - exp(-2.5 * delta))
-	_focus = _focus.lerp(target.global_position + _look_ahead_offset, 1.0 - exp(-follow_sharpness * delta))
+	_survey_hold = maxf(0.0, _survey_hold - delta)
+	if framing_offset() != Vector3.ZERO:
+		_survey_hold = 0.0
+	_survey = lerpf(_survey, 1.0 if _survey_hold > 0.0 else 0.0, 1.0 - exp(-3.0 * delta))
+	if _survey_hold <= 0.0 and _survey < 0.002:
+		_survey = 0.0
+	var ahead := _look_ahead_offset + screen_up() * SURVEY_REACH * _survey
+	_focus = _focus.lerp(target.global_position + ahead, 1.0 - exp(-follow_sharpness * delta))
 	_place()
 	_apply_shake(delta)
 

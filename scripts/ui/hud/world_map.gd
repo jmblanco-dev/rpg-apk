@@ -226,11 +226,13 @@ static func fit_scale(axes: Array[Vector3], half: Vector2, room: float) -> float
 
 ## Caminos, río, acantilados y raíces del bosque de la región 1 (mapa grande y viaje).
 static func draw_forest_layout(canvas, to_map: Callable, scale: float, path_color: Color) -> void:
-	for path: Array in ForestLayout.PATHS:
+	for i in ForestLayout.PATHS.size():
+		var path: Array = ForestLayout.PATHS[i]
+		var width := ForestLayout.PATH_WIDTHS[i]
 		var line := PackedVector2Array()
 		for point: Vector2 in path:
 			line.append(to_map.call(Vector3(point.x, 0, point.y)))
-		canvas.draw_polyline(line, path_color, maxf(3.0, 2.4 * scale), true)
+		canvas.draw_polyline(line, path_color, maxf(3.0, 2.4 * scale) * width, true)
 	var river := PackedVector2Array()
 	for point: Vector2 in ForestLayout.RIVER:
 		river.append(to_map.call(Vector3(point.x, 0, point.y)))

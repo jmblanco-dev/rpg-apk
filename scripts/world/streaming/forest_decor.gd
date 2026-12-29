@@ -49,6 +49,8 @@ const OUTER := 16.0
 ## Distancia mínima de un árbol al centro de un camino (lado de la cámara / lado lejano).
 const PATH_ROOM_NEAR := 3.6
 const PATH_ROOM_FAR := 2.5
+## Lo mismo por delante (hacia la cámara) del centro de un campamento.
+const CAMP_ROOM_NEAR := 5.5
 ## Paso de las rocas de los acantilados y de la hilera del borde.
 const CLIFF_STEP := 1.8
 const EDGE_STEP := 1.3
@@ -96,6 +98,7 @@ var _meshes: Dictionary = {}
 var _soups: Dictionary = {}
 var _shapes: Dictionary = {}
 var _reserved: Array[Vector2] = []
+var _camps: Array = []  # centros de los campamentos (Vector2)
 var _avoid: Array = []  # [centro Vector2, radio]: nada de árboles (aldea, estanque, puertas…)
 var _channel: Array = []  # tramos [a, b] del canal de la cascada
 var _bloom_centers: Array = []  # [centro Vector2, radio menor, radio mayor]
@@ -145,6 +148,9 @@ func prepare() -> void:
 	for point in ForestLayout.reserved_points():
 		_reserved.append(Vector2(point.x, point.z))
 	var village: Array = RegionOne.ZONES[&"village"]
+	_camps = []
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
+		_camps.append(_flat(camp["at"]))
 	_avoid = [
 		[_flat(village[1]), float(village[2]) + 1.0],
 		[_flat(RegionOne.POOL), 7.0],
@@ -201,7 +207,7 @@ func build(coord: Vector2i) -> Dictionary:
 	var ctx := {
 		"rect": rect,
 		"noise": noise,
-		"paths": ForestLayout.segments_near(rect, ForestLayout.PATHS, 2.5),
+		"paths": ForestLayout.path_segments_near(rect, 3.0),
 		# La curva dibujada del cauce (v0.63.1), no la polilínea: así la arena llega al agua.
 		"river": ForestLayout.segments_near(rect, [ForestLayout.river_curve()], ForestLayout.RIVER_WIDTH + 3.0),
 		"stream": ForestLayout.segments_near(rect, [RegionOne.FALL_STREAM], 3.0),
@@ -209,6 +215,7 @@ func build(coord: Vector2i) -> Dictionary:
 		"roots": _near_pairs(rect, ForestLayout.ROOTS + ForestLayout.gate_pairs(), 3.0),
 		"channel": _near_pairs(rect, _channel, 3.0),
 		"glades": _near_points(rect, ForestLayout.glades(), ForestLayout.GLADE_RADIUS + 2.0),
+		"camps": _near_points(rect, _camps, CAMP_ROOM_NEAR),
 		"reserved": _near_points(rect, _reserved, 4.0),
 		"batches": {},
 		"blooms": {},
@@ -479,6 +486,11 @@ func _free_for_tree(ctx: Dictionary, point: Vector2) -> bool:
 			return false
 	for spot: Vector2 in ctx["reserved"]:
 		if point.distance_squared_to(spot) < 10.24:
+			return false
+	# v1.0.1: tampoco delante de un campamento: la copa taparía al enemigo y su aviso.
+	for camp: Vector2 in ctx["camps"]:
+		var ahead := point - camp
+		if ahead.x + ahead.y > 0.0 and ahead.length_squared() < CAMP_ROOM_NEAR * CAMP_ROOM_NEAR:
 			return false
 	for area: Array in _avoid:
 		if point.distance_to(area[0]) < float(area[1]):

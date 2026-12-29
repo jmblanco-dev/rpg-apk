@@ -625,8 +625,8 @@ func paint_map(terrain: MapTerrain) -> void:
 	var walk := [MapTerrain.Cell.GROUND, MapTerrain.Cell.WATER]
 	for glade: Vector2 in ForestLayout.glades():
 		terrain.stamp_circle(glade, ForestLayout.GLADE_RADIUS, MapTerrain.Cell.PATH, land)
-	for path: Array in ForestLayout.PATHS:
-		terrain.stamp_line(path, (ForestLayout.PATH_INNER + ForestLayout.PATH_OUTER), MapTerrain.Cell.PATH, walk)
+	for i in ForestLayout.PATHS.size():
+		terrain.stamp_line(ForestLayout.PATHS[i], (ForestLayout.PATH_INNER + ForestLayout.PATH_OUTER) * ForestLayout.PATH_WIDTHS[i], MapTerrain.Cell.PATH, walk)
 	# Cruces del río (puentes, vados, troncos, raíces): una franja pisable de orilla a orilla.
 	for entry: Array in ForestLayout.crossings():
 		var across: Vector2 = (entry[2] as Vector2).orthogonal() * ForestLayout.CROSSING_REACH
@@ -866,6 +866,9 @@ func _build_waterfall() -> void:
 			elif side > 0.0 and k == 1:
 				# Ésta tapa el fondo del hueco desde la cámara: se quita con el héroe dentro.
 				_grotto_occluders.append(_loose_cliff_rock(rock_at, 3.2 - k * 0.3))
+			elif side < 0.0 and k == 2:
+				# v1.0.1: tapaba media escalera del molinero (y al héroe en ella).
+				_add_cliff_rock(rock_at + Vector3(0.7, 0, 0.3), 1.5)
 			else:
 				_add_cliff_rock(rock_at, 3.2 - k * 0.3)
 	_curtain = MeshInstance3D.new()
@@ -1444,6 +1447,17 @@ func _build_mill_house() -> void:
 		var sack := at + Vector3(size.x * 0.5 + 0.55, 0.0, -1.5 + i * 0.55)
 		_put(PropFactory.blob_lite(i % 4, 0.1), sack + Vector3(0, 0.32, 0), Vector3(0.5, 0.64, 0.46), Color(0.86, 0.78, 0.6), i * 0.8)
 	_put(PropFactory.trunk(), at + Vector3(-size.x * 0.5 - 0.25, 0.6, 0.8), Vector3(1.1, 0.2, 1.1), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(0, 0, 1.3))
+	# v1.0.1: el camino de la Ciénaga acaba en el cargadero del molino (antes, en un borde
+	# redondo en medio de la hierba): una carretilla con sacos y dos cajas.
+	var dock := Vector3(32.6, 0, -71.4)
+	_put(PropFactory.box(), dock + Vector3(0, 0.5, 0), Vector3(1.0, 0.14, 1.7), _vary(wood, 0.03), 0.5)
+	for side: float in [-1.0, 1.0]:
+		_put(PropFactory.trunk(), dock + Basis(Vector3.UP, 0.5) * Vector3(side * 0.6, 0.34, -0.3), Vector3(0.34, 0.1, 0.34), Color(0.36, 0.26, 0.2), 0.5, true, Vector3(0, 0, PI * 0.5))
+	for i in 2:
+		_put(PropFactory.blob_lite(i, 0.1), dock + Basis(Vector3.UP, 0.5) * Vector3(0.05, 0.82, -0.4 + i * 0.75), Vector3(0.48, 0.36, 0.42), Color(0.86, 0.78, 0.6), i * 0.8)
+	_put(PropFactory.box(), dock + Vector3(1.5, 0.3, 0.3), Vector3(0.6, 0.6, 0.6), _vary(wood, 0.03), 0.9)
+	_add_obstacle(dock, 0.9, 2.0)
+	_add_obstacle(dock + Vector3(1.5, 0, 0.3), 0.45, 2.0)
 	_collider(at, Vector3(size.x + 0.3, 3.0, size.y + 0.3))
 	_mill_dust = _make_particles(10, 1.6, Color(0.96, 0.93, 0.85), 0.08)
 	_mill_dust.position = at + Vector3(size.x * 0.5 + 0.3, 0.6, -0.4)

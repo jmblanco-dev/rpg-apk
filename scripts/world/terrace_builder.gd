@@ -63,6 +63,16 @@ static func sparse_earth(spacing: float, tufts: float) -> Dictionary:
 	return style
 
 
+## Las lomas de los miradores (v1.0.1): esquinas anchas y borde a ondas, para que no sean
+## una tarta cuadrada.
+static func lookout_earth() -> Dictionary:
+	var style := sparse_earth(2.2, 0.1)
+	style["corner"] = 1.7
+	style["wave"] = 0.5
+	style["skirt"] = 0.5
+	return style
+
+
 static var _log_mesh: CylinderMesh
 static var _spike_mesh: CylinderMesh
 
@@ -329,11 +339,12 @@ static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: R
 		[-0.06, talud, 0.28, side.darkened(0.2)],
 	]
 	var outline := area.grow(RIM_GROW)
-	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * RIM_CORNER + TAU * RIM_CORNER
+	var corner: float = style.get("corner", RIM_CORNER)
+	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * corner + TAU * corner
 	var count := maxi(24, int(perimeter / 0.42))
 	var points: Array = []
 	for k in count:
-		var sample: Array = _rounded(outline, RIM_CORNER, perimeter * k / count)
+		var sample: Array = _rounded(outline, corner, perimeter * k / count)
 		var flat: Vector2 = sample[0]
 		var normal: Vector2 = sample[1]
 		var open := _open_weight(terrace, flat, normal)
@@ -594,11 +605,12 @@ static func _dress(terrace: Terrace, kit: Dictionary) -> void:
 	var talud: float = float(style["talud"]) * h
 	var earth: bool = style.has("grass")
 	var outline := terrace.rect.grow(RIM_GROW)
-	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * RIM_CORNER + TAU * RIM_CORNER
+	var corner: float = style.get("corner", RIM_CORNER)
+	var perimeter := 2.0 * (outline.size.x + outline.size.y) - 8.0 * corner + TAU * corner
 	var plants: Array = kit["plants"]
 	var s := rng.randf() * 0.5
 	while s < perimeter:
-		var sample: Array = _rounded(outline, RIM_CORNER, s)
+		var sample: Array = _rounded(outline, corner, s)
 		var flat: Vector2 = sample[0]
 		var normal: Vector2 = sample[1]
 		s += rng.randf_range(0.42, 0.8) * float(style.get("spacing", 1.0))

@@ -165,6 +165,9 @@ func _find_lookout(id: StringName) -> void:
 	var name: String = LOOKOUTS[id][0]
 	Sfx.play(Sfx.UI_TAP)
 	director.hud.show_toast("Mirador de Sefi: %s" % name, Color(0.55, 0.8, 1.0), 2.4)
+	var view := director.get_viewport().get_camera_3d() as IsoCamera
+	if view:
+		view.survey()
 	var flag: Node3D = built.lookouts.get(id)
 	if flag:
 		flag.create_tween().tween_property(flag, "rotation:y", flag.rotation.y + TAU, 0.8).set_trans(Tween.TRANS_BACK)

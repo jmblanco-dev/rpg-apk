@@ -231,11 +231,7 @@ static func _lookout(forest: ForestBuilder, built: Built, id: StringName) -> voi
 	var at: Vector3 = SideQuests.LOOKOUTS[id][1]
 	# v1.0: en lo alto de su loma (ForestLayout.hills).
 	at.y = Ground.height_at(at)
-	# Montículo de piedras planas (se sube andando: sin colisión) y un poste con cinta.
-	for k in 5:
-		var angle := TAU * k / 5.0 + 0.4
-		forest._put(PropFactory.flagstone(), at + Vector3(cos(angle), 0, sin(angle)) * 1.1 + Vector3(0, 0.06, 0), Vector3(0.9, 0.5, 0.9), forest._vary(CANAL_STONE, 0.05), angle, false)
-	forest._put(PropFactory.blob_lite(2, 0.18), at + Vector3(-0.5, 0.3, -0.6), Vector3(0.7, 0.6, 0.6), forest._vary(CANAL_STONE, 0.04))
+	_lookout_mark(forest, at, id)
 	forest._put(PropFactory.trunk(), at + Vector3(-0.5, 0.6, -0.6), Vector3(0.09, 2.2, 0.09), LOOKOUT_POST)
 	var flag := MeshInstance3D.new()
 	flag.name = "Lookout_%s" % id
@@ -250,6 +246,38 @@ static func _lookout(forest: ForestBuilder, built: Built, id: StringName) -> voi
 	forest.add_child(flag)
 	forest._add_obstacle(at + Vector3(-0.5, 0, -0.6), 0.4, 2.0)
 	built.lookouts[id] = flag
+
+
+## Lo que distingue a cada mirador (v1.0.1), detrás del poste para no tapar al héroe. Antes
+## eran seis corros iguales de losas grises.
+static func _lookout_mark(forest: ForestBuilder, at: Vector3, id: StringName) -> void:
+	var back := at + Vector3(-1.5, 0, -1.3)
+	match id:
+		&"withered":
+			# Un tocón enorme: el árbol viejo del bosque.
+			forest._put(PropFactory.stump(), back, Vector3.ONE * 2.1, Color.WHITE, 0.6)
+			forest._add_obstacle(back, 0.9, 2.0)
+		&"waterfall":
+			# Una roca partida en dos.
+			forest._put(PropFactory.boulder(0), back + Vector3(-0.35, 0.35, 0.3), Vector3(0.85, 1.3, 0.7), forest._vary(CANAL_STONE, 0.04), 0.4)
+			forest._put(PropFactory.boulder(2), back + Vector3(0.55, 0.2, -0.75), Vector3(0.7, 0.8, 0.6), forest._vary(CANAL_STONE, 0.04), 1.9)
+			forest._add_obstacle(back, 0.9, 2.0)
+		&"fig_glade":
+			# Un corro de flores al pie de una piedra con musgo.
+			forest._put(PropFactory.boulder(1), back + Vector3(0, 0.15, 0), Vector3(0.75, 0.6, 0.65), forest._vary(CANAL_STONE, 0.04), 0.8)
+			for k in 9:
+				var angle := TAU * k / 9.0
+				forest._put(PropFactory.flower(), back + Vector3(cos(angle), 0, sin(angle)) * (0.95 + 0.15 * (k % 2)), Vector3.ONE * 1.2, [Color(1.0, 0.86, 0.4), Color(0.95, 0.55, 0.62)][k % 2], angle, false)
+			forest._add_obstacle(back, 0.7, 2.0)
+		&"hollow":
+			# Dos setas gigantes, como las de la Hondonada.
+			forest._put(PropFactory.giant_mushroom(Color(0.5, 0.42, 0.85)), back, Vector3.ONE * 0.9, Color.WHITE, 0.3)
+			forest._put(PropFactory.toadstool(Color(0.5, 0.42, 0.85)), back + Vector3(0.9, 0, -0.5), Vector3.ONE * 1.3, Color.WHITE, 1.2)
+			forest._add_obstacle(back, 0.5, 2.0)
+	# Cantos que calzan el poste, en todos.
+	for k in 3:
+		var angle := TAU * k / 3.0 + 0.4
+		forest._put(PropFactory.pebble(k), at + Vector3(-0.5 + cos(angle) * 0.22, 0.06, -0.6 + sin(angle) * 0.22), Vector3(0.22, 0.2, 0.2), forest._vary(CANAL_STONE, 0.05), angle)
 
 
 # --- Círculo de la Penumbra ----------------------------------------------------------------

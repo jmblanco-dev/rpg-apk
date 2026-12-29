@@ -162,7 +162,8 @@ func test_lookouts_sit_on_hills() -> void:
 	for id: StringName in ForestLayout.LOOKOUT_HILLS:
 		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
 		assert_eq(Ground.height_at(at), 1.3, "%s: el mirador está en lo alto" % id)
-		var foot := at + Vector3(ForestLayout.LOOKOUT_HILL * 0.5 + 0.5, 0, ForestLayout.LOOKOUT_HILL * 0.5 + 0.5)
+		assert_eq(Ground.height_at(RegionOne.CHESTS[SideQuests.lookout_chest(id)][2]), 1.3, "%s: su cofre, también" % id)
+		var foot := at + Vector3(2.8, 0, 2.8)
 		assert_true(Vector2(foot.x - at.x, foot.z - at.z).length() > SideQuests.LOOKOUT_RADIUS, "%s: desde el pie no cuenta" % id)
 	Ground.reset()
 
