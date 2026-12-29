@@ -62,6 +62,10 @@ const REGION_OBJECTIVES := {
 }
 ## Plaza en calma: sólo muñecos.
 const PLAZA_OBJECTIVE := "Prueba tus golpes en los muñecos"
+## v1.0, con el capítulo 1 acabado y sin misión que seguir: en la Plaza, el altar; y en una
+## región de la que sólo está la llegada (WorldRegions.is_preview), la vuelta.
+const ALTAR_OBJECTIVE := "Elige destino en el altar de portales"
+const PREVIEW_OBJECTIVE := "Vuelve a la Plaza por el portal"
 const DUMMY_SCENE := preload("res://scenes/enemies/training_dummy.tscn")
 ## Segundos antes de empezar las misiones (que se vea la escena primero).
 const QUEST_DELAY := 1.2
@@ -465,6 +469,7 @@ func _place_secrets() -> void:
 
 ## Seguimiento: el paso de la misión seguida; sin misión, el jefe o limpiar la arena.
 func _refresh_objective() -> void:
+	_shows_diary = false
 	var quest := story.tracked() if story else null
 	var objective := story.current_objective(quest) if quest else null
 	if objective:
@@ -473,10 +478,47 @@ func _refresh_objective() -> void:
 		hud.show_objective("Derrota: %s" % boss.data.display_name, "")
 	elif in_prologue:
 		hud.show_objective(PROLOGUE_OBJECTIVE, "")
-	elif REGION_OBJECTIVES.has(location):
-		hud.show_objective(REGION_OBJECTIVES[location], "")
 	else:
-		hud.show_objective(PLAZA_OBJECTIVE, "")
+		hud.show_objective(idle_objective(), "")
+		_shows_diary = _diary_is_objective()
+
+
+## El objetivo cuando no se sigue ninguna misión. Con el capítulo 1 acabado (v1.0) dice
+## algo que hacer en vez de «explora»: en el Bosque, el Diario con su cifra y la meta que
+## viene; en la Plaza, el altar; y en las Dunas, mientras sólo esté la llegada, la vuelta.
+func idle_objective() -> String:
+	if location == WorldRegions.DUNES_LOCATION and WorldRegions.is_preview(WorldRegions.DUNES) and not WorldRegions.is_restored(story, WorldRegions.DUNES):
+		return PREVIEW_OBJECTIVE
+	if _diary_is_objective():
+		var percent := RegionCompletion.percent_now(story, player.progression, region.state if region else null)
+		return RegionCompletion.objective_text(percent, RegionCompletion.claimable(player.progression, percent).size())
+	if REGION_OBJECTIVES.has(location):
+		return REGION_OBJECTIVES[location]
+	return ALTAR_OBJECTIVE if WorldRegions.is_restored(story, WorldRegions.FOREST) else PLAZA_OBJECTIVE
+
+
+func _diary_is_objective() -> bool:
+	return location == RegionOne.FOREST and WorldRegions.is_restored(story, WorldRegions.FOREST)
+
+
+## El Diario cambia con cofres, esquirlas y fogatas, que no son pasos de misión. Mientras
+## es lo que se enseña, el objetivo se rehace al cambiar la historia: una vez por fotograma
+## como mucho, y nunca en una escena que se está cerrando.
+var _shows_diary := false
+var _objective_queued := false
+
+
+func _queue_objective_refresh() -> void:
+	if not _shows_diary or _objective_queued or not is_inside_tree():
+		return
+	_objective_queued = true
+	_flush_objective.call_deferred()
+
+
+func _flush_objective() -> void:
+	_objective_queued = false
+	if is_inside_tree() and _world_ready:
+		_refresh_objective()
 
 
 # --- Historia -----------------------------------------------------------------------------
@@ -487,6 +529,7 @@ func _connect_story() -> void:
 	story.quest_progressed.connect(func(_quest: QuestData) -> void: _refresh_objective())
 	story.quest_completed.connect(_on_quest_completed)
 	story.changed.connect(_refresh_world)
+	story.changed.connect(_queue_objective_refresh)
 	player.skills.skill_started.connect(func(_skill: WeaponSkill, slot: PlayerSkill.Slot) -> void:
 		story.notify(QuestObjective.Type.USE_SKILL, &"main" if slot == PlayerSkill.Slot.MAIN else &"secondary"))
 	# Misiones que ya estaban en curso: se rehace lo del mundo sin repetir diálogos.
@@ -580,13 +623,25 @@ func _on_quest_completed(quest: QuestData) -> void:
 		await _first_light(_last_kill_position)
 		if not is_inside_tree():
 			return
-	hud.play_dialogue(quest.outro)
+	hud.play_dialogue(outro_of(quest))
 	_refresh_objective()
 	GameSession.save_now()
 	if quest.id == StoryProgress.PROLOGUE_END:
 		_leave_prologue()
 	elif region:
 		region.after_quest_completed(quest)
+
+
+## Las frases de cierre de una misión. La llegada a las Dunas es donde se acaba la historia
+## de momento: ahí Lumo añade lo que queda por hacer en el Bosque (v1.0).
+func outro_of(quest: QuestData) -> Array[DialogueLine]:
+	if quest.id != ChapterFinale.LAST_QUEST:
+		return quest.outro
+	var lines: Array[DialogueLine] = quest.outro.duplicate()
+	var reminder := ChapterFinale.forest_reminder(story, player.progression)
+	if reminder != "":
+		lines.append(DialogueLine.make(StorySpeakers.LUMO, reminder))
+	return lines
 
 
 ## Lo que un paso cambia en el mundo (que aparezca el jefe, se encienda el portal…).

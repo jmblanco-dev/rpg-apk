@@ -1031,3 +1031,45 @@ func test_epic_chest_matches_worn_style() -> void:
 		for i in 10:
 			var drop := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng, [], style)
 			assert_eq(int(drop.gear[0].weapon.style), int(style), "estilo %d" % style)
+
+
+## v1.0: al cerrar la llegada a las Dunas (donde se acaba la historia de momento), Lumo
+## recuerda lo que queda en el Bosque: sólo lo que falte, y por este orden.
+func test_lumo_reminds_only_what_is_left_in_the_forest() -> void:
+	var story := _state().story
+	assert_eq(ChapterFinale.forest_reminder(story, null), ChapterFinale.REMINDER_DRAGON, "sin calmar al Draco: el latido bajo el templo")
+	story.profile.story["done"]["r1_dragon"] = true
+	assert_eq(ChapterFinale.forest_reminder(story, null), ChapterFinale.REMINDER_DUSK, "con el Draco calmado: la Prueba de la Penumbra")
+	story.profile.story["done"]["r1_dusk"] = true
+	assert_eq(ChapterFinale.forest_reminder(story, null), ChapterFinale.REMINDER_DIARY, "con las dos hechas: el Diario")
+	assert_eq(ChapterFinale.forest_reminder(null, null), "", "sin historia no añade nada")
+	var texts := [ChapterFinale.REMINDER_DRAGON, ChapterFinale.REMINDER_DUSK, ChapterFinale.REMINDER_DIARY]
+	for text: String in texts:
+		assert_true(text.begins_with("Mientras, ") and text.length() <= 90, "una frase corta que sigue a «Volveremos…»: %s" % text)
+		assert_eq(texts.count(text), 1, "tres frases distintas")
+
+
+## v1.0: con el capítulo acabado y sin misión, el objetivo del Bosque es el Diario: su cifra
+## y la meta que viene. Con un premio sin recoger lo dice, y al 100 % pone «completo».
+func test_diary_objective_names_the_next_goal() -> void:
+	assert_eq(RegionCompletion.objective_text(0, 0), "Diario del Bosque: 0 %\npremio al 50 %")
+	assert_eq(RegionCompletion.objective_text(62, 0), "Diario del Bosque: 62 %\npremio al 75 %")
+	assert_eq(RegionCompletion.objective_text(75, 0), "Diario del Bosque: 75 %\npremio al 100 %", "la meta ya alcanzada no se repite")
+	assert_eq(RegionCompletion.objective_text(62, 1), "Diario del Bosque: 62 %\npremio por recoger")
+	assert_eq(RegionCompletion.objective_text(100, 1), "Diario del Bosque: 100 %\npremio por recoger")
+	assert_eq(RegionCompletion.objective_text(100, 0), "Diario del Bosque: completo")
+	# En el recuadro del objetivo: dos líneas, la cifra arriba y el premio debajo.
+	var tracker := QuestTracker.new()
+	for text: String in [RegionCompletion.objective_text(5, 0), RegionCompletion.objective_text(75, 0), RegionCompletion.objective_text(100, 1)]:
+		tracker.set_objective(text)
+		assert_eq(Array(tracker.layout_lines()[0]), Array(text.split("\n")), "cada mitad en su línea")
+	tracker.free()
+	var state := _state()
+	var story := state.story
+	var before := RegionCompletion.percent_now(story, null)
+	assert_eq(before, RegionCompletion.percent(RegionCompletion.entries(story, state, null)), "la misma cifra que enseña el Diario")
+	for index in RegionOne.FIGS.size():
+		state.restore_fig(index)
+	assert_true(RegionCompletion.percent_now(story, null) > before, "sube con lo que se hace en el bosque")
+	assert_eq(RegionCompletion.percent_now(story, null, state), RegionCompletion.percent_now(story, null), "con el estado de la región o sin él")
+	assert_eq(RegionCompletion.percent_now(null, null), 0)

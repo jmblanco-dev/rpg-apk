@@ -28,6 +28,27 @@ const LUMO_LINES := [
 	"Da igual. El altar de portales de la aldea ya lleva a las Dunas Doradas. ¿Vamos?",
 ]
 
+## v1.0: la llegada a las Dunas («El sol que se enfría») es donde se acaba la historia de
+## momento. Al cerrarla, Lumo recuerda lo que queda en el Bosque: sólo lo que falte.
+const LAST_QUEST := &"r2_arrival"
+const REMINDER_DRAGON := "Mientras, en el Bosque aún nos necesitan: algo late bajo el templo."
+const REMINDER_DUSK := "Mientras, en el Bosque aún queda Penumbra escondida, al suroeste del Claro."
+const REMINDER_DIARY := "Mientras, al Diario del Bosque aún le quedan páginas en blanco."
+
+
+## Lo que queda por hacer en el Bosque, en boca de Lumo: el Draco, la Prueba de la Penumbra
+## o el Diario, por ese orden. "" si ya no queda nada (no añade ninguna frase).
+static func forest_reminder(story: StoryProgress, progression: CharacterProgression) -> String:
+	if story == null:
+		return ""
+	if not story.is_done(DragonLair.QUEST):
+		return REMINDER_DRAGON
+	if not story.is_done(&"r1_dusk"):
+		return REMINDER_DUSK
+	if RegionCompletion.percent_now(story, progression) < 100:
+		return REMINDER_DIARY
+	return ""
+
 
 static func seen(story: StoryProgress) -> bool:
 	return bool(story.flag(FLAG, false))

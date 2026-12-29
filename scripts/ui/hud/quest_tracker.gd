@@ -116,16 +116,19 @@ func _text_room() -> float:
 
 static func _wrap(text: String, room: float, text_size: int, font: Font) -> PackedStringArray:
 	var lines := PackedStringArray()
-	var line := ""
-	for word in text.split(" ", false):
-		var candidate := word if line == "" else line + " " + word
-		if line != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room:
+	# Un salto de línea en el texto parte ahí (v1.0: el Diario, la cifra arriba y el premio
+	# debajo, sin un «·» colgando al final de la primera línea).
+	for paragraph in text.split("\n", false):
+		var line := ""
+		for word in paragraph.split(" ", false):
+			var candidate := word if line == "" else line + " " + word
+			if line != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room:
+				lines.append(line)
+				line = word
+			else:
+				line = candidate
+		if line != "":
 			lines.append(line)
-			line = word
-		else:
-			line = candidate
-	if line != "":
-		lines.append(line)
 	return lines
 
 

@@ -19,6 +19,8 @@ extends SceneTree
 ## Sendas (v1.0): `--senda ID` pone el arma de esa senda con su habilidad, su regla y su forma,
 ## dos muñecos delante con el estado de la senda y la forma recién lanzada (con `--still`,
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
+## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
+## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
 ## Sale en .preview/place_<nombre>.png. Sin --headless (no dibujaría).
 
 const SAVE_DIR := "user://tests/capture_save"
@@ -174,6 +176,11 @@ func _run() -> void:
 		story.set_flag("r1_floor", int(args[floor_at + 1]))
 	if not prologue:
 		story.start_available()
+		# --idle (v1.0): ninguna misión en curso y la llegada a las Dunas ya hecha, para ver
+		# el objetivo de pantalla «en calma» de cada lugar con el capítulo acabado.
+		if args.has("--idle"):
+			story.profile.story["active"].clear()
+			story.profile.story["done"]["r2_arrival"] = true
 		for key: String in ["seen"]:
 			story.profile.story[key] = {}
 		story.set_location(place)

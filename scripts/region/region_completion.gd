@@ -24,6 +24,26 @@ const MILESTONES := [
 const MILESTONE_GOLD := {&"r1_diary_50": 600, &"r1_diary_75": 1000, &"r1_diary_100": 1500}
 
 
+## El porcentaje del Diario ahora mismo, para quien no tiene la lista a mano (el objetivo
+## de pantalla, Lumo en las Dunas). `state`: el de la región si se está en ella.
+static func percent_now(story: StoryProgress, progression: CharacterProgression, state: RegionState = null) -> int:
+	if story == null:
+		return 0
+	return percent(entries(story, state if state else RegionState.new(story), progression))
+
+
+## El objetivo de pantalla del Bosque con el capítulo acabado y sin misión que seguir
+## (v1.0): el Diario con su cifra y la meta que viene, en vez de «Explora el bosque».
+## En dos líneas (el recuadro del objetivo es estrecho): la cifra arriba y el premio debajo.
+static func objective_text(percent_done: int, pending_claims: int) -> String:
+	if pending_claims > 0:
+		return "Diario del Bosque: %d %%\npremio por recoger" % percent_done
+	for milestone: Array in MILESTONES:
+		if percent_done < int(milestone[0]):
+			return "Diario del Bosque: %d %%\npremio al %d %%" % [percent_done, milestone[0]]
+	return "Diario del Bosque: completo"
+
+
 ## Metas alcanzadas con `percent` y aún sin recoger.
 static func claimable(progression: CharacterProgression, percent_done: int) -> Array[StringName]:
 	var ids: Array[StringName] = []

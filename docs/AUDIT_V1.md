@@ -2390,3 +2390,70 @@ coincide: diferencia 0), tira el botín con las reglas del juego (`LootRoll`,
 - Si se quiere que la fusión rápida pese antes, la palanca es cuántas piezas Comunes y
   Poco comunes caen, no el precio. Es un cambio de equilibrio: no se toca sin decidirlo.
 
+
+## 56. Lo que dice el juego al acabar el capítulo (textos elegidos por el usuario)
+
+Al acabar el capítulo 1 el juego manda a las Dunas, donde de momento sólo está la llegada.
+Tras hablar con Tamsa no quedaba nada que hacer allí y el objetivo de pantalla decía
+«Explora las Dunas Doradas»; en la Plaza, «Prueba tus golpes en los muñecos»; y en el
+Bosque, «Explora el bosque». Ninguno decía qué hacer. Se propusieron opciones y el usuario
+eligió las recomendadas. No se toca la revelación (STORY.md §5) ni se promete una fecha.
+
+### La última frase de Lumo en las Dunas
+
+Al cerrar «El sol que se enfría» (`r2_arrival`), después de «Volveremos en cuanto el viento
+lo permita. ¡Aguanta, Tamsa!», Lumo añade una frase: sólo lo que falte, por este orden
+(`ChapterFinale.forest_reminder`, que `main.outro_of` añade a las frases de la misión).
+
+| Falta | Frase |
+|---|---|
+| Calmar al Draco (`r1_dragon`) | «Mientras, en el Bosque aún nos necesitan: algo late bajo el templo.» |
+| La Prueba de la Penumbra (`r1_dusk`) | «Mientras, en el Bosque aún queda Penumbra escondida, al suroeste del Claro.» |
+| El Diario por debajo del 100 % | «Mientras, al Diario del Bosque aún le quedan páginas en blanco.» |
+| Nada | No añade frase. |
+
+### El objetivo de pantalla sin misión en curso
+
+Sólo cambia con el capítulo 1 acabado; antes sigue como estaba (`main.idle_objective`).
+
+| Lugar | Antes | Ahora |
+|---|---|---|
+| Dunas | «Explora las Dunas Doradas» | «Vuelve a la Plaza por el portal» |
+| Plaza | «Prueba tus golpes en los muñecos» | «Elige destino en el altar de portales» |
+| Bosque | «Explora el bosque» | «Diario del Bosque: 62 %» y debajo «premio al 75 %» |
+
+- **Dunas**: mientras la región sea sólo la llegada (`WorldRegions.is_preview`, la misma
+  condición que la nota del altar «De momento sólo se llega hasta la caravana»). Cuando se
+  construya el capítulo 2 y se quite esa marca, vuelve sola a «Explora las Dunas Doradas».
+- **Bosque**: la cifra es la del Diario (`RegionCompletion.percent_now`) y la meta, la
+  siguiente de 50, 75 y 100 %. Con un premio alcanzado y sin recoger dice «premio por
+  recoger»; al 100 % y todo recogido, «Diario del Bosque: completo». Se pone al día al
+  abrir un cofre o encender una fogata, que no son pasos de misión: el objetivo se rehace
+  al cambiar la historia, una vez por fotograma como mucho y sólo mientras enseña el Diario.
+- En el recuadro va en dos líneas (cifra arriba, premio debajo). Para eso el recuadro del
+  objetivo respeta ahora un salto de línea del texto; con el «·» de la propuesta, el punto
+  quedaba colgando al final de la primera línea.
+- Cueva y templo siguen con «Explora…».
+
+Cuándo se ve: sólo sin ninguna misión en curso. Al acabar el capítulo empiezan solas la
+llegada a las Dunas, «El latido bajo el templo» (en la aldea) y la Prueba de la Penumbra (al
+salir de ella), y mientras haya una, el recuadro enseña su paso. El Diario aparece en el
+Bosque cuando ya no queda ninguna.
+
+### Lo que se deja como estaba
+
+El cartel «Nuevo destino: las Dunas Doradas (altar de portales de la aldea)», la frase de
+espera de Tamsa y la nota del altar sobre las Dunas.
+
+### Pruebas
+
+- Unitarias 499 de 499 (2 nuevas: las frases de Lumo según lo que falta; el texto del
+  Diario, su cifra y sus dos líneas en el recuadro).
+- Humo 835 de 835 (10 nuevas: la Plaza antes y después del capítulo; el Diario en el
+  recuadro del Bosque, que se pone al día y cede ante una misión en curso; la frase de Lumo
+  dentro de la conversación con Tamsa; el objetivo de las Dunas y el de la Plaza al volver).
+  Sin errores de escena en el registro.
+- Inspeccionado en captura: el recuadro del objetivo en la Plaza, el Bosque y las Dunas
+  (`capture_place <lugar> --idle`, y `--dragon` en el Bosque). La frase de Lumo dentro de la
+  caja de diálogo no se ha mirado en captura: es más corta que las de Tamsa, que ya caben.
+- Sin jugar a mano ni en Android.

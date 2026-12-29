@@ -504,7 +504,24 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	_check(overlap == "", "las zonas del HUD no se solapan%s" % overlap)
 	_check(hud.hero_panel.get_global_rect().encloses(hud.vitals.get_global_rect()), "vida y energía van junto al retrato, arriba")
 	_check(hud.quest_tracker.visible and hud.quest_tracker.objective != "", "se muestra el objetivo de la arena")
-	_check(hud.quest_tracker.objective == main.PLAZA_OBJECTIVE and hud.quest_tracker.progress == "", "en calma, el objetivo invita a probar los muñecos (%s)" % hud.quest_tracker.objective)
+	# v1.0: con el capítulo 1 acabado (esta partida lo tiene), la Plaza en calma manda al
+	# altar de portales; antes, invita a probar los muñecos.
+	var plaza_story: StoryProgress = main.story
+	_check(WorldRegions.is_restored(plaza_story, WorldRegions.FOREST) and hud.quest_tracker.objective == main.ALTAR_OBJECTIVE and hud.quest_tracker.progress == "", "en calma y con el capítulo acabado, el objetivo manda al altar de portales (%s)" % hud.quest_tracker.objective)
+	var plaza_done: Dictionary = plaza_story.profile.story["done"]
+	var plaza_marks: Dictionary = plaza_story.profile.story.get("milestones", {})
+	var had_heart := plaza_done.has("r1_heart")
+	var had_mark := plaza_marks.has("chapter1_done")
+	var heart_value: Variant = plaza_done.get("r1_heart")
+	var mark_value: Variant = plaza_marks.get("chapter1_done")
+	plaza_done.erase("r1_heart")
+	plaza_marks.erase("chapter1_done")
+	_check(main.idle_objective() == main.PLAZA_OBJECTIVE, "antes de acabar el capítulo, invita a probar los muñecos (%s)" % main.idle_objective())
+	if had_heart:
+		plaza_done["r1_heart"] = heart_value
+	if had_mark:
+		plaza_marks["chapter1_done"] = mark_value
+	_check(main.idle_objective() == main.ALTAR_OBJECTIVE, "y vuelve al altar al devolver el capítulo")
 	# Un comentario largo de Lumo cabe en su recuadro (el recuadro crece).
 	hud.dialogue.skip_all()
 	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Al subir de nivel ganas puntos: repártelos en tu ficha de héroe. Y con los puntos de talento puedes cambiar cómo luchas, sin prisa, cuando quieras."))
@@ -1641,6 +1658,7 @@ func _check_temple() -> void:
 		var tilo_model := forest.villager_models[&"tilo"] as Node3D
 		_check(Vector2(tilo_model.global_position.x, tilo_model.global_position.z).distance_to(Vector2(RegionOne.RAMA.x, RegionOne.RAMA.z)) < 6.0, "los vecinos se juntan con Rama")
 	_check(forest_main.music_here() == Sfx.MUSIC_VILLAGE, "en la aldea suena su tema")
+	await _check_diary_objective(forest_main, hero)
 	await _check_boss_phase(forest_main, hero)
 	# v0.59.0: el cántaro fuera del templo. El puente de raíces del recodo del río.
 	var bend_bed: Seedbed = forest.sap_beds[&"sd_bend"]
@@ -1930,6 +1948,58 @@ func _check_dragon_moves(main: Node, dragon: Enemy, diver: Player) -> void:
 	diver.health.invulnerable = false
 
 
+## Lo que sale en el seguimiento sin ninguna misión en curso (se apartan un momento).
+func _idle_tracker(main: Node) -> String:
+	var active: Dictionary = main.story.profile.story["active"]
+	var kept := active.duplicate(true)
+	active.clear()
+	main._refresh_objective()
+	var text: String = main.hud.quest_tracker.objective
+	active.merge(kept)
+	main._refresh_objective()
+	return text
+
+
+## v1.0: con el capítulo acabado y sin misión que seguir, el objetivo del Bosque es el
+## Diario con su cifra, y se pone al día al cambiar lo que cuenta (aquí, el mapa).
+func _check_diary_objective(forest_main: Node, hero: Player) -> void:
+	var story: StoryProgress = forest_main.story
+	var tracker: QuestTracker = forest_main.hud.quest_tracker
+	var state: RegionState = forest_main.region.state
+	var percent := RegionCompletion.percent_now(story, hero.progression, state)
+	var expected := RegionCompletion.objective_text(percent, RegionCompletion.claimable(hero.progression, percent).size())
+	_check(forest_main.idle_objective() == expected and expected.begins_with("Diario del Bosque: "), "sin misión, el objetivo del Bosque es el Diario [%s]" % forest_main.idle_objective())
+	# Sin misiones en curso un momento: es lo que sale en pantalla.
+	var active: Dictionary = story.profile.story["active"]
+	var kept := active.duplicate(true)
+	var flags: Dictionary = story.profile.story["flags"]
+	var seen := {}
+	for key: String in MapFog.DIARY_KEYS:
+		seen[key] = flags.get(key + MapFog.SEEN_SUFFIX)
+	active.clear()
+	forest_main._refresh_objective()
+	_check(tracker.objective == expected, "el Diario sale en el seguimiento [%s]" % tracker.objective)
+	for key: String in MapFog.DIARY_KEYS:
+		story.set_flag(key + MapFog.SEEN_SUFFIX, MapFog.FULL_AT)
+	await _frames(3)
+	var grown := RegionCompletion.percent_now(story, hero.progression, state)
+	_check(grown > percent and tracker.objective == RegionCompletion.objective_text(grown, RegionCompletion.claimable(hero.progression, grown).size()), "y se pone al día con lo que se descubre [%d → %d · %s]" % [percent, grown, tracker.objective])
+	for key: String in MapFog.DIARY_KEYS:
+		if seen[key] == null:
+			flags.erase(key + MapFog.SEEN_SUFFIX)
+		else:
+			flags[key + MapFog.SEEN_SUFFIX] = seen[key]
+	# Con una misión en curso manda su paso, y el Diario deja de rehacerse.
+	var arrival := story.catalog.find(&"r2_arrival")
+	active["r2_arrival"] = {"step": 0, "count": 0}
+	forest_main._refresh_objective()
+	_check(tracker.objective == arrival.objective(0).text and not forest_main._shows_diary, "con una misión en curso manda su paso [%s]" % tracker.objective)
+	active.clear()
+	active.merge(kept)
+	forest_main._refresh_objective()
+	await _frames(2)
+
+
 ## Fase D: el altar de portales de la Plaza, el mapa del mundo y la llegada a las Dunas.
 ## Se llega desde la Plaza (al final de _check_temple) con el Cristal de Vida recuperado.
 func _check_world_travel() -> void:
@@ -1972,14 +2042,29 @@ func _check_world_travel() -> void:
 	_check(dunes.npc_model.is_marked(), "Tamsa tiene la «!»")
 	walker.global_position = DunesBuilder.NPC_POSITION + Vector3(1.2, 0, 1.2)
 	await _frames(2)
+	# v1.0: aquí se acaba la historia de momento. Lumo recuerda lo que queda en el Bosque.
+	var arrival := story.catalog.find(&"r2_arrival")
+	var reminder := ChapterFinale.forest_reminder(story, walker.progression)
+	var closing: Array[DialogueLine] = dunes_main.outro_of(arrival)
+	_check(reminder != "" and closing.size() == arrival.outro.size() + 1 and closing[-1].text == reminder and closing[-1].speaker == StorySpeakers.LUMO, "al cerrar la llegada, Lumo añade lo que queda en el Bosque [%s]" % reminder)
 	dunes.caravan.interact(walker)
 	await _frames(3)
+	var said := false
+	for entry: Array in dunes_main.hud.dialogue._queue:
+		said = said or (entry[0] as DialogueLine).text == reminder
+	_check(said, "la frase de Lumo va en la conversación con Tamsa")
 	dunes_main.hud.dialogue.skip_all()
 	_check(story.is_done(&"r2_arrival") and not dunes.npc_model.is_marked(), "Tamsa cuenta lo de la tormenta gris")
+	var dunes_idle := _idle_tracker(dunes_main)
+	_check(dunes_idle == dunes_main.PREVIEW_OBJECTIVE and dunes_main.idle_objective() == dunes_idle, "con la llegada hecha y sin misión, el objetivo de las Dunas es volver a la Plaza [%s]" % dunes_idle)
 	walker.global_position = DunesBuilder.PORTAL_POSITION + Vector3(1.4, 0, 1.4)
 	await _frames(2)
 	var back := await _travel_region(dunes_main, func() -> void: dunes.exit_portal.interactable.interact(walker), ArenaBuilder)
 	_check(back != null and story.location() == StoryProgress.PLAZA, "el portal de las Dunas vuelve a la Plaza")
+	if back:
+		await _frames(3)
+		var plaza_idle := _idle_tracker(back)
+		_check(plaza_idle == back.ALTAR_OBJECTIVE and back.idle_objective() == plaza_idle, "con el capítulo acabado y sin misión, la Plaza manda al altar de portales [%s]" % plaza_idle)
 
 
 ## Cambia de lugar dentro de la región (puerta, sima…) y espera la escena nueva del tipo
