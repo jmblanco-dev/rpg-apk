@@ -63,7 +63,7 @@ grande» y `docs/STREAMING.md`).
 | Cascada gris | exterior (norte) | sí | 2–9 | cascada, estanque, compuertas y molino, hueco tras la cascada |
 | Claro de la higuera | exterior (oeste) | sí | 2–9 | 1.ª higuera, camino a la cueva |
 | Hondonada húmeda | exterior (sur), nueva | sí | 2–9 | 2.ª higuera y el nido de alimañas; setas, niebla |
-| Cresta de ceniza | exterior (este, al otro lado del río), nueva | sí | 2–9 | en alto, entre acantilados con tres subidas; lobos |
+| Cresta de ceniza | exterior (este, al otro lado del río), nueva | sí | 2–9 | entre acantilados con tres subidas; lobos; cornisa sobre el río con el mirador de Sefi (v1.0.1) |
 | Ciénaga de raíces | exterior (noroeste), nueva | sí | 2–9 | 3.ª higuera, los tres focos de Penumbra y la guarida de la Raíz Apagada; charcos y juncos |
 | Cueva de raíces | interior | sí | 5–10 | galería alta (se trepa por raíces), cámara honda tras espinas, gran secreto |
 | Templo del Bosque | interior, 3 pisos | piso 1 | 7–12 | puzzles, Rey Limo (piso 2), Ciervo de Ceniza (piso 3) |
@@ -305,7 +305,9 @@ igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hue
 (`FALLS_TOP`) con un banco y un mojón y el cofre `r_millers_view` (raro); la Peña del Alba
 (`DAWN_ROCK`), con el manantial que alimenta la cascada, a la que sólo se llega por el tronco
 de `sd_falls`; el valle oculto tras una grieta de la escarpa norte (`VALE_CRACK`, tapada con
-matas) con `r_hidden_vale` (raro); cinco miradores en loma (`LOOKOUT_HILLS`); y decorado
+matas) con `r_hidden_vale` (raro); cuatro miradores en loma (`LOOKOUT_HILLS`) y el de la
+Cresta en su cornisa (`CREST`, v1.0.1: 2,4 m sobre el río, escalera al sur junto a la fogata y
+desprendimiento de un solo sentido al este); y decorado
 sin mecánica: trigal con espantapájaros junto al molino, ceniza y tocones quemados en la
 Cresta, campamento de leñadores, ruinas en el camino del Claro y el nido de alimañas
 convertido en charca de barro.

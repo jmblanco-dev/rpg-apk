@@ -167,6 +167,29 @@ func test_lookouts_sit_on_hills() -> void:
 	Ground.reset()
 
 
+## v1.0.1: la cornisa de la Cresta. Se sube por el sur y se baja por el este, lejos una rampa
+## de la otra; arriba, el mirador y su cofre; ni camino ni campamento debajo.
+func test_crest_shelf() -> void:
+	Ground.reset()
+	var crest := ForestLayout.crest()
+	Ground.add(crest)
+	var lookout: Vector3 = SideQuests.LOOKOUTS[&"ridge"][1]
+	var chest: Vector3 = RegionOne.CHESTS[&"c_look_ridge"][2]
+	assert_eq(Ground.height_at(lookout), ForestLayout.CREST_HEIGHT, "el mirador, arriba")
+	assert_eq(Ground.height_at(chest), ForestLayout.CREST_HEIGHT, "su cofre, arriba")
+	var stairs := crest.ramp_rect(crest.ramps[0]).get_center()
+	var slide := crest.ramp_rect(crest.ramps[1]).get_center()
+	assert_true(stairs.distance_to(slide) > 10.0, "escalera y pendiente, separadas (%.1f m)" % stairs.distance_to(slide))
+	assert_true(crest.ramps[0]["side"] != crest.ramps[1]["side"], "en caras distintas")
+	for path: Array in ForestLayout.PATHS:
+		for i in path.size() - 1:
+			for k in 21:
+				assert_false(crest.rect.has_point((path[i] as Vector2).lerp(path[i + 1], k / 20.0)), "ningún camino pasa por debajo")
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
+		assert_false(crest.covers(Vector2(camp["at"].x, camp["at"].z), 2.0), "el combate, abajo")
+	Ground.reset()
+
+
 ## v1.0: en muchas GPU de móvil pow() con base negativa, atan(0, 0) y normalize() de un
 ## vector nulo dan NaN, y el resplandor (glow) extiende ese píxel en franjas de luz amarilla
 ## o blanca por media pantalla. Ningún sombreador puede usar pow sin acotar la base.

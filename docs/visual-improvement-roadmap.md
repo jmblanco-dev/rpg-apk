@@ -13,14 +13,15 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Fase 4: cerrada en Mac; la luz, las
    sombras y la niebla (4.7, 4.8) siguen con sus valores de antes y se ajustan en la fase 7.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
-3. Fase 5: leer `brilloria-level-design` y presentar la propuesta de la Cresta antes de construir.
+3. Fase 5: la cornisa de la Cresta está construida. Seguir por 5.12 (otras zonas), las lomas cuadradas
+   de los miradores (5.3, LVL-07), la escalera del molinero (5.5) y los caminos (5.11, LVL-04).
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
 
 6. Por mirar: manchas claras sobre la capucha del héroe al andar (ya salían antes; se ven en las
    capturas del agua). Sospecha sin comprobar: la silueta que se dibuja cuando algo lo tapa.
 
-Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La primera parte de la fase 4, en `45c0266`; la segunda, en el commit siguiente. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
+Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La primera parte de la fase 4, en `45c0266`; la segunda, en `e643981`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
 ## Fase 1 · Correcciones P0
 
@@ -282,18 +283,57 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 5.1 | Propuesta técnica y visual para la Cresta | brilloria-level-design | Pendiente |
-| 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | Pendiente |
-| 5.3 | Miradores | brilloria-level-design | Pendiente |
-| 5.4 | Acantilados que separen niveles | brilloria-level-design | Pendiente |
-| 5.5 | Escaleras integradas en el terreno | brilloria-level-design | Pendiente |
+| 5.1 | Propuesta técnica y visual para la Cresta | brilloria-level-design | Validado técnicamente |
+| 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | En implementación (Cresta hecha; faltan otras zonas, 5.12) |
+| 5.3 | Miradores | brilloria-level-design | En implementación (Cresta hecho; quedan cuatro lomas cuadradas y la apertura de cámara, LVL-02) |
+| 5.4 | Acantilados que separen niveles | brilloria-level-design | En implementación (pared del río en la Cresta) |
+| 5.5 | Escaleras integradas en el terreno | brilloria-level-design | En implementación (Cresta; falta la del molinero, LVL-03) |
 | 5.6 | Conexiones entre alturas | brilloria-level-design | Pendiente |
-| 5.7 | Pendientes de descenso naturales | brilloria-level-design | Pendiente |
-| 5.8 | Deslizamientos de un solo sentido | brilloria-level-design | Pendiente |
+| 5.7 | Pendientes de descenso naturales | brilloria-level-design | Validado técnicamente (derrame en arco en todas; canto rodado en la Cresta) |
+| 5.8 | Deslizamientos de un solo sentido | brilloria-level-design | Validado técnicamente (cápsula simulada) |
 | 5.9 | Rutas alternativas y exploración | brilloria-level-design | Pendiente |
 | 5.10 | Colisiones y navegación | brilloria-level-design | Pendiente |
 | 5.11 | Composición de caminos | brilloria-level-design | Pendiente |
 | 5.12 | Extender a otras zonas | brilloria-level-design | Pendiente |
+
+### 5.1 · Propuesta para la Cresta: la cornisa del río
+
+- **Problema**: la pared oeste de la Cresta es una valla; el suelo está a y = 0 por los dos lados.
+- **Propuesta**: una cornisa de 2,4 m apoyada en esa pared, `Rect2(73.6, -41, 5.4, 14)`. Escalera de
+  troncos al sur, junto a la fogata; desprendimiento de tierra al este, cerca del extremo norte, a
+  unos 14 m de la escalera y en otra cara, que cae al camino del vado del norte. Arriba, tranquilo:
+  el combate sigue abajo.
+- **Sustituye**: el mirador de Sefi de la Cresta y su cofre (mismos ids) suben a la cornisa desde
+  (104, -36), y desaparece aquella loma cuadrada. Sin contenido nuevo.
+- **Descartado**: subir la Cresta entera. Obliga a rehacer suelo por trozos, caminos, campamentos y navegación.
+- **Prototipo** (en una copia, fuera del proyecto): [antes y prototipo](visual-progress/fase-5/1-propuesta-cresta.jpg).
+  Trazado, 0 problemas; 510 unitarias en verde; con una cápsula simulada, la escalera sube, la
+  pendiente sólo baja (tampoco se sube a 14 m/s), el talud y el borde paran y los enemigos no suben.
+- **Coste del prototipo**: de 82 330 a 106 842 triángulos al pie, de 70 291 a 100 927 arriba y de 65 934
+  a 98 728 en la pendiente; llamadas 107→106, 81→91 y 94→109. **Hay que bajar de 100 000** aligerando
+  piedras y hierba del borde.
+- **Para construirla**: borde irregular, desprendimiento con abanico de tierra y piedras (LVL-06), riscos
+  más bajos en ese tramo para abrir la vista al río, y volver a poner árboles al pie.
+
+### 5.2–5.5, 5.7 y 5.8 · La cornisa de la Cresta, construida
+
+- **Qué hay**: `ForestLayout.crest()`, con las medidas de la propuesta. El mirador de Sefi y su cofre
+  están arriba, con los mismos ids; la loma antigua ya no existe. Sin cambios de experiencia, oro ni misiones.
+- **Forma** (`TerraceBuilder.CREST`): borde a ondas (`wave`), tierra quemada, filo pajizo y colisión que
+  llega a media cara del talud (`skirt`). El derrame de todos los toboganes acaba en arco (`_spill_reach`).
+- **Riscos**: los del tramo son un 38 % más bajos y dejan ver el río. Los árboles rodean la cornisa
+  por tramos, no con un círculo que pelaba media Cresta.
+- **Archivos**: `forest_layout.gd`, `region_one.gd`, `side_quests.gd`, `terrace_builder.gd`,
+  `forest_decor.gd`, `test_ground.gd`.
+- **Capturas**: [antes y después](visual-progress/fase-5/2-cornisa-cresta.jpg), [planta](visual-progress/fase-5/3-planta.jpg).
+  También en gris, en Baja, desde el río y con Vulkan.
+- **Pruebas**: 511 unitarias (una nueva), prueba del juego y trazado (0 problemas) en verde; cápsula
+  simulada con las colisiones reales: mismos resultados que el prototipo.
+- **Coste** (Mac, una medida; antes → ahora): pie, 82 330 → 87 878 triángulos y 107+17 → 105+18
+  llamadas; arriba, 70 291 → 83 063 y 81+18 → 89+18; pendiente, 65 934 → 81 504 y 94+20 → 108+21; grupo de
+  5 junto a la cornisa, 87 870 → 96 670 y 135+20 → 128+22 (entre 150 y 151: en el tope). El sitio del
+  mirador antiguo ya pasaba de 100 000 (106 701) y queda en 104 002: fase 8.
+- **Sin verificar**: jugarlo a mano y en un Android.
 
 ## Fase 6 · UI/UX
 

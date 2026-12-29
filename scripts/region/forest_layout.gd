@@ -547,7 +547,7 @@ static func hills() -> Array[Terrace]:
 	var scarp := Terrace.make(Rect2(-19.0, -50.0, 7.0, 5.0), 1.5) \
 		.add_stairs(Terrace.Side.SOUTH, -1.6, 2.2, 3.0) \
 		.add_slide(Terrace.Side.EAST, 0.8, 1.8, 2.0)
-	var list: Array[Terrace] = [scarp, falls_top(), dawn_rock()]
+	var list: Array[Terrace] = [scarp, falls_top(), dawn_rock(), crest()]
 	# v1.0: cada mirador está en una loma baja con su escalera (se sube a mirar).
 	for id: StringName in LOOKOUT_HILLS:
 		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
@@ -560,6 +560,8 @@ static func hills() -> Array[Terrace]:
 ## Estilo de cada loma: las mesetas de lo alto de la cascada, entre peñas, y las lomas de
 ## los miradores llevan menos adorno (presupuesto de triángulos: docs/AUDIT_V1.md §15).
 static func hill_style(hill: Terrace) -> Dictionary:
+	if hill.rect == CREST:
+		return TerraceBuilder.CREST
 	if hill.height >= FALLS_TOP_HEIGHT - 0.01:
 		return TerraceBuilder.sparse_earth(1000.0, 0.0)
 	if hill.rect.size.x <= LOOKOUT_HILL + 0.01:
@@ -567,10 +569,11 @@ static func hill_style(hill: Terrace) -> Dictionary:
 	return TerraceBuilder.EARTH
 
 
-## v1.0: miradores en loma y el lado de su escalera (el de la Ciénaga está junto al camino).
+## v1.0: miradores en loma y el lado de su escalera (el de la Ciénaga está junto
+## al camino y el de la Cresta, en su cornisa).
 const LOOKOUT_HILLS := {
 	&"withered": Terrace.Side.SOUTH, &"waterfall": Terrace.Side.SOUTH, &"fig_glade": Terrace.Side.EAST,
-	&"hollow": Terrace.Side.NORTH, &"ridge": Terrace.Side.WEST,
+	&"hollow": Terrace.Side.NORTH,
 }
 const LOOKOUT_HILL := 4.6
 ## Lo alto de la cascada (v1.0): una meseta de verdad, en el hueco entre las peñas de
@@ -585,6 +588,20 @@ const DAWN_ROCK := Rect2(36.2, -98.2, 9.6, 7.0)
 ## El puente del árbol caído (fila de z, ancho).
 const DAWN_BRIDGE_Z := -94.6
 const DAWN_BRIDGE_WIDTH := 1.4
+
+
+## La cornisa de la Cresta (v1.0.1): un rellano sobre el río, apoyado en la pared del oeste
+## (el tramo (71, -49)–(72, -24) de CLIFFS), que por fin separa dos alturas. Se sube por el
+## sur, junto a la fogata, y se baja por un desprendimiento de la cara este, a unos 14 m de
+## la escalera, que cae al camino del vado del norte. Arriba, el mirador de Sefi.
+const CREST := Rect2(73.6, -41.0, 5.4, 14.0)
+const CREST_HEIGHT := 2.4
+
+
+static func crest() -> Terrace:
+	return Terrace.make(CREST, CREST_HEIGHT) \
+		.add_stairs(Terrace.Side.SOUTH, 0.6, 2.2, 3.8) \
+		.add_slide(Terrace.Side.EAST, -4.4, 2.2, 3.6)
 
 
 static func falls_top() -> Terrace:

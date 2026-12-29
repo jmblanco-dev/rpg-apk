@@ -157,6 +157,13 @@ func prepare() -> void:
 	for fig in RegionOne.FIGS:
 		_avoid.append([_flat(fig), 4.5])
 	for hill in ForestLayout.hills():
+		if hill.rect == ForestLayout.CREST:
+			# Alargada (v1.0.1): un círculo que la cubriera entera pelaría media Cresta.
+			for k in 4:
+				_avoid.append([Vector2(hill.rect.get_center().x, lerpf(hill.rect.position.y, hill.rect.end.y, k / 3.0)), 5.2])
+			for ramp in hill.ramps:
+				_avoid.append([hill.ramp_rect(ramp).get_center(), 4.6])
+			continue
 		_avoid.append([hill.rect.get_center(), hill.rect.size.length() * 0.5 + 3.6])
 	var order: Array[Vector3] = [RegionOne.SLUICE_SOURCE]
 	order.append_array(RegionOne.SLUICE_GATES)
@@ -299,6 +306,9 @@ static func _crag(at: Vector2, size: float, rng: RandomNumberGenerator, shadow_d
 	var variant := rng.randi() % CRAG_VARIANTS
 	var color := _shade(rng)
 	var yaw := rng.randf() * TAU
+	# v1.0.1: junto a la cornisa de la Cresta, más bajas: son su pretil y dejan ver el río.
+	if ForestLayout.CREST.grow(3.0).has_point(at):
+		tall *= 0.62
 	# Junto a un paso del cántaro en un acantilado (derrumbe), la peña se encoge para no
 	# tapar el hueco (su pie llega a unas 1,15 veces su tamaño).
 	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):

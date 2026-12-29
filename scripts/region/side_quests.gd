@@ -29,7 +29,7 @@ const LOOKOUTS := {
 	&"waterfall": ["Cascada gris", Vector3(36.0, 0.0, -64.0)],
 	&"fig_glade": ["Claro de la higuera", Vector3(-56.0, 0.0, 28.0)],
 	&"hollow": ["Hondonada húmeda", Vector3(-8.0, 0.0, 82.0)],
-	&"ridge": ["Cresta de ceniza", Vector3(104.0, 0.0, -36.0)],
+	&"ridge": ["Cresta de ceniza", Vector3(76.0, 0.0, -33.0)],
 	&"marsh": ["Ciénaga de raíces", Vector3(-50.0, 0.0, -14.0)],
 }
 const LOOKOUT_RADIUS := 2.6

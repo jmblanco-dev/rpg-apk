@@ -327,7 +327,7 @@ const CHESTS := {
 	&"c_look_waterfall": [FOREST, 0, Vector3(37.6, 0.0, -62.4), Chest.COMMON, &"look_waterfall"],
 	&"c_look_fig_glade": [FOREST, 0, Vector3(-54.4, 0.0, 29.6), Chest.COMMON, &"look_fig_glade"],
 	&"c_look_hollow": [FOREST, 0, Vector3(-6.4, 0.0, 83.6), Chest.COMMON, &"look_hollow"],
-	&"c_look_ridge": [FOREST, 0, Vector3(105.6, 0.0, -34.4), Chest.COMMON, &"look_ridge"],
+	&"c_look_ridge": [FOREST, 0, Vector3(77.6, 0.0, -31.4), Chest.COMMON, &"look_ridge"],
 	&"c_look_marsh": [FOREST, 0, Vector3(-48.4, 0.0, -12.4), Chest.COMMON, &"look_marsh"],
 	&"e_dusk": [FOREST, 0, Vector3(-86.0, 0.0, 79.0), Chest.EPIC, &"ch_f_dusk"],
 	# Las Raíces hondas: el reto de la sala de las raíces y el corazón de raíz.

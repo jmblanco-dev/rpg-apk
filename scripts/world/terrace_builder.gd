@@ -30,6 +30,18 @@ const EARTH := {
 	"path": Color(0.62, 0.52, 0.37), "rocks": Color(0.56, 0.55, 0.52), "grass": Color(0.38, 0.6, 0.29),
 	"bush": Color(0.3, 0.52, 0.28), "flowers": [Color(1.0, 0.86, 0.4), Color(0.95, 0.55, 0.62), Color(0.92, 0.94, 1.0)],
 }
+## La cornisa de la Cresta (v1.0.1): tierra quemada y borde pajizo.
+## `wave`: lo que el borde se sale del llano, a ondas (m), para que no sea un rectángulo.
+## `skirt`: grosor de más de la colisión por fuera (el talud de una loma alta sobresale y el
+## héroe se metía en él). `buried`: lados pegados a la roca, sin adorno (no se ven).
+const CREST := {
+	"natural": true, "talud": 0.34, "wave": 0.75, "skirt": 0.8, "buried": [Terrace.Side.WEST],
+	"spacing": 2.1, "tufts": 0.12,
+	"top": Color(0.6, 0.6, 0.32), "lip": Color(0.74, 0.66, 0.36), "side": Color(0.46, 0.37, 0.31),
+	"step": Color(0.55, 0.46, 0.37), "log": Color(0.36, 0.27, 0.21), "slide": Color(0.52, 0.42, 0.34),
+	"path": Color(0.6, 0.52, 0.4), "rocks": Color(0.54, 0.51, 0.5), "grass": Color(0.52, 0.54, 0.28),
+	"bush": Color(0.5, 0.46, 0.27), "flowers": [Color(0.95, 0.8, 0.45)],
+}
 const CAVE := {
 	"natural": true, "talud": 0.32,
 	"top": Color(0.5, 0.45, 0.39), "lip": Color(0.42, 0.38, 0.34), "side": Color(0.33, 0.29, 0.28),
@@ -88,7 +100,7 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 	else:
 		meshes.append_array(_block(root, terrace, style))
 	ModelMerger.merge(meshes, [], true)
-	_build_colliders(root, terrace)
+	_build_colliders(root, terrace, float(style.get("skirt", 0.0)))
 	Ground.add(terrace)
 	return root
 
@@ -281,6 +293,15 @@ static func _open_weight(terrace: Terrace, point: Vector2, normal: Vector2, marg
 	return weight
 
 
+## Lo que el borde se sale del llano en ese punto (`wave` del estilo; 0 en casi todas).
+static func _wave(style: Dictionary, flat: Vector2, normal: Vector2) -> float:
+	var reach: float = style.get("wave", 0.0)
+	if reach <= 0.0:
+		return 0.0
+	var s := flat.dot(normal.orthogonal())
+	return reach * clampf(0.5 + 0.38 * sin(s * 1.15 + 0.7) + 0.24 * sin(s * 2.6), 0.0, 1.0)
+
+
 static func _tint(color: Color, amount: float) -> Color:
 	return color.lightened(amount) if amount >= 0.0 else color.darkened(-amount)
 
@@ -317,7 +338,7 @@ static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: R
 		var normal: Vector2 = sample[1]
 		var open := _open_weight(terrace, flat, normal)
 		# En la boca de una rampa el borde vuelve al del llano: el peldaño de arriba empieza ahí.
-		flat -= normal * RIM_GROW * (1.0 - open)
+		flat += normal * (_wave(style, flat, normal) * open - RIM_GROW * (1.0 - open))
 		var ring: Array = []
 		for r in rings.size():
 			var spec: Array = rings[r]
@@ -467,6 +488,11 @@ static func _log() -> CylinderMesh:
 	return _log_mesh
 
 
+## v1.0.1: el derrame acaba en arco (más corto por los lados); antes, una cuña recta.
+static func _spill_reach(t: float, u: float) -> float:
+	return t if t >= 0.0 else t * (1.25 - 0.8 * u * u)
+
+
 ## El tobogán: una pendiente de tierra corta con los bordes un poco altos, faldones que
 ## bajan al suelo por los lados y un derrame de tierra al pie (lo que ha ido cayendo).
 static func _earth_slide(painter: Painter, terrace: Terrace, ramp: Dictionary, kit: Dictionary) -> void:
@@ -485,7 +511,7 @@ static func _earth_slide(painter: Painter, terrace: Terrace, ramp: Dictionary, k
 		var row: Array = []
 		var spill := clampf(-t / 0.45, 0.0, 1.0)
 		var half := width * 0.5 * (1.0 + 0.18 * (1.0 - clampf(t, 0.0, 1.0)) + 0.5 * spill)
-		var base := maxf(h * t, 0.0) + 0.03 + (0.05 * (1.0 - spill) if t < 0.0 else 0.0)
+		var base := maxf(h * t, 0.0) + (0.03 if spill < 1.0 else -0.03) + (0.05 * (1.0 - spill) if t < 0.0 else 0.0)
 		for u: float in across:
 			var lift := 0.0
 			if absf(u) > 0.9:
@@ -495,7 +521,7 @@ static func _earth_slide(painter: Painter, terrace: Terrace, ramp: Dictionary, k
 			elif absf(u) < 0.1:
 				lift = -0.03
 			lift *= 1.0 - spill
-			var at := ramp_point(terrace, ramp, t, u * half + rng.randf_range(-0.03, 0.03))
+			var at := ramp_point(terrace, ramp, _spill_reach(t, u), u * half + rng.randf_range(-0.03, 0.03))
 			at.y = base + lift
 			var color: Color = dirt
 			if absf(u) > 0.9:
@@ -521,13 +547,19 @@ static func _earth_slide(painter: Painter, terrace: Terrace, ramp: Dictionary, k
 			var top_point: Vector3 = grid[i][edge][0]
 			var spill := clampf(-t / 0.45, 0.0, 1.0)
 			var half := width * 0.5 * (1.0 + 0.18 * (1.0 - clampf(t, 0.0, 1.0)) + 0.5 * spill)
-			var foot := ramp_point(terrace, ramp, t, sign_u * (half + 0.2 + top_point.y * 0.6))
+			var foot := ramp_point(terrace, ramp, _spill_reach(t, 1.0), sign_u * (half + 0.2 + top_point.y * 0.6))
 			foot.y = -0.04
 			skirt.append([foot, side.darkened(0.15 + 0.1 * (1.0 - clampf(t, 0.0, 1.0)))])
 		for i in along.size() - 1:
 			var top_a: Array = grid[i][edge]
 			var top_b: Array = grid[i + 1][edge]
 			painter.quad(top_a[0], top_b[0], skirt[i + 1][0], skirt[i][0], (top_a[1] as Color).darkened(0.05), (top_b[1] as Color).darkened(0.05), skirt[i + 1][1], skirt[i][1], Vector3.UP)
+	# Cantos que han rodado hasta el pie, en abanico (sólo en los desprendimientos grandes).
+	if style.has("wave"):
+		for spot: Array in [[-0.5, -0.5, 0.5], [-0.62, 0.15, 0.36], [-0.4, 0.75, 0.55], [-0.2, -0.95, 0.4], [0.45, 0.72, 0.42], [0.7, -0.75, 0.46]]:
+			var rolled := ramp_point(terrace, ramp, spot[0], float(spot[1]) * width)
+			rolled.y = h * maxf(spot[0], 0.0) * 0.9 + 0.05
+			_rock(kit, rolled, spot[2], 0.7)
 	# Piedrecitas en el derrame.
 	for i in 5:
 		var at := ramp_point(terrace, ramp, rng.randf_range(-0.42, 0.05), rng.randf_range(-width * 0.7, width * 0.7))
@@ -547,6 +579,14 @@ static func _rock(kit: Dictionary, at: Vector3, size: float, squash: float) -> v
 	(kit["rocks"] as Array).append([mesh, Transform3D(basis, at), color])
 
 
+## ¿Mira ese borde a un lado tapado por la roca?
+static func _buried(style: Dictionary, normal: Vector2) -> bool:
+	for side: int in style.get("buried", []):
+		if normal.dot(Terrace.outward(side)) > 0.7:
+			return true
+	return false
+
+
 static func _dress(terrace: Terrace, kit: Dictionary) -> void:
 	var rng: RandomNumberGenerator = kit["rng"]
 	var style: Dictionary = kit["style"]
@@ -563,8 +603,9 @@ static func _dress(terrace: Terrace, kit: Dictionary) -> void:
 		var normal: Vector2 = sample[1]
 		s += rng.randf_range(0.42, 0.8) * float(style.get("spacing", 1.0))
 		var open := _open_weight(terrace, flat, normal, 0.55)
-		if open < 0.6:
+		if open < 0.6 or _buried(style, normal):
 			continue
+		flat += normal * _wave(style, flat, normal) * open
 		# Al pie del talud, medio enterradas; a veces dos juntas.
 		var size := rng.randf_range(0.3, 0.62)
 		var foot := flat + normal * (talud * 0.85 + 0.12 + size * 0.45 + rng.randf_range(0.0, 0.2))
@@ -660,7 +701,7 @@ static func _shape(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
 	body.add_child(shape)
 
 
-static func _build_colliders(root: Node3D, terrace: Terrace) -> void:
+static func _build_colliders(root: Node3D, terrace: Terrace, skirt: float = 0.0) -> void:
 	var walls := _body(root, "Edge", 1)
 	var barrier := _body(root, "EnemyBarrier", Ground.ENEMY_BARRIER_LAYER)
 	var area := terrace.rect
@@ -697,10 +738,12 @@ static func _build_colliders(root: Node3D, terrace: Terrace) -> void:
 		for piece: Array in pieces:
 			var length: float = piece[1] - piece[0]
 			var mid: float = (piece[0] + piece[1]) * 0.5
+			# `skirt`: la pared engorda hacia fuera, hasta media cara del talud.
+			var out := Terrace.outward(side) * skirt * 0.5
 			if horizontal:
-				_shape(walls, Vector3(mid, 0, line), Vector3(length + WALL_THICKNESS, tall, WALL_THICKNESS))
+				_shape(walls, Vector3(mid, 0, line + out.y), Vector3(length + WALL_THICKNESS, tall, WALL_THICKNESS + skirt))
 			else:
-				_shape(walls, Vector3(line, 0, mid), Vector3(WALL_THICKNESS, tall, length + WALL_THICKNESS))
+				_shape(walls, Vector3(line + out.x, 0, mid), Vector3(WALL_THICKNESS + skirt, tall, length + WALL_THICKNESS))
 	for ramp in terrace.ramps:
 		if Terrace.is_opening(ramp):
 			continue
