@@ -146,6 +146,8 @@ func test_model_merger_rig_follows_each_pivot() -> void:
 	var material := rigged.material_override as ShaderMaterial
 	assert_true(material.next_pass and material.next_pass.get_shader_parameter(&"use_tangent"), "contorno por la tangente")
 	var skeleton := rigged.get_parent() as Skeleton3D
+	# Sin esto los huesos se mueven, pero la malla dibujada no (v1.0.1).
+	assert_eq(rigged.get_node_or_null(rigged.skeleton), skeleton, "la malla usa ese esqueleto")
 	var driver := model.get_node("RigDriver")
 	legs[2].rotation = Vector3(0.6, 0, 0)
 	driver._process(0.0)

@@ -94,6 +94,14 @@ float ripple_light(vec2 at) {
 		float width = 0.06 + age * 0.05;
 		light += (1.0 - smoothstep(0.0, width, abs(dist - outer))) * fade * 0.8;
 		light += (1.0 - smoothstep(0.0, width, abs(dist - inner))) * fade * 0.45;
+		// v1.0.1: el chapoteo, una mancha de espuma de borde roto que se deshace en un cuarto
+		// de segundo. Se lee desde la cámara; las gotas las tapa quien pisa.
+		float young = 1.0 - smoothstep(0.05, 0.28, age);
+		if (young > 0.0) {
+			vec2 off = at - r.xy;
+			float ragged = 0.3 + age * 1.6 + 0.07 * sin(atan(off.y, off.x + 0.00001) * 7.0 + r.z * 5.0);
+			light += (1.0 - smoothstep(ragged * 0.7, ragged, dist)) * young * r.w;
+		}
 	}
 	return light;
 }

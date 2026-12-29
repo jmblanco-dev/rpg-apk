@@ -183,9 +183,7 @@ func _build_shroom() -> void:
 	_part(head, SlimeModel._sphere(0.46, 18), cap_material, Vector3(0, 0.12, 0), Vector3(1.0, 0.85, 1.0))
 	var spot := ToonMaterials.toon(Color(1.0, 0.96, 0.85), 0.2, false)
 	for at: Vector3 in [Vector3(0, 0.5, 0.0), Vector3(0.28, 0.32, 0.16), Vector3(-0.3, 0.3, 0.12), Vector3(0.1, 0.28, -0.34), Vector3(-0.15, 0.34, 0.3)]:
-		var holder := _pivot(head, "Spot", at)
-		holder.basis = Basis.looking_at(at.normalized(), Vector3.UP if absf(at.normalized().y) < 0.95 else Vector3.FORWARD)
-		_part(holder, SlimeModel._sphere(0.08, 8), spot, Vector3.ZERO, Vector3(1.0, 1.0, 0.3))
+		_part(head, SlimeModel._sphere(0.08, 8), spot, Vector3.ZERO).transform = MushroomModel.spot_on(at, Vector3(0, 0.12, 0), Vector3(0.46, 0.391, 0.46))
 	for side in [-1.0, 1.0]:
 		var leg := _pivot(rig, "Leg", Vector3(0.13 * side, 0.08, 0.03))
 		_part(leg, SlimeModel._sphere(0.1, 10), ToonMaterials.toon(_accent.darkened(0.25), 0.3, true), Vector3.ZERO, Vector3(1.0, 0.7, 1.3))

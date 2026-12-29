@@ -74,7 +74,7 @@ func enter_phase_two() -> void:
 	_rain_timer = RAIN_FIRST
 	var at := enemy.global_position
 	if enemy.model.has_method("flash"):
-		enemy.model.call("flash", Color(ENRAGE_COLOR, 1.0), 0.6)
+		enemy.model.call("flash", Color(ENRAGE_COLOR, 0.55), 0.35)
 	CombatFX.shockwave(at, Color(ENRAGE_COLOR, 0.9), 6.5, 0.6)
 	CombatFX.burst(at + Vector3(0, enemy.data.bar_height * 0.6, 0), Color(1.6, 0.5, 0.35), 26, 6.0, 0.14, 0.6, -6.0, 180.0)
 	CombatFX.shake(0.45)

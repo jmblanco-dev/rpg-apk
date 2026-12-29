@@ -9,13 +9,16 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 
 ## Cómo continuar
 
-1. Fase 2: ver en movimiento 2.9, 2.10 y 2.14 y cerrarlas.
-2. Fase 3 (`brilloria-environment-art`): empezar por 3.6–3.8 (pisadas, ondas y salpicaduras) y 3.10.
+1. Fase 2: cerrada en Mac. Queda por capturar el aro de subir de nivel (2.8).
+2. Fase 3 (`brilloria-environment-art`): hechas 3.6–3.8; seguir por 3.1–3.5 (coherencia del agua) y 3.10.
 3. Fase 5: leer `brilloria-level-design` y presentar la propuesta de la Cresta antes de construir.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
 
-Todo está sin commit. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
+6. Por mirar: manchas claras sobre la capucha del héroe al andar (ya salían antes; se ven en las
+   capturas del agua). Sospecha sin comprobar: la silueta que se dibuja cuando algo lo tapa.
+
+Las fases 1 y 2 (salvo 2.9, 2.10 y 2.14) están en el commit `32ccd81`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
 ## Fase 1 · Correcciones P0
 
@@ -113,12 +116,12 @@ Skills: `brilloria-vfx`, `brilloria-ui-ux` (barras) y `brilloria-android-perform
 | 2.6 | Impactos mágicos | Validado técnicamente | Runa partida que gira. | [2](visual-progress/fase-2/2-impactos.jpg) |
 | 2.7 | Proyectiles y explosiones | Validado técnicamente | El destello nace delante del arma, no sobre la capucha. El polvo son nubes de tres lóbulos en dos tonos, y menos (de 17 a 11 por golpe de jefe). | [antes](visual-progress/fase-2/7-polvo-antes.jpg), [después](visual-progress/fase-2/7-polvo-despues.jpg) |
 | 2.8 | Habilidades | Validado visualmente | Muro de escudo: sólo el borde de la cúpula. Embestida: las siluetas ya no queman al héroe en blanco. Subir de nivel: aro de 2,3 m en vez de 4, sin captura propia. Revisadas sin cambios: grieta y Tormenta arcana. | [cúpula](visual-progress/fase-2/8-cupula.jpg), [embestida](visual-progress/fase-2/8-embestida-despues.jpg) |
-| 2.9 | Reacciones de enemigos | En análisis | Leído el código: hay animador propio por especie. Falta verlo en movimiento. | — |
-| 2.10 | Animaciones de muerte | En análisis | Leído el código: caída por especie y hundimiento. Sólo se ha mejorado su polvo. Falta verlas. | — |
+| 2.9 | Reacciones de enemigos | Validado técnicamente | **Fallo de fondo**: las piezas fundidas (patas, cabeza, brazos, alas) no seguían a la animación porque la malla no tenía asignado su esqueleto (`ModelMerger`; en Godot 4.7 `MeshInstance3D.skeleton` viene vacío). Ahora se mueven. Las motas de las setas estaban dentro del sombrero: van en su superficie. | [setas](visual-progress/fase-2/9-setas-despues.jpg), [marcha y jefes](visual-progress/fase-2/9-marcha-y-jefes-despues.jpg) |
+| 2.10 | Animaciones de muerte | Validado técnicamente | El escarabajo queda panza arriba sobre el suelo; el espectro se marchita y vuelve a la tierra (parecía un poste). El destello rojo de cambio de fase ya deja ver al jefe. | [escarabajo](visual-progress/fase-2/10-muertes-escarabajo.jpg), [espectro](visual-progress/fase-2/10-muertes-espectro.jpg) |
 | 2.11 | Avisos de ataques enemigos | Validado técnicamente | Hecho en 1.7, más el aliento de Sylvaryn (2.13). | [1.7](visual-progress/fase-1/7-avisos.jpg) |
 | 2.12 | Indicadores de jefes | Validado técnicamente | El encuadre sube con un jefe alto (VFX-07) y su barra pequeña ya no repite la grande. | [12](visual-progress/fase-2/12-encuadre-jefe.jpg) |
 | 2.13 | Legibilidad de las zonas de peligro | Validado técnicamente | El aliento era un triángulo liso. Ahora carga en rojo con relleno y sopla lenguas de esporas en la misma zona. | [13](visual-progress/fase-2/13-aliento-despues.jpg) |
-| 2.14 | Anticipación, impacto y recuperación | Pendiente | Hay que juzgarlo en movimiento, no en fotogramas. | — |
+| 2.14 | Anticipación, impacto y recuperación | Validado visualmente | Revisado fotograma a fotograma con el mandoble y en código para el resto: carga lenta, parada de 0,05–0,1 s y recuperación. Sin cambios. | [14](visual-progress/fase-2/14-ritmo-mandoble.jpg) |
 
 **Archivos**: `combat_fx.gd`, `burst_fx.gd`, `shield_bash_fx.gd`, `ribbon_trail.gd`,
 `shader_prewarm.gd`, `player_combat.gd`, `enemy.gd`, `sylvaryn_ai.gd`, `iso_camera.gd`,
@@ -128,8 +131,12 @@ Skills: `brilloria-vfx`, `brilloria-ui-ux` (barras) y `brilloria-android-perform
 **Pruebas**: 505 unitarias y la prueba del juego entero en verde. Con Vulkan: `check_idle_particles`
 sin fallos (antes de los últimos retoques de color) y capturas del aliento y de los golpes al final.
 
+**Tras 2.9, 2.10 y 3.6–3.8** (`model_merger.gd`, `mushroom_model.gd`, `beast_model.gd`,
+`beast_animator.gd`, `boss_phase.gd`): unitarias y prueba del juego en verde otra vez, con una
+comprobación nueva de que la malla usa su esqueleto. El fallo y su arreglo, vistos en Metal y Vulkan.
+
 **Coste** (`measure_combat`, grupo de 5 en el Bosque, en Mac, una medida): de 148 a 143 llamadas y de
-84 900 a 83 620 triángulos. No recoge el pico de un golpe de jefe. **Sin verificar en un Android.**
+84 900 a 83 720 triángulos. No recoge el pico de un golpe de jefe. **Sin verificar en un Android.**
 
 ## Fase 3 · Agua, terrenos y materiales
 
@@ -140,15 +147,27 @@ sin fallos (antes de los últimos retoques de color) y capturas del aliento y de
 | 3.3 | Movimiento y ondulación | brilloria-environment-art | Pendiente |
 | 3.4 | Espuma y orillas | brilloria-environment-art | Pendiente |
 | 3.5 | Cascadas y corrientes | brilloria-environment-art | Pendiente |
-| 3.6 | Pisadas sobre el agua | brilloria-environment-art | Pendiente |
-| 3.7 | Ondas del personaje | brilloria-environment-art | Pendiente |
-| 3.8 | Salpicaduras sincronizadas con la animación | brilloria-environment-art, brilloria-vfx | Pendiente |
+| 3.6 | Pisadas sobre el agua | brilloria-environment-art, brilloria-vfx | Validado técnicamente |
+| 3.7 | Ondas del personaje | brilloria-environment-art | Validado técnicamente |
+| 3.8 | Salpicaduras sincronizadas con la animación | brilloria-environment-art, brilloria-vfx | Validado técnicamente |
 | 3.9 | Transiciones agua-terreno | brilloria-environment-art | Pendiente |
 | 3.10 | Texturas de tierra, piedra y vegetación | brilloria-environment-art | Pendiente |
 | 3.11 | Variación de materiales | brilloria-environment-art | Pendiente |
 | 3.12 | Costuras visibles | brilloria-environment-art | Pendiente |
 | 3.13 | Aspecto de las superficies | brilloria-environment-art | Pendiente |
 | 3.14 | Coherencia con distintas luces | brilloria-environment-art | Pendiente |
+
+### 3.6–3.8 · Pisadas, ondas y salpicaduras
+
+- **Problema**: las ondas salían del centro del héroe con un reloj fijo de 0,32 s, las gotas no se
+  veían y el polvo de carrera seguía saliendo sobre el agua.
+- **Solución**: `PlayerAnimator.foot_down` avisa del pie que se apoya (sólo mira los huesos
+  vadeando). De ahí salen la onda, unas gotas y una mancha de espuma de 0,28 s dentro del cálculo de
+  ondas del agua. Sin polvo dentro del agua. En calidad Baja no hay ondas ni gotas, como antes.
+- **Archivos**: `player_animator.gd`, `forest_builder.gd`, `water.gdshader`.
+- **Capturas**: [antes arriba, después abajo](visual-progress/fase-3/6-pisadas.jpg) (Bosque gris; en
+  color, sin capturar). Metal y Vulkan iguales.
+- **Límite**: sólo el héroe; los enemigos no hacen ondas.
 
 ## Fase 4 · Environment art
 

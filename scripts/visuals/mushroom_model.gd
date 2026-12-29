@@ -118,7 +118,16 @@ func _build_parts() -> void:
 	var spot := ToonMaterials.toon(Color(1.0, 0.97, 0.92), 0.2, false)
 	var spots := [Vector3(0, 0.5, 0.05), Vector3(0.36, 0.34, 0.22), Vector3(-0.38, 0.32, 0.18), Vector3(0.18, 0.3, -0.42), Vector3(-0.22, 0.36, -0.36), Vector3(0.05, 0.22, 0.55)]
 	for at: Vector3 in spots:
-		var normal := (at - Vector3(0, 0.0, 0)).normalized()
-		var holder := _pivot(cap, "Spot", at)
-		holder.basis = Basis.looking_at(normal, Vector3.UP if absf(normal.y) < 0.95 else Vector3.FORWARD)
-		_part(holder, SlimeModel._sphere(0.1, 10), spot, Vector3.ZERO, Vector3(1.0, 1.0, 0.3))
+		_part(cap, SlimeModel._sphere(0.1, 10), spot, Vector3.ZERO).transform = spot_on(at, Vector3(0, 0.12, 0), Vector3(0.66, 0.396, 0.66))
+
+
+## Dónde va una mota del sombrero: sobre la superficie del elipsoide (`center`, `radii`), en la
+## dirección de `toward`, plana y mirando hacia fuera. v1.0.1: antes se ponían a ojo y casi
+## todas quedaban dentro del sombrero. Cuelga del sombrero, sin pivote propio: así se deforma
+## con él.
+static func spot_on(toward: Vector3, center: Vector3, radii: Vector3) -> Transform3D:
+	var ray := (toward - center) / radii
+	var on_unit := ray.normalized()
+	var normal := (on_unit / radii).normalized()
+	var facing := Basis.looking_at(normal, Vector3.UP if absf(normal.y) < 0.95 else Vector3.FORWARD)
+	return Transform3D(facing * Basis.from_scale(Vector3(1.0, 1.0, 0.3)), center + on_unit * radii)

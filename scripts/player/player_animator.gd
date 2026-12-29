@@ -19,6 +19,9 @@ extends Node
 ## (HeroClips.contact). Se reproduce con la velocidad y el desfase que hacen
 ## coincidir ese instante con el impacto del combate.
 
+## Un pie se apoya mientras se vadea (v1.0.1): `at`, sobre el agua.
+signal foot_down(at: Vector3)
+
 const UPPER_FADE_IN := 0.05
 const UPPER_FADE_OUT := 0.16
 const FULL_FADE_IN := 0.06
@@ -73,6 +76,14 @@ var _lean_speed := Vector2.ZERO
 var _last_local := Vector3.ZERO
 var _accel := Vector3.ZERO
 var _run_dust: CPUParticles3D
+## v1.0.1: pisa agua (lo pone quien tenga el agua). Sin polvo de tierra, y avisa de cada pie
+## que se apoya (`foot_down`) para que ondas y salpicaduras salgan de él.
+var wading := false
+var _feet := PackedInt32Array()
+## Pie más bajo ahora mismo (0 izquierdo, 1 derecho; -1 sin saber).
+var _low_foot := -1
+## Lo que un pie tiene que quedar por debajo del otro para contar como apoyado (m).
+const FOOT_MARGIN := 0.03
 ## Gesto de reposo (v0.70.0): tras FIDGET_AFTER s quieto y sin hacer nada, Idle_B (mira
 ## alrededor). Se corta al moverse o con cualquier acción.
 const FIDGET_CLIP := &"Idle_B"
@@ -282,6 +293,7 @@ func _process(delta: float) -> void:
 	var backwards := clampf(-_blend.y, 0.0, 1.0)
 	_tree.set(&"parameters/loco_speed/scale", lerpf(1.0, 1.1, _blend.length()) + backwards * 0.5)
 	_update_inertia(local, speed, delta)
+	_update_feet()
 	_update_fidget(delta)
 
 	for layer: StringName in _speed_plan:
@@ -339,6 +351,30 @@ func _update_fidget(delta: float) -> void:
 		_still = -randf_range(4.0, 9.0)
 
 
+# --- Pies en el agua (v1.0.1) ---------------------------------------------------------------
+
+## Al cambiar cuál de los dos pies está más bajo, ese acaba de apoyarse. Sólo se mira
+## vadeando: fuera del agua no cuesta nada.
+func _update_feet() -> void:
+	if not wading or _blend.length() < 0.15 or _player.dodge.is_active:
+		_low_foot = -1
+		return
+	var skeleton := _model.skeleton
+	if _feet.is_empty():
+		_feet = [skeleton.find_bone("foot.l"), skeleton.find_bone("foot.r")]
+	if _feet[0] < 0 or _feet[1] < 0:
+		return
+	var left := skeleton.global_transform * skeleton.get_bone_global_pose(_feet[0]).origin
+	var right := skeleton.global_transform * skeleton.get_bone_global_pose(_feet[1]).origin
+	if absf(left.y - right.y) < FOOT_MARGIN:
+		return
+	var low := 0 if left.y < right.y else 1
+	if low != _low_foot:
+		_low_foot = low
+		var at := left if low == 0 else right
+		foot_down.emit(Vector3(at.x, _player.global_position.y, at.z))
+
+
 # --- Inercia y polvo al correr ------------------------------------------------------------
 
 ## Inclina `Rig` hacia donde acelera (hacia delante al arrancar, hacia atrás al frenar,
@@ -361,7 +397,7 @@ func _update_inertia(local: Vector3, speed: float, delta: float) -> void:
 	# x > 0 lleva la cabeza hacia delante (+Z del modelo); el lado va con el signo cambiado.
 	_model.rig.rotation = Vector3(_lean.x, 0.0, -_lean.y)
 	if _run_dust:
-		_run_dust.emitting = moving > 0.75 and not _player.dodge.is_active and _model.rig.position.y < 0.05
+		_run_dust.emitting = moving > 0.75 and not wading and not _player.dodge.is_active and _model.rig.position.y < 0.05
 		_run_dust.global_position = _player.global_position + Vector3(0, 0.05, 0)
 
 

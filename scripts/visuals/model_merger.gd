@@ -481,8 +481,10 @@ static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts:
 	fused.material_override = ToonMaterials.toon_vertex(snappedf(rim / parts.size(), 0.05), source.next_pass != null, gloss if gloss != null else 0.0)
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers
-	# Hija del esqueleto: su `skeleton` por defecto ("..") ya lo encuentra.
 	skeleton.add_child(fused)
+	# v1.0.1: hay que decirle cuál es su esqueleto. En Godot 4.7 viene vacío, y sin él la malla
+	# se dibuja en su postura inicial: los enemigos no movían patas, brazos ni cabeza.
+	fused.skeleton = NodePath("..")
 	for part: MeshInstance3D in parts:
 		part.get_parent().remove_child(part)
 		part.free()

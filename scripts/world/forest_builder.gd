@@ -1912,6 +1912,28 @@ func _in_pool(point: Vector2) -> bool:
 	return absf(point.x - fall.x) < CURTAIN_WIDTH * 0.5 and point.y > fall.z + 0.2 and point.y < fall.z + 1.4
 
 
+## Agua que salta: casi blanca, para que se lea sobre el azul.
+const SPRAY := Color(0.86, 0.96, 1.05)
+
+
+## v1.0.1: vadeando, las ondas y la salpicadura de cada paso salen del pie que se apoya
+## (antes, del centro del héroe y con un reloj de 0,32 s que no casaba con la carrera).
+func _watch_feet(body: Node3D, wet: bool) -> void:
+	var hero := body as Player
+	if hero == null or hero.animator == null:
+		return
+	hero.animator.wading = wet
+	if wet and not hero.animator.foot_down.is_connected(_on_foot_down):
+		hero.animator.foot_down.connect(_on_foot_down)
+
+
+func _on_foot_down(at: Vector3) -> void:
+	WaterFX.ripple(at, 0.7)
+	if not WaterFX.is_low():
+		# Alta y abierta: en vertical la tapa el propio héroe, y rasante se hunde enseguida.
+		CombatFX.burst(at + Vector3(0, 0.15, 0), SPRAY, 7, 4.2, 0.12, 0.5, -11.0, 48.0)
+
+
 func _wade(body: Node3D, delta: float) -> void:
 	var at := body.global_position
 	var flat := Vector2(at.x, at.z)
@@ -1920,16 +1942,14 @@ func _wade(body: Node3D, delta: float) -> void:
 		_hero_wet = wet
 		WaterFX.ripple(at, 1.0)
 		if not WaterFX.is_low():
-			CombatFX.burst(at + Vector3(0, 0.15, 0), Color(0.85, 0.95, 1.1), 8, 2.2, 0.07, 0.4, -9.0, 50.0)
+			CombatFX.burst(at + Vector3(0, 0.15, 0), SPRAY, 16, 5.0, 0.14, 0.55, -11.0, 50.0)
+		_watch_feet(body, wet)
 	if not wet:
 		return
 	_wade_wait -= delta
 	var moving := body is CharacterBody3D and Vector2((body as CharacterBody3D).velocity.x, (body as CharacterBody3D).velocity.z).length() > 0.8
-	if moving and _wade_wait <= 0.0:
-		_wade_wait = 0.32
-		WaterFX.ripple(at, 0.7)
-		if not WaterFX.is_low():
-			CombatFX.burst(at + Vector3(0, 0.1, 0), Color(0.85, 0.95, 1.1), 4, 1.6, 0.06, 0.3, -9.0, 40.0)
-	elif not moving and _wade_wait <= -0.9:
+	if moving:
+		_wade_wait = 0.0
+	elif _wade_wait <= -0.9:
 		_wade_wait = 0.0
 		WaterFX.ripple(at, 0.35)

@@ -192,6 +192,11 @@ func _on_hit(push: Vector3, critical: bool) -> void:
 	_lean.impulse(Vector3(local.z, 0, -local.x) * 6.0 * k)
 
 
+## Altura del escarabajo panza arriba: gira sobre los pies, así que hay que subirlo lo que
+## mide para que el caparazón apoye en el suelo y no quede enterrado (v1.0.1).
+const FLIPPED_HEIGHT := 1.0
+
+
 ## Muerte propia de cada forma; devuelve cuánto dura (luego Enemy encoge el modelo).
 func play_death() -> float:
 	_set_overlay(false)
@@ -203,8 +208,8 @@ func play_death() -> float:
 	match _model.shape:
 		BeastModel.Shape.BEETLE:
 			# Se da la vuelta, patalea panza arriba y se queda quieto.
-			tween.tween_property(rig, "position:y", 0.45, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tween.tween_property(rig, "position:y", 0.12, 0.16).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tween.tween_property(rig, "position:y", FLIPPED_HEIGHT + 0.45, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tween.tween_property(rig, "position:y", FLIPPED_HEIGHT, 0.16).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tween.tween_property(rig, "rotation:z", PI, 0.3).set_trans(Tween.TRANS_QUAD)
 			tween.tween_method(_kick_legs, 0.0, 1.0, 0.6).set_delay(0.3)
 			CombatFX.burst(at + Vector3(0, 0.4, 0), color.lightened(0.2), 12, 4.0, 0.14, 0.5, -12.0, 60.0)
@@ -218,14 +223,16 @@ func play_death() -> float:
 			CombatFX.burst(at + Vector3(0, 0.3, 0), color, 10, 3.5, 0.12, 0.5, -10.0, 70.0)
 			return 0.55
 		BeastModel.Shape.WRAITH:
-			# Sube, se estira y se deshace en jirones oscuros.
-			tween.tween_property(rig, "position:y", 1.1, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-			tween.tween_property(rig, "scale", Vector3(0.45, 1.5, 0.45), 0.7).set_trans(Tween.TRANS_SINE)
-			tween.tween_property(rig, "rotation:y", TAU, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			# v1.0.1: se marchita. Se yergue un instante, se retuerce, se encoge y vuelve a la
+			# tierra de la que salió (antes subía estirado y parecía un poste clavado).
+			tween.tween_property(rig, "scale", Vector3(0.9, 1.15, 0.9), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tween.tween_property(rig, "scale", Vector3(1.05, 0.45, 1.05), 0.55).set_delay(0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tween.tween_property(rig, "rotation:y", rig.rotation.y + 1.6, 0.69).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tween.tween_property(rig, "rotation:z", 0.35, 0.55).set_delay(0.14).set_trans(Tween.TRANS_SINE)
 			for arm in _model.arms:
 				tween.tween_property(arm, "rotation:x", 1.2, 0.5)
 			CombatFX.burst(at + Vector3(0, 0.8, 0), Color(0.3, 0.2, 0.42), 18, 1.6, 0.22, 1.0, 2.5, 50.0)
-			_delayed(0.45, func() -> void: CombatFX.burst(at + Vector3(0, 1.6, 0), color.lightened(0.3), 14, 3.0, 0.14, 0.7, 1.0, 180.0))
+			_delayed(0.45, func() -> void: CombatFX.burst(at + Vector3(0, 0.9, 0), color.lightened(0.3), 14, 3.0, 0.14, 0.7, 1.0, 180.0))
 			return 0.75
 		_:
 			# Lobo: cae de lado con las patas tiesas y levanta ceniza.
