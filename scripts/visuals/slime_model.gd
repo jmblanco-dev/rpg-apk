@@ -121,5 +121,5 @@ func _build(accent: Color = Color(0.3, 0.65, 0.25)) -> void:
 	var leaf := ToonMaterials.toon(accent, 0.3, true)
 	_part(rig, _sphere(0.1, 12), leaf, Vector3(0.16, 1.15, -0.02), Vector3(1.5, 0.38, 0.85), Vector3(0, 0, 0.5))
 	_part(rig, _sphere(0.09, 12), leaf, Vector3(-0.04, 1.17, 0.0), Vector3(1.4, 0.38, 0.85), Vector3(0, 0.4, -0.6))
-	# Piezas del mismo material, en una malla (v0.99.1). El cuerpo va aparte: tiene brillo.
-	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [body], true), [body])
+	# v1.0.1: todas las piezas en una malla, con lo propio de cada una en el vértice.
+	_meshes = ModelMerger.whole(self, _meshes)

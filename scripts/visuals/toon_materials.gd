@@ -66,6 +66,19 @@ static func tangent_outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 	return material
 
 
+## Un modelo entero en una malla (ModelMerger.whole, v1.0.1): color, borde, brillo, emisión y
+## contorno van en cada vértice, así que basta un material para todos los enemigos.
+static func toon_pieces() -> ShaderMaterial:
+	if not _cache.has("toon_pieces"):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/toon_pieces.gdshader")
+		var line := outline(CHARACTER_OUTLINE).duplicate() as ShaderMaterial
+		line.set_shader_parameter(&"by_piece", true)
+		material.next_pass = line
+		_cache["toon_pieces"] = material
+	return _cache["toon_pieces"]
+
+
 ## Color liso para mallas con esqueleto (pelo, cejas y barba de HairKit): contorno
 ## extruido por la normal, como el resto del personaje.
 static func toon_skinned(color: Color, rim: float = 0.3) -> ShaderMaterial:

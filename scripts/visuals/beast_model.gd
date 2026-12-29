@@ -63,8 +63,8 @@ func set_overlay(material: Material) -> void:
 
 func _build() -> void:
 	_build_parts()
-	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
-	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
+	# v1.0.1: todas las piezas en una malla, con lo propio de cada una en el vértice.
+	_meshes = ModelMerger.whole(self, _meshes)
 
 
 func _build_parts() -> void:

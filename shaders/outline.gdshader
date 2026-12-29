@@ -16,12 +16,19 @@ uniform bool use_tangent = false;
 // Lotes de decorado fundidos (MeshBatcher.bake_cell, v1.0): la dirección va en CUSTOM0.
 // La tangente no sirve ahí: Godot la guarda perpendicular a la normal.
 uniform bool use_custom = false;
+// Modelo entero en una malla (toon_pieces, v1.0.1): UV2.y dice qué piezas llevan contorno.
+// Ahí la dirección va en CUSTOM0 medida desde la normal y la tangente del vértice, que son
+// las que gira el esqueleto (CUSTOM0 no lo gira nadie).
+uniform bool by_piece = false;
 
 #include "res://shaders/wind.gdshaderinc"
 
 void vertex() {
 	// La dirección del contorno se toma antes del viento (la forma no cambia, sólo se desplaza).
 	vec3 direction = use_custom ? CUSTOM0.xyz : (use_tangent ? TANGENT : ((use_normal || length(VERTEX) < 0.0001) ? NORMAL : normalize(VERTEX)));
+	if (by_piece) {
+		direction = NORMAL * CUSTOM0.x + TANGENT * CUSTOM0.y + BINORMAL * CUSTOM0.z;
+	}
 	if (sway > 0.0) {
 		VERTEX += wind_offset(VERTEX, MODEL_MATRIX, TIME);
 	}
@@ -34,7 +41,8 @@ void vertex() {
 	}
 	offset.x *= VIEWPORT_SIZE.y / VIEWPORT_SIZE.x;
 	clip.xy += offset * (width / 360.0) * clip.w;
-	POSITION = clip;
+	// La pieza sin contorno se junta en un punto fuera de la pantalla: no dibuja nada.
+	POSITION = (by_piece && UV2.y < 0.5) ? vec4(2.0, 2.0, 2.0, 1.0) : clip;
 }
 
 void fragment() {

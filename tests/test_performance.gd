@@ -158,7 +158,8 @@ func test_model_merger_rig_follows_each_pivot() -> void:
 
 func test_enemies_fuse_their_limbs() -> void:
 	# Antes, cada pata o brazo era una llamada más (y otra de contorno): 19–22 por enemigo.
-	for id: String in ["ash_wolf", "armored_beetle", "hop_shroom", "root_wraith"]:
+	# v1.0.1: el modelo entero es una malla (cuerpo, contorno y mancha de sombra: 3 llamadas).
+	for id: String in ["ash_wolf", "armored_beetle", "hop_shroom", "root_wraith", "spore_caster", "slime"]:
 		var node: Node3D = load("res://scenes/enemies/%s.tscn" % id).instantiate()
 		var model := node.get_node("Model")
 		model.apply_data(load("res://resources/enemies/%s.tres" % id))
@@ -166,7 +167,7 @@ func test_enemies_fuse_their_limbs() -> void:
 		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			var material := mesh.material_override
 			calls += 2 if material and material.next_pass else 1
-		assert_true(calls <= 10, "%s: %d llamadas" % [id, calls])
+		assert_true(calls <= 3, "%s: %d llamadas" % [id, calls])
 		node.free()
 
 
@@ -428,3 +429,40 @@ func test_batcher_bakes_small_split_cells() -> void:
 		assert_eq(lots, 9 if split == 0 else 3, "lotes sueltos con bake_split %d" % split)
 		assert_eq(baked, 0 if split == 0 else 3, "mallas fundidas con bake_split %d" % split)
 		root.free()
+
+
+## v1.0.1: al fundir el modelo entero, cada pieza conserva su color, su borde, su brillo, su
+## emisión y si lleva contorno; lo transparente queda suelto; y los huesos siguen a su pivote.
+func test_whole_model_keeps_each_piece_look() -> void:
+	var model := Node3D.new()
+	var meshes: Array[MeshInstance3D] = []
+	var looks: Array[Material] = [ToonMaterials.toon(Color.RED, 0.3, true, Color.BLACK, 1.0, 0.5),
+		ToonMaterials.toon(Color.BLUE, 0.2, false, Color.BLUE, 1.6), ToonMaterials.unshaded(Color.GREEN),
+		ToonMaterials.unshaded(Color(1, 1, 1, 0.5), true)]
+	for i in looks.size():
+		var pivot := Node3D.new()
+		pivot.position.x = i
+		model.add_child(pivot)
+		var part := MeshInstance3D.new()
+		part.mesh = BoxMesh.new()
+		part.material_override = looks[i]
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(part)
+		meshes.append(part)
+	var pivots := model.get_children()
+	var result := ModelMerger.whole(model, meshes)
+	assert_eq(result.size(), 2, "una malla, y lo transparente aparte")
+	var fused: MeshInstance3D = result.filter(func(m: MeshInstance3D) -> bool: return m.name == "Whole")[0]
+	var arrays := fused.mesh.surface_get_arrays(0)
+	var seen := {}
+	for i in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		var light: Vector2 = arrays[Mesh.ARRAY_TEX_UV][i]
+		var extra: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][i]
+		seen["%s %.1f %.1f %.1f %.0f" % [(arrays[Mesh.ARRAY_COLOR][i] as Color).to_html(false), light.x, light.y, extra.x, extra.y]] = true
+	var keys := seen.keys()
+	keys.sort()
+	assert_eq(keys, ["0000ff 0.2 0.0 1.6 0", "00ff00 0.0 0.0 -1.0 0", "ff0000 0.3 0.5 0.0 1"], "lo propio de cada pieza, en su vértice")
+	(pivots[1] as Node3D).rotation.x = 0.6
+	model.get_node("RigDriver")._process(0.0)
+	assert_true((fused.get_parent() as Skeleton3D).get_bone_pose(1).is_equal_approx((pivots[1] as Node3D).transform), "el hueso sigue a su pivote")
+	model.free()
