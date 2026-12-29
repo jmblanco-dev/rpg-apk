@@ -62,7 +62,7 @@ var _custom_windup := false
 
 func setup(owner_enemy: Enemy) -> void:
 	super.setup(owner_enemy)
-	_telegraph = CombatFX.create_ground_marker(enemy.data.impact_radius, Color(1.0, 0.28, 0.2, 0.9))
+	_telegraph = CombatFX.create_ground_marker(enemy.data.impact_radius, Color(1.0, 0.28, 0.2, 0.9), CombatFX.Marker.DANGER)
 	_telegraph.name = "Telegraph"
 	_telegraph.visible = false
 	add_child(_telegraph)

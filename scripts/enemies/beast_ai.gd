@@ -124,7 +124,7 @@ func setup(owner_enemy: Enemy) -> void:
 	_attacks = kit_attacks(kit)
 	for item in _attacks:
 		_cooldowns.append(randf_range(0.2, 0.8) * float(item["cooldown"]))
-	_circle = CombatFX.create_ground_marker(1.0, TELEGRAPH_COLOR)
+	_circle = CombatFX.create_ground_marker(1.0, TELEGRAPH_COLOR, CombatFX.Marker.DANGER)
 	_circle.top_level = true
 	_circle.visible = false
 	add_child(_circle)

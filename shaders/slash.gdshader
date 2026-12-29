@@ -30,7 +30,10 @@ void fragment() {
 	// Núcleo blanco: junto al filo, cerca de la cabeza.
 	float core = smoothstep(0.5, 0.8, v) * (1.0 - smoothstep(0.84, 0.87, v)) * smoothstep(head - 0.35, head - 0.02, u);
 	float strength = along * ends * clamp(tint.a, 0.0, 1.0);
-	vec3 color = mix(clamp(tint.rgb, vec3(0.0), vec3(1.0)), vec3(1.0, 0.98, 0.94), core);
+	// v1.0.1: el cuerpo, más saturado que el tinte (los tintes pálidos se perdían en la
+	// hierba); el blanco queda sólo junto al filo.
+	vec3 base = clamp(tint.rgb, vec3(0.0), vec3(1.0));
+	vec3 color = mix(base * base * mix(vec3(0.8), vec3(1.0), base), vec3(1.0, 0.98, 0.94), core);
 	color = mix(color, EDGE_DARK, rim);
 	ALBEDO = color;
 	ALPHA = clamp(strength * max(body + core * 0.3, rim * 0.9), 0.0, 1.0);

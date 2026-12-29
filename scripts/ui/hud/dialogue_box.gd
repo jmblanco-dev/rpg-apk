@@ -38,7 +38,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_dim = ColorRect.new()
 	_dim.color = Color(0.02, 0.01, 0.06, 0.45)
-	_dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dim.name = "Dim"
 	_dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_dim.gui_input.connect(_on_input)
 	add_child(_dim)
@@ -151,7 +151,16 @@ func _next() -> void:
 	_panel.queue_redraw()
 
 
+## v1.0.1: el oscurecido cubre la pantalla entera. La caja cuelga de SafeAreaFrame, que deja
+## fuera la cámara y un margen; antes se quedaba un marco claro alrededor.
+func _cover_screen() -> void:
+	var screen := get_global_transform().affine_inverse() * get_viewport_rect()
+	_dim.position = screen.position
+	_dim.size = screen.size
+
+
 func _layout() -> void:
+	_cover_screen()
 	var area := size
 	var box := TALK_SIZE if _talk else SAY_SIZE
 	box.x = minf(box.x, area.x - 40.0)

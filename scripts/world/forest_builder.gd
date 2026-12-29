@@ -158,7 +158,7 @@ func build() -> void:
 	_build_cave_door()
 	_build_temple_door()
 	for hill in ForestLayout.hills():
-		TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill))
+		_dim_tree(TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill)))
 	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
@@ -1015,6 +1015,7 @@ func _build_waterfall() -> void:
 	for child in _wheel.get_children():
 		pieces.append(child as MeshInstance3D)
 	ModelMerger.merge(pieces)
+	_dim_tree(_wheel)
 	_add_obstacle(wheel_at, 1.2)
 
 
@@ -1187,7 +1188,7 @@ static func temple_plinth() -> Terrace:
 func _build_temple_door() -> void:
 	var ground := RegionOne.TEMPLE_DOOR
 	var door := ground + Vector3(0, TEMPLE_LIFT, 0)
-	TerraceBuilder.build(self, temple_plinth(), TerraceBuilder.TEMPLE)
+	_dim_tree(TerraceBuilder.build(self, temple_plinth(), TerraceBuilder.TEMPLE))
 	_put(PropFactory.box(), door + Vector3(0, 2.6, -1.4), Vector3(9.0, 5.2, 1.6), _vary(STONE_DARK, 0.03))
 	for x: float in [-3.6, -1.9, 1.9, 3.6]:
 		_put(PropFactory.prism_column(int(x) % 3), door + Vector3(x, 1.8, -0.2), Vector3(0.36, 3.6, 0.36), _vary(STONE, 0.04))
@@ -1337,7 +1338,8 @@ func _build_pool_shore() -> void:
 
 
 ## v1.0: el arroyo que sale de la poza y desemboca en el río (antes la poza era un charco
-## cerrado). Cinta de agua de río (sigue su curva), lecho oscuro y cantos en las orillas.
+## cerrado). Cinta de agua de río (sigue su curva) y cantos en las orillas; el
+## lecho de arena lo pinta el suelo (ForestDecor._ground, v1.0.1).
 ## Se vadea por cualquier sitio (sin colisión; ondas al pisar: `_wade`).
 func _build_fall_stream() -> void:
 	var line := RegionOne.FALL_STREAM
@@ -1360,6 +1362,11 @@ func _build_fall_stream() -> void:
 			# Más ancho al salir de la poza y al llegar al río.
 			var half := RegionOne.FALL_STREAM_WIDTH * 0.5 + 0.12 * sin(travelled * 0.9)
 			samples.append([point, ahead.normalized(), half, 0, travelled])
+	# v1.0.1: las dos bocas se funden con la poza y con el río (antes, dos cortes rectos).
+	for sample: Array in samples:
+		var from_pool: float = (sample[0] as Vector2).distance_to(Vector2(RegionOne.POOL.x, RegionOne.POOL.z)) - RegionOne.POOL_RADIUS
+		var to_river := ForestLayout.river_distance(sample[0]) - ForestLayout.RIVER_WIDTH * 0.5
+		sample.append(smoothstep(-0.8, 0.35, from_pool) * smoothstep(-0.9, 0.4, to_river))
 	var water := MeshInstance3D.new()
 	water.name = "FallStream"
 	water.mesh = _river_strip(samples)
@@ -1373,7 +1380,6 @@ func _build_fall_stream() -> void:
 		var center: Vector2 = sample[0]
 		var side: Vector2 = (sample[1] as Vector2).orthogonal()
 		var half: float = sample[2]
-		_put(PropFactory.box(), Vector3(center.x, 0.012, center.y), Vector3(half * 2.0 + 0.5, 0.02, 1.7), RIVERBED, atan2(side.x, side.y) + PI * 0.5, false)
 		for s_: float in [-1.0, 1.0]:
 			if (k / 2 + int(s_ > 0.0)) % 3 == 0:
 				continue
@@ -1688,7 +1694,7 @@ func _river_strip(piece: Array) -> ArrayMesh:
 		for s_: float in [-1.0, 1.0]:
 			var at := center + side * half * s_
 			tool.set_uv(Vector2(0.5 + s_ * 0.5, float(sample[4])))
-			tool.set_color(Color(dir.x * 0.5 + 0.5, dir.y * 0.5 + 0.5, half * 0.2, 1.0))
+			tool.set_color(Color(dir.x * 0.5 + 0.5, dir.y * 0.5 + 0.5, half * 0.2, float(sample[5]) if sample.size() > 5 else 1.0))
 			tool.set_normal(Vector3.UP)
 			tool.add_vertex(Vector3(at.x, 0.0, at.y))
 	for k in piece.size() - 1:

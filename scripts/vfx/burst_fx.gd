@@ -5,6 +5,14 @@ extends RefCounted
 ## como los tajos antes de la v0.88.0).
 
 static var _dome_mesh: SphereMesh
+static var _dome_material: ShaderMaterial
+
+
+static func dome_material() -> ShaderMaterial:
+	if _dome_material == null:
+		_dome_material = ShaderMaterial.new()
+		_dome_material.shader = preload("res://shaders/guard_dome.gdshader")
+	return _dome_material
 
 
 ## Grito de guerra: tres ondas seguidas que empujan, polvo levantado y un golpe de cámara.
@@ -81,25 +89,20 @@ static func fire(center: Vector3, radius: float, color: Color) -> void:
 	CombatFX.scorch(center, radius * 0.8, 3.0)
 
 
-## Muro de escudo: una cúpula translúcida delante del héroe que se planta y se apaga.
+## Muro de escudo: el borde de una cúpula delante del héroe que se planta y se apaga.
 static func shield(center: Vector3, direction: Vector3, radius: float, color: Color) -> void:
 	if _dome_mesh == null:
 		_dome_mesh = SphereMesh.new()
 		_dome_mesh.radius = 1.0
 		_dome_mesh.height = 2.0
-		_dome_mesh.radial_segments = 20
+		_dome_mesh.radial_segments = 32
 		_dome_mesh.rings = 8
 		_dome_mesh.is_hemisphere = true
 	var dome := MeshInstance3D.new()
 	dome.mesh = _dome_mesh
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	material.albedo_color = Color(color.r * 0.8, color.g * 0.9, 1.0, 0.32)
-	material.rim_enabled = false
-	dome.material_override = material
+	dome.material_override = dome_material()
+	dome.set_instance_shader_parameter(&"tint", Color(color.r * 0.8, color.g * 0.9, 1.0))
+	dome.set_instance_shader_parameter(&"strength", 1.0)
 	dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not _spawn(dome, center):
 		return
@@ -108,7 +111,8 @@ static func shield(center: Vector3, direction: Vector3, radius: float, color: Co
 	var tween := dome.create_tween()
 	tween.tween_property(dome, "scale", size, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(0.35)
-	tween.tween_property(material, "albedo_color:a", 0.0, 0.35)
+	tween.tween_method(func(value: float) -> void:
+		dome.set_instance_shader_parameter(&"strength", value), 1.0, 0.0, 0.35)
 	tween.tween_callback(dome.queue_free)
 	CombatFX.shockwave(center, Color(0.3, 0.5, 0.9, 0.95), radius, 0.3)
 	CombatFX.camera_punch(0.03, 0.1)

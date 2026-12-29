@@ -23,6 +23,10 @@ extends Camera3D
 @export var frame_share: float = 0.35
 @export var frame_max: float = 2.6
 @export var frame_range: float = 11.0
+## Un jefe alto por encima del héroe en pantalla se salía por arriba, bajo su barra de vida
+## (v1.0.1): el encuadre sube esta fracción de su altura, hasta `boss_lift_max` m.
+@export var boss_lift: float = 0.6
+@export var boss_lift_max: float = 2.0
 @export var max_shake_offset: float = 0.35
 
 var _focus: Vector3 = Vector3.ZERO
@@ -81,7 +85,7 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
-	var desired_ahead := (ahead_offset() + framing_offset()).limit_length(3.6)
+	var desired_ahead := (ahead_offset() + framing_offset()).limit_length(4.6 if _boss_target() else 3.6)
 	_look_ahead_offset = _look_ahead_offset.lerp(desired_ahead, 1.0 - exp(-2.5 * delta))
 	_focus = _focus.lerp(target.global_position + _look_ahead_offset, 1.0 - exp(-follow_sharpness * delta))
 	_place()
@@ -114,7 +118,21 @@ func framing_offset() -> Vector3:
 	var distance_to := to_foe.length()
 	if distance_to < 0.01 or distance_to > frame_range:
 		return Vector3.ZERO
-	return to_foe / distance_to * minf(distance_to * frame_share, frame_max)
+	var offset := to_foe / distance_to * minf(distance_to * frame_share, frame_max)
+	var boss := _boss_target()
+	if boss:
+		var above := clampf(to_foe.dot(screen_up()) / 3.0, 0.0, 1.0)
+		offset += screen_up() * minf(boss.data.bar_height * boss_lift, boss_lift_max) * above
+	return offset
+
+
+## El objetivo del héroe si es un jefe; si no, null.
+func _boss_target() -> Enemy:
+	var combat: Variant = target.get("combat") if target else null
+	if combat == null or not combat.has_valid_target():
+		return null
+	var foe := combat.target as Enemy
+	return foe if foe and foe.data and foe.data.rank == EnemyData.Rank.BOSS else null
 
 
 ## "Arriba" de la pantalla, en el suelo (sale del ángulo fijo de la cámara).

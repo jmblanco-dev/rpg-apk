@@ -147,11 +147,12 @@ func take_hit(amount: int, source_position: Vector3, knockback_force: float, cri
 	if data.rank == EnemyData.Rank.NORMAL and brain.accepts_knockback() and away.length_squared() > 0.0001:
 		_knockback += away.normalized() * knockback_force * data.knockback_scale * (1.4 if critical else 1.0)
 	var hit_point := global_position + Vector3(0, data.bar_height * 0.55, 0) - away.normalized() * data.body_radius * 0.6
-	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical, Color.WHITE, number)
-	CombatFX.weapon_impact(hit_point, family, critical, data.body_color)
+	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.2, 0), amount, critical, Color.WHITE, number, self)
+	CombatFX.weapon_impact(hit_point, family, critical, data.body_color, away.normalized())
 	Sfx.play_weapon(Sfx.CRIT if critical else Sfx.HIT, family)
 	if model.has_method("flash"):
-		model.call("flash", Color(1, 1, 1, 1.0), 0.2 if skill_hit else 0.11)
+		# v1.0.1: aclara sin borrar los rasgos (con opacidad 1 quedaba una silueta blanca).
+		model.call("flash", Color(1.0, 0.98, 0.92, 0.72 if skill_hit else 0.55), 0.2 if skill_hit else 0.11)
 	# Crítico fuerte (v0.70.0): la cámara se acerca un pelo.
 	if critical and amount >= data.max_health * 0.25:
 		CombatFX.camera_punch(0.05, 0.15)
@@ -184,7 +185,7 @@ func take_status_damage(amount: int, color: Color) -> int:
 	amount = brain.limit_damage(amount)
 	if amount <= 0 or not health.take_damage(amount, global_position):
 		return 0
-	CombatFX.damage_number(global_position + Vector3(randf_range(-0.35, 0.35), data.bar_height + 0.05, 0), amount, false, color)
+	CombatFX.damage_number(global_position + Vector3(0, data.bar_height + 0.05, 0), amount, false, color, -1, self)
 	return amount
 
 

@@ -94,6 +94,7 @@ const PULSE_TIME := 1.4
 const PULSE_RADIUS := 11.0
 const PULSE_WIDTH := 0.8
 const PULSE_COLOR := Color(0.75, 0.5, 1.0, 0.9)
+const BREATH_SHADER := preload("res://shaders/breath_cone.gdshader")
 const DIVE_LANE_SHADER := preload("res://shaders/dive_lane.gdshader")
 @export_group("Penumbra")
 ## Daño que aguanta la coraza del pecho (fracción de la vida máxima).
@@ -127,7 +128,7 @@ var _breath_tick := 0.0
 var _breath_from := 0.0
 var _marker: MeshInstance3D
 var _cone: MeshInstance3D
-var _cone_material: StandardMaterial3D
+var _cone_material: ShaderMaterial
 var _plate_on := false
 
 var _cone_mesh: ArrayMesh
@@ -797,7 +798,7 @@ func _clear_pulses() -> void:
 # --- Avisos ---------------------------------------------------------------------------------
 
 func _new_marker() -> MeshInstance3D:
-	var marker := CombatFX.create_ground_marker(1.0, Color(1.0, 0.3, 0.22, 0.9))
+	var marker := CombatFX.create_ground_marker(1.0, Color(1.0, 0.3, 0.22, 0.9), CombatFX.Marker.DANGER)
 	marker.top_level = true
 	marker.visible = false
 	add_child(marker)
@@ -824,15 +825,13 @@ func _build_cone() -> void:
 		for i in steps:
 			var a0 := lerpf(-area(breath_half), area(breath_half), float(i) / steps)
 			var a1 := lerpf(-area(breath_half), area(breath_half), float(i + 1) / steps)
-			tool.add_vertex(Vector3.ZERO)
-			tool.add_vertex(Vector3(sin(a1), 0, cos(a1)))
-			tool.add_vertex(Vector3(sin(a0), 0, cos(a0)))
+			for v: Vector3 in [Vector3.ZERO, Vector3(sin(a1), 0, cos(a1)), Vector3(sin(a0), 0, cos(a0))]:
+				tool.set_uv(Vector2(v.x, v.z) * 0.5 + Vector2(0.5, 0.5))
+				tool.add_vertex(v)
 		_cone_mesh = tool.commit()
-	_cone_material = StandardMaterial3D.new()
-	_cone_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cone_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_cone_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cone_material.albedo_color = Color(0.7, 1.0, 0.3, 0.3)
+	_cone_material = ShaderMaterial.new()
+	_cone_material.shader = BREATH_SHADER
+	_cone_material.set_shader_parameter(&"half_angle", area(breath_half))
 	_cone = MeshInstance3D.new()
 	_cone.mesh = _cone_mesh
 	_cone.material_override = _cone_material
@@ -847,7 +846,8 @@ func _update_cone(progress: float) -> void:
 	var yaw := atan2(aim.x, aim.z)
 	_cone.global_transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * breath_length), _flat(enemy.global_position) + Vector3(0, 0.06, 0))
 	var firing := state == State.BREATH
-	_cone_material.albedo_color = Color(0.75, 1.0, 0.3, 0.55) if firing else Color(1.0, 0.35, 0.25, 0.15 + 0.4 * clampf(progress, 0.0, 1.0))
+	_cone_material.set_shader_parameter(&"progress", clampf(progress, 0.0, 1.0))
+	_cone_material.set_shader_parameter(&"firing", 1.0 if firing else 0.0)
 
 
 func _build_lane() -> void:

@@ -531,6 +531,10 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	var say_text := hud.dialogue._text
 	var needed := say_text.get_line_count() * say_text.get_line_height()
 	_check(say_text.position.y + needed <= hud.dialogue._panel.size.y - 4.0, "el texto de Lumo no se sale de su recuadro (%d líneas)" % say_text.get_line_count())
+	# v1.0.1: el oscurecido llega a los bordes aunque la caja viva dentro de la zona segura.
+	hud.dialogue._cover_screen()
+	var dimmed := hud.dialogue._dim.get_global_transform() * Rect2(Vector2.ZERO, hud.dialogue._dim.size)
+	_check(dimmed.grow(0.5).encloses(screen), "el oscurecido de los diálogos cubre la pantalla (%s)" % dimmed)
 	hud.dialogue.skip_all()
 	# Vida real del jugador en el panel.
 	player.health.heal(99999)

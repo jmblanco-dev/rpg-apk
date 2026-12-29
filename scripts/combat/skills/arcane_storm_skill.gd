@@ -98,7 +98,7 @@ class Action extends SkillAction:
 			CombatFX.shockwave(player.global_position, Color(storm.color, 0.9), 2.5, 0.35)
 			var last_fall := storm.first_delay + (targets.size() - 1) * storm.stagger
 			# El círculo de runas marca dónde va a caer la tormenta.
-			var circle := JudgmentSealFX.spawn(center, zone + storm.blast_radius * 0.5, last_fall, storm.color, false, 2.4)
+			var circle := JudgmentSealFX.spawn(center, zone + storm.blast_radius * 0.5, last_fall, storm.color, 2.4)
 			if circle:
 				circle.name = "StormCircle"
 			CombatFX.burst(player.global_position + Vector3(0, 1.6, 0), storm.color * 1.5, 18, 5.0, 0.14, 0.5, 0.0, 180.0)

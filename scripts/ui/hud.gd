@@ -98,6 +98,7 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 	vignette.bind(player)
 	enemy_bars.camera = camera
 	enemy_bars.combat = player.combat
+	enemy_bars.boss_bar = boss_bar
 	hero_panel.bind(player)
 	hero_panel.pressed.connect(open_character_sheet)
 	vitals.bind(player)

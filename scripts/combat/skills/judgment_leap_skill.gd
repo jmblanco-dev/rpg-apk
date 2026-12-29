@@ -72,7 +72,7 @@ class Action extends SkillAction:
 			_ghost -= delta
 			if _ghost <= 0.0 and elapsed > leap.jump_time * 0.15:
 				_ghost = 0.07
-				CombatFX.afterimage(player.model, Color(1.0, 0.85, 0.4, 0.5))
+				CombatFX.afterimage(player.model, Color(1.0, 0.7, 0.25, 0.22))
 		if not _landed and elapsed >= leap.jump_time:
 			_landed = true
 			velocity = Vector3.ZERO

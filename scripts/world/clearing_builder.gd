@@ -276,6 +276,31 @@ func _track_baked(material: ShaderMaterial) -> void:
 		_tinted.append(material)
 
 
+## Pasa a la Penumbra una pieza montada con materiales compartidos (v1.0.1: las lomas se
+## quedaban verdes en el bosque gris). Cada material compartido tiene una sola copia.
+func _dim_tree(root: Node) -> void:
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var piece := node as MeshInstance3D
+		if piece.material_override is ShaderMaterial:
+			piece.material_override = _dim_copy(piece.material_override as ShaderMaterial)
+			continue
+		for i in piece.get_surface_override_material_count():
+			var material := piece.get_active_material(i) as ShaderMaterial
+			if material:
+				piece.set_surface_override_material(i, _dim_copy(material))
+
+
+func _dim_copy(material: ShaderMaterial) -> ShaderMaterial:
+	if material.shader != ToonMaterials.TOON_SHADER:
+		return material
+	var key := "own|%d" % material.get_instance_id()
+	if not _tint_cache.has(key):
+		var copy := material.duplicate() as ShaderMaterial
+		_dim(copy)
+		_tint_cache[key] = copy
+	return _tint_cache[key]
+
+
 func _dim(material: ShaderMaterial) -> void:
 	material.set_shader_parameter(&"penumbra", 1.0)
 	material.set_shader_parameter(&"restore_spots", _spots)

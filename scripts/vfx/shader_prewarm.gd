@@ -65,6 +65,12 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	variants.append_array(WhirlwindFX.materials())
 	variants.append(GroundFissureFX.material())
 	variants.append(JudgmentSealFX.material())
+	variants.append(CombatFX.pillar_material())
+	variants.append(BurstFX.dome_material())
+	for mark: CombatFX.Mark in CombatFX.Mark.values():
+		variants.append(CombatFX.mark_material(mark))
+	for style: CombatFX.Marker in CombatFX.Marker.values():
+		variants.append(CombatFX.marker_material(style))
 	variants.append(ShadowDanceFX.cut_material(Color(0.7, 0.42, 1.0)))
 	variants.append(ShadowDanceFX.cut_material(ShadowDanceFX.INK))
 	variants.append_array(EtherOrbFX.materials())
@@ -95,7 +101,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	CombatFX.impact_ring(at, Color(1, 1, 1, 0.8))
 	CombatFX.poof(at, Color(0.6, 0.6, 0.6), 0.3, 2)
 	# Glifos de los números de daño (tamaño normal y crítico).
-	for size in [58, 80]:
+	for size in [46, 58, 76, 80]:
 		var label := Label3D.new()
 		label.text = "0123456789!¡Aturdido"
 		label.font = UiStyle.font()
@@ -172,4 +178,9 @@ func _effect_materials() -> Array[Material]:
 	line.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	line.cull_mode = BaseMaterial3D.CULL_DISABLED
 	list.append(line)
+	# Avisos de Sylvaryn: se crean con él, a mitad de la pelea se verían por primera vez.
+	for shader: Shader in [SylvarynAI.BREATH_SHADER, SylvarynAI.DIVE_LANE_SHADER]:
+		var warning := ShaderMaterial.new()
+		warning.shader = shader
+		list.append(warning)
 	return list

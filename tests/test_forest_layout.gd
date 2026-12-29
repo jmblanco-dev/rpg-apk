@@ -209,3 +209,35 @@ func test_boss_and_victory_change_the_light() -> void:
 	var gloom := light.target_at(Vector3.ZERO)
 	assert_true((gloom["shade"] as Vector3).z > (calm["shade"] as Vector3).z, "en la Penumbra, sombras más frías")
 	light.free()
+
+
+## v1.0.1: nada de hierba dentro de la poza ni del arroyo de la cascada.
+func test_grass_stays_out_of_the_fall_water() -> void:
+	var decor := ForestDecor.new()
+	var ctx := {"stream": ForestLayout.segments_near(Rect2(30, -90, 40, 20), [RegionOne.FALL_STREAM], 3.0)}
+	assert_true(decor._in_fall_water(ctx, Vector2(RegionOne.POOL.x, RegionOne.POOL.z)), "la poza")
+	assert_true(decor._in_fall_water(ctx, RegionOne.FALL_STREAM[2]), "el arroyo")
+	assert_false(decor._in_fall_water(ctx, RegionOne.FALL_STREAM[2] + Vector2(0, 4)), "la orilla, no")
+
+
+## v1.0.1: el borde de un camino en diagonal se parte por su propia diagonal (antes, sierra).
+func test_ground_quads_follow_the_path_edge() -> void:
+	# Las esquinas 1 (derecha) y 2 (abajo) son camino a medias; 0 fuera y 3 dentro.
+	var falling := PackedColorArray([Color(0, 0, 0), Color(0.5, 0, 0), Color(0.5, 0, 0), Color(1, 0, 0)])
+	var rising := PackedColorArray([Color(0.5, 0, 0), Color(0, 0, 0), Color(1, 0, 0), Color(0.5, 0, 0)])
+	assert_eq(_shared_diagonal(falling), [1, 2])
+	assert_eq(_shared_diagonal(rising), [0, 3])
+
+
+func _shared_diagonal(colors: PackedColorArray) -> Array:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner: Vector3 in [Vector3.ZERO, Vector3.RIGHT, Vector3.BACK, Vector3(1, 0, 1)]:
+		tool.add_vertex(corner)
+	ForestDecor._quad(tool, colors, 0, 1, 2)
+	var uses := {}
+	for index in tool.commit().surface_get_arrays(0)[Mesh.ARRAY_INDEX]:
+		uses[index] = int(uses.get(index, 0)) + 1
+	var shared := uses.keys().filter(func(index: int) -> bool: return uses[index] == 2)
+	shared.sort()
+	return shared

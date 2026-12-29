@@ -107,7 +107,7 @@ func setup(owner_enemy: Enemy) -> void:
 
 func _ready() -> void:
 	var color := color_of(id)
-	_aura = CombatFX.create_ground_marker(enemy.data.body_radius * 1.7, Color(color, 0.85))
+	_aura = CombatFX.create_ground_marker(enemy.data.body_radius * 1.35, Color(color, 0.85), CombatFX.Marker.AURA)
 	_aura.name = "EliteAura"
 	_aura.set_instance_shader_parameter(&"fill", 0.0)
 	enemy.add_child(_aura)

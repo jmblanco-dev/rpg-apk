@@ -77,7 +77,7 @@ var _attack_aim: Vector3 = Vector3(0, 0, 1)
 
 func setup(player: Player) -> void:
 	_player = player
-	_marker = CombatFX.create_ground_marker(1.0, Color(1.0, 0.85, 0.35, 0.9))
+	_marker = CombatFX.create_ground_marker(1.0, Color(1.0, 0.85, 0.35, 0.9), CombatFX.Marker.TARGET)
 	_marker.name = "TargetMarker"
 	_marker.visible = false
 	add_child(_marker)
@@ -303,7 +303,7 @@ func _shoot(data: WeaponData, aim: Vector3) -> void:
 	var flash := spec.color * (1.8 if _finisher else 1.4)
 	CombatFX.burst(origin + Vector3(0, 1.0, 0), flash, 14 if _finisher else 6, 3.5 if _finisher else 2.5, 0.12, 0.3, 0.0, 180.0)
 	# v0.67.0: destello al disparar, donde nace el proyectil.
-	CombatFX.impact_flash(Vector3(origin.x, MagicProjectile.HEIGHT, origin.z), 0.75 if _finisher else 0.5)
+	CombatFX.impact_flash(Vector3(origin.x, MagicProjectile.HEIGHT, origin.z) + aim * 0.75, (0.75 if _finisher else 0.5) * (0.65 if spec.arrow_model else 1.0))
 	if _finisher:
 		CombatFX.shockwave(_player.global_position, Color(spec.color, 0.7), 1.6, 0.25)
 

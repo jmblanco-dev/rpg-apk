@@ -54,7 +54,7 @@ func _ready() -> void:
 		_material = StandardMaterial3D.new()
 		_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		# v1.0.1: mezcla normal; sumada, sobre la hierba clara quedaba blanca y sin color.
 		_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_material.vertex_color_use_as_albedo = true
 		_material.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
@@ -88,6 +88,7 @@ func _draw() -> void:
 	if count < 2:
 		return
 	_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	var edge := Color(color.r * color.r, color.g * color.g, color.b * color.b)
 	var hot := color.lerp(Color(1, 1, 1), core)
 	for i in count - 1:
 		var a: Vector3 = _samples[i][0]
@@ -102,7 +103,7 @@ func _draw() -> void:
 		var wa := width * 0.5 * ta
 		var wb := width * 0.5 * tb
 		# Dos tiras: borde de color y centro caliente (más fino).
-		for strip: Array in [[1.0, color, 0.7], [0.4, hot, 1.0]]:
+		for strip: Array in [[1.0, edge, 0.85], [0.42, hot, 1.0]]:
 			var k: float = strip[0]
 			var tint: Color = strip[1]
 			var gain: float = strip[2]

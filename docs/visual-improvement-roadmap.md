@@ -1,0 +1,243 @@
+# Hoja de ruta de la mejora visual
+
+Seguimiento del programa de acabado visual de la región 1. La línea base, que no se toca, está en
+[visual-baseline](visual-baseline/README.md); las parejas de antes y después, en `visual-progress/`
+(en cada imagen, a la izquierda el antes).
+
+Estados: Pendiente · En análisis · En implementación · Implementado · Validado visualmente ·
+Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la validación visual.
+
+## Cómo continuar
+
+1. Fase 2: ver en movimiento 2.9, 2.10 y 2.14 y cerrarlas.
+2. Fase 3 (`brilloria-environment-art`): empezar por 3.6–3.8 (pisadas, ondas y salpicaduras) y 3.10.
+3. Fase 5: leer `brilloria-level-design` y presentar la propuesta de la Cresta antes de construir.
+4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
+5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
+
+Todo está sin commit. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
+
+## Fase 1 · Correcciones P0
+
+Pruebas comunes a las ocho: 503 unitarias y la prueba del juego entero en verde; pasada con el
+driver Vulkan sin fallos (`check_idle_particles`, cascada y efectos). El duelo de bots contra la Raíz,
+el Ciervo y Sylvaryn da resultados equivalentes antes y después, con una sola pelea por caso.
+
+Coste medido en Mac con el mismo encuadre: cascada, de 81 456 a 80 820 triángulos y 133 llamadas
+en ambos; cortina, de 77 625 a 75 945 y de 132 a 126. En la Cresta hay enemigos que se mueven y la
+cifra oscila (89 168 antes; 89 168–99 566 después). **Nada se ha verificado en un Android.**
+
+### 1.1 · Números de daño tapados y superpuestos
+
+- **Estado**: Validado técnicamente
+- **Problema** (VFX-01, VFX-09): Nacían detrás de la barra (que se pinta en el lienzo) y sólo los separaba un azar de ±0,35 m.
+- **Solución**: Salen a los lados de la barra en carriles alternos, cada texto busca hueco libre y los golpes al mismo enemigo en 220 ms se suman. Estados centrados y más pequeños. Un rayo por número crítico.
+- **Archivos**: combat_fx.gd, enemy.gd, shader_prewarm.gd
+- **Skill**: brilloria-vfx, brilloria-ui-ux
+- **Capturas**: [1-numeros.jpg](visual-progress/fase-1/1-numeros.jpg)
+
+### 1.2 · Lomas verdes en el bosque gris
+
+- **Estado**: Validado técnicamente
+- **Problema** (ENV): Las lomas usan materiales compartidos que no pasaban por la Penumbra.
+- **Solución**: `_dim_tree` da una copia apagable de cada material (lomas, zócalo del templo y las dos ruedas de agua).
+- **Archivos**: clearing_builder.gd, forest_builder.gd, side_props.gd
+- **Skill**: brilloria-environment-art
+- **Capturas**: [2-lomas.jpg](visual-progress/fase-1/2-lomas.jpg)
+
+### 1.3 · Bordes de camino en sierra
+
+- **Estado**: Validado técnicamente
+- **Problema** (ENV): Todas las celdas del suelo se partían por la misma diagonal.
+- **Solución**: Cada celda se parte por la diagonal cuyas esquinas se parecen más. Mismos triángulos.
+- **Archivos**: forest_decor.gd
+- **Skill**: brilloria-environment-art
+- **Capturas**: [3-caminos.jpg](visual-progress/fase-1/3-caminos.jpg)
+
+### 1.4 · Hierba dentro de la poza
+
+- **Estado**: Validado técnicamente
+- **Problema** (ENV): El reparto de hierba no conocía la poza ni el arroyo.
+- **Solución**: Zona sin hierba y lecho y orilla de arena pintados por el suelo.
+- **Archivos**: forest_decor.gd
+- **Skill**: brilloria-environment-art
+- **Capturas**: [4-poza.jpg](visual-progress/fase-1/4-poza.jpg)
+
+### 1.5 · Costuras del agua
+
+- **Estado**: Validado técnicamente
+- **Problema** (ENV): El canal viejo no recibía su eje (todo era espuma) y el arroyo acababa en cortes rectos sobre losas oscuras.
+- **Solución**: Eje puesto; las dos bocas se funden por el alfa del vértice; losas del lecho retiradas.
+- **Archivos**: side_props.gd, forest_builder.gd, water.gdshader
+- **Skill**: brilloria-environment-art
+- **Capturas**: [5a-canal.jpg](visual-progress/fase-1/5a-canal.jpg), [5b-arroyo.jpg](visual-progress/fase-1/5b-arroyo.jpg)
+
+### 1.6 · El oscurecido del diálogo no cubría la pantalla
+
+- **Estado**: Validado técnicamente
+- **Problema** (UI): Colgaba del marco de la zona segura, que deja margen.
+- **Solución**: Se calcula sobre la pantalla entera, también con cámara frontal y en 4:3.
+- **Archivos**: dialogue_box.gd
+- **Skill**: brilloria-ui-ux
+- **Capturas**: [6-dialogo.jpg](visual-progress/fase-1/6-dialogo.jpg)
+
+### 1.7 · Avisos confundibles con auras y objetivo
+
+- **Estado**: Validado técnicamente
+- **Problema** (VFX-03): Todo era el mismo aro con otro color.
+- **Solución**: Una forma por significado: peligro (aro grueso, filo oscuro, muescas y relleno que crece), objetivo (cuatro arcos), élite (trazos finos junto al cuerpo), zonas del héroe (aro liso). El tamaño del daño no cambia.
+- **Archivos**: ground_marker.gdshader, combat_fx.gd y las IA de enemigos
+- **Skill**: brilloria-vfx, brilloria-ui-ux
+- **Capturas**: [7-avisos.jpg](visual-progress/fase-1/7-avisos.jpg)
+
+### 1.8 · Columna del Juicio
+
+- **Estado**: Validado técnicamente
+- **Problema** (VFX-04): Dos cilindros aditivos superpuestos (`ground_slam` y el sello), sin desvanecer arriba.
+- **Solución**: Una sola columna que se deshace hacia arriba, con núcleo claro y hebras; siluetas del salto más tenues. La comparten subir de nivel y los cofres raros.
+- **Archivos**: light_pillar.gdshader (nuevo), combat_fx.gd, judgment_seal_fx.gd, judgment_leap_skill.gd, arcane_storm_skill.gd
+- **Skill**: brilloria-vfx
+- **Capturas**: [8-juicio-antes.jpg](visual-progress/fase-1/8-juicio-antes.jpg), [8-juicio-despues.jpg](visual-progress/fase-1/8-juicio-despues.jpg)
+
+## Fase 2 · Combate y VFX
+
+Skills: `brilloria-vfx`, `brilloria-ui-ux` (barras) y `brilloria-android-performance` (coste).
+
+| # | Tarea | Estado | Qué se hizo | Capturas |
+|---|---|---|---|---|
+| 2.1 | Números de daño: presentación y reparto | Validado técnicamente | Hecho en 1.1. | [1](visual-progress/fase-1/1-numeros.jpg) |
+| 2.2 | Impactos por familia de arma | Validado técnicamente | Todas compartían un aro. Ahora cada una deja su marca: corte (espada), media luna (mandoble), dos cortes (dagas), punta (arco) y runa (bastón). El enemigo se aclara sin volverse una silueta blanca. | [2](visual-progress/fase-2/2-impactos.jpg) |
+| 2.3 | Estelas y movimiento de armas | Validado técnicamente | Tajo más saturado; estela de proyectiles con mezcla normal, que ya no se lava sobre la hierba. La estela pegada a la hoja no se ha tocado. | [3](visual-progress/fase-2/3-arco-despues.jpg) |
+| 2.4 | Impactos físicos | Validado técnicamente | Marcas de 2.2 y polvo a los pies con el mandoble. | [2](visual-progress/fase-2/2-impactos.jpg) |
+| 2.5 | Críticos | Validado técnicamente | La marca del arma en rojo y un 25 % mayor, con la estrella reservada para ellos. | [7](visual-progress/fase-2/7-polvo-despues.jpg) |
+| 2.6 | Impactos mágicos | Validado técnicamente | Runa partida que gira. | [2](visual-progress/fase-2/2-impactos.jpg) |
+| 2.7 | Proyectiles y explosiones | Validado técnicamente | El destello nace delante del arma, no sobre la capucha. El polvo son nubes de tres lóbulos en dos tonos, y menos (de 17 a 11 por golpe de jefe). | [antes](visual-progress/fase-2/7-polvo-antes.jpg), [después](visual-progress/fase-2/7-polvo-despues.jpg) |
+| 2.8 | Habilidades | Validado visualmente | Muro de escudo: sólo el borde de la cúpula. Embestida: las siluetas ya no queman al héroe en blanco. Subir de nivel: aro de 2,3 m en vez de 4, sin captura propia. Revisadas sin cambios: grieta y Tormenta arcana. | [cúpula](visual-progress/fase-2/8-cupula.jpg), [embestida](visual-progress/fase-2/8-embestida-despues.jpg) |
+| 2.9 | Reacciones de enemigos | En análisis | Leído el código: hay animador propio por especie. Falta verlo en movimiento. | — |
+| 2.10 | Animaciones de muerte | En análisis | Leído el código: caída por especie y hundimiento. Sólo se ha mejorado su polvo. Falta verlas. | — |
+| 2.11 | Avisos de ataques enemigos | Validado técnicamente | Hecho en 1.7, más el aliento de Sylvaryn (2.13). | [1.7](visual-progress/fase-1/7-avisos.jpg) |
+| 2.12 | Indicadores de jefes | Validado técnicamente | El encuadre sube con un jefe alto (VFX-07) y su barra pequeña ya no repite la grande. | [12](visual-progress/fase-2/12-encuadre-jefe.jpg) |
+| 2.13 | Legibilidad de las zonas de peligro | Validado técnicamente | El aliento era un triángulo liso. Ahora carga en rojo con relleno y sopla lenguas de esporas en la misma zona. | [13](visual-progress/fase-2/13-aliento-despues.jpg) |
+| 2.14 | Anticipación, impacto y recuperación | Pendiente | Hay que juzgarlo en movimiento, no en fotogramas. | — |
+
+**Archivos**: `combat_fx.gd`, `burst_fx.gd`, `shield_bash_fx.gd`, `ribbon_trail.gd`,
+`shader_prewarm.gd`, `player_combat.gd`, `enemy.gd`, `sylvaryn_ai.gd`, `iso_camera.gd`,
+`enemy_bars_overlay.gd`, `hud.gd`, `slash.gdshader` y tres shaders nuevos (`impact_mark`,
+`guard_dome`, `breath_cone`).
+
+**Pruebas**: 505 unitarias y la prueba del juego entero en verde. Con Vulkan: `check_idle_particles`
+sin fallos (antes de los últimos retoques de color) y capturas del aliento y de los golpes al final.
+
+**Coste** (`measure_combat`, grupo de 5 en el Bosque, en Mac, una medida): de 148 a 143 llamadas y de
+84 900 a 83 620 triángulos. No recoge el pico de un golpe de jefe. **Sin verificar en un Android.**
+
+## Fase 3 · Agua, terrenos y materiales
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 3.1 | Coherencia entre río, canales, arroyos y charcos | brilloria-environment-art | Pendiente |
+| 3.2 | Shaders de agua | brilloria-environment-art | Pendiente |
+| 3.3 | Movimiento y ondulación | brilloria-environment-art | Pendiente |
+| 3.4 | Espuma y orillas | brilloria-environment-art | Pendiente |
+| 3.5 | Cascadas y corrientes | brilloria-environment-art | Pendiente |
+| 3.6 | Pisadas sobre el agua | brilloria-environment-art | Pendiente |
+| 3.7 | Ondas del personaje | brilloria-environment-art | Pendiente |
+| 3.8 | Salpicaduras sincronizadas con la animación | brilloria-environment-art, brilloria-vfx | Pendiente |
+| 3.9 | Transiciones agua-terreno | brilloria-environment-art | Pendiente |
+| 3.10 | Texturas de tierra, piedra y vegetación | brilloria-environment-art | Pendiente |
+| 3.11 | Variación de materiales | brilloria-environment-art | Pendiente |
+| 3.12 | Costuras visibles | brilloria-environment-art | Pendiente |
+| 3.13 | Aspecto de las superficies | brilloria-environment-art | Pendiente |
+| 3.14 | Coherencia con distintas luces | brilloria-environment-art | Pendiente |
+
+## Fase 4 · Environment art
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 4.1 | Diversidad de vegetación | brilloria-environment-art | Pendiente |
+| 4.2 | Árboles y arbustos | brilloria-environment-art | Pendiente |
+| 4.3 | Rocas | brilloria-environment-art | Pendiente |
+| 4.4 | Identidad de la aldea | brilloria-environment-art | Pendiente |
+| 4.5 | Composición | brilloria-environment-art | Pendiente |
+| 4.6 | Reparto del decorado | brilloria-environment-art | Pendiente |
+| 4.7 | Iluminación y sombras | brilloria-environment-art | Pendiente |
+| 4.8 | Profundidad atmosférica | brilloria-environment-art | Pendiente |
+| 4.9 | Animaciones ambientales | brilloria-environment-art | Pendiente |
+| 4.10 | Viento | brilloria-environment-art | Pendiente |
+| 4.11 | Partículas | brilloria-environment-art | Pendiente |
+| 4.12 | Personalidad de cada paraje | brilloria-environment-art | Pendiente |
+| 4.13 | Coherencia entre piezas | brilloria-environment-art | Pendiente |
+
+## Fase 5 · Level design y verticalidad
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 5.1 | Propuesta técnica y visual para la Cresta | brilloria-level-design | Pendiente |
+| 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | Pendiente |
+| 5.3 | Miradores | brilloria-level-design | Pendiente |
+| 5.4 | Acantilados que separen niveles | brilloria-level-design | Pendiente |
+| 5.5 | Escaleras integradas en el terreno | brilloria-level-design | Pendiente |
+| 5.6 | Conexiones entre alturas | brilloria-level-design | Pendiente |
+| 5.7 | Pendientes de descenso naturales | brilloria-level-design | Pendiente |
+| 5.8 | Deslizamientos de un solo sentido | brilloria-level-design | Pendiente |
+| 5.9 | Rutas alternativas y exploración | brilloria-level-design | Pendiente |
+| 5.10 | Colisiones y navegación | brilloria-level-design | Pendiente |
+| 5.11 | Composición de caminos | brilloria-level-design | Pendiente |
+| 5.12 | Extender a otras zonas | brilloria-level-design | Pendiente |
+
+## Fase 6 · UI/UX
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 6.1 | HUD | brilloria-ui-ux | Pendiente |
+| 6.2 | Menú principal | brilloria-ui-ux | Pendiente |
+| 6.3 | Inventario | brilloria-ui-ux | Pendiente |
+| 6.4 | Equipamiento | brilloria-ui-ux | Pendiente |
+| 6.5 | Comparación de objetos | brilloria-ui-ux | Pendiente |
+| 6.6 | Atributos | brilloria-ui-ux | Pendiente |
+| 6.7 | Habilidades | brilloria-ui-ux | Pendiente |
+| 6.8 | Árbol de talentos | brilloria-ui-ux | Pendiente |
+| 6.9 | Misiones | brilloria-ui-ux | Pendiente |
+| 6.10 | Mapa | brilloria-ui-ux | Pendiente |
+| 6.11 | Ventanas de información | brilloria-ui-ux | Pendiente |
+| 6.12 | Diálogos (controles detrás de la caja en 4:3) | brilloria-ui-ux | Pendiente |
+| 6.13 | Botones e iconos | brilloria-ui-ux | Pendiente |
+| 6.14 | Jerarquía tipográfica | brilloria-ui-ux | Pendiente |
+| 6.15 | Transiciones | brilloria-ui-ux | Pendiente |
+| 6.16 | Respuesta visual al toque | brilloria-ui-ux | Pendiente |
+| 6.17 | Navegación táctil | brilloria-ui-ux | Pendiente |
+| 6.18 | Tipografía igual en Mac y Android (necesita decisión: fuente OFL propia) | brilloria-ui-ux | Pendiente |
+
+## Fase 7 · Animación y presentación
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 7.1 | Vegetación | brilloria-environment-art | Pendiente |
+| 7.2 | Agua | brilloria-environment-art | Pendiente |
+| 7.3 | Viento | brilloria-environment-art | Pendiente |
+| 7.4 | Luz ambiental | brilloria-environment-art | Pendiente |
+| 7.5 | Sombras | brilloria-environment-art | Pendiente |
+| 7.6 | Partículas | brilloria-vfx | Pendiente |
+| 7.7 | Antorchas y luces | brilloria-environment-art | Pendiente |
+| 7.8 | Ritmo de combate | brilloria-vfx | Pendiente |
+| 7.9 | Transiciones entre efectos | brilloria-vfx | Pendiente |
+| 7.10 | Senda Baluarte: inspeccionar y mejorar | brilloria-vfx | Pendiente |
+| 7.11 | Senda Furia: inspeccionar y mejorar | brilloria-vfx | Pendiente |
+
+## Fase 8 · Optimización y calidad final
+
+| # | Tarea | Skill | Estado |
+|---|---|---|---|
+| 8.1 | Llamadas de dibujo | brilloria-android-performance | Pendiente |
+| 8.2 | Triángulos | brilloria-android-performance | Pendiente |
+| 8.3 | Memoria | brilloria-android-performance | Pendiente |
+| 8.4 | Shaders | brilloria-android-performance | Pendiente |
+| 8.5 | Partículas | brilloria-android-performance | Pendiente |
+| 8.6 | Texturas | brilloria-android-performance | Pendiente |
+| 8.7 | Iluminación | brilloria-android-performance | Pendiente |
+| 8.8 | Sombras | brilloria-android-performance | Pendiente |
+| 8.9 | Escenas exigentes | brilloria-android-performance | Pendiente |
+| 8.10 | Estabilidad | brilloria-android-performance | Pendiente |
+| 8.11 | Resoluciones y proporciones | brilloria-android-performance | Pendiente |
+| 8.12 | Android (sin medir en teléfono) | brilloria-android-performance | Pendiente |
+| 8.13 | HUD en distintos móviles | brilloria-android-performance | Pendiente |

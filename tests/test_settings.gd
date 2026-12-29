@@ -124,3 +124,35 @@ func test_delete_hero_removes_save_but_not_settings() -> void:
 	assert_true(FileAccess.file_exists(PATH), "los ajustes siguen ahí")
 	GameSession.get_storage().delete_all()
 	GameSettings.use_path(GameSettings.DEFAULT_PATH)
+
+
+## v1.0.1: los números no se pisan entre sí ni con la barra de vida.
+func test_floating_numbers_never_share_a_place() -> void:
+	var label := Label3D.new()
+	CombatFX._texts = [{"label": label, "at": Vector2(1.0, 2.0), "half": Vector2(0.3, 0.15)}]
+	assert_false(CombatFX._text_fits(Vector2(1.2, 2.1), Vector2(0.3, 0.15)), "encima de otro no cabe")
+	assert_true(CombatFX._text_fits(Vector2(-1.0, 2.0), Vector2(0.3, 0.15)), "al otro lado de la barra, sí")
+	assert_true(CombatFX._text_fits(Vector2(1.0, 2.4), Vector2(0.3, 0.15)), "un renglón más arriba, sí")
+	label.free()
+	CombatFX._forget_old_texts()
+	assert_true(CombatFX._texts.is_empty(), "un texto que ya no existe deja su sitio")
+
+
+func test_ground_marks_speak_with_shape_not_only_colour() -> void:
+	var seen := {}
+	for style: CombatFX.Marker in CombatFX.Marker.values():
+		var material := CombatFX.marker_material(style)
+		assert_eq(int(material.get_shader_parameter(&"style")), int(style))
+		seen[material] = true
+	assert_eq(seen.size(), CombatFX.Marker.size(), "un material por clase de marca")
+
+
+## v1.0.1: cada familia de armas deja su propia marca, no la misma con otro color.
+func test_each_weapon_family_leaves_its_own_mark() -> void:
+	var seen: Array = []
+	for family: StringName in [&"sword", &"greatsword", &"dagger", &"bow", &"staff"]:
+		assert_true(CombatFX.WEAPON_MARKS.has(family), "%s tiene marca" % family)
+		var mark: int = CombatFX.WEAPON_MARKS[family][0]
+		assert_true(not seen.has(mark), "la de %s no la usa otra arma" % family)
+		seen.append(mark)
+		assert_eq(CombatFX.mark_material(mark).get_shader_parameter(&"style"), mark, "y su dibujo es el suyo")

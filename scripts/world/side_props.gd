@@ -67,6 +67,8 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 		water.mesh = strip
 		forest._set_water_kind(water, ForestBuilder.Water.CHANNEL)
 		water.set_instance_shader_parameter(&"flow", Vector2(b.x - a.x, b.z - a.z).normalized())
+		# v1.0.1: sin su eje, el sombreador lo daba todo por orilla y salía una cinta blanca.
+		water.set_instance_shader_parameter(&"origin", mid)
 		water.position = mid + Vector3(0, 0.09, 0)
 		water.rotation.y = yaw - PI * 0.5
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -94,6 +96,7 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 	wheel_mesh.mesh = PropFactory.painted(parts)
 	wheel_mesh.material_override = wood
 	built.wheel.add_child(wheel_mesh)
+	forest._dim_tree(built.wheel)
 	forest._add_obstacle(wheel_at, 0.9)
 	# La alberca (v1.0): un pilón redondo de piedra labrada al que llega el canal por debajo
 	# de la reja. Antes era un corro de piedras suelto, sin nada que lo uniera al canal.
@@ -120,6 +123,7 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 	built.inlet_water.mesh = inlet_strip
 	forest._set_water_kind(built.inlet_water, ForestBuilder.Water.CHANNEL)
 	built.inlet_water.set_instance_shader_parameter(&"flow", Vector2(toward.x, toward.z))
+	built.inlet_water.set_instance_shader_parameter(&"origin", inlet_mid)
 	built.inlet_water.position = inlet_mid + Vector3(0, 0.09, 0)
 	built.inlet_water.rotation.y = inlet_yaw - PI * 0.5
 	built.inlet_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

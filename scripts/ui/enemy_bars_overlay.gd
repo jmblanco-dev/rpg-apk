@@ -6,6 +6,8 @@ extends Control
 
 var camera: Camera3D
 var combat: PlayerCombat
+## La barra grande de arriba: el jefe que enseña no repite la suya (v1.0.1).
+var boss_bar: BossHealthBar
 
 const WIDTH := 66.0
 const HEIGHT := 9.0
@@ -48,8 +50,10 @@ func _draw_batched() -> void:
 		if camera.is_position_behind(anchor):
 			continue
 		var point := camera.unproject_position(anchor)
+		var is_boss := boss_bar != null and boss_bar.visible and boss_bar.boss == enemy
 		var rect := Rect2(point.x - WIDTH * 0.5, point.y - HEIGHT, WIDTH, HEIGHT)
-		UiStyle.bar(_batch, rect, Color(1.0, 0.3, 0.28) if is_target else Color(1.0, 0.55, 0.3), ratio, -1.0, Color.WHITE, 2.5)
+		if not is_boss:
+			UiStyle.bar(_batch, rect, Color(1.0, 0.3, 0.28) if is_target else Color(1.0, 0.55, 0.3), ratio, -1.0, Color.WHITE, 2.5)
 		if afflicted:
 			_draw_status(status, Vector2(rect.position.x, rect.end.y + 3.0))
 		if is_target:

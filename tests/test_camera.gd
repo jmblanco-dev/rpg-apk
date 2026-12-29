@@ -62,6 +62,25 @@ func test_frames_the_target_in_combat() -> void:
 	_free(nodes)
 
 
+## v1.0.1: Sylvaryn y el Ciervo se salían por arriba de la pantalla, bajo su barra de vida.
+func test_lifts_the_frame_for_a_tall_boss_above_the_hero() -> void:
+	var nodes := _camera()
+	var camera: IsoCamera = nodes[0]
+	var hero: FakeHero = nodes[1]
+	var boss := Enemy.new()
+	boss.data = load("res://resources/enemies/sylvaryn.tres")
+	hero.combat.target = boss
+	var up := camera.screen_up()
+	boss.position = up * 6.0
+	var above := camera.framing_offset().dot(up)
+	boss.position = -up * 6.0
+	var below := -camera.framing_offset().dot(up)
+	assert_true(above > below + 1.0, "por encima del héroe, el encuadre sube más (%.2f frente a %.2f)" % [above, below])
+	assert_true(above <= camera.frame_max + camera.boss_lift_max + 0.001, "con tope: el héroe no se sale por abajo")
+	boss.free()
+	_free(nodes)
+
+
 func test_tall_scenery_can_be_seen_through() -> void:
 	var foliage := ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.FOLIAGE, 0.25, true)
 	ToonMaterials.set_cutaway(Vector3(3, 0, 4))

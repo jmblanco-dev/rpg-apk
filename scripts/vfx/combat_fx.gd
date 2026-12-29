@@ -13,7 +13,7 @@ static var _slash_meshes: Dictionary = {}
 static var _slash_material: ShaderMaterial
 static var _flash_mesh: ArrayMesh
 static var _flash_material: StandardMaterial3D
-static var _marker_material: ShaderMaterial
+static var _marker_materials: Dictionary = {}
 static var _marker_mesh: PlaneMesh
 static var _hitstop_active := false
 static var _slowmo_tween: Tween
@@ -218,18 +218,28 @@ static func kick_dust(color: Color) -> CPUParticles3D:
 ## espadas y mandobles, chispas de metal; dagas, chispas finas y rápidas; bastón, motas
 ## mágicas que flotan; arco, astillas y polvo. El crítico, más y con un destello rojo.
 ## Mismo emisor compartido que burst() (sin materiales nuevos).
-static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_color: Color) -> void:
+## `away`: hacia dónde sale despedido el enemigo (la flecha y su marca van en esa dirección).
+static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_color: Color, away: Vector3 = Vector3.ZERO) -> void:
 	var extra := 1.6 if critical else 1.0
-	# v0.66.0: un destello en estrella marca el instante del golpe (antes, sólo motas).
-	impact_flash(at, 1.1 if family == &"greatsword" else (0.7 if family == &"dagger" else 0.9), critical)
-	# v1.0: un aro que se abre marca el instante, y los filos sueltan chispas con estela.
-	impact_ring(at, Color(1.0, 0.6, 0.4, 0.9) if critical else Color(1.0, 0.98, 0.92, 0.75), 1.0 if critical else 0.65)
+	# v1.0.1: cada familia deja su marca (antes, el mismo aro para todas). La estrella queda
+	# para el crítico y para los golpes sin arma.
+	if WEAPON_MARKS.has(family):
+		var mark: Array = WEAPON_MARKS[family]
+		impact_mark(at, mark[0], CRITICAL_MARK if critical else mark[1], float(mark[2]) * (1.25 if critical else 1.0), away)
+		if critical:
+			impact_flash(at, 0.9, true)
+	else:
+		impact_flash(at, 0.9, critical)
+		impact_ring(at, Color(1.0, 0.6, 0.4, 0.9) if critical else Color(1.0, 0.98, 0.92, 0.75), 1.0 if critical else 0.65)
 	match family:
 		&"sword", &"greatsword":
 			var heavy := family == &"greatsword"
 			streaks(at, Color(1.6, 1.3, 0.6), int((7 if heavy else 5) * extra), 10.0 if heavy else 8.5, 0.7 if heavy else 0.55)
 			burst(at, Color(1.5, 1.25, 0.6), int((14 if heavy else 10) * extra), 7.5 if heavy else 6.5, 0.07, 0.3, -14.0, 80.0)
 			burst(at, body_color.lightened(0.3), int(6 * extra), 3.5, 0.1, 0.35, -6.0, 90.0)
+			if heavy:
+				# El mandoble pesa: levanta polvo a los pies del enemigo.
+				poof(Vector3(at.x, 0.1, at.z), Color(0.74, 0.66, 0.52), 0.42, 5, 0.38, 0.55, 0.35)
 		&"dagger":
 			streaks(at, Color(1.4, 1.5, 1.3), int(5 * extra), 9.5, 0.45, 0.16)
 			burst(at, Color(1.3, 1.4, 1.2), int(9 * extra), 8.5, 0.05, 0.18, -4.0, 60.0)
@@ -255,31 +265,102 @@ static func hit_sparks(at: Vector3, color: Color, critical: bool) -> void:
 
 # --- Números flotantes ---------------------------------------------------------
 
+## Rectángulos (en el plano de la pantalla, en metros) donde descansan los textos vivos:
+## etiqueta, centro final, medio tamaño, dueño, nacido (ms), total, color, crítico y estado.
+static var _texts: Array[Dictionary] = []
+## Golpes seguidos al mismo enemigo se suman en un número si caen en este tiempo (ms).
+const TEXT_MERGE_MS := 220
+## Media barra de vida (EnemyBarsOverlay, 66 px) más un respiro, en metros.
+const TEXT_BAR_CLEAR := 0.66
+const TEXT_PIXEL := 0.0065
+
+
+## Texto de estado o aviso («¡Aturdido!»). Va centrado sobre `at` y, si su sitio está
+## ocupado por otro texto vivo, sube hasta el primer hueco (v1.0.1).
 static func floating_text(at: Vector3, text: String, color: Color, big: bool = false) -> Label3D:
+	return _spawn_text(at, text, color, 80 if big else 46, 1.3 if big else 1.0, null)
+
+
+## Ejes de la pantalla en el mundo: [derecha, arriba].
+static func _screen_axes() -> Array[Vector3]:
+	var tree := Engine.get_main_loop() as SceneTree
+	var camera := tree.root.get_camera_3d() if tree and tree.root else null
+	if camera == null:
+		return [Vector3.RIGHT, Vector3.UP]
+	return [camera.global_basis.x, camera.global_basis.y]
+
+
+## ¿Hay sitio para un texto de medio tamaño `half` con centro en `center`?
+static func _text_fits(center: Vector2, half: Vector2) -> bool:
+	for other in _texts:
+		var gap := (center - (other["at"] as Vector2)).abs()
+		var room: Vector2 = half + (other["half"] as Vector2)
+		if gap.x < room.x and gap.y < room.y:
+			return false
+	return true
+
+
+static func _forget_old_texts() -> void:
+	var alive: Array[Dictionary] = []
+	for entry in _texts:
+		if is_instance_valid(entry["label"]):
+			alive.append(entry)
+	_texts = alive
+
+
+## Con `owner` (un enemigo) el número sale a los lados de su barra, alternando carriles;
+## sin él, centrado. Los sitios se reparten por dónde acaba cada texto, no por dónde nace.
+static func _spawn_text(at: Vector3, text: String, color: Color, font_size: int, peak: float, owner: Object) -> Label3D:
+	_forget_old_texts()
+	var axes := _screen_axes()
+	var em := font_size * TEXT_PIXEL * peak
+	var half := Vector2(maxf(text.length() * 0.29, 0.4) * em, em * 0.42)
+	var rise := 0.75 if owner else 1.0
+	var base := Vector2(at.dot(axes[0]), at.dot(axes[1]) + rise * axes[1].y)
+	var offset := Vector2.ZERO
+	for step in 10:
+		if owner:
+			var side := 1.0 if step % 2 == 0 else -1.0
+			offset = Vector2(side * (TEXT_BAR_CLEAR + half.x), (step / 2) * half.y * 2.0)
+		else:
+			offset = Vector2(0.0, step * half.y)
+		if _text_fits(base + offset, half):
+			break
+	var label := _make_text(text, color, font_size)
+	var from := at + axes[0] * offset.x + axes[1] * offset.y
+	if not _spawn(label, from):
+		return null
+	_texts.append({"label": label, "at": base + offset, "half": half, "owner": owner.get_instance_id() if owner else 0,
+		"born": Time.get_ticks_msec(), "total": 0, "color": color, "critical": false, "status": false})
+	_animate_text(label, peak, from.y + rise)
+	return label
+
+
+static func _make_text(text: String, color: Color, font_size: int) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font = UiStyle.font()
-	label.font_size = 80 if big else 58
+	label.font_size = font_size
 	label.outline_size = 22
 	label.modulate = color
 	label.outline_modulate = UiStyle.INK
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
-	label.pixel_size = 0.0065
+	label.pixel_size = TEXT_PIXEL
 	label.render_priority = 20
 	label.outline_render_priority = 19
-	var jitter := Vector3(randf_range(-0.35, 0.35), 0, randf_range(-0.35, 0.35))
-	if not _spawn(label, at + jitter):
-		return null
+	return label
+
+
+static func _animate_text(label: Label3D, peak: float, top: float) -> void:
 	label.scale = Vector3.ONE * 0.4
 	var tween := label.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(label, "scale", Vector3.ONE * (1.45 if big else 1.0), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.tween_property(label, "position:y", label.position.y + 1.3, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "scale", Vector3.ONE * peak, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "position:y", top, 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tween.tween_property(label, "modulate:a", 0.0, 0.25).set_delay(0.45)
 	tween.tween_property(label, "outline_modulate:a", 0.0, 0.25).set_delay(0.45)
 	tween.chain().tween_callback(label.queue_free)
-	return label
 
 
 ## Tipo de golpe para el número flotante (prompt de combate):
@@ -307,21 +388,46 @@ static func hit_kind(critical: bool, elemental: bool, advantage: bool) -> Hit:
 
 ## Número de daño. `kind` (Hit) para los golpes del héroe; `color` para el daño que
 ## recibe el héroe (sin tipo).
-static func damage_number(at: Vector3, amount: int, critical: bool, color: Color = Color(1, 1, 1), kind: int = -1) -> void:
+static func damage_number(at: Vector3, amount: int, critical: bool, color: Color = Color(1, 1, 1), kind: int = -1, owner: Object = null) -> void:
 	if not GameSettings.damage_numbers:
 		return
 	if kind < 0:
 		kind = Hit.CRITICAL if critical else -1
-	if kind == Hit.CRITICAL:
-		var label := floating_text(at, "%d!" % amount, HIT_COLORS[Hit.CRITICAL], true)
-		if label:
-			_add_bolt(label)
-	else:
-		floating_text(at, str(amount), HIT_COLORS[kind] if kind >= 0 else color)
+	var is_critical := kind == Hit.CRITICAL
+	if kind >= 0:
+		color = HIT_COLORS[kind]
+	# Una ráfaga (dagas, remolino) se lee como un número que crece, no como un montón.
+	if owner:
+		_forget_old_texts()
+		for i in range(_texts.size() - 1, -1, -1):
+			var entry := _texts[i]
+			if entry["owner"] != owner.get_instance_id() or Time.get_ticks_msec() - int(entry["born"]) > TEXT_MERGE_MS:
+				continue
+			# Los estados (veneno, quemadura) llevan su color y suman aparte.
+			if entry["color"] != color and not (is_critical or entry["critical"]):
+				continue
+			if (kind < 0 and color != Color.WHITE) != bool(entry["status"]):
+				continue
+			amount += int(entry["total"])
+			is_critical = is_critical or bool(entry["critical"])
+			(entry["label"] as Label3D).queue_free()
+			_texts.remove_at(i)
+			break
+	if is_critical:
+		color = HIT_COLORS[Hit.CRITICAL]
+	var label := _spawn_text(at, ("%d!" if is_critical else "%d") % amount, color, 76 if is_critical else 58, 1.25 if is_critical else 1.0, owner)
+	if label == null:
+		return
+	var mine := _texts[-1]
+	mine["total"] = amount
+	mine["critical"] = is_critical
+	mine["status"] = kind < 0 and color != Color.WHITE and not is_critical
+	if is_critical:
+		_add_bolt(label, (mine["half"] as Vector2).x / 1.25)
 
 
 ## Rayo amarillo junto al número crítico: zigzag plano, siempre de cara a la cámara.
-static func _add_bolt(label: Label3D) -> void:
+static func _add_bolt(label: Label3D, half_width: float) -> void:
 	if _bolt_mesh == null:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -342,8 +448,8 @@ static func _add_bolt(label: Label3D) -> void:
 	bolt.material_override = _bolt_material
 	bolt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# A la izquierda del número (el Label3D escala el rayo con él).
-	bolt.position = Vector3(-0.62, 0.04, 0)
-	bolt.scale = Vector3.ONE * 0.8
+	bolt.position = Vector3(-half_width - 0.14, 0.04, 0)
+	bolt.scale = Vector3.ONE * 0.6
 	label.add_child(bolt)
 
 
@@ -467,15 +573,34 @@ static func _build_star_mesh() -> ArrayMesh:
 # --- Marcadores en el suelo ----------------------------------------------------
 
 ## Crea (sin añadir a la escena) un marcador de suelo con el shader compartido.
-static func create_ground_marker(radius: float, color: Color) -> MeshInstance3D:
-	if _marker_material == null:
-		_marker_material = ShaderMaterial.new()
-		_marker_material.shader = MARKER_SHADER
+## `style` (v1.0.1): qué dice la marca. Cada una tiene su forma, no sólo su color, para que
+## «sal de aquí» no se confunda con un aura ni con el enemigo elegido.
+enum Marker {
+	AREA,  ## Ondas y zonas del héroe: aro liso.
+	DANGER,  ## Va a caer un golpe: aro grueso con filo de tinta, muescas y relleno que crece.
+	TARGET,  ## Enemigo elegido: cuatro arcos.
+	AURA,  ## Élite: aro fino de trazos que gira.
+}
+
+
+## Un material por estilo (no un parámetro por instancia: son marcas que están mucho rato
+## en pantalla y en algunas GPU de Android llegaban mal, v0.83.0).
+static func marker_material(style: Marker) -> ShaderMaterial:
+	if not _marker_materials.has(style):
+		var material := ShaderMaterial.new()
+		material.shader = MARKER_SHADER
+		material.set_shader_parameter(&"style", int(style))
+		_marker_materials[style] = material
+	return _marker_materials[style]
+
+
+static func create_ground_marker(radius: float, color: Color, style: Marker = Marker.AREA) -> MeshInstance3D:
+	if _marker_mesh == null:
 		_marker_mesh = PlaneMesh.new()
 		_marker_mesh.size = Vector2(2, 2)
 	var marker := MeshInstance3D.new()
 	marker.mesh = _marker_mesh
-	marker.material_override = _marker_material
+	marker.material_override = marker_material(style)
 	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	marker.scale = Vector3(radius, 1, radius)
 	marker.set_instance_shader_parameter(&"tint", color)
@@ -805,24 +930,43 @@ static func light_pillar(at: Vector3, color: Color) -> void:
 	_light_pillar(at, color)
 
 
+static var _pillar_mesh: CylinderMesh
+static var _pillar_material: ShaderMaterial
+
+
+static func pillar_material() -> ShaderMaterial:
+	if _pillar_material == null:
+		_pillar_material = ShaderMaterial.new()
+		_pillar_material.shader = preload("res://shaders/light_pillar.gdshader")
+	return _pillar_material
+
+
+## v1.0.1: se deshace hacia arriba y tiene núcleo claro y borde de color. Antes era un
+## cilindro aditivo liso: salía quemado y con el canto de arriba cortado, como un vaso.
 static func _light_pillar(at: Vector3, color: Color) -> void:
+	if _pillar_mesh == null:
+		_pillar_mesh = CylinderMesh.new()
+		_pillar_mesh.top_radius = 0.75
+		_pillar_mesh.bottom_radius = 1.0
+		_pillar_mesh.height = 1.0
+		_pillar_mesh.radial_segments = 20
+		_pillar_mesh.rings = 1
+		_pillar_mesh.cap_top = false
+		_pillar_mesh.cap_bottom = false
 	var pillar := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.6
-	mesh.bottom_radius = 1.0
-	mesh.height = 1.0
-	mesh.radial_segments = 16
-	mesh.cap_top = false
-	mesh.cap_bottom = false
-	pillar.mesh = mesh
-	pillar.material_override = _ghost_material(Color(color.r * 1.4, color.g * 1.4, color.b * 1.4, 0.7))
+	pillar.name = "LightPillar"
+	pillar.mesh = _pillar_mesh
+	pillar.material_override = pillar_material()
 	pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	if not _spawn(pillar, at + Vector3(0, 2.0, 0)):
+	pillar.set_instance_shader_parameter(&"tint", color)
+	pillar.set_instance_shader_parameter(&"strength", 1.0)
+	if not _spawn(pillar, at + Vector3(0, 2.3, 0)):
 		return
-	pillar.scale = Vector3(0.35, 4.0, 0.35)
+	pillar.scale = Vector3(0.3, 4.6, 0.3)
 	var tween := pillar.create_tween().set_parallel(true)
-	tween.tween_property(pillar, "scale", Vector3(1.3, 4.6, 1.3), 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tween.tween_property(pillar, "transparency", 1.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(pillar, "scale", Vector3(1.05, 4.6, 1.05), 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(value: float) -> void:
+		pillar.set_instance_shader_parameter(&"strength", value), 1.0, 0.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_callback(pillar.queue_free)
 
 
@@ -847,7 +991,9 @@ static func spawn_puff(at: Vector3) -> void:
 
 
 static func level_up(at: Vector3) -> void:
-	shockwave(at, Color(1.0, 0.85, 0.3, 0.95), 4.0, 0.6)
+	# v1.0.1: junto al héroe (4 m tapaban a los enemigos en plena pelea).
+	shockwave(at, Color(1.0, 0.85, 0.3, 0.95), 2.3, 0.5)
+	light_pillar(at, Color(1.0, 0.82, 0.35))
 	burst(at + Vector3(0, 0.5, 0), Color(1.5, 1.25, 0.5), 28, 6.0, 0.12, 0.9, 2.0, 35.0)
 	shake(0.35)
 
@@ -949,7 +1095,7 @@ static func coin_burst(at: Vector3, target: Node3D, count: int) -> void:
 static var _streak_mesh: BoxMesh
 static var _ring_mesh: ArrayMesh
 static var _ring_materials: Dictionary = {}
-static var _puff_mesh: SphereMesh
+static var _puff_mesh: ArrayMesh
 
 
 ## Chispas alargadas que siguen su trayectoria (v1.0): cada una es una astilla fina
@@ -1018,6 +1164,62 @@ static func impact_ring(at: Vector3, color: Color, size: float = 0.6, duration: 
 	tween.chain().tween_callback(ring.queue_free)
 
 
+## Marca del golpe según el arma (v1.0.1, shaders/impact_mark.gdshader).
+enum Mark { CUT, CLEAVE, STABS, PIERCE, RUNE }
+## Familia → [marca, color, medio tamaño en metros].
+const WEAPON_MARKS := {
+	&"sword": [Mark.CUT, Color(0.42, 0.78, 1.0), 0.85],
+	&"greatsword": [Mark.CLEAVE, Color(1.0, 0.56, 0.16), 1.15],
+	&"dagger": [Mark.STABS, Color(0.72, 0.42, 1.0), 0.8],
+	&"bow": [Mark.PIERCE, Color(1.0, 0.76, 0.25), 0.85],
+	&"staff": [Mark.RUNE, Color(0.45, 0.45, 1.0), 0.75],
+}
+const CRITICAL_MARK := Color(1.0, 0.26, 0.16)
+const MARK_TIME := 0.24
+static var _mark_materials: Dictionary = {}
+static var _mark_mesh: QuadMesh
+static var _mark_side := 1.0
+
+
+static func mark_material(mark: Mark) -> ShaderMaterial:
+	if not _mark_materials.has(mark):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/impact_mark.gdshader")
+		material.set_shader_parameter(&"style", int(mark))
+		material.render_priority = 2
+		_mark_materials[mark] = material
+	return _mark_materials[mark]
+
+
+static func impact_mark(at: Vector3, mark: Mark, color: Color, size: float, away: Vector3 = Vector3.ZERO) -> void:
+	if _mark_mesh == null:
+		_mark_mesh = QuadMesh.new()
+		_mark_mesh.size = Vector2(2, 2)
+	var quad := MeshInstance3D.new()
+	quad.name = "ImpactMark"
+	quad.mesh = _mark_mesh
+	quad.material_override = mark_material(mark)
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not _spawn(quad, at):
+		return
+	quad.scale = Vector3.ONE * size
+	# Los filos alternan el lado de la diagonal; la flecha apunta hacia donde va.
+	var turn := 0.0
+	if mark == Mark.PIERCE:
+		var axes := _screen_axes()
+		turn = atan2(away.dot(axes[1]), away.dot(axes[0]))
+	elif mark != Mark.RUNE:
+		_mark_side = -_mark_side
+		turn = _mark_side * randf_range(0.45, 0.75)
+	quad.set_instance_shader_parameter(&"tint", color)
+	quad.set_instance_shader_parameter(&"turn", turn)
+	quad.set_instance_shader_parameter(&"progress", 0.0)
+	var tween := quad.create_tween()
+	tween.tween_method(func(value: float) -> void:
+		quad.set_instance_shader_parameter(&"progress", value), 0.12, 1.0, MARK_TIME)
+	tween.tween_callback(quad.queue_free)
+
+
 ## Corona plana de radio 1 (por dentro, `inner`), 20 segmentos.
 static func _build_ring_mesh(inner: float) -> ArrayMesh:
 	var tool := SurfaceTool.new()
@@ -1030,6 +1232,19 @@ static func _build_ring_mesh(inner: float) -> ArrayMesh:
 		var outer_b := Vector3(cos(b), sin(b), 0)
 		for v: Vector3 in [outer_a * inner, outer_a, outer_b, outer_a * inner, outer_b, outer_b * inner]:
 			tool.add_vertex(v)
+	return tool.commit()
+
+
+## Nube de tres lóbulos (v1.0.1): una bola sola se leía como una piedra lisa.
+static func _build_puff_mesh() -> ArrayMesh:
+	var lobe := SphereMesh.new()
+	lobe.radius = 1.0
+	lobe.height = 2.0
+	lobe.radial_segments = 8
+	lobe.rings = 4
+	var tool := SurfaceTool.new()
+	for part: Array in [[Vector3(0, 0.12, 0), 0.74], [Vector3(0.62, -0.1, 0.2), 0.5], [Vector3(-0.5, -0.12, 0.36), 0.56]]:
+		tool.append_from(lobe, 0, Transform3D(Basis.from_scale(Vector3.ONE * float(part[1])), part[0]))
 	return tool.commit()
 
 
@@ -1048,6 +1263,8 @@ static func _puff_material(color: Color) -> StandardMaterial3D:
 	if not _puff_materials.has(key):
 		var material := StandardMaterial3D.new()
 		material.albedo_color = color
+		# Dos tonos (v1.0.1): el de cada bola va en su instancia.
+		material.vertex_color_use_as_albedo = true
 		material.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		material.rim_enabled = true
@@ -1059,14 +1276,11 @@ static func _puff_material(color: Color) -> StandardMaterial3D:
 
 static func poof(at: Vector3, color: Color, radius: float = 0.6, count: int = 6, life: float = 0.5, outward: float = 0.6, ring: float = 0.0) -> void:
 	if _puff_mesh == null:
-		_puff_mesh = SphereMesh.new()
-		_puff_mesh.radius = 1.0
-		_puff_mesh.height = 2.0
-		_puff_mesh.radial_segments = 8
-		_puff_mesh.rings = 4
+		_puff_mesh = _build_puff_mesh()
 	count = maxi(2, roundi(count * GraphicsSettings.particle_scale()))
 	var multimesh := MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.use_colors = true
 	multimesh.mesh = _puff_mesh
 	multimesh.instance_count = count
 	var cloud := MultiMeshInstance3D.new()
@@ -1086,7 +1300,10 @@ static func poof(at: Vector3, color: Color, radius: float = 0.6, count: int = 6,
 		var end := start + dir * outward * randf_range(0.7, 1.2) + Vector3(0, radius * randf_range(0.3, 0.7), 0)
 		var stay := life * randf_range(0.8, 1.15)
 		longest = maxf(longest, stay)
-		puffs.append([start, end, radius * randf_range(0.35, 0.55), stay])
+		# Unas grandes y claras y otras pequeñas y en sombra: una nube, no una fila de bolas.
+		var small := i % 2 == 1
+		puffs.append([start, end, radius * (randf_range(0.26, 0.38) if small else randf_range(0.48, 0.66)), stay, randf() * TAU])
+		multimesh.set_instance_color(i, Color(0.78, 0.76, 0.8) if small else Color.WHITE)
 	# Extiende la caja de visibilidad a todo el recorrido (si no, se recorta al moverse).
 	multimesh.custom_aabb = AABB(Vector3(-1, -0.5, -1) * (ring + outward * 1.3 + radius), Vector3(2, 1, 2) * (ring + outward * 1.3 + radius) + Vector3(0, radius * 2.0, 0))
 	var place := func(time: float) -> void:
@@ -1103,7 +1320,7 @@ static func poof(at: Vector3, color: Color, radius: float = 0.6, count: int = 6,
 				var k := (t - 0.25) / 0.75
 				size = 1.0 - k * k
 			var scale := maxf(size, 0.001) * float(puff[2])
-			multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * scale), (puff[0] as Vector3).lerp(puff[1], travel)))
+			multimesh.set_instance_transform(i, Transform3D(Basis(Vector3.UP, float(puff[4])).scaled(Vector3(scale, scale * 0.8, scale)), (puff[0] as Vector3).lerp(puff[1], travel)))
 	place.call(0.0)
 	var tween := cloud.create_tween()
 	tween.tween_method(place, 0.0, longest, longest)
@@ -1120,8 +1337,8 @@ static func boss_impact(at: Vector3, radius: float, dust: Color = Color(0.6, 0.5
 	shockwave(ground, Color(dust.r, dust.g, dust.b, 0.8), radius * 0.8, 0.5)
 	# Corona de polvo en el borde que se abre hacia fuera, y un poco en el centro.
 	var puff := clampf(radius * 0.28, 0.45, 0.85)
-	poof(ground + Vector3(0, 0.15, 0), dust, puff, 12, 0.5, radius * 0.4, radius * 0.7)
-	poof(ground + Vector3(0, 0.15, 0), dust.lightened(0.1), puff * 0.8, 5, 0.4, radius * 0.2, radius * 0.25)
+	poof(ground + Vector3(0, 0.15, 0), dust, puff * 1.15, 8, 0.5, radius * 0.4, radius * 0.7)
+	poof(ground + Vector3(0, 0.15, 0), dust.lightened(0.1), puff * 0.8, 3, 0.4, radius * 0.2, radius * 0.25)
 	droplets(ground + Vector3(0, 0.3, 0), Color(0.5, 0.45, 0.4), 7, 5.5)
 	streaks(ground + Vector3(0, 0.2, 0), dust.lightened(0.2), 12, 8.0, 0.45, 0.25, 70.0)
 	splat(ground, Color(0.3, 0.26, 0.22), radius * 0.4, 1.4)

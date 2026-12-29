@@ -91,8 +91,9 @@ func _process(delta: float) -> void:
 	if _stopping < 0.0:
 		_ghost -= delta
 		if _ghost <= 0.0:
-			_ghost = 0.06
-			CombatFX.afterimage(_player.model, Color(color.r, color.g, color.b, 0.5))
+			# v1.0.1: menos siluetas y más tenues (se suman: apiladas quemaban al héroe en blanco).
+			_ghost = 0.1
+			CombatFX.afterimage(_player.model, Color(color.r * 0.7, color.g * 0.8, color.b, 0.2))
 	var grow := clampf(_age / 0.06, 0.0, 1.0)
 	var fade := 1.0
 	if _stopping >= 0.0:

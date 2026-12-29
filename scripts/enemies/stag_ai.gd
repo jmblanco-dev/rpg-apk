@@ -81,7 +81,7 @@ var _guard_fx := 0.0
 func setup(owner_enemy: Enemy) -> void:
 	super.setup(owner_enemy)
 	_build_lane()
-	_marker = CombatFX.create_ground_marker(1.0, Color(1.0, 0.3, 0.22, 0.9))
+	_marker = CombatFX.create_ground_marker(1.0, Color(1.0, 0.3, 0.22, 0.9), CombatFX.Marker.DANGER)
 	_marker.top_level = true
 	_marker.visible = false
 	add_child(_marker)

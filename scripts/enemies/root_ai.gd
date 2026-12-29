@@ -63,7 +63,7 @@ var _collision: Array = []
 func setup(owner_enemy: Enemy) -> void:
 	super.setup(owner_enemy)
 	for i in POOL:
-		var marker := CombatFX.create_ground_marker(roots_radius, Color(0.75, 0.35, 1.0, 0.9))
+		var marker := CombatFX.create_ground_marker(roots_radius, Color(0.75, 0.35, 1.0, 0.9), CombatFX.Marker.DANGER)
 		marker.name = "Marker%d" % i
 		marker.visible = false
 		add_child(marker)

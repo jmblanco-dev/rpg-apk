@@ -192,6 +192,7 @@ func build(coord: Vector2i) -> Dictionary:
 		"paths": ForestLayout.segments_near(rect, ForestLayout.PATHS, 2.5),
 		# La curva dibujada del cauce (v0.63.1), no la polilínea: así la arena llega al agua.
 		"river": ForestLayout.segments_near(rect, [ForestLayout.river_curve()], ForestLayout.RIVER_WIDTH + 3.0),
+		"stream": ForestLayout.segments_near(rect, [RegionOne.FALL_STREAM], 3.0),
 		"cliffs": ForestLayout.segments_near(rect, ForestLayout.CLIFFS, 4.0),
 		"roots": _near_pairs(rect, ForestLayout.ROOTS + ForestLayout.gate_pairs(), 3.0),
 		"channel": _near_pairs(rect, _channel, 3.0),
@@ -539,6 +540,8 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 ## La hierba no atraviesa el arco del portal, las puertas ni los sitios reservados
 ## (piedras de misión, cofres…): con más matas (v0.68.0) se notaba.
 func _grass_room(ctx: Dictionary, point: Vector2) -> bool:
+	if _in_fall_water(ctx, point):
+		return false
 	for door: Vector3 in [RegionOne.PLAZA_PORTAL, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR]:
 		if point.distance_squared_to(Vector2(door.x, door.z)) < 9.0:
 			return false
@@ -664,6 +667,12 @@ func _puddle(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerat
 	_add(ctx["batches"], &"reeds", &"grass", spot, 0.0, Vector3.ONE * rng.randf_range(0.9, 1.15), _shade(rng), rng.randf() * TAU)
 
 
+## Poza y arroyo de la cascada (el río va aparte: `ctx["river"]`).
+func _in_fall_water(ctx: Dictionary, point: Vector2) -> bool:
+	return point.distance_to(_flat(RegionOne.POOL)) < RegionOne.POOL_RADIUS + 0.35 \
+		or _pairs_distance(point, ctx["stream"]) < RegionOne.FALL_STREAM_WIDTH * 0.5 + 0.25
+
+
 # --- Suelo y lotes -----------------------------------------------------------------------
 
 func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
@@ -687,6 +696,14 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 				# Orillas y lecho de arena.
 				var d := _pairs_distance(point, river)
 				path = maxf(path, (1.0 - smoothstep(ForestLayout.RIVER_WIDTH * 0.5 - 0.2, ForestLayout.RIVER_WIDTH * 0.5 + 1.0, d + wobble)) * 0.72)
+			# Poza y arroyo (v1.0.1): lecho y orilla de arena, como el río. Antes asomaban la
+			# hierba y el borde del claro por debajo del agua.
+			var pool := point.distance_to(_flat(RegionOne.POOL)) - RegionOne.POOL_RADIUS
+			if pool < 3.0:
+				path = lerpf(maxf(path, (1.0 - smoothstep(0.0, 1.1, pool + wobble)) * 0.72), 0.72, 1.0 - smoothstep(-0.3, 0.4, pool))
+			if not (ctx["stream"] as Array).is_empty():
+				var bank := _pairs_distance(point, ctx["stream"]) - RegionOne.FALL_STREAM_WIDTH * 0.5
+				path = maxf(path, (1.0 - smoothstep(-0.1, 0.9, bank + wobble)) * 0.72)
 			var variation := noise.get_noise_2d(x, z) * 0.5 + 0.5
 			var patches := noise.get_noise_2d(x * 2.2 + 100.0, z * 2.2) * 0.5 + 0.5
 			var outside := clampf(maxf(absf(x) - half.x, absf(z) - half.y) / 3.5, 0.0, 0.85)
@@ -716,7 +733,7 @@ func _ground(origin: Vector2, ctx: Dictionary) -> MeshInstance3D:
 ## (y así hasta la celda de la rejilla fina).
 static func _ground_block(tool: SurfaceTool, colors: PackedColorArray, heights: PackedFloat32Array, row: int, bx: int, bz: int, size: int) -> void:
 	if size == 1 or _block_is_smooth(colors, heights, row, bx, bz, size):
-		_quad(tool, bz * row + bx, size, row)
+		_quad(tool, colors, bz * row + bx, size, row)
 		return
 	var half := size / 2
 	for dz in [0, half]:
@@ -725,9 +742,19 @@ static func _ground_block(tool: SurfaceTool, colors: PackedColorArray, heights: 
 
 
 ## Dos triángulos de `size` celdas cuya esquina de arriba a la izquierda es el vértice `i`.
-static func _quad(tool: SurfaceTool, i: int, size: int, row: int) -> void:
+## v1.0.1: se parte por la diagonal cuyas esquinas se parecen más. Con una diagonal fija,
+## el borde de un camino que la cruzaba salía en dientes de sierra.
+static func _quad(tool: SurfaceTool, colors: PackedColorArray, i: int, size: int, row: int) -> void:
 	var right := i + size
 	var down := i + size * row
+	if absf(colors[i].r - colors[down + size].r) < absf(colors[right].r - colors[down].r):
+		tool.add_index(i)
+		tool.add_index(right)
+		tool.add_index(down + size)
+		tool.add_index(i)
+		tool.add_index(down + size)
+		tool.add_index(down)
+		return
 	tool.add_index(i)
 	tool.add_index(right)
 	tool.add_index(down)

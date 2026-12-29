@@ -8,7 +8,7 @@
 //   su alto) con láminas, hilos, bandas que bajan, labio de luz y espuma abajo.
 //   kind 3 = río: una cinta que sigue la curva del cauce (v0.63.1). UV.x va de orilla a
 //   orilla, UV.y son metros a lo largo; COLOR.rg es la dirección de la corriente y
-//   COLOR.b el ancho entre 10. Espuma alrededor de sus obstáculos (`obs_from`,
+//   COLOR.b el ancho entre 10 (COLOR.a: opacidad, para fundir las bocas). Espuma alrededor de sus obstáculos (`obs_from`,
 //   `obs_count` dentro de `obstacles`).
 // Estilo: fantasía estilizada, no dibujos planos ni foto. Turquesa en la orilla, azul hondo
 // en medio, un toque verdoso; bandas suaves, brillos pequeños y rotos que bajan con el
@@ -280,6 +280,8 @@ void fragment() {
 			// Borde irregular y suave contra la arena de la orilla (no una línea de regla).
 			float rim_cut = 0.955 + (a2.g - 0.5) * 0.07 + (a1.r - 0.5) * 0.03;
 			alpha *= 1.0 - smoothstep(rim_cut, rim_cut + 0.04, edge);
+			// COLOR.a: las bocas de un arroyo se funden con el agua a la que llegan (v1.0.1).
+			alpha *= COLOR.a;
 		}
 	}
 	ALBEDO = mix(color, vec3(0.92, 0.98, 1.0), clamp(light, 0.0, 1.0) * 0.75);
