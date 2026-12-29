@@ -122,40 +122,6 @@ func test_model_merger_by_color_keeps_each_color_in_the_vertex() -> void:
 	root.free()
 
 
-## v0.99.1: patas y brazos de pivotes distintos van en una malla con esqueleto, y cada
-## hueso sigue a su pivote (la animación no cambia).
-func test_model_merger_rig_follows_each_pivot() -> void:
-	var model := Node3D.new()
-	var legs: Array[Node3D] = []
-	var meshes: Array[MeshInstance3D] = []
-	for i in 3:
-		var leg := Node3D.new()
-		leg.position = Vector3(i - 1.0, 0.5, 0)
-		model.add_child(leg)
-		legs.append(leg)
-		var part := MeshInstance3D.new()
-		part.mesh = BoxMesh.new()
-		part.material_override = ToonMaterials.toon(Color(0.2 * i, 0.4, 0.6), 0.3, true)
-		part.position = Vector3(0, -0.25, 0)
-		leg.add_child(part)
-		meshes.append(part)
-	var result := ModelMerger.rig(model, ModelMerger.merge(meshes, [], true))
-	assert_eq(result.size(), 1, "tres patas, una malla")
-	var rigged := result[0]
-	assert_true(rigged.skin != null and rigged.get_parent() is Skeleton3D, "con su esqueleto")
-	var material := rigged.material_override as ShaderMaterial
-	assert_true(material.next_pass and material.next_pass.get_shader_parameter(&"use_tangent"), "contorno por la tangente")
-	var skeleton := rigged.get_parent() as Skeleton3D
-	# Sin esto los huesos se mueven, pero la malla dibujada no (v1.0.1).
-	assert_eq(rigged.get_node_or_null(rigged.skeleton), skeleton, "la malla usa ese esqueleto")
-	var driver := model.get_node("RigDriver")
-	legs[2].rotation = Vector3(0.6, 0, 0)
-	driver._process(0.0)
-	var bone := (driver.pivots as Array).find(legs[2])
-	assert_true(skeleton.get_bone_pose(bone).is_equal_approx(legs[2].transform), "el hueso sigue a la pata")
-	model.free()
-
-
 func test_enemies_fuse_their_limbs() -> void:
 	# Antes, cada pata o brazo era una llamada más (y otra de contorno): 19–22 por enemigo.
 	# v1.0.1: el modelo entero es una malla (cuerpo, contorno y mancha de sombra: 3 llamadas).
@@ -466,3 +432,48 @@ func test_whole_model_keeps_each_piece_look() -> void:
 	model.get_node("RigDriver")._process(0.0)
 	assert_true((fused.get_parent() as Skeleton3D).get_bone_pose(1).is_equal_approx((pivots[1] as Node3D).transform), "el hueso sigue a su pivote")
 	model.free()
+
+
+## v1.0.1: el brillo de un jefe cambia en la pelea: sus piezas conservan el material que
+## mueve set_glow, y el resto del cuerpo va en una malla.
+func test_bosses_keep_their_live_glow() -> void:
+	for id: String in ["ash_stag", "withered_root", "sylvaryn"]:
+		var node: Node3D = load("res://scenes/enemies/%s.tscn" % id).instantiate()
+		var model := node.get_node("Model")
+		if not model.get("_built"):
+			model.call("_build")
+		model.call("set_glow", 2.0)
+		var bodies := 0
+		var bright := 0
+		for mesh: MeshInstance3D in model.call("get_meshes"):
+			var material := mesh.material_override as ShaderMaterial
+			bodies += int(mesh.name == "Whole")
+			bright += int(material.get_shader_parameter(&"emission_energy") != null and float(material.get_shader_parameter(&"emission_energy")) > 3.0)
+		assert_eq(bodies, 1, "%s: el cuerpo, en una malla" % id)
+		assert_true(bright > 0, "%s: set_glow sigue llegando a sus piezas" % id)
+		node.free()
+
+
+## v1.0.1: el contorno de una pieza fundida por color sale hacia fuera de esa pieza.
+func test_merged_outline_points_outwards() -> void:
+	var root := Node3D.new()
+	var meshes: Array[MeshInstance3D] = []
+	for i in 2:
+		var part := MeshInstance3D.new()
+		part.mesh = SphereMesh.new() if i == 0 else PropFactory.blob_lite(0, 0.1)
+		part.material_override = ToonMaterials.toon(Color.RED if i == 0 else Color.BLUE, 0.3, true)
+		part.position.x = i * 6.0
+		root.add_child(part)
+		meshes.append(part)
+	var fused := ModelMerger.merge(meshes, [], true)[0]
+	var arrays := fused.mesh.surface_get_arrays(0)
+	var outward := 0
+	var total := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	for i in total:
+		var at: Vector3 = arrays[Mesh.ARRAY_VERTEX][i]
+		var custom: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+		var direction := Vector3(custom[i * 4], custom[i * 4 + 1], custom[i * 4 + 2])
+		outward += int(direction.dot((at - Vector3(6.0 if at.x > 3.0 else 0.0, 0, 0)).normalized()) > 0.6)
+	assert_true(outward > total * 0.95, "%d de %d vértices" % [outward, total])
+	assert_true((fused.material_override as ShaderMaterial).next_pass.get_shader_parameter(&"use_custom"), "y el contorno la lee de ahí")
+	root.free()

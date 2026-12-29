@@ -137,7 +137,7 @@ static func _fuse(parts: Array, by_color: bool = false) -> MeshInstance3D:
 		for part: MeshInstance3D in parts:
 			rim += float((part.material_override as ShaderMaterial).get_shader_parameter(&"rim"))
 		rim = snappedf(rim / parts.size(), 0.05)
-		fused.material_override = ToonMaterials.toon_vertex(rim, source.next_pass != null, gloss if gloss != null else 0.0)
+		fused.material_override = ToonMaterials.toon_vertex(rim, source.next_pass != null, gloss if gloss != null else 0.0, true)
 	fused.cast_shadow = first.cast_shadow
 	fused.layers = first.layers
 	if lods:
@@ -157,6 +157,7 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 	var colors := PackedColorArray()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var directions := PackedFloat32Array()
 	var any_color := by_color
 	for part: MeshInstance3D in parts:
 		var arrays: Array = part.mesh.surface_get_arrays(0)
@@ -178,7 +179,10 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
 		for i in count:
 			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
-		append_outline_directions(tangents, arrays, xform.basis)
+		if by_color:
+			append_piece_directions(directions, part.mesh, arrays, xform.basis)
+		else:
+			append_outline_directions(tangents, arrays, xform.basis)
 		if by_color:
 			var albedo: Color = part.material_override.get_shader_parameter(&"albedo")
 			for i in count:
@@ -207,15 +211,21 @@ static func _build(parts: Array, by_color: bool = false, lods: bool = false) -> 
 	out.resize(Mesh.ARRAY_MAX)
 	out[Mesh.ARRAY_VERTEX] = vertices
 	out[Mesh.ARRAY_NORMAL] = normals
-	out[Mesh.ARRAY_TANGENT] = tangents
+	# v1.0.1: por color, la dirección del contorno va en CUSTOM0 (toon_vertex con `custom`).
+	var flags := 0
+	if by_color:
+		out[Mesh.ARRAY_CUSTOM0] = directions
+		flags = Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT
+	else:
+		out[Mesh.ARRAY_TANGENT] = tangents
 	out[Mesh.ARRAY_TEX_UV] = uvs
 	if any_color:
 		out[Mesh.ARRAY_COLOR] = colors
 	out[Mesh.ARRAY_INDEX] = indices
 	if lods:
-		return with_lods(out)
+		return with_lods(out, flags)
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out, [], {}, flags)
 	return mesh
 
 
@@ -246,7 +256,28 @@ static func append_outline_directions(tangents: PackedFloat32Array, arrays: Arra
 		tangents.append_array([direction.x, direction.y, direction.z, 1.0])
 
 
-# --- Piezas de varios pivotes, con esqueleto (v0.99.1) -----------------------------------
+## Hacia dónde sale el contorno en cada vértice de una pieza (v1.0.1), girado a donde queda.
+## Una primitiva está centrada en su origen: su propia posición. Cualquier otra malla (varias
+## piezas juntas, un arma de Sculta) no lo está: la media de las normales que comparten ese
+## punto, que no abre grietas en las aristas.
+static func append_piece_directions(directions: PackedFloat32Array, mesh: Mesh, arrays: Array, basis: Basis) -> void:
+	if mesh is PrimitiveMesh:
+		append_outline_directions(directions, arrays, basis, false)
+		return
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var normal_basis := basis.inverse().transposed()
+	var sums: Dictionary = {}
+	for i in vertices.size():
+		var at := vertices[i].snapped(Vector3.ONE * 0.0005)
+		sums[at] = (sums.get(at, Vector3.ZERO) as Vector3) + normals[i]
+	for i in vertices.size():
+		var sum: Vector3 = sums[vertices[i].snapped(Vector3.ONE * 0.0005)]
+		var direction := (normal_basis * (sum if sum.length_squared() > 1e-6 else normals[i])).normalized()
+		directions.append_array([direction.x, direction.y, direction.z, 1.0])
+
+
+# --- Un hueso por pivote (v0.99.1; lo usa `whole`) ----------------------------------------
 
 ## Mueve cada hueso con su pivote: la animación del modelo no cambia.
 class RigDriver extends Node:
@@ -267,51 +298,6 @@ class RigDriver extends Node:
 			if not pivot.visible:
 				pose.basis = Basis.from_scale(Vector3.ONE * 0.0001)
 			skeleton.set_bone_pose(i, pose)
-
-
-## Las piezas toon lisas (o ya fundidas por color) que cuelgan de pivotes distintos se funden
-## en una malla con esqueleto: un hueso por pivote, que lo sigue en cada fotograma. Patas,
-## brazos y articulaciones dejan de ser una llamada de dibujo (y otra de contorno) cada una.
-## Llamar después de `merge(..., true)`. Lo que el modelo cambie luego por pieza (color,
-## visibilidad de una pieza suelta…) va en `keep`.
-static func rig(model: Node3D, meshes: Array[MeshInstance3D], keep: Array = []) -> Array[MeshInstance3D]:
-	var groups: Dictionary = {}
-	var order: Array = []
-	var result: Array[MeshInstance3D] = []
-	for part in meshes:
-		var key := _rig_key(part, model)
-		if key == "" or part in keep:
-			result.append(part)
-			continue
-		if not groups.has(key):
-			groups[key] = []
-			order.append(key)
-		groups[key].append(part)
-	var skeleton: Skeleton3D = null
-	var driver: RigDriver = null
-	for key: String in order:
-		var parts: Array = groups[key]
-		var pivots: Dictionary = {}
-		for part: MeshInstance3D in parts:
-			pivots[part.get_parent()] = true
-		if pivots.size() < 2:
-			for part: MeshInstance3D in parts:
-				result.append(part)
-			continue
-		if skeleton == null:
-			skeleton = Skeleton3D.new()
-			skeleton.name = "RigSkin"
-			model.add_child(skeleton)
-			driver = RigDriver.new()
-			driver.name = "RigDriver"
-			driver.skeleton = skeleton
-			driver.model = model
-			model.add_child(driver)
-		result.append(_skin(model, skeleton, driver, parts))
-	if model.get_parent() is Enemy:
-		for part in result:
-			_lod_primitive(part)
-	return result
 
 
 ## v1.0: en los enemigos, las piezas que quedan sueltas (el cuerpo del limo, que brilla
@@ -343,27 +329,6 @@ static func in_enemy(node: Node) -> bool:
 	return false
 
 
-## Clave de grupo para `rig`, o "" si la pieza no vale.
-static func _rig_key(part: MeshInstance3D, model: Node3D) -> String:
-	if not _mergeable(part) or not model.is_ancestor_of(part):
-		return ""
-	var material := part.material_override as ShaderMaterial
-	if material == null or material.shader != ToonMaterials.TOON_SHADER:
-		return ""
-	var tail := "|%d|%d" % [part.cast_shadow, part.layers]
-	var plain := _plain_toon(material)
-	if plain != "":
-		return plain + tail
-	# Ya fundida por color (toon_vertex): mismo tramo de borde, brillo y contorno.
-	if not material.get_shader_parameter(&"use_vertex_color") or material.get_shader_parameter(&"emission") != null:
-		return ""
-	if material.next_pass and material.next_pass != ToonMaterials.tangent_outline(ToonMaterials.CHARACTER_OUTLINE):
-		return ""
-	var gloss: Variant = material.get_shader_parameter(&"gloss")
-	var rim_band := floori(float(material.get_shader_parameter(&"rim")) * 5.0 + 0.001)
-	return "%d|%.2f|%s" % [rim_band, gloss if gloss != null else 0.0, "char" if material.next_pass else "none"] + tail
-
-
 ## Transformación de `node` en el espacio de `model` (su antepasado).
 static func relative(node: Node3D, model: Node3D) -> Transform3D:
 	var xform := Transform3D.IDENTITY
@@ -382,133 +347,26 @@ const LOD_BIAS := 0.3
 static var _skin_cache: Dictionary = {}
 
 
-static func _skin(model: Node3D, skeleton: Skeleton3D, driver: RigDriver, parts: Array) -> MeshInstance3D:
-	# Los huesos se asignan en el mismo orden que abajo: así la firma sabe cuál toca a cada pieza.
-	var signature: Array = []
-	var planned: Array = driver.pivots.duplicate()
-	for part: MeshInstance3D in parts:
-		var pivot := part.get_parent() as Node3D
-		var bone := planned.find(pivot)
-		if bone == -1:
-			bone = planned.size()
-			planned.append(pivot)
-		var material := part.material_override as ShaderMaterial
-		signature.append_array([mesh_key(part.mesh), relative(part, model), bone, material.get_shader_parameter(&"rim"),
-			Color.WHITE if material.get_shader_parameter(&"use_vertex_color") else material.get_shader_parameter(&"albedo")])
-	var cache_key := hash(signature)
-	var held: WeakRef = _skin_cache.get(cache_key)
-	var cached: ArrayMesh = held.get_ref() if held else null
-	var vertices := PackedVector3Array()
-	var normals := PackedVector3Array()
-	var tangents := PackedFloat32Array()
-	var colors := PackedColorArray()
-	var bones := PackedInt32Array()
-	var weights := PackedFloat32Array()
-	var indices := PackedInt32Array()
-	var rim := 0.0
-	for part: MeshInstance3D in parts:
-		var pivot := part.get_parent() as Node3D
-		var bone := driver.pivots.find(pivot)
-		if bone == -1:
-			bone = skeleton.add_bone("p%d" % driver.pivots.size())
-			driver.pivots.append(pivot)
-			skeleton.set_bone_pose(bone, relative(pivot, model))
-		var material := part.material_override as ShaderMaterial
-		rim += float(material.get_shader_parameter(&"rim"))
-		var tint := Color.WHITE
-		if not material.get_shader_parameter(&"use_vertex_color"):
-			tint = material.get_shader_parameter(&"albedo")
-		if cached:
-			continue
-		var arrays: Array = part.mesh.surface_get_arrays(0)
-		var xform := relative(part, model)
-		var normal_basis := xform.basis.inverse().transposed()
-		var flip := xform.basis.determinant() < 0.0
-		var base := vertices.size()
-		var part_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var part_normals: Variant = arrays[Mesh.ARRAY_NORMAL]
-		var part_colors: Variant = arrays[Mesh.ARRAY_COLOR]
-		var count := part_vertices.size()
-		var has_normals := part_normals != null and (part_normals as PackedVector3Array).size() == count
-		var has_colors := part_colors != null and (part_colors as PackedColorArray).size() == count
-		for i in count:
-			vertices.append(xform * part_vertices[i])
-			normals.append((normal_basis * (part_normals as PackedVector3Array)[i]).normalized() if has_normals else Vector3.UP)
-			colors.append(tint * ((part_colors as PackedColorArray)[i] if has_colors else Color.WHITE))
-			bones.append_array([bone, 0, 0, 0])
-			weights.append_array([1.0, 0.0, 0.0, 0.0])
-		append_outline_directions(tangents, arrays, xform.basis)
-		var part_indices: Variant = arrays[Mesh.ARRAY_INDEX]
-		if part_indices == null or (part_indices as PackedInt32Array).is_empty():
-			part_indices = PackedInt32Array(range(count))
-		var tris: PackedInt32Array = part_indices
-		for t in range(0, tris.size(), 3):
-			indices.append(base + tris[t])
-			indices.append(base + tris[t + (2 if flip else 1)])
-			indices.append(base + tris[t + (1 if flip else 2)])
-	# Las binds deben cubrir todos los huesos (también los de otros grupos ya creados).
-	var full := Skin.new()
-	for bone in driver.pivots.size():
-		full.add_bind(bone, relative(driver.pivots[bone], model).affine_inverse())
-	var out := []
-	out.resize(Mesh.ARRAY_MAX)
-	out[Mesh.ARRAY_VERTEX] = vertices
-	out[Mesh.ARRAY_NORMAL] = normals
-	out[Mesh.ARRAY_TANGENT] = tangents
-	out[Mesh.ARRAY_COLOR] = colors
-	out[Mesh.ARRAY_BONES] = bones
-	out[Mesh.ARRAY_WEIGHTS] = weights
-	out[Mesh.ARRAY_INDEX] = indices
-	var mesh := cached
-	if mesh == null:
-		mesh = with_lods(out)
-		# v1.0: la malla con esqueleto guarda las piezas de las que sale. Si no, las fundidas
-		# morían al montarla (sólo las tenía la caché, con WeakRef), el siguiente enemigo igual
-		# no las encontraba y volvía a fundir y a montar la piel: 20–27 ms por lobo o espectro.
-		mesh.set_meta(&"sources", parts.map(func(part: MeshInstance3D) -> Mesh: return part.mesh))
-		_skin_cache[cache_key] = weakref(mesh)
-		_stores += 1
-		if _stores % 256 == 0:
-			_prune()
-	var first: MeshInstance3D = parts[0]
-	var source := first.material_override as ShaderMaterial
-	var gloss: Variant = source.get_shader_parameter(&"gloss")
-	var fused := MeshInstance3D.new()
-	fused.name = "Rigged"
-	fused.mesh = mesh
-	fused.skin = full
-	fused.lod_bias = LOD_BIAS
-	fused.material_override = ToonMaterials.toon_vertex(snappedf(rim / parts.size(), 0.05), source.next_pass != null, gloss if gloss != null else 0.0)
-	fused.cast_shadow = first.cast_shadow
-	fused.layers = first.layers
-	skeleton.add_child(fused)
-	# v1.0.1: hay que decirle cuál es su esqueleto. En Godot 4.7 viene vacío, y sin él la malla
-	# se dibuja en su postura inicial: los enemigos no movían patas, brazos ni cabeza.
-	fused.skeleton = NodePath("..")
-	for part: MeshInstance3D in parts:
-		part.get_parent().remove_child(part)
-		part.free()
-	return fused
-
-
 # --- Modelo entero en una malla (v1.0.1) ---------------------------------------------------
 
 ## Funde todas las piezas opacas del modelo en una sola malla, aunque cada una tenga otro
 ## color, borde de luz, brillo, emisión o contorno: esos valores van en el vértice
-## (ToonMaterials.toon_pieces). Los pivotes se siguen moviendo igual (un hueso cada uno, como
-## `rig`; con un solo pivote, sin esqueleto). Lo que no se sepa pasar al vértice queda suelto.
-## Se llama con las piezas recién hechas, en lugar de `merge` y `rig`.
-static func whole(model: Node3D, meshes: Array[MeshInstance3D]) -> Array[MeshInstance3D]:
-	var result: Array[MeshInstance3D] = []
+## (ToonMaterials.toon_pieces). Los pivotes se siguen moviendo igual (un hueso cada uno;
+## con un solo pivote, sin esqueleto). Lo que no se sepa pasar al vértice queda suelto.
+## Se llama con las piezas recién hechas, en lugar de `merge`. Lo que lleve un material de
+## `live` (los que el modelo cambia en la pelea: el brillo de un jefe) no entra: conserva su
+## material y sólo se junta con las piezas iguales de su pivote.
+static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []) -> Array[MeshInstance3D]:
+	var loose: Array[MeshInstance3D] = []
 	var parts: Array[MeshInstance3D] = []
 	var looks: Array = []
 	var pivots: Array[Node3D] = []
 	var signature: Array = ["whole"]
 	for part in meshes:
 		var look := _piece_look(part.material_override)
-		if look.is_empty() or not _mergeable(part) or not model.is_ancestor_of(part) \
+		if look.is_empty() or part.material_override in live or not _mergeable(part) or not model.is_ancestor_of(part) \
 				or part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or part.layers != 1:
-			result.append(part)
+			loose.append(part)
 			continue
 		var pivot := part.get_parent() as Node3D
 		if pivot not in pivots:
@@ -560,6 +418,10 @@ static func whole(model: Node3D, meshes: Array[MeshInstance3D]) -> Array[MeshIns
 	for part in parts:
 		part.get_parent().remove_child(part)
 		part.free()
+	var result := merge(loose)
+	if model.get_parent() is Enemy:
+		for part in result:
+			_lod_primitive(part)
 	result.append(fused)
 	return result
 
@@ -617,7 +479,7 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 			if not single:
 				bones.append_array([bone, 0, 0, 0])
 				weights.append_array([1.0, 0.0, 0.0, 0.0])
-		append_outline_directions(directions, arrays, xform.basis, false)
+		append_piece_directions(directions, parts[p].mesh, arrays, xform.basis)
 		var part_indices: Variant = arrays[Mesh.ARRAY_INDEX]
 		var tris: PackedInt32Array = part_indices if part_indices != null else PackedInt32Array()
 		if tris.is_empty():
@@ -628,8 +490,7 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 			indices.append(base + tris[t + (1 if flip else 2)])
 	# La dirección del contorno, medida desde la normal y una tangente propia: el esqueleto gira
 	# las dos y la dirección va con ellas. En la tangente no puede ir: Godot la endereza para que
-	# quede perpendicular a la normal. Y la que traen las primitivas no es la del contorno
-	# (`use_given = false`): por tomarla, patas y piezas fundidas casi no tenían contorno.
+	# quede perpendicular a la normal.
 	var tangents := PackedFloat32Array()
 	tangents.resize(directions.size())
 	for i in normals.size():

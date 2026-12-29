@@ -70,8 +70,8 @@ func set_glow(amount: float) -> void:
 
 func _build() -> void:
 	_build_parts()
-	# Piezas del mismo pivote y material, en una malla: menos llamadas de dibujo.
-	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
+	# v1.0.1: todo en una malla menos las brasas, que set_glow enciende y apaga.
+	_meshes = ModelMerger.whole(self, _meshes, [_glow_material])
 
 
 func _build_parts() -> void:

@@ -169,7 +169,8 @@ func _build() -> void:
 		_build_leg(leg, i < 2, -1.0 if i % 2 == 0 else 1.0)
 		legs.append(leg)
 	_build_wisps()
-	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
+	# v1.0.1: todo en una malla menos lo que brilla o cambia en la pelea (y la coraza que se rompe).
+	_meshes = ModelMerger.whole(self, _meshes, [_core_material, _eye_material, _bloom_material, _plate_material])
 
 
 func _build_body() -> void:

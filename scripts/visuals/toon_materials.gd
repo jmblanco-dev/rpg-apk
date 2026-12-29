@@ -40,8 +40,9 @@ static func toon(color: Color, rim: float = 0.3, outlined: bool = false, emissio
 ## enemigo fundidas por ModelMerger con `by_color`, v0.98.0).
 ## v0.99.1: el contorno sigue la dirección guardada en la tangente de cada vértice (la de
 ## la pieza suelta: ModelMerger), así una pieza fundida o con esqueleto no lo pierde.
-static func toon_vertex(rim: float = 0.3, outlined: bool = false, gloss: float = 0.0) -> ShaderMaterial:
-	var key := "tvertex|%.2f|%s|%.2f" % [rim, outlined, gloss]
+## `custom` (v1.0.1): la dirección va en CUSTOM0, sin el recorte que Godot hace a la tangente.
+static func toon_vertex(rim: float = 0.3, outlined: bool = false, gloss: float = 0.0, custom: bool = false) -> ShaderMaterial:
+	var key := "tvertex|%.2f|%s|%.2f|%s" % [rim, outlined, gloss, custom]
 	if _cache.has(key):
 		return _cache[key]
 	var material := ShaderMaterial.new()
@@ -50,9 +51,19 @@ static func toon_vertex(rim: float = 0.3, outlined: bool = false, gloss: float =
 	material.set_shader_parameter(&"rim", rim)
 	material.set_shader_parameter(&"gloss", gloss)
 	if outlined:
-		material.next_pass = tangent_outline(CHARACTER_OUTLINE)
+		material.next_pass = custom_outline(CHARACTER_OUTLINE) if custom else tangent_outline(CHARACTER_OUTLINE)
 	_cache[key] = material
 	return material
+
+
+## Contorno que se extruye por la dirección guardada en CUSTOM0 (piezas fundidas por color).
+static func custom_outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
+	var key := "outline_custom|%.2f" % width
+	if not _cache.has(key):
+		var material := outline(width).duplicate() as ShaderMaterial
+		material.set_shader_parameter(&"use_custom", true)
+		_cache[key] = material
+	return _cache[key]
 
 
 ## Contorno que se extruye por la tangente del vértice (piezas fundidas, v0.99.1).

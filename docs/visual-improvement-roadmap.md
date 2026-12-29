@@ -506,12 +506,17 @@ Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo
   primero de cada clase, hasta 2 ms más.
 - **Cambio visible en los enemigos**: patas, hojas y piezas fundidas tienen contorno; antes casi no se veía,
   porque se tomaba por dirección del contorno la tangente que traen las esferas y cápsulas de Godot.
-- **Pendiente del mismo defecto**: los jefes, y las piezas de arma del héroe que funde `ModelMerger.merge`,
-  usan todavía el camino antiguo (`rig`, `merge`). Los jefes cambian su brillo durante la pelea: no caben tal cual en `whole`.
+- **Jefes y armas (tercera parte)**: mismo defecto de contorno. Los tres jefes van también por `whole`; lo que
+  cambia de brillo en la pelea (brasas, ojo, núcleo, pétalos, coraza) conserva su material (`live`). En las
+  mallas que ya juntan varias piezas, el contorno sale por la media de las normales de cada punto: al Draco se
+  le van las rayas negras sueltas de las hojas. `merge` por color (armas, adornos, terrazas) guarda la
+  dirección en CUSTOM0. `ModelMerger.rig` ya no lo usaba nadie y se quitó.
+  Una malla menos por jefe, mismos triángulos; montar el Ciervo o el Draco tarda unos 3 ms menos y la Raíz, igual.
+  [Jefes, antes y después](visual-progress/fase-8/jefes.jpg).
 - **Capturas de enemigos**: [antes y después](visual-progress/fase-8/enemigos.jpg).
 - **Archivos**: `mesh_batcher.gd`, `moving_lot.gd` (nuevo), `arena_builder.gd`, `forest_builder.gd`,
   `forest_dressing.gd`, `side_props.gd`, `capture_place.gd` (`--census`, `--sluices`), `test_performance.gd`,
   `smoke_main.gd`.
 - **Capturas**: [Plaza y cascada, antes y después](visual-progress/fase-8/plaza-y-cascada.jpg).
-- **Pruebas**: 518 unitarias (dos nuevas) y prueba del juego (una comprobación nueva) en verde.
+- **Pruebas**: 519 unitarias (cuatro nuevas; la de `rig` se fue con él) y prueba del juego (una comprobación nueva) en verde.
 | 8.13 | HUD en distintos móviles | brilloria-android-performance | Pendiente |

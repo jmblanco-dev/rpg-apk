@@ -100,8 +100,8 @@ func _build() -> void:
 	_flush(ground_roots)
 	for side: float in [-1.0, 1.0]:
 		arms.append(_build_arm(side))
-	# Piezas de varios pivotes en una malla con esqueleto (v0.99.1).
-	_meshes = ModelMerger.rig(self, ModelMerger.merge(_meshes, [], true))
+	# v1.0.1: todo en una malla menos lo que brilla, que set_glow cambia.
+	_meshes = ModelMerger.whole(self, _meshes, _glow_materials)
 
 
 func _build_trunk() -> void:

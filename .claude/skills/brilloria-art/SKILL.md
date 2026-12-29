@@ -79,8 +79,8 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   reutiliza un modelo con `shape` (`BeastModel.Shape`) o con otros colores antes de crear
   uno nuevo. Al acabar de montarlo, funde las piezas como hace `BeastModel`
   (`ModelMerger.whole`): una sola malla con el color, el brillo y el contorno de cada pieza
-  en el vértice. Si el modelo cambia un material durante la pelea (los jefes), usa
-  `ModelMerger.merge(…, true)` y `ModelMerger.rig`. Lo exige `tests/test_performance.gd`.
+  en el vértice. Los materiales que el modelo cambia durante la pelea (el brillo de un
+  jefe) se pasan en `live` y quedan aparte. Lo exige `tests/test_performance.gd`.
 - **PNJ**: `scripts/visuals/*_model.gd`. El escenario (`scripts/world/`, `PropFactory`) es
   cosa de brilloria-environment-art.
 
