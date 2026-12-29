@@ -9,18 +9,15 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 
 ## Cómo continuar
 
-1. Fase 2: cerrada en Mac. Queda por capturar el aro de subir de nivel (2.8).
-2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Fase 4: cerrada en Mac; la luz, las
-   sombras y la niebla (4.7, 4.8) siguen con sus valores de antes y se ajustan en la fase 7.
+1. Fase 2: cerrada en Mac.
+2. Fase 3: cerrada en Mac. Fase 4: cerrada en Mac; la luz, las sombras y la niebla del exterior
+   (4.7, 4.8) siguen con sus valores de antes: miradas en movimiento en la fase 7, sin motivo para tocarlas.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
-3. Fase 5: cerrada en Mac. Queda LVL-08 (un foco de luz por sala en cueva y templo), que va con la luz
-   de la fase 7. Fase 6: hecha en Mac; quedan las transiciones y la respuesta
-   al toque (6.15, 6.16, con la fase 7), el tacto en un móvil (6.17) y la fuente (6.18). Seguir por la fase 7.
+3. Fase 5: cerrada en Mac. LVL-08 queda a medias: hay foco en tres salas por piso del templo, no en las
+   nueve. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
+   Seguir por la fase 8.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
-
-6. Por mirar: manchas claras sobre la capucha del héroe al andar (ya salían antes; se ven en las
-   capturas del agua). Sospecha sin comprobar: la silueta que se dibuja cuando algo lo tapa.
 
 Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La primera parte de la fase 4, en `45c0266`; la segunda, en `e643981`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
@@ -119,7 +116,7 @@ Skills: `brilloria-vfx`, `brilloria-ui-ux` (barras) y `brilloria-android-perform
 | 2.5 | Críticos | Validado técnicamente | La marca del arma en rojo y un 25 % mayor, con la estrella reservada para ellos. | [7](visual-progress/fase-2/7-polvo-despues.jpg) |
 | 2.6 | Impactos mágicos | Validado técnicamente | Runa partida que gira. | [2](visual-progress/fase-2/2-impactos.jpg) |
 | 2.7 | Proyectiles y explosiones | Validado técnicamente | El destello nace delante del arma, no sobre la capucha. El polvo son nubes de tres lóbulos en dos tonos, y menos (de 17 a 11 por golpe de jefe). | [antes](visual-progress/fase-2/7-polvo-antes.jpg), [después](visual-progress/fase-2/7-polvo-despues.jpg) |
-| 2.8 | Habilidades | Validado visualmente | Muro de escudo: sólo el borde de la cúpula. Embestida: las siluetas ya no queman al héroe en blanco. Subir de nivel: aro de 2,3 m en vez de 4, sin captura propia. Revisadas sin cambios: grieta y Tormenta arcana. | [cúpula](visual-progress/fase-2/8-cupula.jpg), [embestida](visual-progress/fase-2/8-embestida-despues.jpg) |
+| 2.8 | Habilidades | Validado visualmente | Muro de escudo: sólo el borde de la cúpula. Embestida: las siluetas ya no queman al héroe en blanco. Subir de nivel: aro de 2,3 m en vez de 4 ([captura](visual-progress/fase-7/nivel.jpg)). Revisadas sin cambios: grieta y Tormenta arcana. | [cúpula](visual-progress/fase-2/8-cupula.jpg), [embestida](visual-progress/fase-2/8-embestida-despues.jpg) |
 | 2.9 | Reacciones de enemigos | Validado técnicamente | **Fallo de fondo**: las piezas fundidas (patas, cabeza, brazos, alas) no seguían a la animación porque la malla no tenía asignado su esqueleto (`ModelMerger`; en Godot 4.7 `MeshInstance3D.skeleton` viene vacío). Ahora se mueven. Las motas de las setas estaban dentro del sombrero: van en su superficie. | [setas](visual-progress/fase-2/9-setas-despues.jpg), [marcha y jefes](visual-progress/fase-2/9-marcha-y-jefes-despues.jpg) |
 | 2.10 | Animaciones de muerte | Validado técnicamente | El escarabajo queda panza arriba sobre el suelo; el espectro se marchita y vuelve a la tierra (parecía un poste). El destello rojo de cambio de fase ya deja ver al jefe. | [escarabajo](visual-progress/fase-2/10-muertes-escarabajo.jpg), [espectro](visual-progress/fase-2/10-muertes-espectro.jpg) |
 | 2.11 | Avisos de ataques enemigos | Validado técnicamente | Hecho en 1.7, más el aliento de Sylvaryn (2.13). | [1.7](visual-progress/fase-1/7-avisos.jpg) |
@@ -148,7 +145,7 @@ comprobación nueva de que la malla usa su esqueleto. El fallo y su arreglo, vis
 |---|---|---|---|
 | 3.1 | Coherencia entre río, canales, arroyos y charcos | brilloria-environment-art | Validado técnicamente |
 | 3.2 | Shaders de agua | brilloria-environment-art | Validado técnicamente |
-| 3.3 | Movimiento y ondulación | brilloria-environment-art | En análisis (la corriente no se ha tocado; falta mirarla en movimiento) |
+| 3.3 | Movimiento y ondulación | brilloria-environment-art | Validado visualmente (mirada en movimiento en la fase 7: corre y no necesita cambios) |
 | 3.4 | Espuma y orillas | brilloria-environment-art | Validado técnicamente |
 | 3.5 | Cascadas y corrientes | brilloria-environment-art | Validado técnicamente |
 | 3.6 | Pisadas sobre el agua | brilloria-environment-art, brilloria-vfx | Validado técnicamente |
@@ -234,7 +231,7 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 - **Motas (ENV-11)**: `ToonMaterials.soft_particle`, un material para todas; eran esferas de cuatro
   lados. Afecta también a la Plaza, las cuevas y las Dunas.
 - **Rayos (ENV-10)**: se deshacen antes del suelo y se apoyan en la altura real. Sobre hierba oscura
-  todavía puede verse alguna mancha pálida.
+  todavía se veía alguna mancha pálida: corregido en la fase 7.
 - **Aldea (ENV-06)**: cocina de Brezo (chimenea, humo, toldo y huerto), casa del aprendiz de guardián
   (escudo y leñera) y taller de telas; mástil con banderines; los pilares del altar ya no tapan el
   fuego. Fuera la corona de vallas en cruz. Cabañas y caminos, en su sitio; colisión nueva sólo en
@@ -380,8 +377,8 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 | 6.12 | Diálogos (controles detrás de la caja en 4:3) | brilloria-ui-ux | Validado técnicamente |
 | 6.13 | Botones e iconos | brilloria-ui-ux | Validado visualmente (sin cambios) |
 | 6.14 | Jerarquía tipográfica | brilloria-ui-ux | Validado técnicamente |
-| 6.15 | Transiciones | brilloria-ui-ux | Pendiente: no se ve en capturas fijas; con la fase 7 |
-| 6.16 | Respuesta visual al toque | brilloria-ui-ux | Pendiente: no se ve en capturas fijas; con la fase 7 |
+| 6.15 | Transiciones | brilloria-ui-ux | Implementado (ya estaba): las once pantallas entran con un fundido de 0,12–0,15 s y se cierran al momento. Leído en el código, no visto en movimiento |
+| 6.16 | Respuesta visual al toque | brilloria-ui-ux | Implementado (ya estaba): los seis botones del HUD se hunden y sueltan un aro. Leído en el código; falta tocarlo en un móvil |
 | 6.17 | Navegación táctil | brilloria-ui-ux | Pendiente: hay que tocarlo en un móvil |
 | 6.18 | Tipografía igual en Mac y Android (necesita decisión: fuente OFL propia) | brilloria-ui-ux | Bloqueado: decisión del usuario |
 
@@ -389,7 +386,8 @@ Doce pantallas miradas en 16:9, 20:9 y 4:3. Los menús ya tenían buen acabado: 
 fallaba y no se rehace ninguno.
 
 - **HUD (UI-03, UI-11, UI-12)**: el aviso lateral se montaba sobre el objetivo cuando éste pasaba a dos
-  líneas. Ahora mide lo mismo y lo sigue siempre. «Brilla una esquirla» va a ese hueco y no al centro. La
+  líneas. Ahora mide lo mismo y lo sigue. (Al cerrar la fase 6 seguía montándose en cueva y templo;
+  corregido en la fase 7.) «Brilla una esquirla» va a ese hueco y no al centro. La
   flecha se desvanece en combate.
 - **Diálogos (UI-02, UI-04)**: los controles se apartan mientras se conversa y vuelven al acabar. Los ocho
   vecinos con modelo hablan con su cara.
@@ -420,17 +418,46 @@ fallaba y no se rehace ninguno.
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 7.1 | Vegetación | brilloria-environment-art | Pendiente |
-| 7.2 | Agua | brilloria-environment-art | Pendiente |
-| 7.3 | Viento | brilloria-environment-art | Pendiente |
-| 7.4 | Luz ambiental | brilloria-environment-art | Pendiente |
-| 7.5 | Sombras | brilloria-environment-art | Pendiente |
-| 7.6 | Partículas | brilloria-vfx | Pendiente |
-| 7.7 | Antorchas y luces | brilloria-environment-art | Pendiente |
-| 7.8 | Ritmo de combate | brilloria-vfx | Pendiente |
-| 7.9 | Transiciones entre efectos | brilloria-vfx | Pendiente |
-| 7.10 | Senda Baluarte: inspeccionar y mejorar | brilloria-vfx | Pendiente |
-| 7.11 | Senda Furia: inspeccionar y mejorar | brilloria-vfx | Pendiente |
+| 7.1 | Vegetación | brilloria-environment-art | Validado visualmente, sin cambios |
+| 7.2 | Agua | brilloria-environment-art | Validado visualmente, sin cambios |
+| 7.3 | Viento | brilloria-environment-art | Validado visualmente, sin cambios |
+| 7.4 | Luz ambiental | brilloria-environment-art | Validado técnicamente (rayos de luz) |
+| 7.5 | Sombras | brilloria-environment-art | Validado visualmente, sin cambios |
+| 7.6 | Partículas | brilloria-vfx | Validado técnicamente, sin cambios |
+| 7.7 | Antorchas y luces | brilloria-environment-art | Validado técnicamente; LVL-08 a medias |
+| 7.8 | Ritmo de combate | brilloria-vfx | Validado visualmente, sin cambios (falta mirar arco y bastón) |
+| 7.9 | Transiciones entre efectos | brilloria-vfx | Validado técnicamente (silueta del héroe) |
+| 7.10 | Senda Baluarte: inspeccionar y mejorar | brilloria-vfx | Validado técnicamente |
+| 7.11 | Senda Furia: inspeccionar y mejorar | brilloria-vfx | Validado técnicamente |
+
+Primero se miró en movimiento (`capture_place --motion`: seis fotos cada 0,25 s). Lo que ya funcionaba
+no se tocó.
+
+- **Rayos de luz (7.4, ENV-10)**: anchos y cortos, parecían manchas pálidas sobre la tierra. Ahora son más
+  finos (0,9–1,7 m), más largos y con hebras.
+- **Interiores (7.7)**: la fogata de la cueva y las luces del templo no se notaban en el suelo. La fogata
+  alumbra más sólo bajo techo; las tres luces de cada piso se concentran en la llegada, la sala central y
+  la escalera (en el piso 3, la sala del corazón). Las mismas luces que antes. **Límite**: las otras salas
+  del templo y el fondo de la cueva siguen sin foco propio.
+- **Baluarte (7.10)**: el golpe devuelto no se veía. Sale un tajo azul del escudo hacia el que pegó.
+- **Furia (7.11)**: no se veía nada. Por debajo de media vida (cuando la regla cura) avisa una vez, el
+  mandoble late en rojo y la vida robada suelta chispas. Ninguna cifra de las sendas ha cambiado.
+- **Capucha (7.9)**: las manchas blancas eran la silueta del héroe pintándose a través de su propia cabeza
+  al inclinarse. Margen de 1,3 a 2,2 m; detrás de copa, tejado y arbolito la silueta sigue saliendo.
+- **Aviso lateral (UI-03)**: el objetivo aparecía después sin cambiar de tamaño y el aviso no se recolocaba.
+- **Archivos**: `senda_rules.gd`, `region_campfire.gd`, `interior_builder.gd`, `temple_builder.gd`,
+  `light_shafts.gd`, `hero_silhouette.gdshader`, `hud.gd`, `smoke_main.gd`, `capture_place.gd`
+  (`--motion`, `--level-up`).
+- **Capturas**: [interiores](visual-progress/fase-7/interiores.jpg), [sendas](visual-progress/fase-7/sendas.jpg),
+  [rayos](visual-progress/fase-7/rayos.jpg), [capucha](visual-progress/fase-7/capucha.jpg),
+  [silueta](visual-progress/fase-7/silueta.jpg), [subir de nivel](visual-progress/fase-7/nivel.jpg).
+- **Pruebas**: 516 unitarias y prueba del juego en verde (dos comprobaciones nuevas: aviso y Furia).
+  Con Vulkan: aldea, templo, cueva y las dos sendas, y ningún emisor apagado se dibuja.
+- **Coste (medido en Mac)**: mismas llamadas antes y después en cueva (67 + 16 de sombras), templo (51 + 9 y
+  55 + 31) y aldea (117 + 15). Grupo de cinco enemigos: 131 + 27 antes, 131 + 28 ahora; con el HUD ya pasaba
+  de 150 y pasa a la fase 8. No mide el coste por píxel de la luz de la fogata, que ahora alcanza más.
+- **Sin verificar**: las sendas en el bosque gris, la luz de los jefes sobre agua y suelo, los duelos de
+  bots y todo en un Android.
 
 ## Fase 8 · Optimización y calidad final
 

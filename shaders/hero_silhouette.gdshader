@@ -7,8 +7,9 @@ render_mode unshaded, depth_draw_never, depth_test_inverted, cull_back, blend_mi
 uniform vec4 tint : source_color = vec4(0.78, 0.94, 1.0, 0.5);
 uniform vec4 rim_color : source_color = vec4(1.0, 1.0, 1.0, 0.9);
 // Metros que se adelanta hacia la cámara: lo que tapa a menos de esto (el propio cuerpo,
-// la hierba a sus pies) no cuenta.
-uniform float lead = 1.3;
+// la hierba a sus pies) no cuenta. v1.0.1: 2,2 (era 1,3): al inclinarse para golpear, las
+// botas quedan a unos 2 m de la capucha y se pintaban de blanco a través de ella.
+uniform float lead = 2.2;
 
 void vertex() {
 	vec4 view = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);

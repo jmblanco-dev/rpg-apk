@@ -84,6 +84,7 @@ func _ready() -> void:
 	frame.add_child(dungeon_pouch)
 	frame.resized.connect(_layout)
 	quest_tracker.resized.connect(_place_notice)
+	quest_tracker.visibility_changed.connect(_place_notice)
 	_layout()
 
 

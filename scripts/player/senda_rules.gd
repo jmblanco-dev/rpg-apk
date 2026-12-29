@@ -47,6 +47,7 @@ const FURY_PER_MISSING := 0.6
 const FURY_MAX := 0.30
 const FURY_LIFESTEAL := 0.05
 const FURY_LIFESTEAL_BELOW := 0.5
+const RAGE_BEAT := 0.9
 ## Coloso: segundos mínimos entre dos Brechas al mismo enemigo.
 const BREACH_INTERVAL := 0.4
 # --- Dagas ---
@@ -81,6 +82,9 @@ var _busy := false
 var _sentence_left := 0.0
 var _shadow_left := 0.0
 var _thorns_left := 0.0
+## Furia: bajo la mitad de vida (la regla cura) y segundos hasta el próximo latido del arma.
+var _raging := false
+var _rage_beat := 0.0
 var _focus_id := 0
 var _focus_stacks := 0
 var _focus_left := 0.0
@@ -123,6 +127,7 @@ func current_id() -> StringName:
 
 
 func _reset() -> void:
+	_raging = false
 	_sentence_left = 0.0
 	_shadow_left = 0.0
 	_thorns_left = 0.0
@@ -223,6 +228,8 @@ func on_hit(enemy: Enemy, damage: int, from_skill: bool) -> void:
 		FURIA:
 			if not from_skill and _player.health.get_ratio() < FURY_LIFESTEAL_BELOW:
 				_player.health.heal(maxi(1, roundi(damage * FURY_LIFESTEAL)))
+				# v1.0.1: la vida que vuelve se ve.
+				CombatFX.burst(_player.global_position + Vector3(0, 1.0, 0), _color() * 1.3, 6, 2.2, 0.1, 0.4, 3.0, 180.0)
 		COLOSO:
 			var status := EnemyStatus.of(enemy)
 			if not from_skill and status and status.since(EnemyStatus.Kind.BREACH) >= BREACH_INTERVAL:
@@ -297,11 +304,29 @@ func tick(delta: float) -> void:
 	_sentence_left = maxf(0.0, _sentence_left - delta)
 	_shadow_left = maxf(0.0, _shadow_left - delta)
 	_thorns_left = maxf(0.0, _thorns_left - delta)
+	_tick_rage(delta)
 	if _focus_left > 0.0:
 		_focus_left -= delta
 		if _focus_left <= 0.0:
 			_focus_id = 0
 			_focus_stacks = 0
+
+
+## v1.0.1: Furia bajo la mitad de vida: se anuncia una vez y el mandoble late en rojo.
+func _tick_rage(delta: float) -> void:
+	var health := _player.health
+	var raging := current_id() == FURIA and not health.is_dead and health.get_ratio() < FURY_LIFESTEAL_BELOW
+	if raging and not _raging:
+		_rage_beat = 0.0
+		CombatFX.floating_text(_player.global_position + Vector3(0, 2.4, 0), "¡Furia!", _color())
+		CombatFX.shockwave(Vector3(_player.global_position.x, 0.0, _player.global_position.z), Color(_color(), 0.8), 1.6, 0.3)
+	_raging = raging
+	if not raging:
+		return
+	_rage_beat -= delta
+	if _rage_beat <= 0.0:
+		_rage_beat = RAGE_BEAT
+		_player.model.glow_weapon(_color(), RAGE_BEAT * 0.55)
 
 
 # --- Piezas -------------------------------------------------------------------------
@@ -399,6 +424,11 @@ func _reflect(source_position: Vector3, multiplier: float) -> void:
 			best_distance = distance
 	if best == null:
 		return
+	# v1.0.1: el golpe devuelto sale del escudo hacia el que pegó.
+	var toward := best.global_position - _player.global_position
+	toward.y = 0.0
+	if toward.length_squared() > 0.01:
+		CombatFX.slash(_player.global_position + Vector3(0, 0.7, 0), toward.normalized(), clampf(toward.length(), 1.4, 2.6), 100.0, _color())
 	_busy = true
 	_player.combat.deal_damage(best, multiplier, 3.0, _player.global_position, -1, true)
 	_busy = false

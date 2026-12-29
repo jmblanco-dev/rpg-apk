@@ -21,6 +21,8 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
+## `--motion` (v1.0.1): seis fotos sin interfaz cada 0,25 s y cuánto cambia la imagen.
+## Con `--level-up`, empezando en el destello de subir de nivel.
 ## Interfaz (v1.0.1): `--talk ID` abre un diálogo con ese personaje; `--notice`, un aviso lateral.
 ## Sale en .preview/place_<nombre>.png. Sin --headless (no dibujaría).
 
@@ -97,6 +99,13 @@ func _stage_senda(main: Node, senda_id: StringName, still: bool) -> void:
 			hero.combat.apply_status(dummies[1], EnemyStatus.Kind.CHILL, 2)
 		SendaRules.FURIA:
 			hero.health.take_damage(roundi(hero.health.max_health * 0.55))
+			if still:
+				for i in 50:
+					await physics_frame
+				hero.combat.deal_damage(dummies[0], 1.0, 0.0, hero.global_position)
+		SendaRules.BALUARTE:
+			if still:
+				rules.on_block(dummies[0].global_position)
 	if not still:
 		hero.energy = hero.get_max_energy()
 		hero.request_skill(PlayerSkill.Slot.SECONDARY)
@@ -104,7 +113,7 @@ func _stage_senda(main: Node, senda_id: StringName, still: bool) -> void:
 		for i in 34:
 			await physics_frame
 	else:
-		for i in 20:
+		for i in 2 if senda_id in [SendaRules.BALUARTE, SendaRules.FURIA] else 20:
 			await physics_frame
 	for i in 3:
 		await process_frame
@@ -517,6 +526,35 @@ func _run() -> void:
 		await _breakdown(main)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# --seq: además, una captura cada segundo durante 8 s (para efectos que pasan).
+	# --motion (v1.0.1): sin interfaz, una captura cada 0,25 s (agua, viento, fuego), y cuánto
+	# cambia la imagen de una a otra.
+	if args.has("--motion"):
+		main.get_node("HUD").dialogue.skip_all()
+		(main.get_node("HUD") as CanvasLayer).visible = false
+		if args.has("--level-up"):
+			CombatFX.level_up((main.get_node("Player") as Node3D).global_position)
+		var last: Image = null
+		for shot in 6:
+			await create_timer(0.25, true, false, true).timeout
+			await process_frame
+			RenderingServer.force_draw(false, 0.0)
+			var still := root.get_viewport().get_texture().get_image()
+			still.save_png(ProjectSettings.globalize_path(OUT + "place_%s_%d.png" % [label, shot]))
+			var small := still.duplicate() as Image
+			small.resize(320, 180, Image.INTERPOLATE_BILINEAR)
+			if last:
+				var changed := 0
+				for y in 180:
+					for x in 320:
+						var a := small.get_pixel(x, y)
+						var b := last.get_pixel(x, y)
+						if absf(a.r - b.r) + absf(a.g - b.g) + absf(a.b - b.b) > 0.06:
+							changed += 1
+				print("Movimiento %d: %.1f %% de la imagen" % [shot, changed / 576.0])
+			last = small
+		GameSession.delete_hero()
+		quit()
+		return
 	var shots := 9 if args.has("--seq") else 1
 	for shot in shots:
 		if shot > 0:

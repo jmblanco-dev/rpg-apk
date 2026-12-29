@@ -98,8 +98,11 @@ func build() -> void:
 		_build_crank()
 	_build_decor()
 	_batch.commit(self)
-	for cell: Vector2i in [Vector2i(2, 2), Vector2i(1, 1), Vector2i(0, 0)]:
-		_add_light(TempleLayout.center(cell) + Vector3(0, 3.5, 0), Color(1.0, 0.82, 0.55), 0.6, 13.0)
+	# v1.0.1: las mismas tres luces, más juntas y cálidas: un foco en la llegada, en la sala
+	# central y en la del fondo (antes tan anchas y flojas que no se veía ninguna).
+	var far := RegionOne.TEMPLE_STAIRS + Vector3(2.5, 0, 2.5) if _floor < RegionOne.TEMPLE_FLOORS else TempleLayout.center(Vector2i(0, 0))
+	for spot: Vector3 in [arrival_point(), TempleLayout.center(Vector2i(1, 1)), far]:
+		_add_light(spot + Vector3(0, 3.0, 0), Color(1.0, 0.7, 0.4), 2.8, 8.5)
 
 
 func arrival_point() -> Vector3:

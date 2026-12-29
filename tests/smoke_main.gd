@@ -536,6 +536,13 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	var dimmed := hud.dialogue._dim.get_global_transform() * Rect2(Vector2.ZERO, hud.dialogue._dim.size)
 	_check(dimmed.grow(0.5).encloses(screen), "el oscurecido de los diálogos cubre la pantalla (%s)" % dimmed)
 	hud.dialogue.skip_all()
+	# v1.0.1: el aviso lateral va debajo del objetivo, también si éste aparece después.
+	var goal := hud.quest_tracker.objective
+	hud.quest_tracker.set_objective("")
+	var alone := hud.notice.position.y
+	hud.quest_tracker.set_objective("Explora el templo")
+	_check(hud.notice.position.y >= hud.quest_tracker.offset_top + hud.quest_tracker.size.y and alone < hud.notice.position.y, "el aviso lateral no pisa el objetivo (%d)" % int(hud.notice.position.y))
+	hud.quest_tracker.set_objective(goal)
 	# v1.0.1: una conversación aparta los controles y al acabar vuelven; un comentario, no.
 	var heard: Array[bool] = []
 	var listen := func(talking: bool) -> void: heard.append(talking)
@@ -2855,6 +2862,8 @@ func _check_sendas(main: Node, player: Player) -> void:
 	player.health.take_damage(roundi(player.health.max_health * 0.6))
 	_clear_iframes(player)
 	_check(is_equal_approx(rules.damage_multiplier(dummy, false), 1.0 + SendaRules.FURY_MAX), "Furia: con poca vida, el tope de daño")
+	rules.tick(0.0)
+	_check(rules._raging and player.model._hand_meshes()[0].material_overlay != null, "Furia: bajo la mitad de vida el mandoble late en rojo")
 	hero_life = player.health.current
 	basic.call(dummy)
 	_check(player.health.current > hero_life, "Furia: bajo la mitad de la vida, el básico cura")

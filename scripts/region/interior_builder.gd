@@ -267,6 +267,7 @@ func _build_campfire(id: StringName) -> void:
 	var fire := RegionCampfire.new()
 	fire.name = "Campfire_%s" % id
 	fire.setup(id)
+	fire.indoors = true
 	fire.position = RegionOne.waypoint_position(id)
 	add_child(fire)
 	campfires[id] = fire

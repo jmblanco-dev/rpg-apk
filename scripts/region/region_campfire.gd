@@ -18,6 +18,9 @@ const TONGUES := [
 	[Vector3(0.02, 0.62, 0.26), Vector3(0.42, 0.85, 0.42), 5.3],
 ]
 const LIGHT_ENERGY := 0.65
+## v1.0.1: bajo techo es el foco de la sala: alcanza y alumbra más (fuera compite con el sol).
+const INDOOR_ENERGY := 2.6
+const INDOOR_RANGE := 7.5
 const LIGHT_COLOR := Color(1.0, 0.62, 0.32)
 static var _flame_shader: Shader
 static var _tongue_mesh: CylinderMesh
@@ -25,6 +28,8 @@ const STONE := Color(0.6, 0.6, 0.66)
 const WOOD := Color(0.44, 0.33, 0.26)
 const RUNE := Color(0.55, 1.0, 0.75)
 
+## Dentro de una cueva o del templo (lo pone InteriorBuilder antes de añadirla).
+var indoors := false
 var id: StringName
 var altar := false
 var lit := false
@@ -70,13 +75,13 @@ func light(animated: bool = true) -> void:
 	_embers.emitting = true
 	if not animated:
 		_set_warmth(1.0)
-		_light.light_energy = LIGHT_ENERGY
+		_light.light_energy = _energy()
 		for rune in _runes:
 			rune.visible = true
 		return
 	var tween := create_tween().set_parallel(true)
 	tween.tween_method(_set_warmth, 0.0, 1.0, 0.7)
-	tween.tween_property(_light, "light_energy", LIGHT_ENERGY, 0.8)
+	tween.tween_property(_light, "light_energy", _energy(), 0.8)
 	for rune in _runes:
 		rune.visible = true
 	CombatFX.burst(global_position + Vector3(0, 1.0, 0), Color(1.6, 1.3, 0.6), 22, 4.0, 0.12, 0.8, 0.0, 180.0)
@@ -148,7 +153,7 @@ func _build() -> void:
 	# el suelo) y anaranjada; parpadea con el fuego.
 	_light.light_color = LIGHT_COLOR
 	_light.light_energy = 0.0
-	_light.omni_range = 3.4
+	_light.omni_range = INDOOR_RANGE if indoors else 3.4
 	_light.position = Vector3(0, 1.4, 0)
 	add_child(_light)
 	_embers = CPUParticles3D.new()
@@ -180,9 +185,13 @@ func _set_warmth(amount: float) -> void:
 		_flames[i].scale = (TONGUES[i][1] as Vector3) * lerpf(0.7, 1.0, amount)
 
 
+func _energy() -> float:
+	return INDOOR_ENERGY if indoors else LIGHT_ENERGY
+
+
 func _process(delta: float) -> void:
 	if not lit or _light == null:
 		return
 	_time += delta
 	# Parpadeo: dos ondas que no se repiten a la par.
-	_light.light_energy = LIGHT_ENERGY * (0.86 + 0.09 * sin(_time * 11.0) + 0.05 * sin(_time * 23.0 + 1.3))
+	_light.light_energy = _energy() * (0.86 + 0.09 * sin(_time * 11.0) + 0.05 * sin(_time * 23.0 + 1.3))
