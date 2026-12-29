@@ -83,7 +83,7 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 				meshes.append_array(_natural_stairs(root, terrace, ramp, kit))
 		painter.commit(root, "Mound", ToonMaterials.terrain(0.25, false), true)
 		_dress(terrace, kit)
-		_commit(root, "Dressing", kit["rocks"], ToonMaterials.terrain(0.3, true))
+		_commit(root, "Dressing", kit["rocks"], ToonMaterials.terrain_pieces(0.3), true)
 		_commit(root, "Plants", kit["plants"], ToonMaterials.vertex_colored(0.2, false))
 	else:
 		meshes.append_array(_block(root, terrace, style))
@@ -543,7 +543,7 @@ static func _rock(kit: Dictionary, at: Vector3, size: float, squash: float) -> v
 	var basis := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(size, size * squash, size * rng.randf_range(0.8, 1.1)))
 	var color := _tint(style["rocks"], rng.randf_range(-0.08, 0.08))
 	# Las pequeñas, de pocas caras (desde arriba no se nota y son muchas).
-	var mesh := PropFactory.blob_lite(rng.randi() % 4, 0.3) if size > 0.45 else PropFactory.pebble(rng.randi() % 4)
+	var mesh := PropFactory.boulder(rng.randi() % 4) if size > 0.45 else PropFactory.pebble(rng.randi() % 4)
 	(kit["rocks"] as Array).append([mesh, Transform3D(basis, at), color])
 
 
@@ -629,12 +629,12 @@ static func _spike() -> CylinderMesh:
 	return _spike_mesh
 
 
-static func _commit(root: Node3D, node_name: String, parts: Array, material: Material) -> void:
+static func _commit(root: Node3D, node_name: String, parts: Array, material: Material, directions: bool = false) -> void:
 	if parts.is_empty():
 		return
 	var mesh := MeshInstance3D.new()
 	mesh.name = node_name
-	mesh.mesh = PropFactory.painted(parts)
+	mesh.mesh = PropFactory.painted(parts, directions)
 	mesh.material_override = material
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh)

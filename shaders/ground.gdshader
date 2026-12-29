@@ -32,10 +32,17 @@ uniform float meadow = 0.0;
 // musgo (cueva, Hondonada); 3 = cantos sueltos en la arena (dunas). `moss_color`: el musgo.
 uniform int floor_detail = 0;
 uniform vec4 moss_color : source_color = vec4(0.32, 0.42, 0.26, 1.0);
+// Tono de la hierba de cada paraje (v1.0.1, bosque): xy = centro, z = radio, w = metros en
+// que se funde. `zone_tints`: rgb multiplica a la hierba, a = cuántas flores quedan. Se
+// calcula por vértice: no cuesta nada por píxel.
+uniform int zone_count = 0;
+uniform vec4 zones[6];
+uniform vec4 zone_tints[6];
 const vec2 STROKE_WIND = vec2(0.928, 0.371);
 
 #include "res://shaders/toon_light.gdshaderinc"
 #include "res://shaders/penumbra.gdshaderinc"
+#include "res://shaders/gust.gdshaderinc"
 
 // Sombras de nubes (v0.97.1, CloudShadows): antes eran un Decal de 96 m que en algunos
 // móviles se pintaba mal (todo lo que tocaba, héroe incluido, salía amarillo pálido con
@@ -46,9 +53,15 @@ uniform vec4 cloud = vec4(0.0);
 uniform vec3 cloud_shade : source_color = vec3(0.16, 0.18, 0.32);
 
 varying vec3 world_position;
+varying vec4 zone_tint;
 
 void vertex() {
 	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	zone_tint = vec4(1.0);
+	for (int i = 0; i < zone_count; i++) {
+		float d = distance(world_position.xz, zones[i].xy);
+		zone_tint = mix(zone_tint, zone_tints[i], 1.0 - smoothstep(zones[i].z, zones[i].z + zones[i].w, d));
+	}
 }
 
 float hash12(vec2 p) {
@@ -153,6 +166,7 @@ void fragment() {
 	vec3 grass = mix(grass_base.rgb, grass_light.rgb, smoothstep(0.35, 0.75, m.g));
 	grass = mix(grass, grass_patch.rgb, smoothstep(0.56, 0.6, m.b) * 0.9);
 	grass = mix(grass, grass_outer.rgb, m.a);
+	grass *= zone_tint.rgb;
 	vec2 p = world_position.xz;
 	if (detail > 0.0) {
 		// Manchas grandes: unas zonas tiran a amarillo cálido y otras a verde frío.
@@ -198,7 +212,9 @@ void fragment() {
 		float dist = length(p - center) - (0.07 + h2 * 0.05);
 		float bloom = (1.0 - smoothstep(-0.012, 0.012, dist)) * step(h1, 0.32 * field);
 		vec3 petal = h3 < 0.45 ? vec3(0.97, 0.95, 0.88) : (h3 < 0.8 ? vec3(1.0, 0.84, 0.32) : vec3(0.78, 0.6, 0.95));
-		flowers = bloom * meadow;
+		flowers = bloom * meadow * step(h2, zone_tint.a);
+		// La racha que cruza la pradera la aclara un poco (la misma que mece la hierba).
+		grass *= 1.0 + 0.09 * wind_gust(p, TIME) * meadow;
 		grass = mix(grass, petal, flowers);
 		// Trébol: manchas más oscuras y frías, de otro tamaño que las de tono.
 		float clover = smoothstep(0.62, 0.7, value_noise(p * 0.3 + 47.0));

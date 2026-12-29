@@ -158,6 +158,18 @@ static func terrain(rim: float = 0.2, normal_outline: bool = false) -> ShaderMat
 	return material
 
 
+## Piedras y matas de una loma fundidas en una malla (v1.0.1): el contorno sale de la
+## tangente (PropFactory.painted con `directions`), así una roca de caras planas lo conserva
+## entero. Por la normal, cada arista lo abría.
+static func terrain_pieces(rim: float = 0.3) -> ShaderMaterial:
+	var key := "terrain_pieces|%.2f" % rim
+	if not _cache.has(key):
+		var material := terrain(rim, true).duplicate() as ShaderMaterial
+		material.next_pass = tangent_outline(PROP_OUTLINE)
+		_cache[key] = material
+	return _cache[key]
+
+
 ## Vegetación que se mece con el viento (shaders/wind.gdshaderinc): hierba y flores
 ## (`GRASS`) o copas de árbol y arbustos (`FOLIAGE`). Material y contorno propios,
 ## compartidos por todas las piezas del mismo tipo.

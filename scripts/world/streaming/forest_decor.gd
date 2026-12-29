@@ -57,6 +57,9 @@ const DEAD_WOOD := Color(0.6, 0.45, 0.33)
 const DEAD_WOOD_DARK := Color(0.44, 0.33, 0.26)
 const ASH_PINE := Color(0.24, 0.56, 0.36)
 const ASH_LEAF := Color(0.44, 0.72, 0.32)
+## Hojas y pinos dentro de lo quemado de la Cresta (v1.0.1): pajizos. Antes, el borde del
+## paraje dejaba árboles verdes y frondosos de pie sobre la ceniza.
+const BURNT_LEAF := Color(0.6, 0.54, 0.32)
 const ASH_GRASS := Color(0.42, 0.66, 0.27)
 const STONE := Color(0.76, 0.75, 0.76)
 const STONE_DARK := Color(0.6, 0.6, 0.66)
@@ -587,6 +590,11 @@ func _flowers(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 
 # --- Piezas ------------------------------------------------------------------------------
 
+## ¿Cae en lo quemado de la Cresta?
+static func _burnt(at: Vector2) -> bool:
+	return at.distance_squared_to(ForestDressing.ASH_CENTER) < ForestDressing.ASH_RADIUS * ForestDressing.ASH_RADIUS
+
+
 func _pine(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator, zone: StringName, solid: bool = true) -> void:
 	var dry := zone == &"ridge"
 	# Casi la mitad del bosque está seco (en la Cresta, todo).
@@ -594,7 +602,7 @@ func _pine(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator
 		_dead_tree(ctx, at, size, rng, solid)
 		return
 	_contact(ctx, at, 1.1 * size)
-	_add(ctx["batches"], &"dry_pine" if dry else &"pine", &"foliage", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
+	_add(ctx["batches"], &"dry_pine" if dry or _burnt(at) else &"pine", &"foliage", at, 0.0, Vector3.ONE * size, _shade(rng), rng.randf() * TAU)
 	if solid:
 		_obstacle(ctx, at, 0.45 * size)
 
@@ -607,6 +615,8 @@ func _dead_tree(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGene
 
 
 func _round_tree(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: RandomNumberGenerator, solid: bool = true) -> void:
+	if _burnt(at):
+		leaf = BURNT_LEAF
 	var batches: Dictionary = ctx["batches"]
 	_contact(ctx, at, 0.95 * size)
 	_add(batches, &"trunk", &"solid", at, 0.6 * size, Vector3(0.2, 1.2, 0.2) * size, _vary(rng, DEAD_WOOD))
@@ -616,6 +626,8 @@ func _round_tree(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: Ra
 
 
 func _bush(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: RandomNumberGenerator, solid: bool = false) -> void:
+	if _burnt(at):
+		leaf = BURNT_LEAF
 	_contact(ctx, at, 0.85 * size)
 	_add(ctx["batches"], StringName("blob%d" % (rng.randi() % BLOB_VARIANTS)), &"foliage", at, 0.3 * size, Vector3(0.7, 0.45, 0.65) * size, _vary(rng, leaf, 0.04), rng.randf() * TAU)
 	if solid:

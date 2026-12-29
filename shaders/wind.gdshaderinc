@@ -38,12 +38,14 @@ bool cut_away(float amount, vec2 frag_coord) {
 
 const vec3 WIND_DIRECTION = vec3(0.928, 0.0, 0.371);
 
+#include "res://shaders/gust.gdshaderinc"
+
 vec3 wind_offset(vec3 local_vertex, mat4 model, float time) {
 	mat3 basis = mat3(model);
 	vec3 origin = model[3].xyz;
 	float height = max(origin.y + (basis * local_vertex).y - sway_floor, 0.0);
 	float phase = dot(origin.xz, vec2(0.37, 0.23));
-	float gust = 0.55 + 0.45 * sin(time * 0.35 + origin.x * 0.05);
+	float gust = 0.45 + 0.75 * wind_gust(origin.xz, time);
 	float wave = 0.35 + sin(time * 1.7 + phase) * 0.5 + sin(time * 2.9 + phase * 1.9) * 0.18;
 	vec3 world_offset = WIND_DIRECTION * (wave * gust * sway * height);
 	if (push.w > 0.0) {

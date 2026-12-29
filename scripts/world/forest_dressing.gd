@@ -26,6 +26,8 @@ const SPRING_RADIUS := 1.3
 ## Cresta de ceniza: centro y radio de lo quemado.
 const ASH_CENTER := Vector2(88.0, -42.0)
 const ASH_RADIUS := 22.0
+## Pradera de la primera higuera.
+const FIG_MEADOW := Vector2(-62.0, 42.0)
 
 const WOOD := Color(0.5, 0.38, 0.27)
 const WOOD_DARK := Color(0.36, 0.27, 0.2)
@@ -62,7 +64,7 @@ static func build(forest: ForestBuilder) -> void:
 	forest.add_child(holder)
 	var groups: Array = [
 		[_miller_path, _falls_top, _dawn_rock, _wheat],
-		[_ash], [_woodcut_camp], [_ruins], [_hidden_vale],
+		[_ash], [_fig_meadow], [_woodcut_camp], [_ruins], [_hidden_vale],
 	]
 	var shared := forest._batch
 	for group: Array in groups:
@@ -250,7 +252,11 @@ static func _ash(forest: ForestBuilder) -> void:
 			if i % 4 == 0:
 				for k in 3:
 					var spot := at + Vector3(rng.randf_range(-0.6, 0.6), 0.04, rng.randf_range(-0.6, 0.6))
-					embers.append([PropFactory.pebble(1), Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3.ONE * rng.randf_range(0.12, 0.2)), spot), EMBER])
+					embers.append([PropFactory.pebble(1), Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(1.0, 0.7, 0.8) * rng.randf_range(0.07, 0.12)), spot), EMBER])
+					# v1.0.1: la brasa asoma entre carbones (antes, discos naranjas sueltos).
+					for c in 2:
+						var turn := k * 2.1 + c * 2.6
+						forest._put(PropFactory.pebble(c), spot + Vector3(cos(turn), 0.0, sin(turn)) * 0.15, Vector3(0.15, 0.1, 0.12), CHAR, turn, false)
 				if sparks.size() < 3 and i % 8 == 0:
 					sparks.append(at)
 		elif i < 44:
@@ -267,7 +273,7 @@ static func _ash(forest: ForestBuilder) -> void:
 		var glow := MeshInstance3D.new()
 		glow.name = "AshEmbers"
 		glow.mesh = PropFactory.merge(embers)
-		glow.material_override = ToonMaterials.toon(EMBER, 0.5, false, EMBER, 1.6)
+		glow.material_override = ToonMaterials.toon(EMBER, 0.5, false, EMBER, 0.8)
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		forest.add_child(glow)
 	for at in sparks:
@@ -305,6 +311,55 @@ static func _ash_spots(rng: RandomNumberGenerator, count: int) -> Array:
 				break
 		if clear:
 			list.append(p)
+	return list
+
+
+# --- Claro de la higuera (v1.0.1) ------------------------------------------------------------
+
+## Alrededor de la primera higuera la pradera estaba vacía: macizos de flores que rodean la
+## arena, piedras viejas de un corro medio hundido y raíces que asoman. Sin colisión: todo
+## bajo y fuera del camino.
+static func _fig_meadow(forest: ForestBuilder) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4410
+	var petals := [Color(1.0, 0.86, 0.4), Color(1.0, 0.97, 0.9), Color(0.98, 0.66, 0.5)]
+	for spot: Vector2 in _free_spots(rng, FIG_MEADOW, 15.0, 15, 3.2):
+		var turn := rng.randf() * TAU
+		# Una piedra del corro cada tres macizos.
+		if rng.randi() % 3 == 0:
+			forest._put(PropFactory.boulder(rng.randi() % 4), Vector3(spot.x, 0.16, spot.y), Vector3(0.5, 0.42, 0.42) * rng.randf_range(0.9, 1.3), forest._vary(STONE.lerp(MOSS, 0.25), 0.05), turn)
+		else:
+			forest._put(PropFactory.root_arc(), Vector3(spot.x, 0.02, spot.y), Vector3.ONE * rng.randf_range(1.3, 1.9), forest._vary(WOOD, 0.05), turn, true)
+		var petal: Color = petals[rng.randi() % petals.size()]
+		for k in 7:
+			var angle := turn + k * 2.4
+			var reach := 0.5 + 0.16 * k
+			var at := Vector3(spot.x + cos(angle) * reach, 0.0, spot.y + sin(angle) * reach)
+			if ForestLayout.path_amount(at.x, at.z) > 0.1:
+				continue
+			if k % 3 == 2:
+				forest._put(PropFactory.grass_tuft(), at, Vector3.ONE * rng.randf_range(1.0, 1.4), forest._vary(Color(0.5, 0.72, 0.3), 0.04), angle, false)
+			else:
+				forest._put(PropFactory.flower(), at, Vector3.ONE * rng.randf_range(1.5, 2.1), petal, angle, false)
+
+
+## Puntos sueltos alrededor de `center`, fuera de caminos, rocas, lomas y lo reservado.
+static func _free_spots(rng: RandomNumberGenerator, center: Vector2, radius: float, count: int, apart: float) -> Array[Vector2]:
+	var list: Array[Vector2] = []
+	var reserved: Array[Vector3] = ForestLayout.reserved_points()
+	var hills := ForestLayout.hills()
+	for tries in count * 30:
+		if list.size() >= count:
+			break
+		var angle := rng.randf() * TAU
+		var p := center + Vector2(cos(angle), sin(angle)) * sqrt(rng.randf()) * radius
+		if ForestLayout.path_amount(p.x, p.y) > 0.02 or ForestLayout.blocked(p, 1.4):
+			continue
+		if reserved.any(func(r: Vector3) -> bool: return p.distance_to(Vector2(r.x, r.z)) < 2.6) \
+				or hills.any(func(hill: Terrace) -> bool: return hill.covers(p, 2.0)) \
+				or list.any(func(other: Vector2) -> bool: return p.distance_to(other) < apart):
+			continue
+		list.append(p)
 	return list
 
 

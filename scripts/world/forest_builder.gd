@@ -24,6 +24,16 @@ extends ClearingBuilder
 const FIG_TIME := 3.2
 const HUT_ROOF := Color(0.5, 0.42, 0.4)
 const CLIFF := Color(0.55, 0.54, 0.58)
+## Lo que multiplica a la hierba en cada paraje (en lineal) y qué parte de las flores queda:
+## ceniza pajiza, ciénaga oliva y apagada, Hondonada fría, claro dorado… La aldea, sin tocar.
+const ZONE_GRASS := {
+	&"ridge": Vector4(1.55, 0.72, 1.35, 0.25),
+	&"marsh": Vector4(0.8, 0.66, 0.9, 0.35),
+	&"hollow": Vector4(0.6, 0.86, 2.1, 0.8),
+	&"fig_glade": Vector4(1.32, 1.04, 0.8, 1.0),
+	&"waterfall": Vector4(0.82, 1.0, 1.5, 1.0),
+	&"withered": Vector4(1.3, 0.88, 1.0, 0.7),
+}
 ## Tinte de los riscos (`PropFactory.crag` ya trae su gris en los vértices).
 const CRAG_TINT := Color(0.95, 0.95, 0.95)
 const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
@@ -304,6 +314,17 @@ func _turf_material() -> ShaderMaterial:
 	ground.set_shader_parameter(&"rim", 0.0)
 	# v0.90.0: flores, trébol, bordes irregulares y guijarros (no en calidad baja).
 	ground.set_shader_parameter(&"meadow", 1.0 if GraphicsSettings.decor_scale() >= 0.75 else 0.0)
+	# v1.0.1: cada paraje con su verde (antes, el mismo en todo el mapa).
+	var zones := PackedVector4Array()
+	var tints := PackedVector4Array()
+	for id: StringName in ZONE_GRASS:
+		var entry: Array = RegionOne.ZONES[id]
+		var center: Vector3 = entry[1]
+		zones.append(Vector4(center.x, center.z, float(entry[2]) * 0.75, 14.0))
+		tints.append(ZONE_GRASS[id])
+	ground.set_shader_parameter(&"zones", zones)
+	ground.set_shader_parameter(&"zone_tints", tints)
+	ground.set_shader_parameter(&"zone_count", zones.size())
 	_dim(ground)
 	_turf = ground
 	return _turf
@@ -1597,7 +1618,7 @@ func _build_great_deadwood(at: Vector3) -> void:
 		[Vector3(-1.2, 5.2, -0.7), 1.5, Color(0.95, 0.66, 0.76)], [Vector3(-0.3, 4.6, 1.4), 1.25, Color(0.56, 0.8, 0.38)]]
 	for crown: Array in crowns:
 		var size: float = crown[1]
-		_put(PropFactory.blob_lite(int(size * 10) % 4), at + (crown[0] as Vector3), Vector3(1.0, 0.8, 1.0) * size, crown[2], size)
+		_put(PropFactory.crown(int(size * 10) % 2), at + (crown[0] as Vector3), Vector3(1.0, 0.8, 1.0) * size, crown[2], size)
 	_foliage = false
 	_target_batch = null
 
@@ -1742,7 +1763,9 @@ func _build_river_rocks() -> void:
 			if ForestLayout.at_crossing(at, 4.0):
 				continue
 			var size := rng.randf_range(0.5, 0.75)
-			_put(PropFactory.blob_lite(rng.randi() % 4, 0.2), Vector3(at.x, 0.12, at.y), Vector3(size, 0.38, size * 0.85), _vary(STONE, 0.05), rng.randf() * TAU, true)
+			# Variante propia (v1.0.1): sumadas a las de los riscos, el lote pasaba de
+			# MeshBatcher.split_min y dejaba de fundirse (seis llamadas más en la cascada).
+			_put(PropFactory.boulder(6 + rng.randi() % 2), Vector3(at.x, 0.12, at.y), Vector3(size, 0.42, size * 0.85), _vary(STONE, 0.05), rng.randf() * TAU, true)
 			_water_obstacles.append(Vector3(at.x, at.y, size * 0.5))
 
 
@@ -1787,7 +1810,7 @@ func _build_ford(at: Vector2) -> void:
 		for s_: float in [-0.5, 0.5]:
 			var spot := at + offset + along * (s_ + stagger) + Vector2(_rng.randf_range(-0.06, 0.06), _rng.randf_range(-0.06, 0.06))
 			# Con contorno (sombra activada): cada piedra se ve suelta.
-			_put(PropFactory.blob_lite(_rng.randi() % 4, 0.16), Vector3(spot.x, 0.1, spot.y), Vector3(0.6, 0.22, 0.52), _vary(STONE, 0.05), _rng.randf() * TAU, true)
+			_put(PropFactory.boulder(4 + _rng.randi() % 2), Vector3(spot.x, 0.07, spot.y), Vector3(0.56, 0.24, 0.5), _vary(STONE, 0.05), _rng.randf() * TAU, true)
 			if absf((spot - at).dot(across)) < ForestLayout.RIVER_WIDTH * 0.5:
 				_water_obstacles.append(Vector3(spot.x, spot.y, 0.28))
 	# v0.63.0: rocío fino donde el agua choca con las piedras, río abajo (6 gotas; con la
