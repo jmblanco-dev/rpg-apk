@@ -2457,3 +2457,6 @@ espera de Tamsa y la nota del altar sobre las Dunas.
   (`capture_place <lugar> --idle`, y `--dragon` en el Bosque). La frase de Lumo dentro de la
   caja de diálogo no se ha mirado en captura: es más corta que las de Tamsa, que ya caben.
 - Sin jugar a mano ni en Android.
+
+Sale en la **v0.99.13** como parche de contenido, junto con lo de §54 y §55 (no cambia nada
+de la parte nativa: se aplica al volver a abrir el juego, sin reinstalar).
