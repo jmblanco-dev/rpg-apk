@@ -189,7 +189,7 @@ func _mastery_block(weapon: WeaponData, color: Color) -> Control:
 	bar.add_theme_stylebox_override("background", back)
 	box.add_child(bar)
 	var progress := "Nivel máximo" if mastery.is_max_level(weapon.style) else "%d / %d de experiencia para el nivel %d" % [mastery.xp(weapon.style), mastery.xp_to_next(weapon.style), current + 1]
-	var progress_label := UiStyle.make_label(progress, 12, Color(0.78, 0.78, 0.9), 4)
+	var progress_label := UiStyle.make_label(progress, 13, Color(0.78, 0.78, 0.9), 4)
 	progress_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(progress_label)
 	for row_level in range(1, mastery.config.max_level + 1):
@@ -214,7 +214,7 @@ func _mastery_row(row_level: int, current: int, color: Color) -> Control:
 	row.add_theme_constant_override("separation", 0)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var tint := color.lightened(0.45) if reached else Color(0.62, 0.62, 0.74)
-	var line := UiStyle.make_label(("✓ " if reached else "· ") + text + ("  ◀ ahora" if row_level == current else ""), 12, tint, 4)
+	var line := UiStyle.make_label(("✓ " if reached else "· ") + text + ("  ◀ ahora" if row_level == current else ""), 13, tint, 4)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(line)
 	return row

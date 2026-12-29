@@ -21,12 +21,13 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
+## Interfaz (v1.0.1): `--talk ID` abre un diálogo con ese personaje; `--notice`, un aviso lateral.
 ## Sale en .preview/place_<nombre>.png. Sin --headless (no dibujaría).
 
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
+const VALUE_OPTIONS := ["--talk", "--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
 ## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
 const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
 
@@ -477,6 +478,21 @@ func _run() -> void:
 		main.call("open_world_travel")
 		for i in 10:
 			await process_frame
+	# --talk ID: ese personaje habla (StorySpeakers) y la foto sale con la frase entera.
+	# --notice: un aviso lateral recién llegado, con el objetivo en dos líneas.
+	var talk_at := args.find("--talk")
+	if talk_at >= 0 and talk_at + 1 < args.size():
+		skip = false
+		var box: DialogueBox = main.get_node("HUD").dialogue
+		box.skip_all()
+		box.play([DialogueLine.make(StringName(args[talk_at + 1]), "El bosque guarda memoria de cada paso. Escúchalo antes de seguir: siempre avisa a quien sabe pararse.")] as Array[DialogueLine])
+		box.advance()
+		await create_timer(0.4, true, false, true).timeout
+	if args.has("--notice"):
+		var notice_hud: Hud = main.get_node("HUD")
+		notice_hud.set_objective("Ve al círculo de la Penumbra (suroeste del Claro)")
+		notice_hud.show_notice("Nueva misión", "El latido bajo el templo")
+		await create_timer(0.6, true, false, true).timeout
 	# --hide <nombre>: oculta ese nodo (y los que se llamen igual) antes de medir.
 	var hide_at := args.find("--hide")
 	if hide_at >= 0 and hide_at + 1 < args.size():

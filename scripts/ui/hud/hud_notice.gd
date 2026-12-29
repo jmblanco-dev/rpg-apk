@@ -5,7 +5,10 @@ extends Control
 ## avisos salían centrados arriba, encima del combate.
 ## Varios seguidos hacen cola: cada uno espera a que salga el anterior.
 
-const SIZE := Vector2(330, 62)
+## v1.0.1: tan ancho como el objetivo, para que formen columna.
+const SIZE := Vector2(QuestTracker.WIDTH, 62)
+const TEXT_SIZE := 22
+const MIN_TEXT_SIZE := 15
 const SLIDE := 0.32
 
 var _kicker := ""
@@ -82,7 +85,14 @@ func _draw_notice() -> void:
 	_batch.draw_rect(Rect2(rect.position + Vector2(8, 10), Vector2(5, SIZE.y - 20)), _color)
 	HudArt.diamond(_batch, rect.position + Vector2(10.5, SIZE.y * 0.5), 6.0, _color.lightened(0.3))
 	UiStyle.text(_batch, rect.position + Vector2(24, 21), _kicker.to_upper(), 15, _color, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 34, 4)
-	UiStyle.text(_batch, rect.position + Vector2(24, 46), _text, 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 34, 6)
+	UiStyle.text(_batch, rect.position + Vector2(24, 46), _text, _fit(_text), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 34, 6)
+
+
+## Letra más grande con la que el nombre cabe en una línea.
+static func _fit(text: String) -> int:
+	var room := SIZE.x - 34.0
+	var width := UiStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
+	return clampi(int(TEXT_SIZE * room / maxf(width, 1.0)), MIN_TEXT_SIZE, TEXT_SIZE)
 
 
 static func _ease_out(t: float) -> float:

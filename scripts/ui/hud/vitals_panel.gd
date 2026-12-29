@@ -258,8 +258,8 @@ func _draw_passive(below: float) -> void:
 	var x := HP_RECT.position.x
 	if passive:
 		var label := passive.display_name.to_upper()
-		UiStyle.text(_batch, Vector2(x, y + 5), label, 12, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
-		x += UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
+		UiStyle.text(_batch, Vector2(x, y + 5), label, 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		x += UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
 		for i in passive.get_max_stacks():
 			HudArt.diamond(_batch, Vector2(x + i * 17.0, y), 4.5, UiStyle.GOLD if i < _stacks else Color(0.3, 0.27, 0.38))
 		x += passive.get_max_stacks() * 17.0 + 6.0
@@ -275,7 +275,7 @@ func _draw_senda(at: Vector2) -> void:
 		return
 	var label := _senda.display_name.to_upper()
 	var color := _senda.color.lightened(0.15)
-	UiStyle.text(_batch, Vector2(at.x, at.y + 5), label, 12, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
-	var pip_x := at.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 14.0
+	UiStyle.text(_batch, Vector2(at.x, at.y + 5), label, 13, color, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	var pip_x := at.x + UiStyle.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 14.0
 	for i in _senda_charge.y:
 		HudArt.diamond(_batch, Vector2(pip_x + i * 17.0, at.y), 4.5, color if i < _senda_charge.x else Color(0.3, 0.27, 0.38))

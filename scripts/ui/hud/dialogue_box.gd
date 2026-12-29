@@ -10,6 +10,9 @@ extends Control
 ## para aprender sin recibir golpes mientras se lee.
 
 signal finished
+## Empieza o acaba una conversación (v1.0.1): el HUD aparta los controles mientras dura. En
+## el prólogo no avisa: ahí se habla justo de esos controles.
+signal talk_changed(talking: bool)
 
 const CHARS_PER_SECOND := 48.0
 const SAY_SECONDS := 3.8
@@ -21,6 +24,7 @@ const PORTRAIT := 54.0
 var _queue: Array = []
 var _line: DialogueLine
 var _talk: bool = false
+var _announced := false
 var _shown: float = 0.0
 var _timer: float = 0.0
 var _paused_by_me: bool = false
@@ -118,9 +122,16 @@ func _next_if_idle() -> void:
 		_next()
 
 
+func _announce(talking: bool) -> void:
+	if talking != _announced:
+		_announced = talking
+		talk_changed.emit(talking)
+
+
 func _next() -> void:
 	if _queue.is_empty():
 		_line = null
+		_announce(false)
 		visible = false
 		set_process(false)
 		if _paused_by_me:
@@ -131,6 +142,7 @@ func _next() -> void:
 	var entry: Array = _queue.pop_front()
 	_line = entry[0]
 	_talk = entry[1]
+	_announce(_talk and not hints_pause)
 	if _talk and not get_tree().paused:
 		get_tree().paused = true
 		_paused_by_me = true
@@ -229,6 +241,8 @@ func _draw_panel_batched() -> void:
 	_batch.draw_circle(center, radius + 4.0, UiStyle.INK)
 	if _line.speaker == StorySpeakers.LUMO:
 		_draw_lumo(center, radius, color)
+	elif _portrait(_line.speaker):
+		_batch.draw_texture_rect(_portrait(_line.speaker), Rect2(center - Vector2.ONE * radius, Vector2.ONE * radius * 2.0), false)
 	else:
 		_batch.draw_circle(center, radius, color.darkened(0.45))
 		_batch.draw_circle(center, radius * 0.8, color.darkened(0.15))
@@ -238,6 +252,18 @@ func _draw_panel_batched() -> void:
 		var bob := sin(Time.get_ticks_msec() * 0.008) * 3.0
 		var tip := Vector2(rect.size.x - 30.0, rect.size.y - 22.0 + bob)
 		_batch.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, -6), tip + Vector2(9, -6), tip + Vector2(0, 5)]), UiStyle.GOLD)
+
+
+## Cara de quien habla (v1.0.1): sale de su modelo (tools/preview/render_portraits.gd). Sin
+## imagen (Noctra, los ecos) sigue la inicial.
+static var _portraits: Dictionary = {}
+
+
+static func _portrait(speaker: StringName) -> Texture2D:
+	if not _portraits.has(speaker):
+		var path := "res://assets/icons/portraits/%s.png" % speaker
+		_portraits[speaker] = load(path) if ResourceLoader.exists(path) else null
+	return _portraits[speaker]
 
 
 ## Lumo: una chispa redonda con halo y ojitos.

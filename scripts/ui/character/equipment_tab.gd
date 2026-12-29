@@ -11,7 +11,7 @@ const BAG_COLUMNS := 7
 const DETAIL_WIDTH := 340.0
 ## Ancho de la tarjeta del héroe; en pantallas estrechas baja hasta DOLL_MIN_WIDTH.
 const DOLL_WIDTH := 450.0
-const DOLL_MIN_WIDTH := 300.0
+const DOLL_MIN_WIDTH := 276.0
 const LEFT_SLOTS := [GearSlot.Slot.HEAD, GearSlot.Slot.CHEST, GearSlot.Slot.LEGS, GearSlot.Slot.FEET]
 const RIGHT_SLOTS := [GearSlot.Slot.WEAPON, GearSlot.Slot.HANDS, GearSlot.Slot.NECK, GearSlot.Slot.RING]
 const UP := Color(0.45, 0.92, 0.45)
@@ -234,6 +234,7 @@ func _build() -> void:
 	preview = HeroPreview.new()
 	preview.camera_distance = 5.0
 	preview.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preview.fit_narrow(0.98)  # v1.0.1: en 4:3 el héroe quedaba detrás de las ranuras
 	var weapon := _progression.inventory.get_weapon()
 	preview.weapon_data = weapon.weapon if weapon else null
 	preview.weapon_quality = weapon.quality if weapon else 0
@@ -431,6 +432,10 @@ func _build() -> void:
 	_sell.name = "Sell"
 	_sell.pressed.connect(_on_sell)
 	actions.add_child(_sell)
+	# v1.0.1: con los márgenes normales, los tres botones ensanchaban el panel y lo sacaban
+	# del marco (sobre todo con «¿Seguro? +160»).
+	UiStyle.tighten_button(_action)
+	UiStyle.tighten_button(_sell)
 
 
 func _fit_bag_columns() -> void:

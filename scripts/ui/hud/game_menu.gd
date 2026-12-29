@@ -232,7 +232,7 @@ func _hero_summary() -> Control:
 		UiStyle.text(card, Vector2(x, 44), progression.profile.display_name, 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 30, 8)
 		UiStyle.text(card, Vector2(x, 70), "Nivel %d" % progression.profile.level, 17, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 		var xp := progression.experience
-		UiStyle.text(card, Vector2(x, 106), "EXPERIENCIA", 12, Color(0.75, 0.7, 0.95), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		UiStyle.text(card, Vector2(x, 106), "EXPERIENCIA", 13, Color(0.75, 0.7, 0.95), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 		UiStyle.bar(card, Rect2(x + 2, 116, rect.size.x - x * 2 - 4, 16), UiStyle.XP, xp.get_progress())
 		var label := "Nivel máximo" if xp.is_max_level() else "%d / %d" % [xp.xp, xp.xp_to_next()]
 		UiStyle.text(card, Vector2(x, 154), label, 13, Color(0.85, 0.84, 0.95), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - x * 2, 4)

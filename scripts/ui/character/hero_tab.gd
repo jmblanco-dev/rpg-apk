@@ -99,7 +99,7 @@ func _rebuild() -> void:
 
 func _build_portrait() -> void:
 	var card := UiCard.new()
-	card.custom_minimum_size.x = 300
+	card.custom_minimum_size.x = 268  # v1.0.1: con 300, los atributos pisaban el marco
 	card.color = Color(0.17, 0.14, 0.29)
 	card.padding = 12
 	add_child(card)
@@ -108,6 +108,7 @@ func _build_portrait() -> void:
 	card.add_child(column)
 	_preview_model = HeroPreview.new()
 	_preview_model.camera_distance = 4.9
+	_preview_model.fit_narrow(0.57)
 	_preview_model.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(_preview_model)
 	var weapon_item := _progression.inventory.get_weapon()
@@ -195,7 +196,7 @@ func _attribute_row(attribute: StringName, current: CharacterStats, preview: Cha
 	var texts := VBoxContainer.new()
 	texts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	texts.alignment = BoxContainer.ALIGNMENT_CENTER
-	texts.add_theme_constant_override("separation", 0)
+	texts.add_theme_constant_override("separation", -2)
 	row.add_child(texts)
 	var name_row := HBoxContainer.new()
 	name_row.add_theme_constant_override("separation", 10)
@@ -328,7 +329,7 @@ func _stat_detail(stat: StringName, stats: CharacterStats) -> String:
 
 func _stat_tile(icon: StringName, stat: StringName, color: Color, current: CharacterStats, preview: CharacterStats) -> Control:
 	var tile := Control.new()
-	tile.custom_minimum_size = Vector2(0, 56)
+	tile.custom_minimum_size = Vector2(0, 50)
 	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tile.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var before := _stat_text(stat, current)
@@ -344,7 +345,7 @@ func _stat_tile(icon: StringName, stat: StringName, color: Color, current: Chara
 		var changed := before != after
 		UiStyle.text(tile, Vector2(52, center_y + 18), after, 20, UP_COLOR if changed else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, 6)
 		if changed:
-			UiStyle.text(tile, Vector2(52, center_y + 18), "antes " + before, 12, Color(0.65, 0.65, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 64, 4)
+			UiStyle.text(tile, Vector2(52, center_y + 18), "antes " + before, 13, Color(0.65, 0.65, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 64, 4)
 		elif not detail.is_empty():
-			UiStyle.text(tile, Vector2(52, center_y + 18), detail, 12, color.lightened(0.35), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 64, 4))
+			UiStyle.text(tile, Vector2(52, center_y + 18), detail, 13, color.lightened(0.35), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 64, 4))
 	return tile

@@ -197,16 +197,16 @@ func _contents(data: Dictionary) -> Control:
 		var weapon: WeaponData = info.weapon
 		# v1.0: si las habilidades no caben en una línea (pantallas estrechas), una por línea.
 		var skill_lines: PackedStringArray = [info.skills]
-		if UiStyle.font().get_string_size(info.skills, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > width - 68:
+		if UiStyle.font().get_string_size(info.skills, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x > width - 68:
 			skill_lines = (info.skills as String).split(" / ")
-		var extra := 13.0 * (skill_lines.size() - 1)
+		var extra := 15.0 * (skill_lines.size() - 1)
 		var plate := Rect2(0, 0, width, 64 + extra)
 		HudArt.plate(box, plate, 12, 0.9)
 		if weapon:
 			UiIcons.weapon_glyph(box, weapon.style, Vector2(34, 32 + extra * 0.5), 0.62, Color.WHITE)
 		UiStyle.text(box, Vector2(62, 28), weapon.display_name if weapon else "Arma: ya no está", 14, Color.WHITE if weapon else Color(1.0, 0.6, 0.55), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 5)
 		for k in skill_lines.size():
-			UiStyle.text(box, Vector2(62, 48 + 13.0 * k), skill_lines[k], 11, Color(0.75, 0.74, 0.88), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 3)
+			UiStyle.text(box, Vector2(62, 48 + 15.0 * k), skill_lines[k], 13, Color(0.75, 0.74, 0.88), HORIZONTAL_ALIGNMENT_LEFT, width - 68, 3)
 		# Atributos: dos por fila, icono y puntos.
 		var y := 80.0 + extra
 		var cell := (width - 6.0) / 2.0
@@ -217,7 +217,7 @@ func _contents(data: Dictionary) -> Control:
 			UiIcons.medallion(box, entry[0], at, 12.0, HeroTab.ATTRIBUTE_COLORS[entry[0]], entry[1] > 0)
 			UiStyle.text(box, Vector2(at.x + 18, at.y + 7), "+%d" % entry[1], 17, Color.WHITE if entry[1] > 0 else Color(0.5, 0.48, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
 		y += 34.0 * ceilf(attributes.size() / 2.0) + 8.0
-		UiStyle.text(box, Vector2(2, y + 10), "TALENTOS", 11, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
+		UiStyle.text(box, Vector2(2, y + 10), "TALENTOS", 13, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 		y += 18.0
 		var branches: Array = info.branches
 		if branches.is_empty():

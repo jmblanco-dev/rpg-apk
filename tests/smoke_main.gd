@@ -536,6 +536,27 @@ func _check_hud(main: Node, player: Player, hud: Hud) -> void:
 	var dimmed := hud.dialogue._dim.get_global_transform() * Rect2(Vector2.ZERO, hud.dialogue._dim.size)
 	_check(dimmed.grow(0.5).encloses(screen), "el oscurecido de los diálogos cubre la pantalla (%s)" % dimmed)
 	hud.dialogue.skip_all()
+	# v1.0.1: una conversación aparta los controles y al acabar vuelven; un comentario, no.
+	var heard: Array[bool] = []
+	var listen := func(talking: bool) -> void: heard.append(talking)
+	hud.dialogue.talk_changed.connect(listen)
+	var hinting := hud.dialogue.hints_pause
+	hud.dialogue.hints_pause = false
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Hola"))
+	hud.dialogue.skip_all()
+	_check(heard.is_empty(), "un comentario no aparta los controles")
+	hud.dialogue.play([DialogueLine.make(StorySpeakers.RAMA, "Uno"), DialogueLine.make(StorySpeakers.RAMA, "Dos")] as Array[DialogueLine])
+	await create_timer(0.4, true, false, true).timeout
+	_check(hud.attack_button.modulate.a < 0.05, "los controles se apartan al conversar")
+	hud.dialogue.skip_all()
+	await create_timer(0.4, true, false, true).timeout
+	_check(heard == ([true, false] as Array[bool]) and hud.attack_button.modulate.a > 0.95, "y vuelven al acabar")
+	hud.dialogue.hints_pause = true
+	hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "Usa la palanca"))
+	_check(heard.size() == 2, "las pistas del prólogo dejan los controles a la vista")
+	hud.dialogue.skip_all()
+	hud.dialogue.hints_pause = hinting
+	hud.dialogue.talk_changed.disconnect(listen)
 	# Vida real del jugador en el panel.
 	player.health.heal(99999)
 	var before := player.health.current
@@ -3437,6 +3458,14 @@ func _run() -> void:
 	for twin in twins:
 		player.progression.inventory.add(twin)
 	await _frames(2)
+	# v1.0.1: con los tres botones (y el texto más largo) el panel de la pieza no se ensancha.
+	if not gear._progression.inventory.bag.is_empty():
+		gear.select_bag_item(gear._progression.inventory.bag[0])
+		gear._sell.text = "¿Seguro? +160"
+		await process_frame
+		await process_frame
+		var detail_side := gear.find_child("DetailColumn", true, false) as Control
+		_check(gear._sell.visible and detail_side.size.x <= EquipmentTab.DETAIL_WIDTH + 1.0, "el panel de la pieza cabe con sus tres botones (%d)" % int(detail_side.size.x))
 	var quick_sell := gear.open_quick_sell()
 	await process_frame
 	var offered := player.progression.quick_sell_items(WeaponQuality.Grade.COMMON)

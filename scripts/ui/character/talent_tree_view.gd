@@ -97,11 +97,11 @@ func _draw_lane(senda: SendaData) -> void:
 	var mine := followed == senda.id
 	var closed := followed != &"" and not mine
 	var y := _row_y(senda.lane)
-	var rect := Rect2(Vector2(left - 54.0, y - 56.0), Vector2(right - left + 108.0, 128.0))
+	var rect := Rect2(Vector2(left - 54.0, y - 56.0), Vector2(right - left + 108.0, 140.0))
 	var tint := senda.color if not closed else Color(0.45, 0.43, 0.55)
 	draw_style_box(UiStyle.box(Color(tint, 0.2 if mine else 0.1), 20, Color(tint, 0.85 if mine else 0.4), 3 if mine else 2), rect)
 	var label := senda.display_name.to_upper() + ("  ✓" if mine else "")
-	UiStyle.text(self, Vector2(rect.position.x + 12.0, rect.position.y + 17.0), label, 12, tint.lightened(0.25) if not closed else Color(0.6, 0.58, 0.7), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 4)
+	UiStyle.text(self, Vector2(rect.position.x + 12.0, rect.position.y + 17.0), label, 13, tint.lightened(0.25) if not closed else Color(0.6, 0.58, 0.7), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 20.0, 4)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -179,19 +179,22 @@ func _draw_node(talent: TalentData, color: Color, tree: TalentTree) -> void:
 	var pill := Rect2(center + Vector2(-24, NODE_RADIUS - 8), Vector2(48, 22))
 	draw_style_box(UiStyle.box(UiStyle.GOLD if rank > 0 else Color(0.22, 0.2, 0.32), 12, UiStyle.INK, 3), pill)
 	UiStyle.text(self, Vector2(pill.position.x, pill.position.y + 17), "%d/%d" % [rank, talent.max_rank], 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pill.size.x, 5)
-	# Nombres largos («Andanada perforante»): encogen hasta 11; si ni así caben, dos líneas.
+	# Nombres largos («Andanada perforante»): v1.0.1: dos líneas antes que
+	# encoger por debajo de 13; sólo una palabra que no cabe baja hasta 11.
 	var name_color := Color.WHITE if lit else Color(0.68, 0.66, 0.78)
 	var font := UiStyle.font()
 	var name_size := 13
 	var name_width := _name_width()
-	while name_size > 11 and font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_width:
-		name_size -= 1
 	var name_y := center.y + NODE_RADIUS + 32
 	if font.get_string_size(talent.display_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x <= name_width or not " " in talent.display_name:
 		UiStyle.text(self, Vector2(center.x - name_width * 0.5, name_y), talent.display_name, name_size, name_color, HORIZONTAL_ALIGNMENT_CENTER, name_width, 5)
 	else:
 		var words := talent.display_name.split(" ")
 		var half := ceili(words.size() / 2.0)
+		var parts: Array[String] = [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
+		for part in parts:
+			while name_size > 11 and font.get_string_size(part, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > name_width:
+				name_size -= 1
 		for i in 2:
-			var part := " ".join(words.slice(0, half)) if i == 0 else " ".join(words.slice(half))
-			UiStyle.text(self, Vector2(center.x - name_width * 0.5, name_y + i * 13.0), part, 11, name_color, HORIZONTAL_ALIGNMENT_CENTER, name_width, 4)
+			var part := parts[i]
+			UiStyle.text(self, Vector2(center.x - name_width * 0.5, name_y + i * 14.0), part, name_size, name_color, HORIZONTAL_ALIGNMENT_CENTER, name_width, 4)

@@ -13,8 +13,9 @@ const CELL := 4.0
 const REVEAL := 15.0
 const CAMP_REVEAL := 22.0
 const INTERIOR_REVEAL := 10.0
-## Tinta de la niebla: casi opaca, con un poco del color de fuera del lugar.
-const FOG := Color(0.11, 0.12, 0.16)
+## Tinta de la niebla. v1.0.1: bruma azulada en vez de casi negro, y deja intuir los caminos.
+const FOG := Color(0.2, 0.25, 0.34)
+const FOG_ALPHA := 0.86
 
 var key := ""
 var width := 1
@@ -280,7 +281,7 @@ func _fill_pixels() -> void:
 			_pixels[index] = fog_r
 			_pixels[index + 1] = fog_g
 			_pixels[index + 2] = fog_b
-			_pixels[index + 3] = int(alpha * 0.93 * 255.0)
+			_pixels[index + 3] = int(alpha * FOG_ALPHA * 255.0)
 
 
 func _clear_pixel(i: int, j: int) -> void:

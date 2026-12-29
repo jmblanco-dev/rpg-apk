@@ -122,6 +122,20 @@ godot --headless --path . --import
 - Comprobar con `render_preview.gd -- weapon <id>` y con
   `render_preview.gd -- node res://assets/weapons/<id>.glb` (el modelo suelto).
 
+## Retratos (`assets/icons/portraits/`, v1.0.1)
+
+Propios, sacados de los modelos 3D del juego (160 px, en círculo). `<id>.png`: quien habla en los
+diálogos (`DialogueBox`). `enemy_<id>.png`: los enemigos del códice (`CodexScreen.ENEMIES`). Lumo se
+dibuja por código; Noctra y los ecos no tienen modelo y siguen con su inicial.
+
+```
+tools/godot_bg.sh --path . -s res://tools/preview/render_portraits.gd [-- <id>]
+godot --headless --path . --import
+```
+
+Hay que repetirlo si cambia el modelo. Un vecino o enemigo nuevo sin retrato hace fallar
+`tests/test_hud.gd`.
+
 ## Iconos de arma (`assets/icons/weapons/`, v0.70.0)
 
 Salen de los modelos 3D: cada variante del catálogo se monta como en el héroe, se separa de

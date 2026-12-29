@@ -56,6 +56,14 @@ func set_gear(weapon: WeaponData, quality: int, worn: Dictionary) -> void:
 		_play_idle()
 
 
+## v1.0.1: en un hueco estrecho y alto (pantallas 4:3) la cámara se aleja para que el héroe
+## quepa a lo ancho. `room`: alto entre ancho a partir del cual empieza (1 / room).
+func fit_narrow(room: float) -> void:
+	var base := camera_distance
+	resized.connect(func() -> void:
+		camera_distance = base * clampf(size.y / maxf(size.x, 1.0) * room, 1.0, 1.9))
+
+
 func _ready() -> void:
 	if _pending:
 		set_appearance(_pending)

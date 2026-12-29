@@ -138,10 +138,10 @@ func _build() -> void:
 	add_child(UiStyle.vignette())
 
 	var screen := get_viewport_rect().size
-	var side := clampf(minf(screen.x - 420.0, screen.y - 130.0), 280.0, 860.0)
+	var side := clampf(minf(screen.x - 420.0, screen.y - 142.0), 280.0, 860.0)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"
-	UiStyle.ornate_panel(panel, 20)
+	UiStyle.ornate_panel(panel, 26)
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -210,7 +210,7 @@ func _build() -> void:
 	column.add_child(hint)
 
 	# La zona girada con la cámara: que quepa entera (las cuatro esquinas).
-	_scale = fit_scale(MiniMap.camera_axes(_camera), _arena.extents() if _arena else Vector2(15, 15), side * 0.5 - 18.0)
+	_scale = fit_scale(MiniMap.camera_axes(_camera), (_arena.extents() if _arena else Vector2(15, 15)) + Vector2.ONE * 4.0, side * 0.5 - 8.0)
 
 
 ## Metros → píxeles para que un rectángulo de medio tamaño `half` girado con la cámara
@@ -407,11 +407,37 @@ static func marker_fogged(arena: ArenaBuilder, marker: MinimapMarker) -> bool:
 	return fogged(arena, marker.global_position)
 
 
+const UNKNOWN := Color(0.72, 0.8, 0.95, 0.75)
+## Separación mínima entre marcas y lo más que se aparta una de su sitio (píxeles).
+const MARK_GAP := 19.0
+const MARK_SHIFT := 20.0
+
+
+## Aparta los puntos que se pisan, sin alejarlos más de MARK_SHIFT de su sitio.
+static func spread(points: PackedVector2Array) -> PackedVector2Array:
+	var result := points.duplicate()
+	for _round in 12:
+		for i in result.size():
+			for j in range(i + 1, result.size()):
+				var apart := result[j] - result[i]
+				var distance := apart.length()
+				if distance >= MARK_GAP:
+					continue
+				var way := apart / distance if distance > 0.01 else Vector2.RIGHT.rotated(j * 2.4)
+				var push := way * (MARK_GAP - distance) * 0.5
+				result[i] = points[i] + (result[i] - push - points[i]).limit_length(MARK_SHIFT)
+				result[j] = points[j] + (result[j] + push - points[j]).limit_length(MARK_SHIFT)
+	return result
+
+
 func _draw_map() -> void:
 	var c := _map.size * 0.5
 	var back := Color(0.12, 0.2, 0.14, 0.95)
 	if _arena and MapTerrain.of(_arena):
 		back = MapTerrain.of(_arena).out_color()
+	# v1.0.1: con niebla, el fondo es de la misma bruma: el mapa ya no flota en un marco verde.
+	if MapFog.cached(_arena):
+		back = back.lerp(MapFog.FOG, MapFog.FOG_ALPHA)
 	_map.draw_style_box(UiStyle.box(back, 18, UiStyle.INK, 4), Rect2(Vector2.ZERO, _map.size))
 	if _arena:
 		_draw_terrain(c)
@@ -432,23 +458,33 @@ func _draw_map() -> void:
 			var p := c + world_to_map(enemy.global_position)
 			_map.draw_circle(p, 8.0, UiStyle.INK)
 			_map.draw_circle(p, 5.5, LEGEND[1][1])
+	# v1.0.1: las marcas que caen juntas (la aldea) se apartan un poco para verse todas.
+	var markers: Array[MinimapMarker] = []
+	var places := PackedVector2Array()
 	for node in get_tree().get_nodes_in_group(MinimapMarker.GROUP):
 		var marker := node as MinimapMarker
 		if marker and marker.is_visible_in_tree() and not marker_fogged(_arena, marker):
-			var at := c + world_to_map(marker.global_position)
-			var half := 13.0 if marker.kind == MinimapMarker.Kind.DRAGON else 9.0
-			MinimapMarker.draw_marker(_map, at, half, marker)
-			var caption := marker.get_caption()
-			if caption != "":
-				UiStyle.text(_map, at + Vector2(-90, half + 4.0), caption, 15, MinimapMarker.KIND_COLORS.get(marker.kind, Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
+			markers.append(marker)
+			places.append(c + world_to_map(marker.global_position))
+	places = spread(places)
+	for i in markers.size():
+		var marker := markers[i]
+		var at := places[i]
+		var half := 13.0 if marker.kind == MinimapMarker.Kind.DRAGON else 9.0
+		MinimapMarker.draw_marker(_map, at, half, marker)
+		var caption := marker.get_caption()
+		if caption != "":
+			UiStyle.text(_map, at + Vector2(-90, half + 4.0), caption, 15, MinimapMarker.KIND_COLORS.get(marker.kind, Color.WHITE), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	if _arena is ForestBuilder:
 		# Nombres de las subzonas (sólo las descubiertas). v1.0: encima de las marcas y un
 		# poco por encima del centro: en la aldea, los personajes y la fogata los tapaban.
 		for id: StringName in RegionOne.ZONES:
 			var entry: Array = RegionOne.ZONES[id]
-			if fogged(_arena, entry[1]):
-				continue
 			var at := c + world_to_map(entry[1])
+			if fogged(_arena, entry[1]):
+				# v1.0.1: aquí hay un paraje por descubrir (sin decir cuál).
+				UiStyle.text(_map, at + Vector2(-20, 8), "?", 24, UNKNOWN, HORIZONTAL_ALIGNMENT_CENTER, 40.0, 5)
+				continue
 			UiStyle.text(_map, at + Vector2(-90, -34), entry[0], 15, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 5)
 	if _player:
 		MiniMap.draw_player_arrow(_map, c + world_to_map(_player.global_position), _player.facing, _camera, 1.5)

@@ -224,3 +224,31 @@ func test_notices_of_the_same_kind_merge() -> void:
 	assert_eq(queue.size(), 2, "una entrada por tipo")
 	assert_eq(queue[0][1], "Segunda y 1 más", "se juntan con su cuenta")
 	notice.free()
+
+
+## v1.0.1: el nombre de un aviso cabe en su placa, que mide lo que el objetivo.
+func test_notice_text_fits_its_plate() -> void:
+	assert_eq(HudNotice.SIZE.x, QuestTracker.WIDTH, "en columna con el objetivo")
+	assert_eq(HudNotice._fit("Corto"), HudNotice.TEXT_SIZE)
+	var long_name := "El latido bajo el templo del bosque"
+	var used := HudNotice._fit(long_name)
+	assert_true(used >= HudNotice.MIN_TEXT_SIZE and used < HudNotice.TEXT_SIZE, "encoge (%d)" % used)
+
+
+## v1.0.1: todos los vecinos que hablan tienen cara.
+func test_speakers_have_a_portrait() -> void:
+	for id: StringName in [StorySpeakers.BRAM, StorySpeakers.RAMA, StorySpeakers.SEFI, StorySpeakers.PIP, StorySpeakers.TAMSA, StorySpeakers.BREZO, StorySpeakers.TILO, StorySpeakers.CANO]:
+		assert_true(DialogueBox._portrait(id) != null, "falta el retrato de %s" % id)
+	for path: String in CodexScreen.ENEMIES:
+		assert_true(CodexScreen.portrait_of((load(path) as EnemyData).id) != null, "falta el retrato de %s" % path)
+
+
+## v1.0.1: en el mapa grande las marcas amontonadas se separan sin irse de su sitio.
+func test_map_marks_spread() -> void:
+	var points := PackedVector2Array([Vector2(100, 100), Vector2(100, 100), Vector2(106, 100), Vector2(300, 300)])
+	var apart := WorldMap.spread(points)
+	assert_eq(apart[3], points[3], "la que está sola no se mueve")
+	for i in 3:
+		assert_true(apart[i].distance_to(points[i]) <= WorldMap.MARK_SHIFT + 0.01, "cerca de su sitio")
+		for j in range(i + 1, 3):
+			assert_true(apart[i].distance_to(apart[j]) > WorldMap.MARK_GAP * 0.8, "%d y %d se ven aparte" % [i, j])

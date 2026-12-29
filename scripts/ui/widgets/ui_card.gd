@@ -5,6 +5,8 @@ extends MarginContainer
 
 signal pressed
 
+const ORNATE_SIDE := 12
+
 @export var color := Color(0.19, 0.16, 0.32):
 	set(value):
 		color = value
@@ -22,6 +24,7 @@ signal pressed
 @export var ornate: bool = false:
 	set(value):
 		ornate = value
+		_apply_padding()
 		queue_redraw()
 @export var pressable: bool = false:
 	set(value):
@@ -46,8 +49,11 @@ func _init() -> void:
 
 
 func _apply_padding() -> void:
-	add_theme_constant_override("margin_left", padding)
-	add_theme_constant_override("margin_right", padding)
+	# v1.0.1: el marco dorado y sus esquinas se meten hacia dentro; sin este margen, el
+	# título y los paneles los pisaban.
+	var side := padding + (ORNATE_SIDE if ornate else 0)
+	add_theme_constant_override("margin_left", side)
+	add_theme_constant_override("margin_right", side)
 	add_theme_constant_override("margin_top", padding + 2)
 	add_theme_constant_override("margin_bottom", padding + 3)
 

@@ -1134,7 +1134,7 @@ func _place_shards() -> void:
 		shard.global_position.y = Ground.height_at(shard.global_position)  # v0.85.0: lomas
 		shard.revealed.connect(func(pickup: RegionPickup) -> void:
 			state.see_shard(pickup.id)
-			hud.show_toast("Una esquirla brilla cerca", RegionPickup.SHARD_COLOR, 1.6))
+			hud.show_notice("Esquirla", "Brilla una cerca", RegionPickup.SHARD_COLOR, 1.6))
 		shard.collected.connect(_on_shard)
 		_shards[id] = shard
 		# La de la pista de Sefi sale en el mapa aunque aún no se haya visto brillar.

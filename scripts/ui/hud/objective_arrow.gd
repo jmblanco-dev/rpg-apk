@@ -11,6 +11,8 @@ const COLOR := Color(1.0, 0.84, 0.36)
 var camera: Camera3D
 var player: Node3D
 var target := Vector3.INF
+## En combate (lo pone el HUD).
+var quiet := false
 var _pulse := 0.0
 
 
@@ -21,6 +23,8 @@ func _init() -> void:
 
 func _process(delta: float) -> void:
 	_pulse += delta
+	# v1.0.1: en combate se desvanece (caía encima del enemigo) y vuelve al calmarse.
+	modulate.a = move_toward(modulate.a, 0.0 if quiet else 1.0, delta * 4.0)
 	visible = target != Vector3.INF and camera != null and player != null
 	queue_redraw()
 

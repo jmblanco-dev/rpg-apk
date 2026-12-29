@@ -166,8 +166,14 @@ func _grid(columns: int) -> GridContainer:
 	return grid
 
 
+## v1.0.1: retrato de un enemigo, sacado de su modelo (tools/preview/render_portraits.gd).
+static func portrait_of(id: StringName) -> Texture2D:
+	var path := "res://assets/icons/portraits/enemy_%s.png" % id
+	return load(path) if ResourceLoader.exists(path) else null
+
+
 ## Tarjeta con icono opcional, título, subtítulo y líneas (BBCode).
-func _entry(title: String, subtitle: String, lines: PackedStringArray, color: Color, item: GearItem = null, faded: bool = false) -> Control:
+func _entry(title: String, subtitle: String, lines: PackedStringArray, color: Color, item: GearItem = null, faded: bool = false, portrait: Texture2D = null) -> Control:
 	var card := UiCard.new()
 	card.color = color.darkened(0.78).lerp(Color(0.15, 0.15, 0.27), 0.45)
 	card.radius = 20
@@ -185,6 +191,15 @@ func _entry(title: String, subtitle: String, lines: PackedStringArray, color: Co
 		tile.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(tile)
+	if portrait:
+		var face := TextureRect.new()
+		face.name = "Portrait"
+		face.texture = portrait
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.custom_minimum_size = Vector2(88, 88)
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(face)
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 2)
@@ -486,5 +501,5 @@ func _enemies() -> Control:
 			lines.append("Jefe del templo. Primera victoria: el arma avanzada del Bosque y un logro.")
 			lines.append("[color=#%s]Vencido %d %s.[/color]" % [_hex(UiStyle.GOLD), wins, "vez" if wins == 1 else "veces"])
 		var color := Color(1.0, 0.55, 0.35) if enemy.rank == EnemyData.Rank.BOSS else Color(0.55, 0.85, 0.5)
-		grid.add_child(_entry(enemy.display_name, RANK_NAMES.get(int(enemy.rank), ""), lines, color))
+		grid.add_child(_entry(enemy.display_name, RANK_NAMES.get(int(enemy.rank), ""), lines, color, null, false, portrait_of(enemy.id)))
 	return grid

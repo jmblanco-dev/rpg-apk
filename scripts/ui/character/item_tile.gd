@@ -98,10 +98,10 @@ func _draw() -> void:
 		UiStyle.text(self, Vector2(0, rect.size.y - 10), caption, 13, Color(0.82, 0.8, 0.94) if item else Color(0.6, 0.58, 0.72), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 4)
 	if badge != "":
 		var font := UiStyle.font()
-		var text_width := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
-		var pill := Rect2(Vector2(rect.size.x - text_width - 14, -6), Vector2(text_width + 12, 18))
+		var text_width := font.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var pill := Rect2(Vector2(rect.size.x - text_width - 14, -6), Vector2(text_width + 12, 20))
 		draw_style_box(UiStyle.box(badge_color, 9, UiStyle.INK, 2), pill)
-		draw_string(font, pill.position + Vector2(6, 13.5), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, UiStyle.INK)
+		draw_string(font, pill.position + Vector2(6, 15), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, UiStyle.INK)
 
 
 ## Marco según la calidad (v0.70.0): halo del color de la calidad detrás del dibujo desde

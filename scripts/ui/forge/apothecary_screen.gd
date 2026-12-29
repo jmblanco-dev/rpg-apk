@@ -110,6 +110,8 @@ func _build() -> void:
 	frame.radius = 28
 	frame.ornate = true
 	frame.padding = 18
+	# v1.0.1: tan alta como su contenido; antes medio panel quedaba vacío.
+	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	margin.add_child(frame)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
@@ -122,7 +124,7 @@ func _build() -> void:
 	titles.add_theme_constant_override("separation", -4)
 	header.add_child(titles)
 	titles.add_child(UiStyle.make_label("Botica", 28, Color(1.0, 0.6, 0.66), 9))
-	titles.add_child(UiStyle.make_label("«Las cuezo en el horno de la forja. Pagas en oro, como todo aquí.» — Bram", 14, MUTED, 4))
+	titles.add_child(UiStyle.make_label("«Las cuezo en el horno de la forja. Pagas en oro.» — Bram", 14, MUTED, 4))
 	var wallet := WalletBar.new()
 	wallet.name = "Wallet"
 	wallet.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -55,6 +55,7 @@ var _game_over: Control
 var _death_note: String = ""
 var _retry_text: String = "Reintentar"
 var _kills: int = 0
+var _controls_fade: Tween
 var _poll_time: float = 0.0
 ## Waypoint de la misión seguida (región 1): de dónde sale el punto y la flecha.
 var waypoint_source: Callable
@@ -82,6 +83,7 @@ func _ready() -> void:
 	dungeon_pouch.visible = false
 	frame.add_child(dungeon_pouch)
 	frame.resized.connect(_layout)
+	quest_tracker.resized.connect(_place_notice)
 	_layout()
 
 
@@ -135,6 +137,7 @@ func bind(player: Player, camera: Camera3D, arena: ArenaBuilder = null) -> void:
 		dialogue = DialogueBox.new()
 		dialogue.name = "Dialogue"
 		frame.add_child(dialogue)
+		dialogue.talk_changed.connect(_on_talk_changed)
 	if guides == null:
 		guides = Guides.new()
 		guides.name = "Guides"
@@ -295,10 +298,26 @@ func _update_tracker(delta: float) -> void:
 		return
 	var step := 0.25 - _tracker_wait
 	_tracker_wait = 0.25
-	var height := quest_tracker.size.y
 	quest_tracker.update_quiet(_player.is_in_combat(), step)
-	if notice and quest_tracker.size.y != height:
-		notice.position.y = quest_tracker.offset_top + quest_tracker.size.y + 6.0
+
+
+## El aviso lateral, siempre justo debajo del objetivo (v1.0.1: también cuando el objetivo
+## cambia de alto por un texto más largo; antes se montaban).
+func _place_notice() -> void:
+	if notice:
+		var below := quest_tracker.offset_top + (quest_tracker.size.y + 8.0 if quest_tracker.visible else 0.0)
+		notice.position = Vector2(frame.size.x - HudNotice.SIZE.x, below)
+
+
+## v1.0.1: durante una conversación los controles se apartan con un fundido: no responden y
+## asomaban alrededor de la caja.
+func _on_talk_changed(talking: bool) -> void:
+	if _controls_fade:
+		_controls_fade.kill()
+	_controls_fade = dialogue.create_tween().set_parallel()
+	for control: CanvasItem in [joystick, attack_button, dodge_button, skill_button, main_skill_button, interaction_prompt, health_potion_button, mana_potion_button]:
+		if control:
+			_controls_fade.tween_property(control, "modulate:a", 0.0 if talking else 1.0, 0.15)
 
 
 ## Objetivo del seguimiento: si sólo cambia el progreso, salta el número.
@@ -464,6 +483,7 @@ func _process(delta: float) -> void:
 			button.cooldown_ratio = _player.potion_wait_ratio(button.kind)
 	if objective_arrow:
 		objective_arrow.target = waypoint_source.call() if waypoint_source.is_valid() else Vector3.INF
+		objective_arrow.quiet = quest_tracker.quiet
 	# Lo que no tiene señal se consulta unas pocas veces por segundo.
 	_poll_time += delta
 	if _poll_time >= 0.1:
@@ -541,8 +561,7 @@ func _layout() -> void:
 	boss_bar.scale = Vector2.ONE * (boss_width / BossHealthBar.SIZE.x)
 	boss_bar.position = Vector2(center_x - boss_width * 0.5, 0)
 	banner.position = Vector2(center_x - HudBanner.WIDTH * 0.5, 92)
-	if notice:
-		notice.position = Vector2(area.x - HudNotice.SIZE.x, right_top + quest_tracker.size.y + 6.0)
+	_place_notice()
 	if fps_counter:
 		fps_counter.size = Vector2(120, 24)
 		fps_counter.position = Vector2(center_x - 60.0, area.y - 26.0)

@@ -14,7 +14,8 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    sombras y la niebla (4.7, 4.8) siguen con sus valores de antes y se ajustan en la fase 7.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: cerrada en Mac. Queda LVL-08 (un foco de luz por sala en cueva y templo), que va con la luz
-   de la fase 7. Seguir por la fase 6, empezando por capturar cada pantalla en 16:9, 20:9 y 4:3.
+   de la fase 7. Fase 6: hecha en Mac; quedan las transiciones y la respuesta
+   al toque (6.15, 6.16, con la fase 7), el tacto en un móvil (6.17) y la fuente (6.18). Seguir por la fase 7.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
 
@@ -365,24 +366,55 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 6.1 | HUD | brilloria-ui-ux | Pendiente |
-| 6.2 | Menú principal | brilloria-ui-ux | Pendiente |
-| 6.3 | Inventario | brilloria-ui-ux | Pendiente |
-| 6.4 | Equipamiento | brilloria-ui-ux | Pendiente |
-| 6.5 | Comparación de objetos | brilloria-ui-ux | Pendiente |
-| 6.6 | Atributos | brilloria-ui-ux | Pendiente |
-| 6.7 | Habilidades | brilloria-ui-ux | Pendiente |
-| 6.8 | Árbol de talentos | brilloria-ui-ux | Pendiente |
-| 6.9 | Misiones | brilloria-ui-ux | Pendiente |
-| 6.10 | Mapa | brilloria-ui-ux | Pendiente |
-| 6.11 | Ventanas de información | brilloria-ui-ux | Pendiente |
-| 6.12 | Diálogos (controles detrás de la caja en 4:3) | brilloria-ui-ux | Pendiente |
-| 6.13 | Botones e iconos | brilloria-ui-ux | Pendiente |
-| 6.14 | Jerarquía tipográfica | brilloria-ui-ux | Pendiente |
-| 6.15 | Transiciones | brilloria-ui-ux | Pendiente |
-| 6.16 | Respuesta visual al toque | brilloria-ui-ux | Pendiente |
-| 6.17 | Navegación táctil | brilloria-ui-ux | Pendiente |
-| 6.18 | Tipografía igual en Mac y Android (necesita decisión: fuente OFL propia) | brilloria-ui-ux | Pendiente |
+| 6.1 | HUD | brilloria-ui-ux | Validado técnicamente |
+| 6.2 | Menú principal | brilloria-ui-ux | Validado visualmente (sin rehacer; letra a 13) |
+| 6.3 | Inventario | brilloria-ui-ux | Validado técnicamente |
+| 6.4 | Equipamiento | brilloria-ui-ux | Validado técnicamente |
+| 6.5 | Comparación de objetos | brilloria-ui-ux | Validado técnicamente |
+| 6.6 | Atributos | brilloria-ui-ux | Validado técnicamente |
+| 6.7 | Habilidades | brilloria-ui-ux | Validado visualmente (sin cambios) |
+| 6.8 | Árbol de talentos | brilloria-ui-ux | Validado técnicamente |
+| 6.9 | Misiones | brilloria-ui-ux | Validado visualmente (sin cambios) |
+| 6.10 | Mapa | brilloria-ui-ux | Validado técnicamente |
+| 6.11 | Ventanas de información | brilloria-ui-ux | Validado técnicamente |
+| 6.12 | Diálogos (controles detrás de la caja en 4:3) | brilloria-ui-ux | Validado técnicamente |
+| 6.13 | Botones e iconos | brilloria-ui-ux | Validado visualmente (sin cambios) |
+| 6.14 | Jerarquía tipográfica | brilloria-ui-ux | Validado técnicamente |
+| 6.15 | Transiciones | brilloria-ui-ux | Pendiente: no se ve en capturas fijas; con la fase 7 |
+| 6.16 | Respuesta visual al toque | brilloria-ui-ux | Pendiente: no se ve en capturas fijas; con la fase 7 |
+| 6.17 | Navegación táctil | brilloria-ui-ux | Pendiente: hay que tocarlo en un móvil |
+| 6.18 | Tipografía igual en Mac y Android (necesita decisión: fuente OFL propia) | brilloria-ui-ux | Bloqueado: decisión del usuario |
+
+Doce pantallas miradas en 16:9, 20:9 y 4:3. Los menús ya tenían buen acabado: se corrige lo que
+fallaba y no se rehace ninguno.
+
+- **HUD (UI-03, UI-11, UI-12)**: el aviso lateral se montaba sobre el objetivo cuando éste pasaba a dos
+  líneas. Ahora mide lo mismo y lo sigue siempre. «Brilla una esquirla» va a ese hueco y no al centro. La
+  flecha se desvanece en combate.
+- **Diálogos (UI-02, UI-04)**: los controles se apartan mientras se conversa y vuelven al acabar. Los ocho
+  vecinos con modelo hablan con su cara.
+- **Marco (UI-10)**: los títulos y paneles pisaban las esquinas doradas. Margen propio en `UiCard.ornate`,
+  que vale para la ficha, el códice, la forja, la botica, la tienda y el fin de capítulo.
+- **4:3 (UI-09)**: la cámara del héroe se aleja en huecos estrechos (`HeroPreview.fit_narrow`), en Equipo y
+  en Héroe.
+- **Comparación (6.5)**: al elegir una pieza de la mochila, sus tres botones ensanchaban el panel y lo
+  sacaban del marco. Botones más ajustados.
+- **Mapa (UI-05)**: bruma azulada en vez de casi negro con marco verde, caminos que se intuyen, «?» donde
+  queda un paraje por descubrir y marcas amontonadas que se separan (`WorldMap.spread`).
+- **Letra (UI-06)**: mínimo 13 en ficha, sets, menú, medallas y pasiva. En el árbol, los nombres largos
+  van en dos líneas; sólo una palabra que no cabe baja de 13.
+- **Códice (UI-07)**: retrato de los nueve enemigos. No hay silueta para los no conocidos: el códice ya daba
+  sus nombres y datos.
+- **Botica (UI-08)**: tan alta como su contenido. Equipo se queda igual: su hueco se llena con la mochila.
+- **Archivos**: `scripts/ui/` (hud, dialogue_box, hud_notice, objective_arrow, world_map, map_fog, ui_card,
+  codex_screen, apothecary_screen, ficha), `region_director.gd`, `render_portraits.gd`, `capture_place.gd`
+  (`--talk`, `--notice`) y 17 imágenes en `assets/icons/portraits/`.
+- **Capturas**: [diálogo](visual-progress/fase-6/1-dialogo-y-aviso.jpg), [mapa](visual-progress/fase-6/2-mapa.jpg),
+  [códice](visual-progress/fase-6/3-codice.jpg), [héroe y botica](visual-progress/fase-6/4-heroe-y-botica.jpg),
+  [equipo en 4:3](visual-progress/fase-6/5-equipo-4x3.jpg).
+- **Pruebas**: 516 unitarias (tres nuevas) y prueba del juego (cinco comprobaciones nuevas) en verde.
+- **Coste**: sin medir. No añade nodos 3D; los retratos se cargan al mostrarse.
+- **Sin verificar**: los fundidos en movimiento, el tacto y todo en un Android, que además usa otra letra.
 
 ## Fase 7 · Animación y presentación
 
