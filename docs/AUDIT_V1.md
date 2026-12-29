@@ -2320,3 +2320,73 @@ Después del cambio, 3 pasadas de 3 limpias.
   huecos y las dos músicas pedidas a la vez).
 - Inspeccionado: el panel de venta rápida, en captura. Sin jugar a mano ni en Android.
 
+## 55. El oro de la región 1, medido (aprobado por el usuario)
+
+No había ninguna cifra de cuánto oro da la región ni de en qué se va. `tools/region/
+gold_budget.gd` recorre los mismos enemigos que `XpBudget` (comprueba que su experiencia
+coincide: diferencia 0), tira el botín con las reglas del juego (`LootRoll`,
+`RegionChest`) en 400 partidas y da la media. No se ha cambiado ningún precio.
+
+### Lo que entra
+
+| Tramo | Nivel | Enemigos | Oro de enemigos | Oro de misiones | Piezas (C / PC / R / É) |
+|---|---|---|---|---|---|
+| Prólogo | 2 | 12 | 142 | 80 | 0,6 / 0,2 / 1,0 / 0 |
+| Bosque y cueva | 6 | 108 | 1.085 | 1.150 | 4,9 / 8,7 / 1,7 / 0,1 |
+| Templo y Rama | 9 | 62 | 1.007 | 500 | 3,0 / 3,2 / 2,2 / 0,2 |
+| Cántaro y Raíces hondas | 10 | 14 | 142 | 0 | 0,6 / 1,7 / 0,1 / 0 |
+| Secundarias y la Prueba | 10 | 20 | 224 | 560 | 0,6 / 4,1 / 0,3 / 0 |
+| **Total** | 11 al acabar | 216 | 2.600 | 2.290 | 9,7 / 17,9 / 5,3 / 0,4 |
+
+- **Cofres** (45 con botín: 14 comunes, 17 raros, 12 épicos, 2 legendarios; abriéndolos
+  todos): 3.265 de oro y 31 piezas (26,8 Raras, 2,2 Épicas, 2 Legendarias).
+- **Oro en mano al acabar: 8.155** (enemigos 2.600 + misiones 2.290 + cofres 3.265). Con
+  las tres metas del Diario (600 + 1.000 + 1.500): **11.255**.
+- **Mochila al acabar** (sin equipar ni vender nada): 64 piezas. Lo que sobra hasta Raras
+  son 38 piezas, que la venta rápida paga a 2.854 de oro.
+- **Lo que se repite**: una pasada por los campamentos del bosque (48 enemigos) da 377 de
+  oro y 6,8 piezas; el Draco semanal, 900 de oro y una Épica.
+- Fuera de la cuenta: las misiones `arena_bram` (150) y `r2_arrival` (90), las pociones
+  compradas y lo que se pierde al morir (30 % de lo ganado en la incursión).
+
+### En qué se va
+
+| Gasto | Oro |
+|---|---|
+| Subir una pieza de armadura del nivel 1 al 10 (al 12) | 624 (965) |
+| Subir un arma del nivel 1 al 10 (al 12) | 1.291 (2.130) |
+| Subir las 8 ranuras del 1 al 10 (al 12) | 5.659 (8.885) |
+| Fusión, por paso: Común / Poco común / Rara | 40 / 120 / 360 |
+| Común → Épica (13 fusiones y 26 Comunes más) | 1.080 |
+| Afinar un hueco de una Rara / Épica | 40 / 60 |
+| Poción | 20 |
+| Arma avanzada: fabricar / ascender a Épica | 800 / 600 |
+| Pieza de conjunto avanzado: fabricar / ascender a Épica | 300 / 200 |
+
+### Lo que dicen los números
+
+1. **A la fusión no le falta oro: le faltan piezas.** Todo lo que el botín de una partida
+   permite fundir cuesta unos 3.100 de oro (8 Épicas fundiendo Raras de tres en tres,
+   2.880; y la fusión rápida, 261), contra 8.155 en mano. Los precios de fusión no hace
+   falta tocarlos.
+2. **El gasto grande es subir de nivel en la forja**: las 8 ranuras del 1 al 10 son 5.659.
+   Pero el botín y los cofres salen ya al nivel del héroe, así que es opcional.
+3. **Una partida da pocas Comunes y Poco comunes**: unas 10 y 18 (1,2 y 2,2 por ranura).
+   Los enemigos normales sueltan pieza un 8 % de las veces; casi todo lo que cae viene de
+   jefes de grupo (mínimo Poco común) y de cofres (Raras).
+4. **Por eso la fusión rápida hace poco en una primera partida: 2,6 fusiones de media** al
+   acabar la región. Y «subir de un toque» desde Común pide 26 Comunes de una ranura,
+   cuando la región da entre 1 y 2. La cifra de §53 (29 fusiones) era con una mochila de 120
+   piezas y el reparto base del botín (70/24/5/1 %): vale para quien repite campamentos
+   (unas 18 pasadas por el bosque), no para lo que se lleva al acabar la historia.
+5. **La calidad sube sobre todo por las Raras de los cofres**: 32 Raras en 8 ranuras dan
+   8 Épicas a mano (360 de oro cada una). Eso ya lo hace la fusión normal.
+
+### Lo que queda
+
+- Es un modelo, no una partida: supone que se abren los 45 cofres y media pasada de más
+  por los campamentos de cada tramo (lo mismo que `XpBudget`). Sin jugar a mano.
+- No mide cuántas pociones se compran ni cuánto se pierde al morir.
+- Si se quiere que la fusión rápida pese antes, la palanca es cuántas piezas Comunes y
+  Poco comunes caen, no el precio. Es un cambio de equilibrio: no se toca sin decidirlo.
+

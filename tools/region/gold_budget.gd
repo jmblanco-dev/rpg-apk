@@ -38,6 +38,7 @@ func _enemy(id: String) -> EnemyData:
 func _stages() -> Array:
 	var quest_gold := {"prologue": 0, "forest": 0, "temple": 0, "late": 0, "other": 0}
 	var quest_xp := quest_gold.duplicate()
+	var others: PackedStringArray = []
 	for quest in QuestCatalog.get_default().quests:
 		var id := String(quest.id)
 		var key := "other"
@@ -51,8 +52,10 @@ func _stages() -> Array:
 			key = "forest"
 		quest_gold[key] += quest.reward_gold
 		quest_xp[key] += quest.reward_xp
+		if key == "other" and quest.reward_gold > 0:
+			others.append("%s %d" % [id, quest.reward_gold])
 	if quest_gold["other"] > 0:
-		print("(misiones fuera de los tramos: %d de oro, no contadas)" % quest_gold["other"])
+		print("(misiones fuera de los tramos, no contadas: %s)" % ", ".join(others))
 
 	var prologue: Array = [["gel_guard", false, 1.0]]
 	var clearing := ClearingBuilder.new()
@@ -176,6 +179,9 @@ func _print_income(stages: Array, runs: int) -> void:
 	var sell_all_gold := 0.0
 	var bag_size := 0.0
 	var commons_by_slot := {}
+	var uncommons_by_slot := {}
+	var rares_by_slot := {}
+	var rare_trios := 0.0
 	for run in runs:
 		var profile := CharacterProfile.create("Oro", CharacterProfile.Sex.MALE, "ranger")
 		profile.level = final_level
@@ -200,10 +206,20 @@ func _print_income(stages: Array, runs: int) -> void:
 				chest_pieces[item.quality] += 1.0
 				hero.inventory.add(item)
 		bag_size += hero.inventory.bag.size()
+		var rares_here := {}
 		for item in hero.inventory.bag:
 			sell_all_gold += item.sell_value()
-			if item.quality == G.COMMON:
-				commons_by_slot[item.slot()] = float(commons_by_slot.get(item.slot(), 0.0)) + 1.0
+			match item.quality:
+				G.COMMON:
+					commons_by_slot[item.slot()] = float(commons_by_slot.get(item.slot(), 0.0)) + 1.0
+				G.UNCOMMON:
+					uncommons_by_slot[item.slot()] = float(uncommons_by_slot.get(item.slot(), 0.0)) + 1.0
+				G.RARE:
+					rares_by_slot[item.slot()] = float(rares_by_slot.get(item.slot(), 0.0)) + 1.0
+					rares_here[item.slot()] = int(rares_here.get(item.slot(), 0)) + 1
+		# Épicas que salen de fundir Raras a mano: un trío por cada tres de la misma ranura.
+		for slot: int in rares_here:
+			rare_trios += int(rares_here[slot]) / 3
 		for item in hero.quick_sell_items(G.RARE):
 			sell_spare_count += 1.0
 			sell_spare_gold += item.sell_value()
@@ -250,12 +266,10 @@ func _print_income(stages: Array, runs: int) -> void:
 	print("Piezas: %.0f. Venderlo todo daría %.0f de oro." % [bag_size / n, sell_all_gold / n])
 	print("Venta rápida hasta Raras (lo que sobra): %.0f piezas por %.0f de oro." % [sell_spare_count / n, sell_spare_gold / n])
 	print("Fusión rápida (lo que sobra, hasta Rara): %.1f fusiones por %.0f de oro; salen %.1f Raras y la mochila queda en %.0f piezas." % [fusion_steps / n, fusion_gold / n, fusion_rares / n, bag_after_fusion / n])
-	var slots: Array = commons_by_slot.keys()
-	slots.sort()
-	var line: PackedStringArray = []
-	for slot: int in slots:
-		line.append("%s %.1f" % [GearSlot.display_name(slot), float(commons_by_slot[slot]) / n])
-	print("Comunes por ranura: %s" % ", ".join(line))
+	print("Fundiendo a mano las Raras de tres en tres: %.1f Épicas por %.0f de oro." % [rare_trios / n, rare_trios / n * GearForge.FUSION_GOLD[G.RARE]])
+	print("Por ranura (Comunes / Poco comunes / Raras):")
+	for slot in GearSlot.all():
+		print("  %s: %.1f / %.1f / %.1f" % [GearSlot.display_name(slot), float(commons_by_slot.get(slot, 0.0)) / n, float(uncommons_by_slot.get(slot, 0.0)) / n, float(rares_by_slot.get(slot, 0.0)) / n])
 
 	# Lo que se repite: una pasada entera por los campamentos del bosque y el Draco semanal.
 	var sweep_gold := 0.0

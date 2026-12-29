@@ -308,7 +308,9 @@ Las seis piezas son casco, pechera, guantes, pantalones, botas y anillo; el coll
 
 ## 8. Economía
 
-- **Oro:** moneda habitual (subir nivel, afinar, fabricar).
+- **Oro:** moneda habitual (subir nivel, afinar, fabricar). Cuánto da la región 1 y en qué
+  se va, medido: `tools/region/gold_budget.gd` y `docs/AUDIT_V1.md` §55 (unos 8.150 de oro
+  en mano al acabar, 11.250 con las metas del Diario).
 - **Materiales:** de monstruos y regiones; las ascuas y núcleos de las armas avanzadas.
 - **Gemas:** escasas. Sólo jugando (logros, exploración y secretos, eventos). Se gastan en
   cofres. Todo cobro y pago pasa por un único punto (la cartera), separado de cualquier pago real.
