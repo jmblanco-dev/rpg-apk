@@ -198,28 +198,41 @@ func collect_loot(drop: LootRoll.Drop) -> Array[GearItem]:
 	return kept
 
 
-## ¿Entra en una venta rápida hasta `max_quality`? Nunca piezas de conjunto, afinadas,
-## con candado ni armas avanzadas: ésas se deciden a mano. -1 = ninguna.
+## ¿Puede entrar en una venta rápida hasta `max_quality`, mirando sólo la pieza? Nunca
+## armas avanzadas, afinadas ni con candado. Lo que depende del resto de la mochila (los
+## Sets guardados y cuál es la mejor copia) lo decide quick_sell_items. -1 = ninguna.
 static func is_quick_sellable(item: GearItem, max_quality: int) -> bool:
 	if item == null or max_quality < 0 or item.quality > max_quality or item.locked:
 		return false
-	if GearForge.is_advanced(item) or GearSetCatalog.get_default().for_item(item.id) != null:
-		return false
-	for stat in item.tunings:
-		if stat != &"":
-			return false
-	return true
+	return not GearForge.is_advanced(item) and item.tuned_count() == 0
 
 
-## Lo que vendería una venta rápida hasta `max_quality` (sólo de la mochila). Tampoco
-## lo que usa un Set guardado: se quedaría sin esa pieza.
+## Lo que vendería una venta rápida hasta `max_quality` (sólo de la mochila): lo que
+## sobra, con la misma regla que usa la forja para gastar por su cuenta (GearSpares). No
+## vende lo de un Set guardado ni la mejor copia de un arma, una pieza de conjunto o una
+## pieza con pasiva; sus copias repetidas, sí (v1.0: antes no vendía ninguna pieza de
+## conjunto, y se acumulaban, y sí cualquier arma aunque fuera la única).
 func quick_sell_items(max_quality: int) -> Array[GearItem]:
 	var items: Array[GearItem] = []
-	var saved := inventory.saved_uids()
+	var ctx := GearSpares.context(inventory)
 	for item in inventory.bag:
-		if is_quick_sellable(item, max_quality) and not saved.has(item.uid):
+		if is_quick_sellable(item, max_quality) and GearSpares.is_spare(item, ctx):
 			items.append(item)
 	return items
+
+
+## Por qué no se vende el resto de lo que hay hasta esa calidad (GearSpares.Keep →
+## cuántas piezas), para contarlo en el panel.
+func quick_sell_kept(max_quality: int) -> Dictionary:
+	var kept := {}
+	var ctx := GearSpares.context(inventory)
+	for item in inventory.bag:
+		if max_quality < 0 or item.quality > max_quality or GearForge.is_advanced(item):
+			continue
+		var reason := GearSpares.keep_reason(item, ctx)
+		if reason != GearSpares.Keep.NONE:
+			kept[reason] = int(kept.get(reason, 0)) + 1
+	return kept
 
 
 ## Vende de golpe todo lo de quick_sell_items. Devuelve el oro recibido.

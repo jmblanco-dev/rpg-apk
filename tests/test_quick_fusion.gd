@@ -280,3 +280,51 @@ func test_raise_respects_other_kept_pieces() -> void:
 	assert_true(QuickFusion.plan_raise(hero, GearItem.create(&"iron_helm")).is_empty())
 	var advanced := _add(hero, &"antler_helm", G.EPIC)[0]
 	assert_true(QuickFusion.plan_raise(hero, advanced, G.LEGENDARY).is_empty())
+
+
+# --- Venta rápida: la misma regla que la forja -------------------------------
+
+func test_quick_sell_sells_repeated_named_pieces_and_keeps_the_best() -> void:
+	var hero := _hero()
+	var low := _add(hero, &"stone_helm", G.COMMON, 1, 2)[0]
+	var best := _add(hero, &"stone_helm", G.COMMON, 1, 5)[0]
+	var other := _add(hero, &"stone_helm", G.COMMON, 1, 3)[0]
+	var swords := _add(hero, &"knight_sword", G.COMMON, 2)
+	var plain := _add(hero, &"iron_helm", G.UNCOMMON)[0]
+	var sold := hero.quick_sell_items(G.COMMON)
+	assert_true(sold.has(low) and sold.has(other), "las copias repetidas de una pieza de conjunto se venden")
+	assert_false(sold.has(best), "la mejor copia se queda")
+	assert_true(sold.has(swords[1]) and not sold.has(swords[0]), "de dos espadas iguales se queda una")
+	assert_false(sold.has(plain), "lo que pasa de la calidad elegida no entra")
+	assert_eq(hero.quick_sell_kept(G.COMMON), {Keep.BEST: 2})
+	var gold := hero.quick_sell(G.UNCOMMON)
+	assert_eq(gold, low.sell_value() + other.sell_value() + swords[1].sell_value() + plain.sell_value())
+	assert_eq(hero.inventory.bag, [best, swords[0]] as Array[GearItem])
+
+
+func test_quick_sell_counts_what_is_worn_as_the_best_copy() -> void:
+	var hero := _hero()
+	var worn := _add(hero, &"stone_helm", G.EPIC)[0]
+	hero.inventory.equip(worn)
+	var spare := _add(hero, &"stone_helm", G.COMMON)[0]
+	assert_eq(hero.quick_sell_items(G.COMMON), [spare] as Array[GearItem], "ya lleva ese casco en Épica: el Común sobra")
+	assert_true(hero.quick_sell_kept(G.COMMON).is_empty())
+
+
+func test_quick_sell_says_why_the_rest_stays() -> void:
+	var hero := _hero()
+	var saved := _add(hero, &"iron_helm")[0]
+	_save_in_set(hero, saved)
+	var locked := _add(hero, &"iron_helm")[0]
+	hero.inventory.set_locked(locked, true)
+	var tuned := _add(hero, &"chain_mail", G.UNCOMMON)[0]
+	assert_eq(tuned.set_tuning(0, GearTuning.allowed_for(tuned)[0]), "")
+	var only := _add(hero, &"stone_plate")[0]
+	var plain := _add(hero, &"iron_helm")[0]
+	assert_eq(hero.quick_sell_items(G.RARE), [plain] as Array[GearItem])
+	assert_eq(hero.quick_sell_kept(G.RARE), {Keep.SAVED: 1, Keep.LOCKED: 1, Keep.TUNED: 1, Keep.BEST: 1})
+	assert_eq(hero.quick_sell_kept(G.COMMON), {Keep.SAVED: 1, Keep.LOCKED: 1, Keep.BEST: 1}, "la afinada es Poco común: no entra en la cuenta de Comunes")
+	assert_true(hero.quick_sell_kept(-1).is_empty() and hero.quick_sell_items(-1).is_empty())
+	hero.quick_sell(G.RARE)
+	assert_true(hero.inventory.owns(saved) and hero.inventory.owns(locked) and hero.inventory.owns(tuned) and hero.inventory.owns(only))
+

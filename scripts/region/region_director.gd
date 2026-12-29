@@ -656,6 +656,11 @@ func is_climbing() -> bool:
 
 ## Lo que depende del estado de la historia (se llama cada vez que cambia).
 func refresh() -> void:
+	# Al cerrarse la escena, main guarda la vida del héroe en la historia (_store_vitals) y
+	# eso avisa de un cambio. Aquí ya no queda nada que refrescar: los cofres están fuera de
+	# escena y preguntar dónde estaban daba un error por cofre en cada viaje.
+	if not is_inside_tree():
+		return
 	if sap_jug:
 		sap_jug.refresh()
 	if place == RegionOne.FOREST:

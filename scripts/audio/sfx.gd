@@ -164,17 +164,24 @@ static func play_music(id: StringName) -> void:
 	if event == null or not event.is_music:
 		return
 	GameSettings.ensure_loaded()
-	_music = AudioStreamPlayer.new()
-	_music.bus = GameSettings.MUSIC_BUS
-	_music.process_mode = Node.PROCESS_MODE_ALWAYS
-	_music.stream = event.streams.pick_random()
-	if "loop" in _music.stream:
-		_music.stream.set("loop", true)
-	_music.volume_db = -40.0
-	root.add_child.call_deferred(_music)
-	_music.ready.connect(func() -> void:
-		_music.play()
-		_music.create_tween().tween_property(_music, "volume_db", event.volume_db, MUSIC_FADE), CONNECT_ONE_SHOT)
+	var player := AudioStreamPlayer.new()
+	player.bus = GameSettings.MUSIC_BUS
+	player.process_mode = Node.PROCESS_MODE_ALWAYS
+	player.stream = event.streams.pick_random()
+	if "loop" in player.stream:
+		player.stream.set("loop", true)
+	player.volume_db = -40.0
+	_music = player
+	root.add_child.call_deferred(player)
+	# El reproductor entra en escena un instante después. Si entretanto se ha pedido otra
+	# música (pasa al llegar a un sitio: la de la zona y enseguida la suya), éste ya va de
+	# salida y no arranca. Antes arrancaba «la música actual», que era la nueva y aún no
+	# estaba en escena: un error por cada cambio doble, y un fallo si la nueva era ninguna.
+	player.ready.connect(func() -> void:
+		if player != _music:
+			return
+		player.play()
+		player.create_tween().tween_property(player, "volume_db", event.volume_db, MUSIC_FADE), CONNECT_ONE_SHOT)
 
 
 ## Baja la música un momento (que se oiga un sonido importante) y la devuelve.

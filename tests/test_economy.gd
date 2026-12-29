@@ -86,14 +86,17 @@ func test_nothing_sells_on_pickup_and_quick_sell() -> void:
 	var tuned := GearItem.create(&"chain_mail", G.UNCOMMON)
 	tuned.set_tuning(0, &"defense")
 	var plain := GearItem.create(&"chain_mail", G.UNCOMMON)
-	for item in [tuned, plain, GearItem.create(&"copper_ring", G.COMMON)]:
+	# v1.0: el anillo de cobre tiene pasiva y es su única copia, así que también se queda
+	# (antes la venta rápida lo vendía; las copias repetidas, en test_quick_fusion.gd).
+	var ring := GearItem.create(&"copper_ring", G.COMMON)
+	for item in [tuned, plain, ring]:
 		hero.inventory.add(item)
 	var preview := hero.quick_sell_items(G.UNCOMMON)
-	assert_eq(preview.size(), 3, "ni afinadas ni de conjunto (la común del botín, la sin afinar y el anillo)")
+	assert_eq(preview.size(), 2, "ni afinadas ni su única copia de una pieza de conjunto o con pasiva (la común del botín y la sin afinar)")
 	var before := hero.wallet.gold()
 	var gold := hero.quick_sell(G.UNCOMMON)
 	assert_eq(hero.wallet.gold(), before + gold)
-	assert_true(hero.inventory.owns(tuned) and hero.inventory.owns(common_set) and hero.inventory.owns(rare))
+	assert_true(hero.inventory.owns(tuned) and hero.inventory.owns(common_set) and hero.inventory.owns(rare) and hero.inventory.owns(ring))
 	assert_false(hero.inventory.owns(plain) or hero.inventory.owns(common))
 
 

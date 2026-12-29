@@ -533,7 +533,7 @@ func _forge_steps() -> Array[Dictionary]:
 			"tap": true,
 		},
 		{
-			"text": "Arriba eliges qué hacer: subir su nivel, fusionar o afinar.",
+			"text": "Arriba eliges qué hacer: subir su nivel, fusionar, afinar o fabricar.",
 			"target": func() -> Rect2: return _forge().mode_rect(ForgeScreen.Mode.LEVEL).merge(_forge().mode_rect(ForgeScreen.Mode.CRAFT)) if _forge() else Rect2(),
 			"tap": true,
 		},
@@ -548,7 +548,7 @@ func _forge_steps() -> Array[Dictionary]:
 func _fusion_steps() -> Array[Dictionary]:
 	return [
 		{
-			"text": "¡Puedes fusionar! Toca «Fusión».",
+			"text": "¡Puedes fusionar! Toca «Fusionar».",
 			"target": func() -> Rect2: return _forge().mode_rect(ForgeScreen.Mode.FUSION) if _forge() else Rect2(),
 			"done": func() -> bool: return _forge() != null and _forge().mode == ForgeScreen.Mode.FUSION,
 		},
@@ -560,6 +560,12 @@ func _fusion_steps() -> Array[Dictionary]:
 		{
 			"text": "Las que sirven se marcan en naranja. Con tres, este botón las fusiona. Toca para seguir.",
 			"target": func() -> Rect2: return _rect_of("Action"),
+			"tap": true,
+		},
+		# v1.0: la fusión rápida, que sale bajo la lista en cuanto se abre «Fusionar».
+		{
+			"text": "¿Muchas repetidas? «Fusión rápida» funde de un toque lo que te sobra, sin tocar lo que guardas. Toca para seguir.",
+			"target": func() -> Rect2: return _rect_of("QuickFusion"),
 			"tap": true,
 		},
 	]

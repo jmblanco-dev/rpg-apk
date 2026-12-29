@@ -319,8 +319,12 @@ Las seis piezas son casco, pechera, guantes, pantalones, botas y anillo; el coll
   o mejor. Jefes: ×10 oro, pieza Rara o mejor segura. Se recoge al momento y siempre entra en
   la mochila (no tiene límite).
 - **Mochila sin límite (v0.24.0):** filtros por ranura, orden y venta rápida a mano (hasta
-  Comunes / Poco comunes / Raras); no toca piezas de conjunto, afinadas, avanzadas ni lo
-  puesto, ni (v1.0) lo que tiene candado o usa un Set guardado. Antes había un tope de 30 y
+  Comunes / Poco comunes / Raras). **v1.0:** vende lo que «sobra» con la misma regla que la
+  forja (`GearSpares`, §10b): no toca lo puesto, lo afinado, lo avanzado, lo que tiene
+  candado, lo que usa un Set guardado ni la mejor copia de cada arma, pieza de conjunto o
+  pieza con pasiva; las copias repetidas sí las vende, y el panel dice cuántas piezas se
+  quedan y por qué. Antes no vendía ninguna pieza de conjunto (sus repetidas se acumulaban)
+  y sí cualquier arma o pieza con pasiva, aunque fuera la única. Antes había un tope de 30 y
   lo que no cabía se vendía. **v0.51.0:** se quitó la
   venta al recoger (vendía sin avisar y salía como «Mochila llena»); el formato 10 del
   guardado borra la preferencia y Lumo avisa una vez a quien la tenía puesta.
@@ -381,7 +385,7 @@ Se amplía lo que ya existe en lugar de crear una capa de servicios paralela:
 | Estadísticas | `CharacterStats`, fuente `equipment` (no se calculan en otro sitio) |
 | Reglas de calidad | `WeaponQuality` (multiplicador, huecos) y `GearTuning` (qué se puede afinar) |
 | Forja (nivel, fusión, afinación) | `GearForge` (reglas, cobra por `Wallet`) y `ForgeScreen`; el yunque es un `Interactable` de la arena. `WeaponUpgrade`/`WeaponFusion` quedan sólo para `WeaponInstance` sueltas |
-| Qué piezas sobran | `GearSpares`: la única definición; la usan la fusión rápida, «subir de un toque» y el material que la forja propone a mano |
+| Qué piezas sobran | `GearSpares`: la única definición; la usan la fusión rápida, «subir de un toque», el material que la forja propone a mano y la venta rápida |
 | Fusión en bloque | `QuickFusion` (planes: no cambian nada hasta `run`) y `QuickFusionPanel` (enseña el plan y lo confirma) |
 | Cartera (oro, materiales, gemas) | `Wallet` (en `CharacterProgression`); `Wallet.Cost` + `pay()` cobra todo o nada |
 | Botín | `LootTable` por enemigo (`EnemyData.loot`) y `LootRoll`; se entrega con `collect_loot()` |

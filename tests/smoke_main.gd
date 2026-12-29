@@ -649,7 +649,9 @@ func _use_skill(player: Player, data: WeaponData, enemy: Enemy, slot: PlayerSkil
 	# El Salto del Juicio golpea donde cae: si el limo salta justo entonces (su propio salto)
 	# queda fuera del área y la prueba fallaba a veces. Se queda quieto hasta el impacto.
 	# La Tormenta arcana igual: un limo que cargaba el salto salía del área antes del primer golpe.
-	var held := (skill is JudgmentLeapSkill or skill is ArcaneStormSkill) and enemy != null and is_instance_valid(enemy)
+	# Y los estallidos (Muro de escudo…): golpean un círculo delante al cuarto de segundo, y un
+	# limo que saltaba justo entonces quedaba fuera (falló 1 de 3 pasadas, a 3,25 m).
+	var held := (skill is JudgmentLeapSkill or skill is ArcaneStormSkill or skill is BurstSkill) and enemy != null and is_instance_valid(enemy)
 	if held:
 		enemy.process_mode = Node.PROCESS_MODE_DISABLED
 	_clear_iframes(enemy)
@@ -2231,6 +2233,22 @@ func _check_forge(main: Node, player: Player) -> void:
 	await _check_potions(main, player)
 
 
+## Música (v1.0): dos cambios pedidos en el mismo instante (pasa al llegar a un sitio).
+## Arranca sólo la última; la primera se retira sin sonar. Antes la primera arrancaba «la
+## actual», que aún no estaba en escena, y el motor daba un error.
+func _check_music_swap() -> void:
+	var before := Sfx.current_music()
+	Sfx.play_music(Sfx.MUSIC_TEMPLE)
+	var first := Sfx._music
+	Sfx.play_music(Sfx.MUSIC_BOSS)
+	var second := Sfx._music
+	await _frames(3)
+	var first_silent := not is_instance_valid(first) or not first.playing
+	_check(first != second and is_instance_valid(second) and second.is_inside_tree() and second.playing and first_silent and Sfx.current_music() == Sfx.MUSIC_BOSS, "con dos músicas pedidas a la vez sólo arranca la última")
+	Sfx.play_music(before)
+	await _frames(2)
+
+
 ## Fusión rápida (v1.0): funde lo que sobra sin tocar lo guardado y sube una pieza de un
 ## toque. Lo que ya había en la mochila se aparta con el candado y al final queda como
 ## estaba: las pruebas siguientes cuentan con ella.
@@ -2248,6 +2266,15 @@ func _check_quick_fusion(forge: ForgeScreen, progression: CharacterProgression) 
 	await process_frame
 	var button := forge.find_child("QuickFusion", true, false) as Button
 	_check(forge.is_mode_open(ForgeScreen.Mode.FUSION) and button != null and button.is_visible_in_tree() and button.text.contains("4"), "con piezas repetidas se abre la fusión y la forja ofrece la fusión rápida [%s]" % (button.text if button else "sin botón"))
+	# La guía de fusión nombra la pestaña como se llama y enseña el botón nuevo.
+	forge.set_mode(ForgeScreen.Mode.FUSION)
+	await process_frame
+	var steps: Array[Dictionary] = (forge.get_parent() as Hud).guides._fusion_steps()
+	var holes := 0
+	for step in steps:
+		if ((step["target"] as Callable).call() as Rect2).has_area():
+			holes += 1
+	_check(steps.size() == 4 and holes == 4 and str(steps[0]["text"]).contains("«Fusionar»") and str(steps[3]["text"]).contains("Fusión rápida"), "la guía de fusión señala la pestaña «Fusionar» y el botón de fusión rápida [%d de %d con hueco]" % [holes, steps.size()])
 	var size_before := inventory.bag.size()
 	var panel := forge.open_quick_fusion()
 	await process_frame
@@ -3315,6 +3342,21 @@ func _run() -> void:
 	_check(gear.sell_selected(true) == 0 and player.progression.inventory.owns(keepsake), "con candado no se vende")
 	_check(not gear.toggle_lock() and not sell_button.disabled, "al quitarlo se puede vender otra vez")
 	player.progression.inventory.remove_from_bag(keepsake)
+	# Venta rápida (v1.0): de dos cascos de conjunto iguales vende uno y dice por qué se
+	# queda el otro. Se cierra sin vender: las pruebas siguientes cuentan con la mochila.
+	var twins: Array[GearItem] = [GearItem.create(&"stone_helm", WeaponQuality.Grade.COMMON, "", 4), GearItem.create(&"stone_helm")]
+	for twin in twins:
+		player.progression.inventory.add(twin)
+	await _frames(2)
+	var quick_sell := gear.open_quick_sell()
+	await process_frame
+	var offered := player.progression.quick_sell_items(WeaponQuality.Grade.COMMON)
+	var kept_note := (quick_sell.find_child("Kept", true, false) as Label).text if quick_sell else ""
+	_check(quick_sell != null and offered.has(twins[1]) and not offered.has(twins[0]) and kept_note.contains("mejor copia"), "la venta rápida vende la copia repetida de un casco de conjunto y guarda la mejor [%s]" % kept_note)
+	if quick_sell:
+		quick_sell.close()
+	for twin in twins:
+		player.progression.inventory.remove_from_bag(twin)
 	await _frames(2)
 	sheet.close()
 	await process_frame
@@ -3376,6 +3418,7 @@ func _run() -> void:
 
 	# 4d. Forja de Bram: se abre junto al yunque y sube de nivel lo puesto.
 	await _check_forge(main, player)
+	await _check_music_swap()
 	# 4e. Guías paso a paso: resaltan, bloquean lo demás y salen una sola vez.
 	await _check_guides(main, player)
 

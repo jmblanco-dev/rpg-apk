@@ -1,8 +1,9 @@
 class_name GearSpares
 extends RefCounted
-## Qué piezas de la mochila «sobran». Son las únicas que la forja gasta por su cuenta:
-## la fusión rápida, subir una pieza de un toque (QuickFusion) y el material que propone
-## al fusionar a mano (GearForge.fusion_partners).
+## Qué piezas de la mochila «sobran». Son las únicas que el juego gasta por su cuenta:
+## la fusión rápida, subir una pieza de un toque (QuickFusion), el material que la forja
+## propone al fusionar a mano (GearForge.fusion_partners) y la venta rápida
+## (CharacterProgression.quick_sell_items).
 ##
 ## La fusión admite cualquier pieza de la misma ranura y calidad, así que sin esta regla
 ## un automatismo se comería lo que el jugador está guardando. Una pieza NO sobra si:

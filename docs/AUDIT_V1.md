@@ -2266,3 +2266,57 @@ precios (40 / 120 / 360 de oro por fusión).
 
 Sale en la **v0.99.12** como parche de contenido (no cambia nada de la parte nativa: se
 aplica al volver a abrir el juego, sin reinstalar).
+
+## 54. Remate de la fusión rápida y dos errores fuera del registro (aprobado por el usuario)
+
+### Venta rápida con la misma regla que la forja
+
+La venta rápida y la forja decidían por separado qué sobraba, y no coincidían: la venta no
+vendía **ninguna** pieza de conjunto (sus copias repetidas se quedaban para siempre) y en
+cambio vendía cualquier arma o pieza con pasiva, aunque fuera la única copia. Ahora las dos
+usan `GearSpares`: se queda lo puesto, lo afinado, lo avanzado, lo que tiene candado, lo de
+un Set guardado y la mejor copia de cada arma, pieza de conjunto o pieza con pasiva; todo lo
+demás hasta la calidad elegida se vende. El panel dice cuántas piezas se quedan y por qué.
+
+En la mochila de prueba de 126 piezas (captura `capture_place --loot 120 --bag equipment
+--quick-sell`): «Hasta Poco comunes» vende 82 piezas por 1.127 de oro y deja 33 sin tocar.
+
+### Guía de fusión
+
+Decía «Toca «Fusión»» y la pestaña se llama «Fusionar». Corregido, y con un cuarto paso que
+señala el botón de fusión rápida. La guía de la forja nombra también «fabricar».
+
+### Los dos errores que salían en cada pasada de humo
+
+| Error | Veces | Causa | Arreglo |
+|---|---|---|---|
+| `!is_inside_tree()` en `TempleRooms.refresh_map` | 14 | Al cerrarse una escena, `main` guarda la vida del héroe en la historia; eso avisa de un cambio y la región se refrescaba entera sobre una escena que ya se iba. El mapa del templo preguntaba la posición de cofres fuera de escena. | `RegionDirector.refresh` no hace nada si ya no está en escena. |
+| «Playback can only happen when a node is inside the scene tree» en `Sfx.play_music` | 10 | Con dos músicas pedidas en el mismo instante (al llegar a un sitio), el primer reproductor, al entrar en escena, arrancaba «la música actual», que ya era el segundo y aún no estaba en escena. Si la segunda petición era «ninguna», habría sido un fallo de script. | Cada reproductor se arranca a sí mismo, y sólo si sigue siendo el actual. |
+
+Tras el cambio: 0 y 0 en tres pasadas seguidas. En el registro sólo quedan los avisos de
+cierre del motor en modo sin pantalla.
+
+### Lo que no se ha hecho: retirar `WeaponFusion`
+
+En §53 se dijo que no lo usaba nada. El juego no lo usa, pero tiene su propia batería de
+16 pruebas (`tests/test_weapon_fusion.gd`), y con él van `WeaponInventory` y
+`WeaponUpgrade`. Retirarlo bajaría el número de pruebas, así que se deja a decisión del
+usuario.
+
+### Una comprobación de humo inestable
+
+«Muro de escudo hace daño» falló en 1 de 3 pasadas (el limo, a 3,25 m): el estallido
+golpea un círculo delante del héroe al cuarto de segundo y un limo que saltaba justo
+entonces quedaba fuera. Es el mismo caso que ya se había resuelto para el Salto del Juicio
+y la Tormenta arcana: el enemigo se queda quieto hasta el golpe. Ahora también con los
+estallidos (`BurstSkill`). La comprobación sigue exigiendo que la habilidad haga daño.
+Después del cambio, 3 pasadas de 3 limpias.
+
+### Pruebas
+
+- Unitarias 497 de 497 (3 nuevas de la venta rápida; una antigua actualizada: el anillo
+  con pasiva, única copia, ya no se vende).
+- Humo 825 de 825 (3 nuevas: la venta rápida y su nota, la guía de fusión con sus cuatro
+  huecos y las dos músicas pedidas a la vez).
+- Inspeccionado: el panel de venta rápida, en captura. Sin jugar a mano ni en Android.
+

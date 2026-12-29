@@ -2,8 +2,10 @@ class_name QuickSellPanel
 extends Control
 ## Venta rápida (sobre la pestaña Equipo): vende de golpe lo que sobra de la mochila
 ## hasta la calidad elegida. Sólo a mano: desde la v0.51.0 nada se vende al recoger.
-## Nunca toca piezas de conjunto, afinadas, avanzadas ni lo que llevas puesto
-## (CharacterProgression.is_quick_sellable).
+## Vende lo mismo que la forja gasta por su cuenta (GearSpares): nunca lo que llevas
+## puesto, lo afinado, lo avanzado, lo que tiene candado, lo de un Set guardado ni la
+## mejor copia de un arma, una pieza de conjunto o una pieza con pasiva
+## (CharacterProgression.quick_sell_items). Dice cuántas no vende y por qué.
 
 signal closed
 
@@ -21,6 +23,7 @@ var choice: int = G.COMMON
 
 var _progression: CharacterProgression
 var _options: VBoxContainer
+var _kept: Label
 var _confirm: Button
 
 
@@ -86,12 +89,16 @@ func _build() -> void:
 	UiStyle.tighten_button(close_button)
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
-	var note := UiStyle.make_label("Vende de golpe lo que sobra de la mochila. Nunca vende lo que llevas puesto, piezas de conjunto ni piezas afinadas.", 14, MUTED, 4)
+	var note := UiStyle.make_label("Vende de golpe lo que sobra de la mochila, también las copias repetidas de un arma o de una pieza de conjunto. Tu mejor copia de cada una se queda.", 14, MUTED, 4)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(note)
 	_options = VBoxContainer.new()
 	_options.add_theme_constant_override("separation", 8)
 	column.add_child(_options)
+	_kept = UiStyle.make_label("", 14, Color(1, 1, 1, 0.9), 4)
+	_kept.name = "Kept"
+	_kept.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_kept)
 	_confirm = UiStyle.make_button("", SELL, Vector2(0, 58), 21)
 	_confirm.name = "Confirm"
 	_confirm.pressed.connect(confirm)
@@ -109,7 +116,7 @@ func _refresh() -> void:
 		for item in items:
 			gold += item.sell_value()
 		var picked := grade == choice
-		var button := UiStyle.make_button("%s   ·   %d piezas   ·   +%d oro" % [entry[1], items.size(), gold], WeaponQuality.color(grade).darkened(0.1) if picked else Color(0.34, 0.31, 0.48), Vector2(0, 50), 18)
+		var button := UiStyle.make_button("%s   ·   %s   ·   +%d oro" % [entry[1], "1 pieza" if items.size() == 1 else "%d piezas" % items.size(), gold], WeaponQuality.color(grade).darkened(0.1) if picked else Color(0.34, 0.31, 0.48), Vector2(0, 50), 18)
 		button.name = "Option_%d" % grade
 		button.pressed.connect(choose.bind(grade))
 		_options.add_child(button)
@@ -117,5 +124,9 @@ func _refresh() -> void:
 	var total := 0
 	for item in chosen:
 		total += item.sell_value()
-	_confirm.text = "Vender %d piezas por %d de oro" % [chosen.size(), total] if not chosen.is_empty() else "No hay nada que vender"
+	var kept := _progression.quick_sell_kept(choice)
+	_kept.text = "Lo que llevas puesto no se vende."
+	if GearSpares.kept_total(kept) > 0:
+		_kept.text = "No se %s %d: %s. Lo que llevas puesto tampoco." % ["vende" if GearSpares.kept_total(kept) == 1 else "venden", GearSpares.kept_total(kept), GearSpares.kept_text(kept)]
+	_confirm.text = "Vender %s por %d de oro" % ["1 pieza" if chosen.size() == 1 else "%d piezas" % chosen.size(), total] if not chosen.is_empty() else "No hay nada que vender"
 	_confirm.disabled = chosen.is_empty()

@@ -15,7 +15,7 @@ extends SceneTree
 ## guardado, otra con candado y otra afinada); `--hud open_forge --fuse RANURA` deja la forja
 ## en «Fusionar» con una pieza de esa ranura, y con `--quick` abre la fusión rápida o con
 ## `--raise` «subir de un toque». `--bag equipment --pick-bag RANURA [--lock]` elige en la ficha
-## una pieza de la mochila (y le pone el candado).
+## una pieza de la mochila (y le pone el candado); `--bag equipment --quick-sell` abre la venta rápida.
 ## Sendas (v1.0): `--senda ID` pone el arma de esa senda con su habilidad, su regla y su forma,
 ## dos muñecos delante con el estado de la senda y la forma recién lanzada (con `--still`,
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
@@ -320,6 +320,9 @@ func _run() -> void:
 					sheet.equipment_tab.select_bag_item(picked)
 					if args.has("--lock"):
 						sheet.equipment_tab.toggle_lock()
+			# --quick-sell (v1.0): abre la venta rápida sobre la mochila.
+			if sheet and args.has("--quick-sell"):
+				sheet.equipment_tab.open_quick_sell().choose(WeaponQuality.Grade.UNCOMMON)
 			# --branch N [--talent ID] (v1.0): con la ficha en Talentos, abre la rama de ese
 			# estilo de arma (0 espada … 4 arco) y, si se da, elige un talento.
 			var branch_at := args.find("--branch")
