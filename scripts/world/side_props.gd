@@ -79,6 +79,12 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 		forest._river_water.append(water)
 	for i in SideQuests.CANAL_GATES.size():
 		_canal_gate(forest, built, i)
+	# v1.0.1: las cuatro compuertas en un lote y las cuatro palancas en otro (MovingLot): eran
+	# 24 llamadas, contando contornos y sombras, y son 6.
+	var slab := BoxMesh.new()
+	slab.size = Vector3(1.4, 0.9, 0.22)
+	forest.add_child(MovingLot.create(slab, ToonMaterials.toon(CANAL_STONE.darkened(0.15), 0.25, true), built.canal_gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0))))
+	forest.add_child(MovingLot.create(PropFactory.trunk(), ToonMaterials.toon(ClearingBuilder.DEAD_WOOD, 0.25, true), built.canal_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0))))
 	# Rueda pequeña junto a la reja de la alberca (la mueve el agua y sube la reja).
 	var wheel_at: Vector3 = SideQuests.POOL_WHEEL
 	built.wheel = Node3D.new()
@@ -159,13 +165,6 @@ static func _canal_gate(forest: ForestBuilder, built: Built, i: int) -> void:
 	forest.add_child(holder)
 	var gate := Node3D.new()
 	holder.add_child(gate)
-	var slab := MeshInstance3D.new()
-	var slab_mesh := BoxMesh.new()
-	slab_mesh.size = Vector3(1.4, 0.9, 0.22)
-	slab.mesh = slab_mesh
-	slab.material_override = ToonMaterials.toon(CANAL_STONE.darkened(0.15), 0.25, true)
-	slab.position = Vector3(0, 0.45, 0)
-	gate.add_child(slab)
 	built.canal_gates.append(gate)
 	for s: float in [-1.0, 1.0]:
 		forest._put(PropFactory.prism_column(i % 3), at + across * s * 0.86 + Vector3(0, 0.75, 0), Vector3(0.24, 1.5, 0.24), forest._vary(CANAL_STONE, 0.04))
@@ -176,12 +175,6 @@ static func _canal_gate(forest: ForestBuilder, built: Built, i: int) -> void:
 	arm.position = lever_at + Vector3(0, 0.5, 0)
 	arm.rotation.z = 0.6
 	forest.add_child(arm)
-	var stick := MeshInstance3D.new()
-	stick.mesh = PropFactory.trunk()
-	stick.material_override = ToonMaterials.toon(ClearingBuilder.DEAD_WOOD, 0.25, true)
-	stick.scale = Vector3(0.08, 1.0, 0.08)
-	stick.position = Vector3(0, 0.45, 0)
-	arm.add_child(stick)
 	built.canal_arms.append(arm)
 	forest._add_obstacle(lever_at, 0.4, 1.2)
 	var lever := Interactable.new()

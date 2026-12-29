@@ -24,6 +24,10 @@ const EDGE_RISE := 0.9
 ## Lado de las celdas en que se parten los lotes de decorado (MeshBatcher, v0.52.0): la
 ## cámara sólo dibuja las celdas que ve.
 const BATCH_CELL := 10.0
+## Celdas de la Plaza (v1.0.1): decorado quieto fundido (con 12 m bajaban 13 llamadas más, pero
+## subían 16 000 triángulos) y mallas «sólo sombra».
+const PLAZA_BAKE := 6.0
+const PLAZA_SHADOW := 60.0
 ## Separación de la hilera de rocas y matas que cierra el borde.
 const EDGE_STEP := 1.3
 
@@ -103,7 +107,11 @@ func build() -> void:
 	# La plaza es pequeña (v1.0): partida en celdas de 10 m quedaban ~260 lotes de 1–6
 	# piezas, y cada uno dibujaba su sombra aparte (~120 llamadas sólo de sombras). Con
 	# `shadow_whole`, la sombra de cada pieza va en un único lote, como en el templo.
-	_batch.shadow_whole = true
+	# v1.0.1: y lo quieto se funde por celdas (MeshBatcher.bake_cell), como en el bosque: eran
+	# unas 67 pasadas de piezas sueltas. Las sombras, en una malla por cuadrante.
+	_batch.bake_cell = PLAZA_BAKE
+	_batch.bake_split = 24
+	_batch.shadow_cell = PLAZA_SHADOW
 	_rng.seed = layout_seed
 	_noise.seed = layout_seed
 	_noise.frequency = 0.07
@@ -778,7 +786,8 @@ func _build_lantern_glow() -> void:
 	glow.name = "LanternGlow"
 	glow.multimesh = multimesh
 	glow.material_override = ToonMaterials.unshaded(Color(1.0, 0.88, 0.55))
-	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# v1.0.1: el cristal proyecta sombra; sin él, la del farol queda partida en dos.
+	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(glow)
 
 

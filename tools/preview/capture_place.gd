@@ -21,6 +21,8 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
+## `--sluices` (v1.0.1): mueve la primera compuerta y palanca de cada lote y dice si siguen a su nodo.
+## `--census` (v1.0.1): qué hay dentro de la cámara y en cuántas pasadas, por rama y material.
 ## `--motion` (v1.0.1): seis fotos sin interfaz cada 0,25 s y cuánto cambia la imagen.
 ## Con `--level-up`, empezando en el destello de subir de nivel.
 ## Interfaz (v1.0.1): `--talk ID` abre un diálogo con ese personaje; `--notice`, un aviso lateral.
@@ -522,10 +524,22 @@ func _run() -> void:
 			RestoreWave.play((main.get_node("Player") as Node3D).global_position, 24.0, 3.0, 1.0)
 		await create_timer(1.2, true, false, true).timeout
 	# --breakdown: cuánto pesa cada parte de la escena (la oculta y mide la diferencia).
+	if args.has("--census"):
+		_census(main)
 	if args.has("--breakdown"):
 		await _breakdown(main)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# --seq: además, una captura cada segundo durante 8 s (para efectos que pasan).
+	# --sluices (v1.0.1): las compuertas y palancas (MovingLot) a medio mover, y si se dibujan ahí.
+	if args.has("--sluices"):
+		for lot: MovingLot in main.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: Node) -> bool: return n is MovingLot):
+			lot._pivots[0].position.y += 0.6
+			await process_frame
+			await process_frame
+			var off := 0
+			for k in lot._pivots.size():
+				off += int(not (lot.global_transform * lot.multimesh.get_instance_transform(k)).origin.is_equal_approx(lot._pivots[k].global_transform * lot._local.origin))
+			print("MovingLot: %d piezas, %d fuera de sitio" % [lot._pivots.size(), off])
 	# --motion (v1.0.1): sin interfaz, una captura cada 0,25 s (agua, viento, fuego), y cuánto
 	# cambia la imagen de una a otra.
 	if args.has("--motion"):
@@ -602,6 +616,116 @@ func _median_cost() -> Vector2i:
 
 ## Oculta cada hijo de la escena (y de su constructor de mapa) y apunta lo que baja el
 ## coste. También las sombras de las luces direccionales.
+## --census (v1.0.1): lo que hay dentro de la cámara, sin esconder nada: pasadas (superficies ×
+## material, contorno y capa) por malla y material, y a qué rama pertenecen. No depende de que la
+## escena se esté quieta, como --breakdown. Es un techo: el motor junta algunas repetidas.
+func _census(main: Node) -> void:
+	var camera := root.get_viewport().get_camera_3d()
+	var planes := camera.get_frustum()
+	var arena: Variant = main.get("arena")
+	var groups := {}
+	var branches := {}
+	var total := 0
+	for node in root.find_children("*", "GeometryInstance3D", true, false):
+		var item := node as GeometryInstance3D
+		if not item.is_visible_in_tree() or item.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			continue
+		if item is CPUParticles3D and not (item as CPUParticles3D).emitting:
+			continue
+		var box := item.global_transform * item.get_aabb()
+		if planes.any(func(plane: Plane) -> bool: return plane.is_point_over(box.get_support(-plane.normal))):
+			continue
+		var mesh: Mesh = null
+		if item is MeshInstance3D:
+			mesh = (item as MeshInstance3D).mesh
+		elif item is MultiMeshInstance3D and (item as MultiMeshInstance3D).multimesh:
+			mesh = (item as MultiMeshInstance3D).multimesh.mesh
+		elif item is CPUParticles3D:
+			mesh = (item as CPUParticles3D).mesh
+		var passes := 0
+		var materials: PackedStringArray = []
+		for surface in (mesh.get_surface_count() if mesh else 1):
+			var material: Material = item.material_override
+			if material == null and item is MeshInstance3D:
+				material = (item as MeshInstance3D).get_active_material(surface)
+			elif material == null and mesh:
+				material = mesh.surface_get_material(surface)
+			while material:
+				passes += 1
+				materials.append(_material_name(material))
+				material = material.next_pass
+			if item.material_overlay:
+				passes += 1
+				materials.append(_material_name(item.material_overlay))
+		passes = maxi(passes, 1)
+		total += passes
+		var branch: Node = item
+		while branch.get_parent() and branch.get_parent() != main and branch.get_parent() != arena and branch.get_parent() != root:
+			branch = branch.get_parent()
+		var branch_key := String(branch.name) if not String(branch.name).begins_with("@") else "(%s suelto)" % branch.get_class()
+		branches[branch_key] = int(branches.get(branch_key, 0)) + passes
+		var key := "%s · %s · %s" % [branch_key, item.get_class(), " + ".join(materials)]
+		var row: Array = groups.get(key, [0, 0])
+		groups[key] = [row[0] + passes, row[1] + 1]
+	print("Censo · %d pasadas dentro de la cámara (techo de llamadas visibles)" % total)
+	var names := branches.keys()
+	names.sort_custom(func(a: String, b: String) -> bool: return branches[a] > branches[b])
+	for name_: String in names.slice(0, 14):
+		print("  %3d · %s" % [branches[name_], name_])
+	print("Sueltos dentro de la cámara (nodo · dónde · pasadas · sombra):")
+	for node in (arena as Node).get_children() if arena is Node else []:
+		if not String(node.name).begins_with("@") or node is MultiMeshInstance3D or not (node is Node3D):
+			continue
+		var inside: Array[Node] = node.find_children("*", "MeshInstance3D", true, false)
+		if node is MeshInstance3D:
+			inside.append(node)
+		var seen := 0
+		var shadows := 0
+		for piece: MeshInstance3D in inside:
+			var piece_box := piece.global_transform * piece.get_aabb()
+			if piece.mesh == null or not piece.is_visible_in_tree() or planes.any(func(plane: Plane) -> bool: return plane.is_point_over(piece_box.get_support(-plane.normal))):
+				continue
+			var first := piece.material_override if piece.material_override else piece.get_active_material(0)
+			seen += 2 if first and first.next_pass else 1
+			shadows += int(piece.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+		if seen > 0:
+			var script_: Script = node.get_script()
+			print("  %s · %s · %d pasadas · %d con sombra · %s" % [node.name, (node as Node3D).global_position.snapped(Vector3.ONE * 0.1), seen, shadows, script_.resource_path.get_file() if script_ else node.get_class()])
+	print("Proyectan sombra a menos de 26 m del centro de la cámara (rama · nodo · material · tamaño):")
+	var middle := (main.get_node("Player") as Node3D).global_position
+	for node in main.find_children("*", "GeometryInstance3D", true, false):
+		var caster := node as GeometryInstance3D
+		if caster.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not caster.is_visible_in_tree() or caster is Label3D:
+			continue
+		var cast_box := caster.global_transform * caster.get_aabb()
+		if cast_box.size.length() < 0.01 or not cast_box.grow(26.0).has_point(middle):
+			continue
+		print("  %s/%s · %s · %s" % [String(caster.get_parent().get_parent().name).left(18), String(caster.get_parent().name).left(22) + "/" + String(caster.name).left(26), caster.get_class(), cast_box.size.snapped(Vector3.ONE * 0.1)])
+	print("Lotes con viento dentro de la cámara (malla · piezas · triángulos · contorno):")
+	for node in main.find_children("*", "MultiMeshInstance3D", true, false):
+		var lot := node as MultiMeshInstance3D
+		var toon := lot.material_override as ShaderMaterial
+		var lot_box := lot.global_transform * lot.get_aabb()
+		if toon == null or not lot.is_visible_in_tree() or planes.any(func(plane: Plane) -> bool: return plane.is_point_over(lot_box.get_support(-plane.normal))):
+			continue
+		var sway: Variant = toon.get_shader_parameter(&"sway")
+		if sway != null and float(sway) > 0.0:
+			var tris := _mesh_triangles(lot.multimesh.mesh)
+			print("  malla %d · %3d piezas · %5d triángulos%s · material #%d · %s" % [lot.multimesh.mesh.get_instance_id() % 997, lot.multimesh.instance_count, tris * lot.multimesh.instance_count, " +contorno" if toon.next_pass else "", toon.get_instance_id() % 997, String(lot.get_parent().name).left(20)])
+	print("Por malla y material:")
+	var keys := groups.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool: return groups[a][0] > groups[b][0])
+	for key: String in keys.slice(0, 26):
+		print("  %3d pasadas · %3d nodos · %s" % [groups[key][0], groups[key][1], key.left(150)])
+
+
+func _material_name(material: Material) -> String:
+	if material is ShaderMaterial and (material as ShaderMaterial).shader:
+		var path := (material as ShaderMaterial).shader.resource_path
+		return (path.get_file().trim_suffix(".gdshader") if path != "" else "shader") + "#%d" % (material.get_instance_id() % 997)
+	return material.get_class() + "#%d" % (material.get_instance_id() % 997)
+
+
 func _breakdown(main: Node) -> void:
 	var total: Vector2i = await _median_cost()
 	print("Desglose · total %d triángulos · %d llamadas" % [total.x, total.y])

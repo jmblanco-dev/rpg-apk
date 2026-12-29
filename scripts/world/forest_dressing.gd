@@ -9,6 +9,8 @@ extends RefCounted
 ## Los sitios están aquí para que el decorado por trozos (ForestDecor) y el trazado
 ## (ForestLayout.reserved_points) los dejen libres.
 
+## Celda de sombra tan grande que cada sitio cabe entero en ella (MeshBatcher).
+const WHOLE := 400.0
 ## Trigal del molino: el grano que el molino vuelve a moler.
 ## (Al norte del canal del molino, que pasa a 3 m de su cerca.)
 const WHEAT := Rect2(19.8, -85.4, 7.8, 5.4)
@@ -69,6 +71,10 @@ static func build(forest: ForestBuilder) -> void:
 	var shared := forest._batch
 	for group: Array in groups:
 		var own := MeshBatcher.new()
+		# v1.0.1: lo quieto, fundido por celdas, y una sola malla de sombra por sitio.
+		own.bake_cell = ForestBuilder.BAKE_CELL
+		own.shadow_cell = WHOLE
+		own.material_added = shared.material_added
 		forest._batch = own
 		for step: Callable in group:
 			step.call(forest)

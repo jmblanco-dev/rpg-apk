@@ -15,9 +15,9 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: cerrada en Mac. LVL-08 queda a medias: hay foco en tres salas por piso del templo, no en las
    nueve. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
-   Seguir por la fase 8.
+   Fase 8: empezada; quedan los enemigos en las peleas, 8.4, 8.6, 8.7, 8.10 y el teléfono (8.12).
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
-5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
+5. La cascada (165) y el molino (164) siguen por encima de 150 llamadas, aunque bajan de 192 y 181.
 
 Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La primera parte de la fase 4, en `45c0266`; la segunda, en `e643981`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
@@ -463,16 +463,47 @@ no se tocó.
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 8.1 | Llamadas de dibujo | brilloria-android-performance | Pendiente |
-| 8.2 | Triángulos | brilloria-android-performance | Pendiente |
-| 8.3 | Memoria | brilloria-android-performance | Pendiente |
-| 8.4 | Shaders | brilloria-android-performance | Pendiente |
-| 8.5 | Partículas | brilloria-android-performance | Pendiente |
+| 8.1 | Llamadas de dibujo | brilloria-android-performance | Implementado; siguen por encima del tope la cascada, el molino, la ciénaga y las peleas |
+| 8.2 | Triángulos | brilloria-android-performance | Validado técnicamente: todo lo medido por debajo de 100 000 (el máximo, el molino: 91 758) |
+| 8.3 | Memoria | brilloria-android-performance | Validado técnicamente en Mac: +5 MB de memoria gráfica en la Plaza y +4 en el bosque |
+| 8.4 | Shaders | brilloria-android-performance | En análisis: ningún shader nuevo; coste por píxel sin medir |
+| 8.5 | Partículas | brilloria-android-performance | Validado técnicamente (fase 7): ningún emisor apagado se dibuja con Vulkan |
 | 8.6 | Texturas | brilloria-android-performance | Pendiente |
-| 8.7 | Iluminación | brilloria-android-performance | Pendiente |
-| 8.8 | Sombras | brilloria-android-performance | Pendiente |
-| 8.9 | Escenas exigentes | brilloria-android-performance | Pendiente |
-| 8.10 | Estabilidad | brilloria-android-performance | Pendiente |
-| 8.11 | Resoluciones y proporciones | brilloria-android-performance | Pendiente |
-| 8.12 | Android (sin medir en teléfono) | brilloria-android-performance | Pendiente |
+| 8.7 | Iluminación | brilloria-android-performance | Pendiente: medir en móvil la fogata de la cueva, que alcanza más |
+| 8.8 | Sombras | brilloria-android-performance | Implementado: Plaza de 26 a 12 llamadas, cascada de 37 a 27 |
+| 8.9 | Escenas exigentes | brilloria-android-performance | Implementado; ver la tabla |
+| 8.10 | Estabilidad | brilloria-android-performance | En análisis: carga medida; falta una sesión larga |
+| 8.11 | Resoluciones y proporciones | brilloria-android-performance | Validado visualmente en la Plaza (20:9, 4:3 y calidad Baja) y en los menús (fase 6) |
+| 8.12 | Android (sin medir en teléfono) | brilloria-android-performance | Pendiente: hace falta un teléfono |
+
+Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo encuadre.
+
+| Encuadre | Antes | Ahora | Triángulos antes → ahora |
+|---|---|---|---|
+| Plaza | 179 | **147** | 69 530 → 75 498 |
+| Aldea | 160 | **150** | 71 580 → 72 110 |
+| Cascada | 192 | 165 | 74 044 → 74 866 |
+| Molino | 181 | 164 | 84 639 → 91 758 |
+| Ciénaga (con enemigos) | 160 | 161 | 71 790 → 73 138 |
+| Pelea con cinco enemigos | 188 | 184 | 76 116 → 77 116 |
+
+- **Cómo se buscó**: `--breakdown` engañaba (esconde una rama y mide, pero la escena cambia mientras tanto).
+  `capture_place --census` cuenta lo que hay dentro de la cámara sin esconder nada.
+- **Plaza**: lo quieto no se fundía nunca (sólo en el bosque). `MeshBatcher.bake_split` funde también los
+  trozos pequeños de lotes partidos. Celdas de 6 m: con 12 m bajaban 13 llamadas más y subían 16 000 triángulos.
+- **Cascada y canal**: compuertas y palancas, en cuatro lotes (`MovingLot`) que siguen a sus nodos.
+- **Sitios de `ForestDressing`**: fundidos por celdas, con una malla de sombra por sitio.
+- **Cambio visible**: la sombra de las farolas de la Plaza tiene ahora la forma de la farola. Antes salía
+  engordada porque el contorno de tinta también proyectaba sombra.
+- **Carga**: fundir sumaba medio segundo en la Plaza porque pedía cada malla a la gráfica una vez por pieza.
+  Con los datos guardados durante la tanda queda en unos 60 ms más (2,42 → 2,48 s en frío); el bosque, igual.
+- **Descartado**: fundir las plantas con viento (en el bosque son 8–15 lotes) y los cofres (uno en pantalla).
+- **Sin explicar del todo**: una captura de la cascada con Vulkan salió con un triángulo de suelo vacío, con seis
+  procesos a la vez. No se repitió en cuatro intentos; por los triángulos que faltaban, parece un trozo sin cargar.
+- **Lo que queda en las peleas**: cada enemigo son unas 9 llamadas. Bajar de ahí es tocar sus modelos.
+- **Archivos**: `mesh_batcher.gd`, `moving_lot.gd` (nuevo), `arena_builder.gd`, `forest_builder.gd`,
+  `forest_dressing.gd`, `side_props.gd`, `capture_place.gd` (`--census`, `--sluices`), `test_performance.gd`,
+  `smoke_main.gd`.
+- **Capturas**: [Plaza y cascada, antes y después](visual-progress/fase-8/plaza-y-cascada.jpg).
+- **Pruebas**: 517 unitarias (una nueva) y prueba del juego (una comprobación nueva) en verde.
 | 8.13 | HUD en distintos móviles | brilloria-android-performance | Pendiente |

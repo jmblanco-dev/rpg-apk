@@ -135,6 +135,8 @@ var sap_gates: Dictionary = {}
 ## MeshBatcher.bake_cell): la cascada bajó de 156 a 134 llamadas de dibujo. Sólo en el
 ## bosque: en la cueva, con pocas piezas, subían los triángulos más que bajaban las llamadas.
 const BAKE_CELL := 20.0
+## v1.0.1: también los trozos de lotes partidos con estas piezas o menos (MeshBatcher.bake_split).
+const BAKE_SPLIT := 24
 ## Lado de las celdas de las mallas «sólo sombra» del decorado colocado (v1.0,
 ## MeshBatcher.shadow_cell). Las sombras llegan a 36 m de la cámara: con celdas de 40 m
 ## entran 3–4 en vez de 7 con las de 20.
@@ -143,6 +145,7 @@ const SHADOW_CELL := 40.0
 
 func build() -> void:
 	_batch.bake_cell = BAKE_CELL
+	_batch.bake_split = BAKE_SPLIT
 	_batch.shadow_cell = SHADOW_CELL
 	var half := RegionOne.HALF_EXTENTS
 	half_size = maxf(half.x, half.y)
@@ -979,13 +982,6 @@ func _build_waterfall() -> void:
 		holder.position = at
 		add_child(holder)
 		holder.add_child(gate)
-		var slab := MeshInstance3D.new()
-		var slab_mesh := BoxMesh.new()
-		slab_mesh.size = Vector3(1.3, 0.9, 0.22)
-		slab.mesh = slab_mesh
-		slab.material_override = ToonMaterials.toon(STONE.darkened(0.1), 0.25, true)
-		slab.position = Vector3(0, 0.45, 0)
-		gate.add_child(slab)
 		for side: float in [-1.0, 1.0]:
 			_put(PropFactory.prism_column(i % 3), at + Vector3(side * 0.8, 0.8, 0), Vector3(0.22, 1.6, 0.22), _vary(STONE, 0.04))
 		_gates.append(gate)
@@ -1008,12 +1004,6 @@ func _build_waterfall() -> void:
 		var arm := Node3D.new()
 		arm.position = lever_at + Vector3(0, 0.5, 0)
 		add_child(arm)
-		var stick := MeshInstance3D.new()
-		stick.mesh = PropFactory.trunk()
-		stick.material_override = ToonMaterials.toon(DEAD_WOOD, 0.25, true)
-		stick.scale = Vector3(0.08, 1.0, 0.08)
-		stick.position = Vector3(0, 0.45, 0)
-		arm.add_child(stick)
 		_lever_arms.append(arm)
 		_add_obstacle(lever_at, 0.4, 1.2)
 		var lever := Interactable.new()
@@ -1024,6 +1014,11 @@ func _build_waterfall() -> void:
 		lever.position = lever_at
 		add_child(lever)
 		levers.append(lever)
+	# v1.0.1: las tres losas en un lote y las tres palancas en otro (MovingLot): 6 llamadas en vez de 18.
+	var slab := BoxMesh.new()
+	slab.size = Vector3(1.3, 0.9, 0.22)
+	add_child(MovingLot.create(slab, ToonMaterials.toon(STONE.darkened(0.1), 0.25, true), _gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0))))
+	add_child(MovingLot.create(PropFactory.trunk(), ToonMaterials.toon(DEAD_WOOD, 0.25, true), _lever_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0))))
 	# Rueda del molino viejo.
 	_wheel = Node3D.new()
 	_wheel.position = wheel_at + Vector3(0, 1.2, 0)

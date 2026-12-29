@@ -405,3 +405,26 @@ func test_fig_tree_is_a_few_meshes() -> void:
 	var meshes := fig.find_children("*", "MeshInstance3D", true, false).size()
 	assert_true(meshes <= 7, "la higuera son %d mallas" % meshes)
 	fig.free()
+
+
+## v1.0.1: un lote partido en celdas de pocas piezas también se funde (la Plaza eran ~46
+## mallas sueltas de lo quieto), y lo que mece el viento, no.
+func test_batcher_bakes_small_split_cells() -> void:
+	for split: int in [0, 24]:
+		var root := Node3D.new()
+		var batch := MeshBatcher.new()
+		batch.cell_size = 10.0
+		batch.split_min = 4
+		batch.bake_cell = 10.0
+		batch.bake_split = split
+		for i in 12:
+			var at := Transform3D(Basis.IDENTITY, Vector3(5.0 + 10.0 * (i % 3), 0, 5))
+			batch.add(PropFactory.box(), ToonMaterials.vertex_colored(0.25, true), at, Color.RED, false)
+			batch.add(PropFactory.trunk(), ToonMaterials.vertex_colored(0.25, true), at, Color.BLUE, false)
+			batch.add(PropFactory.grass_tuft(), ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS, 0.0, false), at, Color.GREEN, false)
+		batch.commit(root)
+		var lots := root.find_children("*", "MultiMeshInstance3D", false, false).size()
+		var baked := root.find_children("*", "MeshInstance3D", false, false).size()
+		assert_eq(lots, 9 if split == 0 else 3, "lotes sueltos con bake_split %d" % split)
+		assert_eq(baked, 0 if split == 0 else 3, "mallas fundidas con bake_split %d" % split)
+		root.free()

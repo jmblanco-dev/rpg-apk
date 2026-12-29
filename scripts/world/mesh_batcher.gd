@@ -21,6 +21,10 @@ var shadow_whole := false
 ## materiales toon de color de vértice sin viento; la dirección del contorno de cada pieza
 ## va en CUSTOM0 (outline.gdshader `use_custom`).
 var bake_cell := 0.0
+## v1.0.1: con `bake_cell`, también se funden los trozos de un lote partido que se queden en
+## esta cantidad de piezas o menos (0 = no). En la Plaza, un lote de 30 rocas partido en
+## celdas eran 10 mallas de 3.
+var bake_split := 0
 ## v1.0: las sombras del decorado toon (quieto o con viento) van en una malla «sólo sombra»
 ## por celda de este lado (0 = no). Cada malla de cada celda proyectaba la suya: en una
 ## pelea del bosque, 8 de las 31 llamadas de sombra. La sombra no se mece (el vaivén es de
@@ -30,6 +34,9 @@ var shadow_cell := 0.0
 ## materiales del decorado (la Penumbra del bosque: ClearingBuilder._dim) la apunte también.
 var material_added: Callable
 var _batches: Dictionary = {}
+## Datos de cada malla mientras dura `commit` (v1.0.1): pedirlos a la tarjeta gráfica por cada
+## pieza, y no por cada malla, era casi todo lo que tardaba en fundir.
+var _mesh_arrays: Dictionary = {}
 ## Material de origen → su copia con el contorno por CUSTOM0.
 static var _baked_materials: Dictionary = {}
 
@@ -71,6 +78,9 @@ func commit(parent: Node3D) -> void:
 			cells[cell][1].append(batch["colors"][i])
 		var whole_shadow: bool = shadow_whole and batch["shadow"]
 		for cell: Vector2i in cells:
+			if bake_cell > 0.0 and (cells[cell][0] as Array).size() <= bake_split and _bakeable(batch):
+				_queue_bake(bakes, {"mesh": batch["mesh"], "material": batch["material"], "shadow": batch["shadow"] and not whole_shadow, "xforms": cells[cell][0], "colors": cells[cell][1]})
+				continue
 			_emit(parent, batch, cells[cell][0], cells[cell][1], GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if whole_shadow else -1)
 		if whole_shadow:
 			_emit(parent, batch, xforms, batch["colors"], GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
@@ -79,6 +89,7 @@ func commit(parent: Node3D) -> void:
 	for cell: Vector2i in proxies:
 		_emit_shadow(parent, proxies[cell])
 	_batches.clear()
+	_mesh_arrays.clear()
 
 
 static var _shadow_mat: StandardMaterial3D
@@ -177,6 +188,13 @@ func _queue_bake(bakes: Dictionary, batch: Dictionary) -> void:
 		bakes[key]["parts"].append([batch["mesh"], xforms[i], batch["colors"][i]])
 
 
+func _arrays_of(mesh: Mesh) -> Array:
+	var id := mesh.get_instance_id()
+	if not _mesh_arrays.has(id):
+		_mesh_arrays[id] = mesh.surface_get_arrays(0)
+	return _mesh_arrays[id]
+
+
 ## Una malla con todas las piezas de la celda: posición, normal y contorno girados por su
 ## transformación y el color de la instancia multiplicado por el de sus vértices.
 func _emit_baked(parent: Node3D, bake: Dictionary) -> void:
@@ -186,7 +204,7 @@ func _emit_baked(parent: Node3D, bake: Dictionary) -> void:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for part: Array in bake["parts"]:
-		var arrays: Array = (part[0] as Mesh).surface_get_arrays(0)
+		var arrays := _arrays_of(part[0])
 		var xform: Transform3D = part[1]
 		var tint: Color = part[2]
 		var normal_basis := xform.basis.inverse().transposed()
