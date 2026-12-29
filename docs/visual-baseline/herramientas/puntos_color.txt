@@ -1,0 +1,44 @@
+aldea 88,72
+aldea_camino 79,56
+marchito 24,30
+gran_seco 20,23.5
+tocones 14,41
+puente 57.6,18
+rio_orilla 54.5,2
+vado_centro 61,-10
+recodo_rio 62,33
+cresta 90,-31
+hito_ceniza 95,-28.5
+cascada 40,-78
+cortina 40,-83.2
+molino 35,-73.5
+arroyo 52,-78.5
+escalera_molinero_pie 30.6,-85
+escalera_molinero_mitad 30.6,-88.8
+alto_cascada 29,-93
+cornisa_borde 24,-92
+canal_viejo 22,-70
+arroyo_rio 57,-78
+cascada_frente 44,-80
+claro_higuera -62,40
+hondonada -16,68
+nido_alimanas -20,76
+cienaga -41,-25
+puerta_cueva -109,-17
+puerta_templo -78,-83
+puerta_draco -4,-86
+ruinas_claro -46,61
+loma_escarpe_pie -17,-41
+loma_escarpe_arriba -15,-47.5
+loma_escarpe_tobogan -9,-46.5
+mirador_marchito_pie 2,25.5
+mirador_marchito_arriba 2,20
+mirador_cresta_pie 98.5,-36
+mirador_cresta_arriba 104,-36
+acantilado_cresta_bajo 68,-32
+acantilado_cresta_alto 75,-34
+acantilado_cresta_sur 85,0
+general_aldea 86,68 2.4
+general_marchito 22,24 2.4
+general_cascada 38,-76 2.4
+general_cresta 86,-30 2.4

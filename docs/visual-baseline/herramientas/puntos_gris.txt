@@ -1,0 +1,8 @@
+marchito 24,30
+cascada 40,-78
+cienaga -41,-25
+claro_higuera -62,40
+cresta 90,-31
+hondonada -16,68
+puerta_templo -78,-83
+aldea 88,72
