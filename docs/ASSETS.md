@@ -289,7 +289,7 @@ instancia sólo la aclara u oscurece). Coste de cada una (sin la sombra de conta
 | `pine(true)`: pino de ceniza | Cresta de ceniza | 177 | (el mismo pino en otro color) |
 | `dead_tree(variante)` (2) | Ciénaga, bosque marchito | 462 | 5 instancias, 300 (ramas sueltas) |
 | `crag(variante)` (2) | acantilados y bordes norte y oeste | 296 | 1 esfera estirada, 396 |
-| `puddle()` | Ciénaga | 32 | disco plano |
+| `ground_patch()`: charcos y ceniza (`ground_patch.gdshader`) | Ciénaga, nido, Cresta | 2 | polígonos planos de 32 y 48 |
 | `reeds()` | Ciénaga, orillas del río | 244 | hierba estirada |
 | `stump()` | bosque | 300 | 2 instancias, 156 |
 

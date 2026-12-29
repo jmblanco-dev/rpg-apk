@@ -246,7 +246,7 @@ static func _ash(forest: ForestBuilder) -> void:
 		if i < 30:
 			# Manchas de ceniza (planas, sin sombra).
 			var size := rng.randf_range(1.6, 3.2)
-			forest._put(_ash_patch(i % 3), at + Vector3(0, 0.02, 0), Vector3(size, 1.0, size * rng.randf_range(0.6, 0.9)), forest._vary(Color.WHITE, 0.03), rng.randf() * TAU, false)
+			forest._put_patch(false, at + Vector3(0, 0.04, 0), Vector3(size, 1.0, size * rng.randf_range(0.6, 0.9)) * 1.1, forest._vary(Color.WHITE, 0.03), rng.randf() * TAU)
 			if i % 4 == 0:
 				for k in 3:
 					var spot := at + Vector3(rng.randf_range(-0.6, 0.6), 0.04, rng.randf_range(-0.6, 0.6))
@@ -278,41 +278,6 @@ static func _ash(forest: ForestBuilder) -> void:
 		particles.gravity = Vector3(0, 0.35, 0)
 		particles.position = at + Vector3(0, 0.1, 0)
 		forest.add_child(particles)
-
-
-static var _patches: Dictionary = {}
-
-
-## Mancha de ceniza: un polígono plano e irregular, gris claro en el centro y más oscuro y
-## verdoso hacia el borde (se funde con la hierba).
-static func _ash_patch(variant: int) -> Mesh:
-	if _patches.has(variant):
-		return _patches[variant]
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77 + variant
-	const SIDES := 16
-	var radii := PackedFloat32Array()
-	for i in SIDES:
-		radii.append(rng.randf_range(0.7, 1.1))
-	var rings: Array = [[0.0, Color(0.78, 0.77, 0.74)], [0.6, Color(0.72, 0.71, 0.67)], [1.0, Color(0.6, 0.62, 0.52)]]
-	for r in rings.size() - 1:
-		for i in SIDES:
-			var a := TAU * i / SIDES
-			var b := TAU * (i + 1) / SIDES
-			var inner: float = rings[r][0]
-			var outer: float = rings[r + 1][0]
-			var p0 := Vector3(cos(a), 0, sin(a)) * radii[i] * inner
-			var p1 := Vector3(cos(b), 0, sin(b)) * radii[(i + 1) % SIDES] * inner
-			var q0 := Vector3(cos(a), 0, sin(a)) * radii[i] * outer
-			var q1 := Vector3(cos(b), 0, sin(b)) * radii[(i + 1) % SIDES] * outer
-			for vertex: Array in [[p0, rings[r][1]], [q0, rings[r + 1][1]], [q1, rings[r + 1][1]], [p0, rings[r][1]], [q1, rings[r + 1][1]], [p1, rings[r][1]]]:
-				tool.set_color(vertex[1])
-				tool.set_normal(Vector3.UP)
-				tool.add_vertex(vertex[0])
-	_patches[variant] = tool.commit()
-	return _patches[variant]
 
 
 ## Sitios libres de lo quemado (fuera de caminos, rocas, lomas y lo reservado).
@@ -440,7 +405,7 @@ static func _hidden_vale(forest: ForestBuilder) -> void:
 		forest._put(PropFactory.blob_lite(1, 0.2), crack + Vector3(side * 0.9, 0.45, 1.6), Vector3(1.1, 0.9, 0.9), Color(0.3, 0.5, 0.28), side, true)
 	forest._put(PropFactory.blob_lite(1, 0.2), crack + Vector3(0.1, 0.55, 2.2), Vector3(1.0, 1.0, 0.8), Color(0.34, 0.54, 0.3), 0.0, true)
 	var v := VALE
-	forest._put(PropFactory.puddle(), v + Vector3(3.2, 0.02, -0.6), Vector3(1.8, 1.0, 1.4), Color.WHITE, 0.6, false)
+	forest._put_patch(true, v + Vector3(3.2, 0.04, -0.6), Vector3(2.0, 1.0, 1.6), Color.WHITE, 0.6)
 	for k in 4:
 		var angle := TAU * k / 4.0 + 0.3
 		forest._put(PropFactory.reeds(), v + Vector3(3.2, 0, -0.6) + Vector3(cos(angle), 0, sin(angle)) * 2.0, Vector3.ONE, Color.WHITE, angle, false)

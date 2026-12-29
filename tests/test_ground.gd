@@ -210,3 +210,20 @@ func test_forest_ground_blocks_keep_detail_only_at_edges() -> void:
 			tool.add_vertex(Vector3(ix, 0, iz))
 	ForestDecor._ground_block(tool, flat, heights, row, 0, 0, ForestDecor.GROUND_BLOCK)
 	assert_eq(tool.commit().surface_get_arrays(0)[Mesh.ARRAY_INDEX].size(), 6, "un bloque liso son 2 triángulos (antes 32)")
+
+
+## v1.0.1: el llano de una loma lleva el suelo del lugar, a ras y sin salirse del borde.
+func test_hill_top_wears_the_ground_material() -> void:
+	var holder := Node3D.new()
+	var material := ShaderMaterial.new()
+	var hill := _hill()
+	var node := TerraceBuilder.build(holder, hill, TerraceBuilder.EARTH, 0, material)
+	var turf := node.get_node_or_null("Turf") as MeshInstance3D
+	assert_true(turf != null and turf.material_override == material, "la hierba de arriba es la del suelo")
+	if turf:
+		var box := turf.get_aabb()
+		assert_true(turf.position.y + box.end.y < hill.height + 0.06, "a ras del llano")
+		assert_true(box.size.x < hill.rect.size.x + 1.2, "no sobresale del borde")
+	assert_true(TerraceBuilder.build(holder, hill, TerraceBuilder.EARTH).get_node_or_null("Turf") == null, "sin material, como antes (cueva)")
+	holder.free()
+	Ground.reset()

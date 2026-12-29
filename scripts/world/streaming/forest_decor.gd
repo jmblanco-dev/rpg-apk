@@ -120,7 +120,7 @@ func prepare() -> void:
 	for i in CRAG_VARIANTS:
 		_meshes[StringName("crag%d" % i)] = PropFactory.crag(i)
 	_meshes[&"reeds"] = PropFactory.reeds()
-	_meshes[&"puddle"] = PropFactory.puddle()
+	_meshes[&"puddle"] = PropFactory.ground_patch()
 	_meshes[&"stump"] = PropFactory.stump()
 	var contact := PlaneMesh.new()
 	contact.size = Vector2.ONE * 2.0
@@ -661,7 +661,7 @@ func _cliff_rock(ctx: Dictionary, crag: Dictionary) -> void:
 
 ## Charco de la Ciénaga (sin colisión: se pisa).
 func _puddle(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGenerator) -> void:
-	_add(ctx["batches"], &"puddle", &"flat", at, 0.0, Vector3(1.3, 1.0, 1.05) * size, _shade(rng, 0.04), rng.randf() * TAU)
+	_add(ctx["batches"], &"puddle", &"puddle", at, 0.04, Vector3(1.3, 1.0, 1.05) * size, _shade(rng, 0.04), rng.randf() * TAU)
 	var angle := rng.randf() * TAU
 	var spot := at + Vector2(cos(angle), sin(angle)) * size * 1.25
 	_add(ctx["batches"], &"reeds", &"grass", spot, 0.0, Vector3.ONE * rng.randf_range(0.9, 1.15), _shade(rng), rng.randf() * TAU)

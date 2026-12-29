@@ -10,7 +10,8 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 ## Cómo continuar
 
 1. Fase 2: cerrada en Mac. Queda por capturar el aro de subir de nivel (2.8).
-2. Fase 3 (`brilloria-environment-art`): hechas 3.6–3.8; seguir por 3.1–3.5 (coherencia del agua) y 3.10.
+2. Fase 3: cerrada en Mac salvo 3.3 (corriente en movimiento). Seguir por la fase 4: roca en dos
+   lenguajes (ENV-08), higueras (ENV-13), motas cuadradas (ENV-11), rayos de luz (ENV-10) y aldea.
 3. Fase 5: leer `brilloria-level-design` y presentar la propuesta de la Cresta antes de construir.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. Para la fase 8: la cascada suma 133 llamadas más 39 de sombras, por encima de 150 ya antes del programa.
@@ -18,7 +19,7 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 6. Por mirar: manchas claras sobre la capucha del héroe al andar (ya salían antes; se ven en las
    capturas del agua). Sospecha sin comprobar: la silueta que se dibuja cuando algo lo tapa.
 
-Las fases 1 y 2 (salvo 2.9, 2.10 y 2.14) están en el commit `32ccd81`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
+Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, sin commit. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 
 ## Fase 1 · Correcciones P0
 
@@ -142,20 +143,20 @@ comprobación nueva de que la malla usa su esqueleto. El fallo y su arreglo, vis
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 3.1 | Coherencia entre río, canales, arroyos y charcos | brilloria-environment-art | Pendiente |
-| 3.2 | Shaders de agua | brilloria-environment-art | Pendiente |
-| 3.3 | Movimiento y ondulación | brilloria-environment-art | Pendiente |
-| 3.4 | Espuma y orillas | brilloria-environment-art | Pendiente |
-| 3.5 | Cascadas y corrientes | brilloria-environment-art | Pendiente |
+| 3.1 | Coherencia entre río, canales, arroyos y charcos | brilloria-environment-art | Validado técnicamente |
+| 3.2 | Shaders de agua | brilloria-environment-art | Validado técnicamente |
+| 3.3 | Movimiento y ondulación | brilloria-environment-art | En análisis (la corriente no se ha tocado; falta mirarla en movimiento) |
+| 3.4 | Espuma y orillas | brilloria-environment-art | Validado técnicamente |
+| 3.5 | Cascadas y corrientes | brilloria-environment-art | Validado técnicamente |
 | 3.6 | Pisadas sobre el agua | brilloria-environment-art, brilloria-vfx | Validado técnicamente |
 | 3.7 | Ondas del personaje | brilloria-environment-art | Validado técnicamente |
 | 3.8 | Salpicaduras sincronizadas con la animación | brilloria-environment-art, brilloria-vfx | Validado técnicamente |
-| 3.9 | Transiciones agua-terreno | brilloria-environment-art | Pendiente |
-| 3.10 | Texturas de tierra, piedra y vegetación | brilloria-environment-art | Pendiente |
-| 3.11 | Variación de materiales | brilloria-environment-art | Pendiente |
-| 3.12 | Costuras visibles | brilloria-environment-art | Pendiente |
-| 3.13 | Aspecto de las superficies | brilloria-environment-art | Pendiente |
-| 3.14 | Coherencia con distintas luces | brilloria-environment-art | Pendiente |
+| 3.9 | Transiciones agua-terreno | brilloria-environment-art | Validado técnicamente |
+| 3.10 | Texturas de tierra, piedra y vegetación | brilloria-environment-art | Validado técnicamente (suelo; la roca pasa a 4.3) |
+| 3.11 | Variación de materiales | brilloria-environment-art | Validado técnicamente (mesetas y ceniza) |
+| 3.12 | Costuras visibles | brilloria-environment-art | Validado técnicamente |
+| 3.13 | Aspecto de las superficies | brilloria-environment-art | Validado técnicamente |
+| 3.14 | Coherencia con distintas luces | brilloria-environment-art | Validado visualmente (color, gris y Baja; falta la luz de los jefes) |
 
 ### 3.6–3.8 · Pisadas, ondas y salpicaduras
 
@@ -168,6 +169,39 @@ comprobación nueva de que la malla usa su esqueleto. El fallo y su arreglo, vis
 - **Capturas**: [antes arriba, después abajo](visual-progress/fase-3/6-pisadas.jpg) (Bosque gris; en
   color, sin capturar). Metal y Vulkan iguales.
 - **Límite**: sólo el héroe; los enemigos no hacen ondas.
+
+### 3.1–3.5 y 3.9 · El agua
+
+- **Problema**: el lecho del río dejaba una línea recta bajo el agua; la orilla de la poza parecía
+  hielo agrietado; el arroyo chocaba con la orilla blanca del río; los charcos eran polígonos
+  oscuros con dos barras; el caz del molino era una cinta gris con muescas; una esquina de la
+  cascada atravesaba la roca.
+- **Solución**: fuera el lecho (la hondura la pinta el agua sobre la arena); espuma en manchas en la
+  poza; en la boca del arroyo el río no tiene orilla y hace espuma; charcos con
+  `ground_patch.gdshader` (dos triángulos, borde roto, reflejo que se mueve); caz con bordillo,
+  como el canal viejo; la cortina sale más estrecha de entre las peñas.
+- **Archivos**: `water.gdshader`, `ground_patch.gdshader` (nuevo), `forest_builder.gd`,
+  `forest_decor.gd`, `forest_dressing.gd`, `clearing_builder.gd`, `toon_materials.gd`, `prop_factory.gd`.
+- **Capturas**: [río y boca](visual-progress/fase-3/1-rio-boca.jpg), [poza](visual-progress/fase-3/2-poza.jpg),
+  [charca del nido](visual-progress/fase-3/3-nido.jpg), [caz](visual-progress/fase-3/4-caz.jpg)
+  (el caz, desde dos puntos distintos).
+
+### 3.10–3.14 · Suelo y superficies
+
+- **Problema**: el llano de las mesetas era un verde apagado con un abanico de sombreado; la ceniza
+  de la Cresta, polígonos como pegatinas; un rayado de sombra ensuciaba rocas y copas.
+- **Solución**: las lomas llevan arriba el mismo material que el suelo del valle
+  (`TerraceBuilder.build(…, turf)`), con tierra pisada al llegar cada escalera; la ceniza usa
+  `ground_patch.gdshader`; `shadow_normal_bias` del sol, de 2,5 a 7 (el `shadow_bias` no cambiaba
+  nada). Queda algo de rayado en las caras casi paralelas al sol.
+- **Archivos**: `terrace_builder.gd`, `forest_builder.gd`, `forest_dressing.gd`, `main.tscn`, `render_preview.gd`.
+- **Capturas**: [mesetas](visual-progress/fase-3/5-mesetas.jpg), [ceniza, sólo después](visual-progress/fase-3/7-ceniza.jpg).
+  El sesgo de sombra afecta a todo el juego: vistos también Plaza, cueva, templo y dunas.
+
+**Pruebas de estas tareas**: 507 unitarias (dos nuevas) y la prueba del juego en verde; ciénaga, ceniza, boca y
+mesetas iguales con Vulkan. **Coste** (Mac, mismo encuadre, una medida; los enemigos se mueven):
+boca del arroyo, de 62 358 a 61 606 triángulos y de 87 a 85 llamadas; poza, 80 499 a 80 368 y 132 en
+ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un Android.**
 
 ## Fase 4 · Environment art
 

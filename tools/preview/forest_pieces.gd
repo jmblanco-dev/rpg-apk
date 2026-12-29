@@ -23,6 +23,7 @@ func _init() -> void:
 		&"grass": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS, 0.0, false),
 		&"flat": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.NONE, 0.0, false),
 		&"contact": ToonMaterials.contact_shadow(),
+		&"puddle": ToonMaterials.ground_patch(true),
 	}
 	decor.prepare()
 	var wanted := OS.get_environment("PIECES")

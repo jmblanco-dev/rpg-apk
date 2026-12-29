@@ -279,6 +279,23 @@ static func outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 
 ## Oclusión de contacto falsa: mancha oscura y fría, muy difuminada, en la base de
 ## árboles, rocas y columnas para que "asienten" en el suelo (más suave que blob_shadow).
+static func ground_patch(wet: bool) -> ShaderMaterial:
+	var key := "ground_patch|%s" % wet
+	if not _cache.has(key):
+		var material := ShaderMaterial.new()
+		material.shader = preload("res://shaders/ground_patch.gdshader")
+		material.set_shader_parameter(&"foam_tex", WaterFX.FOAM)
+		material.set_shader_parameter(&"wet", 1.0 if wet else 0.0)
+		material.set_shader_parameter(&"rim", 0.0)
+		if wet:
+			material.set_shader_parameter(&"inner", Color(0.17, 0.38, 0.44))
+			material.set_shader_parameter(&"outer", Color(0.42, 0.36, 0.25))
+		# Debajo de las sombras de contacto y del agua.
+		material.render_priority = -1
+		_cache[key] = material
+	return _cache[key]
+
+
 static func contact_shadow() -> StandardMaterial3D:
 	if _cache.has("contact_shadow"):
 		return _cache["contact_shadow"]

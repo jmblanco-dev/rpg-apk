@@ -294,6 +294,7 @@ func test_forest_chunk_casts_one_shadow() -> void:
 		&"grass": ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.GRASS),
 		&"flat": ToonMaterials.vertex_colored(),
 		&"contact": ToonMaterials.contact_shadow(),
+		&"puddle": ToonMaterials.ground_patch(true),
 		&"ground": ground,
 	}
 	decor.prepare()

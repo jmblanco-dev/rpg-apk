@@ -269,6 +269,22 @@ func tint_material(sway: ToonMaterials.Sway, shadow: bool) -> ShaderMaterial:
 	return _tint_cache[key]
 
 
+## Material de las manchas de suelo (charco o ceniza), apagable por la Penumbra.
+func patch_material(wet: bool) -> ShaderMaterial:
+	var key := "patch|%s" % wet
+	if not _tint_cache.has(key):
+		var material := ToonMaterials.ground_patch(wet).duplicate() as ShaderMaterial
+		_dim(material)
+		_tint_cache[key] = material
+	return _tint_cache[key]
+
+
+## Una mancha de suelo (`tint` sólo aclara u oscurece).
+func _put_patch(wet: bool, at: Vector3, scale_: Vector3, tint: Color = Color.WHITE, yaw: float = 0.0) -> void:
+	var batch := _target_batch if _target_batch else _batch
+	batch.add(PropFactory.ground_patch(), patch_material(wet), Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(scale_), at), tint, false)
+
+
 ## Una copia hecha por la fusión del lote: sigue los focos de color como su original (la
 ## copia ya trae sus valores; si la Penumbra está apagada, no hace falta apuntarla).
 func _track_baked(material: ShaderMaterial) -> void:

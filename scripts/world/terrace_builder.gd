@@ -25,7 +25,7 @@ const RIM_CORNER := 0.9
 
 const EARTH := {
 	"natural": true, "talud": 0.5,
-	"top": Color(0.44, 0.62, 0.34), "lip": Color(0.3, 0.47, 0.25), "side": Color(0.52, 0.4, 0.29),
+	"top": Color(0.48, 0.72, 0.3), "lip": Color(0.34, 0.55, 0.25), "side": Color(0.52, 0.4, 0.29),
 	"step": Color(0.58, 0.46, 0.33), "log": Color(0.42, 0.29, 0.2), "slide": Color(0.6, 0.46, 0.31),
 	"path": Color(0.62, 0.52, 0.37), "rocks": Color(0.56, 0.55, 0.52), "grass": Color(0.38, 0.6, 0.29),
 	"bush": Color(0.3, 0.52, 0.28), "flowers": [Color(1.0, 0.86, 0.4), Color(0.95, 0.55, 0.62), Color(0.92, 0.94, 1.0)],
@@ -57,7 +57,9 @@ static var _spike_mesh: CylinderMesh
 
 ## Monta la loma bajo `parent` (posiciones del mundo: `parent` debe estar en el origen) y la
 ## registra en Ground. Devuelve el nodo con todo.
-static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, rng_seed: int = 0) -> Node3D:
+## `turf` (v1.0.1): material del suelo del lugar (ground.gdshader con `vertex_mask`) para el
+## llano de arriba: la misma hierba, flores y sombras de nubes que abajo.
+static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, rng_seed: int = 0, turf: Material = null) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Terrace"
 	parent.add_child(root)
@@ -69,7 +71,9 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 		var center := terrace.rect.get_center()
 		# El montículo y sus toboganes, una sola malla (centrada en la loma: el contorno).
 		var painter := Painter.new(Vector3(center.x, terrace.height * 0.4, center.y))
-		_mound(painter, terrace, style, rng)
+		var rim := _mound(painter, terrace, style, rng)
+		if turf:
+			_turf(root, terrace, rim, turf)
 		for ramp in terrace.ramps:
 			if Terrace.is_opening(ramp):
 				continue
@@ -282,7 +286,8 @@ static func _tint(color: Color, amount: float) -> Color:
 
 
 ## El montículo: el llano de arriba con su borde, y el talud en anillos hasta el suelo.
-static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: RandomNumberGenerator) -> void:
+## Devuelve el contorno del llano.
+static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: RandomNumberGenerator) -> PackedVector3Array:
 	var h := terrace.height
 	var area := terrace.rect
 	var center2 := area.get_center()
@@ -358,6 +363,39 @@ static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: R
 		if not earth and style.has("moss"):
 			color = style["moss"]
 		_patch(painter, spot, Vector2(1, 0).rotated(rng.randf() * TAU), rng.randf_range(0.5, 0.8), rng.randf_range(0.6, 1.0), color, rng)
+	var rim := PackedVector3Array()
+	for ring: Array in points:
+		rim.append(ring[0][0])
+	return rim
+
+
+## El suelo del bosque sobre el llano: una capa a ras, con la máscara en el color del vértice
+## (R = camino). Donde llega cada escalera, tierra pisada que se deshace en la hierba.
+static func _turf(root: Node3D, terrace: Terrace, rim: PackedVector3Array, material: Material) -> void:
+	const LIFT := Vector3(0, 0.035, 0)
+	var center2 := terrace.rect.get_center()
+	var painter := Painter.new(Vector3(center2.x, terrace.height, center2.y))
+	var middle := Vector3(center2.x, terrace.height, center2.y) + LIFT
+	var grass := Color(0.0, 0.5, 0.0, 0.0)
+	for k in rim.size():
+		painter.tri(middle, rim[k] + LIFT, rim[(k + 1) % rim.size()] + LIFT, grass, grass, grass, Vector3.UP)
+	for ramp in terrace.ramps:
+		if ramp["slide"] or Terrace.is_opening(ramp):
+			continue
+		var out := Terrace.outward(int(ramp["side"]))
+		var across := Vector2(-out.y, out.x)
+		var head := ramp_point(terrace, ramp, 1.0, 0.0)
+		var spot := Vector3(head.x - out.x * 0.5, terrace.height + 0.045, head.z - out.y * 0.5)
+		const SIDES := 12
+		for i in SIDES:
+			var corners: Array[Vector3] = []
+			for step: int in [i, i + 1]:
+				var angle: float = TAU * step / SIDES
+				# Hacia la escalera no sobresale del borde.
+				var flat := across * cos(angle) * float(ramp["width"]) * 0.7 + out * sin(angle) * (0.5 if sin(angle) > 0.0 else 1.7)
+				corners.append(spot + Vector3(flat.x, 0, flat.y))
+			painter.tri(spot, corners[0], corners[1], Color(0.9, 0.5, 0, 0), Color(0.3, 0.5, 0, 0), Color(0.3, 0.5, 0, 0), Vector3.UP)
+	painter.commit(root, "Turf", material, false)
 
 
 ## Mancha plana e irregular sobre el llano (`across` = su eje ancho).

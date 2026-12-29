@@ -172,6 +172,12 @@ void fragment() {
 			edge = clamp(abs(UV.x * 2.0 - 1.0), 0.0, 1.0);
 			speed = mix(1.15, 0.45, edge * edge);
 		}
+		// La boca de un arroyo en el río (v1.0.1): ahí no hay orilla.
+		float mouth = 0.0;
+		if (kind == 3 && churn > 0.0) {
+			mouth = 1.0 - smoothstep(churn * 0.5, churn, length(world.xz - source.xz));
+			edge *= 1.0 - mouth * 0.55;
+		}
 		// Dos capas que bajan a distinto ritmo (la de encima algo de lado).
 		vec2 q1 = p * vec2(0.2, 0.14) - vec2(0.0, t * speed * 0.14);
 		vec2 q2 = p * vec2(0.27, 0.2) + vec2(0.37, 0.11) - vec2(t * 0.02, t * speed * 0.21);
@@ -208,11 +214,12 @@ void fragment() {
 			web = a1.g * 0.6 + a2.g * 0.55;
 			need = mix(2.0, 0.74, smoothstep(0.8, 0.97, edge));
 		} else if (kind == 0) {
-			need = mix(1.2, 0.72, smoothstep(0.86, 0.99, edge));
+			web = a1.g * 0.6 + a2.g * 0.55;
+			need = mix(2.0, 0.76, smoothstep(0.86, 0.99, edge));
 		}
 		// Donde cae la cascada: la poza bulle (espuma a trozos y anillos que se abren).
 		float boil = 0.0;
-		if (churn > 0.0) {
+		if (churn > 0.0 && kind == 0) {
 			float from_fall = length(world.xz - source.xz);
 			boil = 1.0 - smoothstep(churn * 0.35, churn, from_fall + (a2.g - 0.5) * 0.6);
 			// Espuma en manchas (las capas suaves), no la red de celdas: ésa parecía grietas.
@@ -223,10 +230,14 @@ void fragment() {
 			depth -= boil * 0.25;
 		}
 		float foam = smoothstep(need - 0.05, need + 0.04, web);
+		// Donde se juntan las dos corrientes, espuma suelta.
+		foam = max(foam, mouth * smoothstep(0.62, 0.74, a1.g * 0.6 + a2.g * 0.6) * 0.7);
 		// Línea de orilla rota (en la poza, fina y a trozos: el anillo grueso parecía hielo).
 		float shore = edge + (a2.r - 0.5) * 0.08 + a2.g * 0.05;
 		if (kind == 0) {
-			foam = max(foam, smoothstep(0.965, 0.985, shore) * smoothstep(0.35, 0.6, a1.g + a2.r * 0.3) * 0.8);
+			// v1.0.1: con las manchas suaves; la red de celdas dibujaba grietas de hielo.
+			float lip = edge + (a2.g - 0.5) * 0.06 + (a1.g - 0.5) * 0.04;
+			foam = max(foam, smoothstep(0.94, 0.965, lip) * (0.2 + 0.6 * smoothstep(0.35, 0.6, a1.g * 0.6 + a2.g * 0.5)));
 		} else if (kind == 3) {
 			// v1.0: orilla a trozos (la línea blanca seguida parecía hielo) y hebras de
 			// corriente que bajan por el centro: se ve hacia dónde va el agua.

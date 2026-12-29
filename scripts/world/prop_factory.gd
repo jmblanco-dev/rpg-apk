@@ -542,41 +542,13 @@ static func _blade_wedge(width: float, height: float, depth: float) -> Mesh:
 	return tool.commit()
 
 
-## Charco: agua oscura con un reflejo claro y orilla de barro, forma irregular. 1 m de radio.
-static func puddle() -> Mesh:
-	return _cached("puddle", func() -> Mesh:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 12
-		var sides := 14
-		var radii := PackedFloat32Array()
-		for i in sides:
-			radii.append(rng.randf_range(0.8, 1.1))
-		for layer: Array in [[1.18, 0.012, Color(0.36, 0.36, 0.24)], [1.0, 0.024, Color(0.26, 0.36, 0.42)], [0.0, 0.0, Color.BLACK]]:
-			if float(layer[0]) == 0.0:
-				break
-			for i in sides:
-				var a := TAU * i / sides
-				var b := TAU * (i + 1) / sides
-				var p := Vector3(cos(a), 0, sin(a)) * radii[i] * float(layer[0])
-				var q := Vector3(cos(b), 0, sin(b)) * radii[(i + 1) % sides] * float(layer[0])
-				for vertex: Vector3 in [Vector3.ZERO, p, q]:
-					tool.set_color(layer[2])
-					tool.set_normal(Vector3.UP)
-					tool.add_vertex(vertex + Vector3(0, float(layer[1]), 0))
-		# Reflejo: dos franjas claras.
-		for streak: Array in [[Vector3(-0.25, 0, -0.2), 0.42, 0.07], [Vector3(0.12, 0, 0.12), 0.22, 0.05]]:
-			var center: Vector3 = streak[0]
-			var along := Vector3(0.8, 0, -0.6).normalized()
-			var across := Vector3(0.6, 0, 0.8)
-			var corners := [center - along * float(streak[1]) - across * float(streak[2]), center + along * float(streak[1]) - across * float(streak[2]),
-				center + along * float(streak[1]) + across * float(streak[2]), center - along * float(streak[1]) + across * float(streak[2])]
-			for index in [0, 1, 2, 0, 2, 3]:
-				tool.set_color(Color(0.62, 0.76, 0.82))
-				tool.set_normal(Vector3.UP)
-				tool.add_vertex((corners[index] as Vector3) + Vector3(0, 0.032, 0))
-		return tool.commit())
+## Mancha de suelo (v1.0.1): un cuadrado que ground_patch.gdshader recorta con el borde
+## roto; a escala 1, la mancha mide ~1 m de radio. Charcos y ceniza.
+static func ground_patch() -> Mesh:
+	return _cached("ground_patch", func() -> Mesh:
+		var plane := PlaneMesh.new()
+		plane.size = Vector2.ONE * 2.7
+		return plane)
 
 
 ## Peña de acantilado: un bloque alto de seis caras algo inclinado con dos más bajos al

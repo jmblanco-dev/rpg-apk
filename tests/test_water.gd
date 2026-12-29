@@ -78,3 +78,11 @@ func test_pool_churn_and_curtain_lip_exist() -> void:
 	var builder := FileAccess.get_file_as_string("res://scripts/world/forest_builder.gd")
 	assert_true(builder.contains("set_instance_shader_parameter(&\"churn\""), "el bosque la enciende")
 	assert_true(builder.contains("_curtain.set_instance_shader_parameter(&\"radius\", CURTAIN_HEIGHT)"), "la cortina con su alto")
+
+
+## v1.0.1: charcos y ceniza comparten malla y sombreador; dos triángulos por mancha.
+func test_ground_patches_are_cheap_and_shared() -> void:
+	assert_eq(PropFactory.ground_patch().get_faces().size() / 3, 2, "dos triángulos")
+	assert_true(ToonMaterials.ground_patch(true) == ToonMaterials.ground_patch(true), "un material para todos los charcos")
+	assert_true(ToonMaterials.ground_patch(true).shader == ToonMaterials.ground_patch(false).shader, "y el mismo sombreador para la ceniza")
+	assert_true(ToonMaterials.ground_patch(true).render_priority < 0, "debajo de las sombras de contacto")

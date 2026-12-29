@@ -311,7 +311,7 @@ func _build_studio() -> void:
 	_sun.light_energy = 0.7
 	_sun.shadow_enabled = true
 	_sun.shadow_bias = 0.08
-	_sun.shadow_normal_bias = 2.5
+	_sun.shadow_normal_bias = 7.0
 	_sun.shadow_opacity = 0.55
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_sun.directional_shadow_max_distance = 36.0

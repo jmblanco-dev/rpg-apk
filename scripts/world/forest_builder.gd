@@ -28,7 +28,6 @@ const CLIFF := Color(0.55, 0.54, 0.58)
 const WATER_GRAY := Color(0.62, 0.66, 0.72, 0.75)
 const WATER_LIVE := Color(0.45, 0.72, 0.95, 0.8)
 ## Lecho del río y orilla mojada (v0.61.0).
-const RIVERBED := Color(0.36, 0.33, 0.27)
 ## Agua animada (v0.50.3): un solo material para estanque, canal y cascada.
 enum Water { POOL, CHANNEL, FALL, RIVER }
 const HEART_VEIL := Color(1.0, 0.86, 0.45)
@@ -158,7 +157,7 @@ func build() -> void:
 	_build_cave_door()
 	_build_temple_door()
 	for hill in ForestLayout.hills():
-		_dim_tree(TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill)))
+		_dim_tree(TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill), 0, _turf_material()))
 	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
@@ -263,14 +262,7 @@ func _build_streamer() -> void:
 	decor = ForestDecor.new()
 	decor.world_seed = layout_seed
 	decor.density = decor_density
-	var ground := ShaderMaterial.new()
-	ground.shader = GROUND_SHADER
-	CloudShadows.track(ground)
-	ground.set_shader_parameter(&"vertex_mask", true)
-	ground.set_shader_parameter(&"rim", 0.0)
-	# v0.90.0: flores, trébol, bordes irregulares y guijarros (no en calidad baja).
-	ground.set_shader_parameter(&"meadow", 1.0 if GraphicsSettings.decor_scale() >= 0.75 else 0.0)
-	_dim(ground)
+	var ground := _turf_material()
 	decor.materials = {
 		&"solid": tint_material(ToonMaterials.Sway.NONE, true),
 		&"solid_merged": _merged_solid_material(),
@@ -279,6 +271,7 @@ func _build_streamer() -> void:
 		&"flat": tint_material(ToonMaterials.Sway.NONE, false),
 		&"contact": ToonMaterials.contact_shadow(),
 		&"ground": ground,
+		&"puddle": patch_material(true),
 	}
 	streamer = ChunkStreamer.new()
 	streamer.name = "Chunks"
@@ -294,6 +287,25 @@ func _build_streamer() -> void:
 	streamer.threaded = not ChunkStreamer.dummy_renderer()
 	streamer.chunk_freed.connect(decor.forget)
 	add_child(streamer)
+
+
+var _turf: ShaderMaterial
+
+
+## El suelo del bosque: lo comparten los trozos y el llano de las lomas (v1.0.1).
+func _turf_material() -> ShaderMaterial:
+	if _turf:
+		return _turf
+	var ground := ShaderMaterial.new()
+	ground.shader = GROUND_SHADER
+	CloudShadows.track(ground)
+	ground.set_shader_parameter(&"vertex_mask", true)
+	ground.set_shader_parameter(&"rim", 0.0)
+	# v0.90.0: flores, trébol, bordes irregulares y guijarros (no en calidad baja).
+	ground.set_shader_parameter(&"meadow", 1.0 if GraphicsSettings.decor_scale() >= 0.75 else 0.0)
+	_dim(ground)
+	_turf = ground
+	return _turf
 
 
 ## Niebla baja en la Hondonada húmeda (un solo emisor).
@@ -808,7 +820,8 @@ static func _fall_sheet(width: float, height: float) -> ArrayMesh:
 			var u := float(col) / COLS
 			var bulge := 0.22 * sin(PI * u) * (0.4 + 0.6 * v)
 			# Abajo se abre un poco al chocar con la poza.
-			var x := (u - 0.5) * width * (1.0 + 0.1 * v * v)
+			# v1.0.1: arriba sale más estrecha, de entre las peñas: la esquina las atravesaba.
+			var x := (u - 0.5) * width * (1.0 + 0.1 * v * v) * lerpf(0.55, 1.0, smoothstep(0.0, 0.3, v))
 			tool.set_uv(Vector2(u, v))
 			tool.set_normal(Vector3(0, 0.3, 1).normalized())
 			tool.add_vertex(Vector3(x, y, forward + bulge))
@@ -917,7 +930,11 @@ func _build_waterfall() -> void:
 		var length := a.distance_to(b)
 		var yaw := atan2(b.x - a.x, b.z - a.z)
 		# Lecho del canal con peces tallados en el último tramo (la pista).
-		_put(PropFactory.box(), mid + Vector3(0, 0.03, 0), Vector3(1.1, 0.06, length), _vary(STONE_DARK, 0.03), yaw, false)
+		# v1.0.1: con bordillo, como el canal viejo (era una cinta gris con muescas en cada codo).
+		_put(PropFactory.box(), mid + Vector3(0, 0.03, 0), Vector3(1.1, 0.06, length + 0.3), SideProps.CANAL_BED, yaw, false)
+		var curb := Vector3(cos(yaw), 0, -sin(yaw)) * 0.6
+		for side: float in [-1.0, 1.0]:
+			_put(PropFactory.box(), mid + curb * side + Vector3(0, 0.1, 0), Vector3(0.2, 0.2, length + 0.22), _vary(SideProps.CANAL_STONE, 0.03), yaw, false)
 		var water := MeshInstance3D.new()
 		var strip := BoxMesh.new()
 		strip.size = Vector3(length, 0.05, 0.7)
@@ -933,7 +950,7 @@ func _build_waterfall() -> void:
 		if i == order.size() - 2:
 			for k in 3:
 				var fish_at := a.lerp(b, 0.25 + 0.25 * k)
-				_put(PropFactory.cone(3), fish_at + Vector3(0.75, 0.08, 0), Vector3(0.18, 0.05, 0.32), Color(0.85, 0.78, 0.6), yaw, false)
+				_put(PropFactory.cone(3), fish_at + Vector3(0.75, 0.22, 0), Vector3(0.18, 0.05, 0.32), Color(0.85, 0.78, 0.6), yaw, false)
 	# Compuertas (losas que suben y bajan), palancas y derrames.
 	var lever_offsets := [Vector3(1.6, 0, 1.0), Vector3(1.6, 0, 1.0), Vector3(1.6, 0, 1.0)]
 	for i in RegionOne.SLUICE_GATES.size():
@@ -964,6 +981,7 @@ func _build_waterfall() -> void:
 		spill.gravity = Vector3(0, -6, 0)
 		spill.initial_velocity_min = 1.5
 		spill.initial_velocity_max = 2.5
+		_soft_spray(spill, 0.16, Color(0.9, 0.96, 1.0, 0.9))
 		spill.emitting = false
 		add_child(spill)
 		_spills.append(spill)
@@ -1525,7 +1543,7 @@ func _build_vermin_nest() -> void:
 	var nest := RegionOne.VERMIN_NEST
 	var mud := Color(0.5, 0.4, 0.3)
 	_put(PropFactory.blob_lite(2, 0.3), nest + Vector3(0, -0.02, 0), Vector3(2.6, 0.12, 2.2), mud.lightened(0.1), 0.4, false)
-	_put(PropFactory.puddle(), nest + Vector3(0, 0.08, 0), Vector3(1.9, 1.0, 1.6), Color(0.85, 0.75, 0.62), 0.4, false)
+	_put_patch(true, nest + Vector3(0, 0.1, 0), Vector3(2.1, 1.0, 1.8), Color(1.0, 0.92, 0.8), 0.4)
 	for i in 11:
 		var angle := TAU * i / 11.0 + 0.2
 		var reach := 2.35 + 0.2 * sin(i * 2.3)
@@ -1616,14 +1634,10 @@ func _build_river() -> void:
 	var line: Array = ForestLayout.RIVER
 	# v0.63.1: el agua es una cinta continua que sigue la curva del cauce (antes, una caja
 	# recta por tramo que se solapaba en cada junta), con el ancho que varía un poco. Un
-	# trozo por tramo de RIVER, para que cada uno lleve sólo sus obstáculos. Debajo, el
-	# lecho de barro con la misma forma pero 0,7 m más estrecho a cada lado: junto a la
-	# orilla, bajo el agua poco honda, se ve la arena del suelo (antes asomaba una franja de
-	# barro recta fuera del agua).
+	# trozo por tramo de RIVER, para que cada uno lleve sólo sus obstáculos.
+	# v1.0.1: sin lecho de barro aparte: su canto recto se veía bajo el agua poco honda. El
+	# fondo es la arena del suelo y la hondura la pinta el agua.
 	var samples := ForestLayout.river_samples()
-	var bed_tool := SurfaceTool.new()
-	bed_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var bed_vertices := 0
 	for i in line.size() - 1:
 		var piece: Array = []
 		for k in samples.size():
@@ -1636,33 +1650,13 @@ func _build_river() -> void:
 		water.name = "River%d" % i
 		water.mesh = _river_strip(piece)
 		_set_water_kind(water, Water.RIVER)
+		# Boca del arroyo de la cascada: el río se abre y hace espuma ahí (v1.0.1).
+		water.set_instance_shader_parameter(&"source", _stream_mouth(samples))
+		water.set_instance_shader_parameter(&"churn", RegionOne.FALL_STREAM_WIDTH * 1.1)
 		water.position = Vector3(0, 0.085, 0)
 		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(water)
 		_river_water.append(water)
-	for k in samples.size() - 1:
-		for sample: Array in [samples[k], samples[k + 1]]:
-			var center: Vector2 = sample[0]
-			var side: Vector2 = (sample[1] as Vector2).orthogonal()
-			var half: float = sample[2] - 0.7
-			for s_: float in [-1.0, 1.0]:
-				var at := center + side * half * s_
-				bed_tool.set_color(RIVERBED)
-				bed_tool.set_normal(Vector3.UP)
-				bed_tool.add_vertex(Vector3(at.x, 0.015, at.y))
-		bed_tool.add_index(bed_vertices)
-		bed_tool.add_index(bed_vertices + 1)
-		bed_tool.add_index(bed_vertices + 2)
-		bed_tool.add_index(bed_vertices + 1)
-		bed_tool.add_index(bed_vertices + 3)
-		bed_tool.add_index(bed_vertices + 2)
-		bed_vertices += 4
-	var bed := MeshInstance3D.new()
-	bed.name = "RiverBed"
-	bed.mesh = bed_tool.commit()
-	bed.material_override = ToonMaterials.vertex_colored_sway(ToonMaterials.Sway.NONE, 0.0, false)
-	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(bed)
 	for run: Array in ForestLayout.river_collision_runs():
 		_exact_box(run[0], run[1], ForestLayout.RIVER_WIDTH - 0.4, 3.0)
 	for spot: Vector2 in ForestLayout.BRIDGES:
@@ -1678,6 +1672,27 @@ func _build_river() -> void:
 	for i in mini(_river_water.size(), ranges.size()):
 		_river_water[i].set_instance_shader_parameter(&"obs_from", int(ranges[i][0]))
 		_river_water[i].set_instance_shader_parameter(&"obs_count", int(ranges[i][1]))
+
+
+## Punto de la orilla del río donde entra el arroyo de la cascada.
+func _stream_mouth(samples: Array) -> Vector3:
+	var line := RegionOne.FALL_STREAM
+	var end: Vector2 = line[line.size() - 1]
+	var from: Vector2 = line[line.size() - 2]
+	var best := end
+	for k in 24:
+		var point := from.lerp(end, k / 12.0)
+		var half := INF
+		var near := INF
+		for sample: Array in samples:
+			var d := point.distance_to(sample[0])
+			if d < near:
+				near = d
+				half = sample[2]
+		if near <= half:
+			best = point
+			break
+	return Vector3(best.x, 0.0, best.y)
 
 
 ## Cinta de agua sobre las muestras del cauce. UV.x: 0 a 1 de orilla a orilla; UV.y: metros
