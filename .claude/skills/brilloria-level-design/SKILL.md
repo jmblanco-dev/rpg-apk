@@ -1,0 +1,113 @@
+---
+name: brilloria-level-design
+description: Trazado y recorrido de las regiones de Brilloria - por dónde se camina y dónde va cada cosa (caminos, río y cruces, acantilados, lomas con escalera, atajos, fogatas, campamentos, cofres, esquirlas, secretos, puertas e interiores), verticalidad, navegación (flecha de objetivo, minimapa, mapa) y ritmo (dificultad, experiencia, oro y duración). Úsalo siempre que vayas a mover, añadir o quitar algo del mapa, diseñar una zona nueva o un sitio elevado, o cuando el jugador «se pierde», el recorrido «se hace largo» o en un sitio «no hay nada que hacer» (RegionOne, ForestLayout, Terrace, RegionEncounters, tools/region/). Para el aspecto del lugar (piezas, agua, luz) usa brilloria-environment-art; para las pantallas del mapa y el HUD, brilloria-ui-ux.
+---
+
+# Trazado de Brilloria
+
+El diseño de la región 1, sus tablas y el porqué de cada decisión están en docs/REGION1.md.
+Léelo antes de proponer nada; aquí va el método y lo que ese documento no dice.
+
+## Dónde viven los datos
+
+- **`RegionOne`** (`scripts/region/region_one.gd`) es la única fuente de posiciones:
+  lugares, subzonas, fogatas, cofres, esquirlas, semillas, campamentos y niveles. Los
+  constructores dibujan desde ahí, y el HUD y los mapas leen de ahí.
+- **`ForestLayout`** (`scripts/region/forest_layout.gd`) es el trazado: caminos, río y
+  cruces, acantilados, raíces, zarzas, atajos y lomas. Son datos y funciones puras, porque
+  lo usan a la vez el constructor, los hilos que generan los trozos, el minimapa, el mapa
+  grande y los tests.
+- Lo que depende de la partida lo coloca `RegionDirector`. Encuentros hechos a mano:
+  `RegionEncounters`. Pasos del cántaro: `SapSpots`. Secundarias: `SideQuests`. Templo:
+  `TempleLayout` y `TempleRooms` (celdas columna, fila).
+
+## Convenciones
+
+- La cámara mira desde +X+Z: avanzar hacia −X−Z es subir por la pantalla. La llegada está
+  en la esquina cercana (+X+Z); lo alto y lo final, en la lejana.
+- Exterior continuo (240 × 200 m) e interiores con carga propia. El templo, un piso por
+  carga: así cabe en la memoria del móvil y los puzzles no se estorban.
+- Los ids de fogatas, cofres, esquirlas y banderas son estables: los usan la historia y
+  los tests. Lo nuevo lleva id nuevo.
+- Campamentos fijos (`RegionOne.CAMPS`); vuelven al descansar en una fogata o al morir.
+- Una fogata de viaje por subzona, y una sola misión seguida que guía la flecha.
+
+## Verticalidad
+
+Conviven dos recursos; mira cuál usa el sitio antes de tocarlo.
+
+**Alturas reales** (`Ground`, `Terrace`, `TerraceBuilder`, desde la v0.85.0): lomas,
+cornisas y gradas a las que se sube andando por una escalera de peldaños y de las que se
+baja por un tobogán que no se sube.
+
+- Arriba es llano, a `height` metros. El borde tiene colisión y las rampas son los huecos.
+- Al pie de cada rampa hay una barrera que frena sólo a los enemigos (capa 6): **las lomas
+  son sitios tranquilos y el combate sigue abajo.** Un mirador, un cofre o un secreto
+  encajan arriba; un campamento, abajo.
+- Cada loma se registra en `Ground` desde el constructor del lugar. La cubre
+  `tests/test_ground.gd`.
+
+**Niveles en el mismo plano** (la cueva): galería alta y cámara honda separadas por paredes
+y una sima, y se cambia de nivel trepando por raíces con un fundido. Es la decisión
+«Verticalidad sin alturas reales» de docs/REGION1.md (v0.49.0), anterior a `Ground`.
+
+## Lo que comprueba la máquina
+
+`tools/region/layout_check.gd` recorre el mapa en una rejilla de 1 m desde el portal (lo
+ejecuta `tests/test_forest_layout.gd`):
+
+- Todo lo que importa se alcanza andando sin cruzar río, acantilados ni raíces, **con los
+  atajos cerrados**.
+- Cada atajo ahorra al menos 40 m, se abre sólo desde su lado bueno y abierto une sus dos
+  lados.
+- Lo que guarda un paso del cántaro sólo se alcanza con su raíz; su semillero, sin ella.
+- Ningún camino atraviesa un obstáculo.
+
+Saca la planta antes y después de cambiar el trazado; lo que no se alcanza sale en rojo:
+
+```bash
+/Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s res://tools/region/layout_map.gd -- --out .preview/layout.png
+```
+
+## Ritmo: cada cosa nueva mueve las cuentas
+
+| Cuenta | Herramienta | Lo que exigen los tests |
+|---|---|---|
+| Experiencia por tramos | `tools/region/xp_budget.gd` | nivel 8–9 al salir del bosque y 10–12 al acabar la región |
+| Duración | `tools/region/time_budget.gd` | entre 2 y 3 h toda la región |
+| Oro que entra y en qué se va | `tools/region/gold_budget.gd -- [pasadas]` | informe |
+| Dificultad de cada campamento | `tools/balance/camp_bot.gd` | informe |
+| Jefes | `tools/balance/boss_duel.gd` | informe |
+
+La cabecera de cada script dice su comando. Un campamento, un cofre, una misión o un
+atajo nuevos cambian esas cifras: vuelve a pasar las herramientas y pon al día las tablas
+de docs/REGION1.md.
+
+## Navegación
+
+- **Flecha de objetivo** (`ObjectiveArrow`): apunta al paso de la misión seguida; si está
+  en otro lugar, a la puerta que lleva allí. Se oculta a menos de 4 m y en interiores, así
+  que dentro de un interior la sala guía sola (luz, forma, puertas).
+- **Marcas:** un `MinimapMarker` hijo del objeto, con su `kind`. Esquirlas y cofres
+  escondidos aparecen al pasar cerca; los secretos no se marcan.
+- **Sin misión en curso**, el objetivo de pantalla lo decide `Main.idle_objective()`.
+- Para ver el mapa grande con tu cambio: `capture_place.gd -- forest x,z nombre --map`.
+
+## Pide permiso antes
+
+- Otras regiones jugables, misiones diarias y el resto de docs/PENDING.md se construyen
+  sólo cuando el usuario lo pide expresamente.
+- Cambios de fondo en mecánicas, combate, narrativa o progresión, y quitar contenido:
+  propón primero y espera respuesta.
+- La revelación global de la historia avanza a su ritmo (docs/STORY.md §5): el trazado y
+  los textos de una región cuentan sólo lo suyo.
+
+## Antes de terminar
+
+- [ ] Planta (`layout_map`) de antes y de después, y captura del sitio con
+      `capture_place.gd`, enseñadas al usuario.
+- [ ] `tests/run_tests.gd` (cubre `test_forest_layout`, `test_region`, `test_ground`,
+      `test_story` y `test_world_regions`) y la prueba del juego.
+- [ ] Cuentas de experiencia, duración y oro pasadas de nuevo si añadiste o quitaste
+      contenido.
+- [ ] docs/REGION1.md al día: tabla del mapa, atajos, campamentos y cifras.

@@ -1,6 +1,6 @@
 ---
 name: brilloria-art
-description: Guía de estilo y bucle de trabajo para diseñar o retocar el arte 3D de Brilloria (Project Aether) en Godot. Úsalo siempre que vayas a crear o cambiar un arma, una prenda o armadura, un enemigo, un PNJ, un personaje, un objeto del escenario o sus colores y materiales (scripts/visuals/, scripts/world/, Wardrobe, HeroModel, resources/weapons, resources/items/armor, resources/enemies), aunque no se diga «diseño» ni «arte».
+description: Guía de estilo y bucle de trabajo para diseñar o retocar lo que tiene silueta propia en Brilloria (Project Aether, Godot) - el héroe, armas, prendas y armaduras, adornos de conjunto, enemigos, jefes y PNJ, con sus colores y materiales. Úsalo siempre que vayas a crear o cambiar uno de ellos (scripts/visuals/, HeroModel, Wardrobe, ToonMaterials, resources/weapons, resources/items/armor, resources/enemies, tools/sculta/), aunque no se diga «diseño» ni «arte». Para el escenario (suelo, agua, vegetación, rocas, luz de la zona) usa brilloria-environment-art; para partículas, tajos y brillos de habilidad, brilloria-vfx; para pantallas e iconos de interfaz, brilloria-ui-ux; para el coste en el móvil, brilloria-android-performance.
 ---
 
 # Arte de Brilloria
@@ -15,9 +15,11 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
    tools/godot_bg.sh --path . -s res://tools/preview/render_preview.gd -- <qué> [id] [opciones]
    ```
    `<qué>`: `hero [aspecto]`, `weapon <variant_id|all>`, `armor <id,id…>`, `enemy <id|all>`,
-   `npc <bram|rama|pip|sefi|all>`, `node <res://….gd|.tscn>` (un modelo nuevo antes de
-   meterlo en una escena). Opciones: `--weapon`, `--armor`, `--quality 0-5`, `--anim <clip>`,
-   `--time <s>`, `--female`, `--look <aspecto>`, `--cell <px>`, `--out <carpeta>`.
+   `npc <id>` (bram, rama, sefi, brezo, tilo, cano, tamsa), `node <res://….gd|.tscn|.glb>`
+   (un modelo nuevo antes de meterlo en una escena). Opciones: `--weapon`, `--armor`,
+   `--quality 0-5`, `--anim <clip>`, `--time <s>`, `--female`, `--look <aspecto>`, `--leader`
+   (enemigo como jefe de grupo), `--cell <px>`, `--out <carpeta>`; la cabecera del script las
+   lista todas.
    Sin `--headless` (no dibujaría). `tools/godot_bg.sh` es el binario de Godot en segundo
    plano: la ventana se abre minimizada y no quita el foco a quien esté usando el Mac.
 2. Lee el PNG con Read (`.preview/<nombre>.png`). Fila 1: frente, 3/4, perfil, espalda y
@@ -55,6 +57,13 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   `resources/items/armor/` con un `look` existente y un `dye` propio. Un aspecto nuevo de
   verdad necesita mallas con *skin* sobre `Rig_Medium`: no se hace con primitivas.
   Collar y anillo los dibuja `HeroModel._add_trinkets()`.
+- **Adornos de conjunto avanzado** (v1.0): la silueta propia de un conjunto la da un adorno
+  rígido colgado de un hueso, hecho en Sculta (`sh tools/sculta/build.sh <id> armor` →
+  `assets/armor/<id>.glb`, nombrado en `ArmorData.ornament`). Sólo en casco y pechera. Cada
+  pieza se pinta por el prefijo de su nombre (`Base`, `Dark`, `Trim`, `Glow`, `Leaf`,
+  `Gold`) y los dos adornos de un conjunto suman como mucho 600 triángulos
+  (`tests/test_advanced_sets.gd`). Ejes, medidas y prefijos, en docs/ASSETS.md («Adornos de
+  armadura hechos en Sculta»).
   Las de **conjunto** van a dos tonos: `ArmorData.trim` (ribete: cuero, correas y capa),
   `glow` (el ribete brilla; sólo conjuntos avanzados), `true_dye` (el tinte sale del color
   exacto) y `cape`. Para darles **silueta propia**, un adorno rígido en casco o pechera
@@ -67,8 +76,11 @@ móvil Android. Todo lo que diseñes tiene que leerse en una silueta de unos 100
   `get_meshes()`, `flash(color, duración)` y `set_overlay(material)`. Colores en
   `EnemyData.body_color` / `accent_color`; tamaño en `model_scale`. Si es una variante,
   reutiliza un modelo con `shape` (`BeastModel.Shape`) o con otros colores antes de crear
-  uno nuevo.
-- **PNJ y escenario**: `scripts/visuals/*_model.gd` y `scripts/world/` (`PropFactory`).
+  uno nuevo. Al acabar de montarlo, funde las piezas como hace `BeastModel`
+  (`ModelMerger.merge(…, true)` y `ModelMerger.rig`): una malla por pivote y material en
+  lugar de una llamada de dibujo por pieza. Lo exige `tests/test_performance.gd`.
+- **PNJ**: `scripts/visuals/*_model.gd`. El escenario (`scripts/world/`, `PropFactory`) es
+  cosa de brilloria-environment-art.
 
 Para todos: mira hacia **+Z** y tiene el pivote en el suelo (escalar en Y aplasta sin
 hundir). Las piezas se colocan con un `_part(...)` local, con `cast_shadow = OFF`. Bajo
@@ -113,8 +125,11 @@ Los materiales se cachean por parámetros: reutiliza colores exactos, no variaci
 
 ## Presupuesto (gama media Android, docs/ASSETS.md)
 
-- Enemigo: ≤ 1 500 triángulos. Héroe: ≤ 3 000 (el héroe KayKit ya está en ~9 000: no lo
-  empeores). Escena: ≤ 100 000 triángulos y ≤ 150 llamadas de dibujo.
+- Enemigo: ≤ 1 500 triángulos. Héroe: ≤ 3 000, que el personaje KayKit ya supera: en la
+  hoja de vista previa mide entre 6 350 y 9 900 según el conjunto, y en el juego se cambia
+  por una versión ligera (`HeroModel.lite_mesh`, docs/AUDIT_V1.md §28). Que no suba.
+  Escena: ≤ 100 000 triángulos y ≤ 150 llamadas de dibujo. Cómo medirlo dentro del juego:
+  brilloria-android-performance.
 - Primitivas con pocos segmentos: cilindros de 6–8, esferas de 8–14 y cápsulas de 8–16
   `radial_segments`. Sólo lo grande y curvo lleva más.
 - Cada malla es al menos una llamada de dibujo y su contorno otra: mejor menos piezas
