@@ -163,6 +163,12 @@ func prepare() -> void:
 		[_flat(RegionOne.THORN_POCKET), 5.0],
 		[_flat(RegionOne.PLAZA_PORTAL), 5.0],
 	]
+	# v1.2 · Santuarios de reto: el círculo de los de combate y cada luz de la senda, sin árboles.
+	for id: StringName in Shrines.SHRINES:
+		var shrine: Dictionary = Shrines.SHRINES[id]
+		_avoid.append([_flat(shrine["at"]), Shrines.ARENA_RADIUS + 1.5 if shrine.has("waves") else 4.5])
+	for mark: Vector3 in Shrines.SHRINES[&"path"]["marks"]:
+		_avoid.append([_flat(mark), 3.0])
 	for fig in RegionOne.FIGS:
 		_avoid.append([_flat(fig), 4.5])
 	for hill in ForestLayout.hills():

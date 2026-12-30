@@ -73,6 +73,7 @@ var depths: CaveDepths
 ## Secundarias de la v0.60.0 en el exterior (canal, miradores y Prueba de la Penumbra).
 var side_quests: SideQuests
 var shard_trials: ShardTrials
+var shrines: Shrines
 ## v0.82.0: el Draco semanal (la boca de la Hondonada, la misión y el combate).
 var dragon_lair: DragonLair
 
@@ -129,6 +130,8 @@ func setup(main_node: Node) -> void:
 	_place_shards()
 	shard_trials = ShardTrials.new(self)
 	shard_trials.setup()
+	shrines = Shrines.new(self)
+	shrines.setup()
 	_refresh_chests(false)
 	story.quest_started.connect(_on_quest_started)
 	story.changed.connect(refresh)
@@ -426,6 +429,8 @@ func _process(delta: float) -> void:
 		side_quests.process(delta)
 	if shard_trials:
 		shard_trials.process(delta)
+	if shrines:
+		shrines.process(delta)
 	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()

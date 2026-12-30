@@ -144,6 +144,25 @@ func win_trial(id: StringName) -> bool:
 	return true
 
 
+## v1.2 (Shrines): santuario de reto superado alguna vez.
+func shrine_done(id: StringName) -> bool:
+	return _is("r1_shrine_%s" % id)
+
+
+func win_shrine(id: StringName) -> bool:
+	if shrine_done(id):
+		return false
+	_set_true("r1_shrine_%s" % id)
+	return true
+
+
+func shrines_done() -> int:
+	var total := 0
+	for id: StringName in Shrines.SHRINES:
+		total += int(shrine_done(id))
+	return total
+
+
 ## Esquirlas ya encajadas en el marco del Espejo del Alba.
 func mirror_placed() -> int:
 	return clampi(int(story.flag("r1_mirror", 0)), 0, RegionOne.SHARDS.size())
@@ -203,6 +222,8 @@ func condition_met(condition: StringName) -> bool:
 			return is_fig_restored(int(String(condition).right(1)))
 	if String(condition).begins_with("look_"):
 		return _is("r1_%s" % condition)
+	if String(condition).begins_with("shrine_"):
+		return shrine_done(StringName(String(condition).trim_prefix("shrine_")))
 	if String(condition).begins_with("ch_"):
 		return challenge_done(StringName(String(condition).substr(3)))
 	if String(condition).begins_with("sd_"):

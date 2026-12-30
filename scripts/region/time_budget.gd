@@ -20,6 +20,7 @@ const CHEST := 0.15
 ## hay que llevarlas al marco (MIRROR: los viajes a la aldea y la Cámara del Alba).
 const SHARD := 1.6
 const MIRROR := 4.0
+const SHRINE := 3.0
 const SECRET := 0.5
 const QUEST := 0.6
 const PUZZLE := 2.5
@@ -86,6 +87,8 @@ static func stages() -> Array:
 	late += LOOKOUT * SideQuests.LOOKOUTS.size()
 	late += WAVE * SideQuests.DUSK_WAVES.size() * 1.5
 	late += CHEST * (SideQuests.LOOKOUTS.size() + 2)
+	# v1.2 · Santuarios de reto (Shrines): llegar, un par de intentos y su cofre.
+	late += SHRINE * Shrines.SHRINES.size()
 	var result := [["Prólogo", PROLOGUE]]
 	for stage: Array in [["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap], ["Secundarias y la Prueba", late]]:
 		result.append([stage[0], float(stage[1]) * (1.0 + OVERHEAD)])

@@ -252,6 +252,22 @@ func test_achievements_titles_and_shard_bonus() -> void:
 	for id: StringName in RegionOne.SHARDS:
 		assert_true(DawnMirror.riddle(id) != "" and DawnMirror.echo(id) != "", "%s tiene acertijo y eco" % id)
 		assert_false(String(RegionOne.SHARDS[id][3]).to_lower() in DawnMirror.riddle(id).to_lower(), "el acertijo de %s no dice el nombre del sitio" % id)
+	# v1.2 · Santuarios de reto: logro, cofre y título de los tres.
+	var shrine_state := RegionState.new(hero.story)
+	for id: StringName in Shrines.SHRINES:
+		assert_true(GemRewards.ACHIEVEMENTS.has(Shrines.achievement(id)) and RegionOne.CHESTS.has(Shrines.chest(id)), "el santuario %s tiene logro y cofre" % id)
+		assert_false(shrine_state.chest_available(Shrines.chest(id)), "su cofre espera al reto")
+		assert_true(shrine_state.win_shrine(id) and not shrine_state.win_shrine(id), "se gana una vez")
+		assert_true(shrine_state.chest_available(Shrines.chest(id)))
+		var data: Dictionary = Shrines.SHRINES[id]
+		assert_true((RegionOne.CHESTS[Shrines.chest(id)][2] as Vector3).distance_to(data["at"]) < 4.0, "y está junto al altar")
+	assert_eq(shrine_state.shrines_done(), 3)
+	var course: Array = Shrines.SHRINES[&"path"]["marks"]
+	var length := (course[0] as Vector3).distance_to(Shrines.SHRINES[&"path"]["at"])
+	for k in course.size() - 1:
+		length += (course[k] as Vector3).distance_to(course[k + 1])
+	var straight := length / StatBlock.new().move_speed
+	assert_true(straight < float(Shrines.SHRINES[&"path"]["limit"]) and straight > float(Shrines.SHRINES[&"path"]["limit"]) * 0.55, "la senda se puede acabar en línea recta, sin sobrar (%.1f s de %d)" % [straight, int(Shrines.SHRINES[&"path"]["limit"])])
 	for id: StringName in DawnMirror.TRIALS:
 		assert_true(RegionOne.SHARDS.has(id) and RegionOne.SHARDS[id][0] == RegionOne.FOREST, "la prueba de %s es del bosque" % id)
 
@@ -265,7 +281,7 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 365, "logros 240 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10; v0.60.0: la Prueba de la Penumbra sólo da título; v1.2: el Espejo del Alba da 20 + 30 + 60 en lugar de 40)")
+	assert_eq(total, 380, "logros 255 (v1.2: tres santuarios de 5) + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10; v0.60.0: la Prueba de la Penumbra sólo da título; v1.2: el Espejo del Alba da 20 + 30 + 60 en lugar de 40)")
 	var magic := ChestCatalog.get_default().find(&"magic")
 	# v1.2: el tope sube de diez a trece cofres mágicos: 70 gemas más, todas del Espejo.
 	assert_true(total < magic.cost_gems * 13, "no da ni para trece cofres mágicos")

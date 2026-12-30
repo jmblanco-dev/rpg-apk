@@ -1909,6 +1909,9 @@ func _build_barriers() -> void:
 	for bramble: Array in ForestLayout.BRAMBLES:
 		var at: Vector2 = bramble[0]
 		_add_thorns(Vector3(at.x, 0, at.y), bramble[1])
+	# v1.2: las espinas del Santuario de la senda (Shrines.THORNS).
+	for patch: Array in Shrines.THORNS:
+		_add_thorns(patch[0], patch[1])
 	for id: StringName in ForestLayout.SHORTCUTS:
 		var gate := ShortcutGate.new()
 		gate.name = "Shortcut_%s" % id

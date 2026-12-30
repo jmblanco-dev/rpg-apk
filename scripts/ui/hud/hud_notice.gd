@@ -47,6 +47,30 @@ func show_notice(kicker: String, text: String, color: Color = UiStyle.GOLD, dura
 	set_process(true)
 
 
+## v1.2 (Shrines): un aviso que se queda puesto y cambia de texto en su sitio (el reloj de
+## un santuario), hasta `release()`. Pasa por delante de la cola.
+var _held := false
+
+
+func hold(kicker: String, text: String, color: Color = UiStyle.GOLD) -> void:
+	if not _held:
+		_age = 0.0
+	_held = true
+	_kicker = kicker
+	_text = text
+	_color = color
+	_duration = 1.0e6
+	set_process(true)
+	queue_redraw()
+
+
+func release() -> void:
+	if not _held:
+		return
+	_held = false
+	_duration = maxf(_age - SLIDE, 0.01)
+
+
 func is_showing() -> bool:
 	return _duration > 0.0 and _age < _duration + SLIDE * 2.0
 

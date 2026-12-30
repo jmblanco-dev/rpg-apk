@@ -1046,6 +1046,51 @@ func _check_forest() -> void:
 	await _frames(2)
 	_check(region.state.mirror_placed() == 4 and player.progression.wallet.gems() == gems + 20 and absf(player.stats.get_value(Stat.MAX_HEALTH) - frame_health * 1.05) < 1.0, "cuatro esquirlas en el marco: 20 gemas y +5 %% de vida")
 	_check(region.mirror_frame != null and not region.dawn_hatch.visible, "la bajada a la Cámara del Alba sigue cerrada")
+	# v1.2 · Santuarios de reto: la senda (siete luces), el temple (se falla al cuarto golpe)
+	# y el tiempo (tres oleadas).
+	var shrines := region.shrines
+	var path_altar := shrines.altars[&"path"] as Interactable
+	gems = player.progression.wallet.gems()
+	player.global_position = path_altar.global_position + Vector3(0.6, 0, 0.6)
+	await _frames(2)
+	path_altar.interact(player)
+	await _frames(2)
+	_check(shrines.running == &"path" and region.hud.notice.is_showing(), "el Santuario de la senda arranca y enseña su reloj")
+	for mark: Vector3 in Shrines.SHRINES[&"path"]["marks"]:
+		player.global_position = mark + Vector3(0.3, 0, 0.3)
+		await _frames(3)
+	_check(shrines.running == &"" and region.state.shrine_done(&"path") and shrines.best(&"path") > 0.0, "tocadas las siete luces se supera y guarda la marca [%.1f s]" % shrines.best(&"path"))
+	_check(player.progression.wallet.gems() == gems + 5 and region._chests.has(&"r_shrine_path"), "da 5 gemas y su cofre raro")
+	var poise_altar := shrines.altars[&"poise"] as Interactable
+	player.global_position = poise_altar.global_position + Vector3(0.6, 0, 0.6)
+	await _frames(2)
+	poise_altar.interact(player)
+	await _frames(2)
+	for _hit in 4:
+		player.health.heal(player.health.max_health)
+		player.health.take_damage(1, player.global_position)
+		await _frames(1)
+	_check(shrines.running == &"" and not region.state.shrine_done(&"poise") and poise_altar.enabled, "en el Santuario del temple el cuarto golpe deshace el reto")
+	player.health.heal(player.health.max_health)
+	var time_altar := shrines.altars[&"time"] as Interactable
+	player.global_position = time_altar.global_position + Vector3(0.6, 0, 0.6)
+	await _frames(2)
+	time_altar.interact(player)
+	var time_waves: Array = Shrines.SHRINES[&"time"]["waves"]
+	for wave in time_waves.size():
+		for _i in 240:
+			await _frames(1)
+			if shrines.wave == wave and not shrines.alive.is_empty():
+				break
+		for enemy in shrines.alive:
+			if is_instance_valid(enemy):
+				enemy.queue_free()
+	for _i in 240:
+		await _frames(1)
+		if shrines.running == &"":
+			break
+	_check(region.state.shrine_done(&"time") and region._chests.has(&"r_shrine_time") and get_nodes_in_group("enemies").filter(func(e: Node) -> bool: return e in shrines.alive).is_empty(), "el Santuario del tiempo se supera venciendo sus tres oleadas")
+	region.hud.dialogue.skip_all()
 	# Cueva: puerta, fogata, raíces y vuelta.
 	player.global_position = RegionOne.CAVE_DOOR + Vector3(1.4, 0, 0.6)
 	var forest_id := forest_main.get_instance_id()

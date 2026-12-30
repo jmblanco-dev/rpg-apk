@@ -834,7 +834,7 @@ static func reserved_points() -> Array[Vector3]:
 	list.append_array(RegionOne.CORRUPTION)
 	list.append(RegionOne.ROOT_LAIR)
 	list.append_array(RegionOne.SLUICE_GATES)
-	list.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, RegionOne.MIRROR_FRAME, RegionOne.DAWN_DOOR, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR,
+	list.append_array([RegionOne.RAMA, RegionOne.SEFI, RegionOne.SET_STONE, Shrines.SHRINES[&"time"]["at"], Shrines.SHRINES[&"poise"]["at"], Shrines.SHRINES[&"path"]["at"], RegionOne.MIRROR_FRAME, RegionOne.DAWN_DOOR, RegionOne.VERMIN_NEST, RegionOne.CAVE_DOOR,
 		RegionOne.TEMPLE_DOOR, RegionOne.LAIR_DOOR, RegionOne.THORN_POCKET, RegionOne.GREAT_DEADWOOD, RegionOne.ASH_CAIRN, RegionOne.PLAZA_PORTAL, RegionOne.SLUICE_SOURCE, RegionOne.SLUICE_WHEEL])
 	list.append_array(RegionOne.VILLAGE_HUTS)
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):

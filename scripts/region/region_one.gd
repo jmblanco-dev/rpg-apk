@@ -345,6 +345,10 @@ const CHESTS := {
 	&"c_look_ridge": [FOREST, 0, Vector3(77.6, 0.0, -31.4), Chest.COMMON, &"look_ridge"],
 	&"c_look_marsh": [FOREST, 0, Vector3(-48.4, 0.0, -12.4), Chest.COMMON, &"look_marsh"],
 	&"e_dusk": [FOREST, 0, Vector3(-86.0, 0.0, 79.0), Chest.EPIC, &"ch_f_dusk"],
+	# v1.2 · Santuarios de reto (Shrines): un cofre raro junto a cada altar, al superarlo.
+	&"r_shrine_time": [FOREST, 0, Vector3(24.6, 0.0, -26.0), Chest.RARE, &"shrine_time"],
+	&"r_shrine_poise": [FOREST, 0, Vector3(-23.4, 0.0, 16.0), Chest.RARE, &"shrine_poise"],
+	&"r_shrine_path": [FOREST, 0, Vector3(86.6, 0.0, -74.0), Chest.RARE, &"shrine_path"],
 	# Las Raíces hondas: el reto de la sala de las raíces y el corazón de raíz.
 	&"r_depths": [CAVE, 1, Vector3(-14.0, 0.0, -14.0), Chest.RARE, &"ch_c_depths"],
 	&"e_root_heart": [CAVE, 1, Vector3(15.0, 0.0, -6.0), Chest.EPIC, &""],

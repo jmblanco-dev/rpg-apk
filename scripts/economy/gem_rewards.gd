@@ -27,6 +27,11 @@ const ACHIEVEMENTS := {
 	# v1.2: el Espejo del Alba (DawnMirror): premios al encajar 4, 8 y 12 esquirlas.
 	&"r1_mirror_4": ["Encaja cuatro esquirlas en el Espejo del Alba", 20],
 	&"r1_mirror_8": ["Encaja ocho esquirlas en el Espejo del Alba", 30],
+	# v1.2: santuarios de reto (Shrines). Los tres dan un título.
+	&"r1_shrine_time": ["Supera el Santuario del tiempo", 5],
+	&"r1_shrine_poise": ["Supera el Santuario del temple", 5],
+	&"r1_shrine_path": ["Supera el Santuario de la senda", 5],
+	&"r1_shrines": ["Supera los tres santuarios del bosque", 0],
 	&"r1_all_shards": ["Recompón el Espejo del Alba con las 12 esquirlas", 60],
 	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
 	&"r1_sluice": ["Haz girar el molino de la cascada", 10],
@@ -47,6 +52,7 @@ const TITLES := {
 	&"boss_ash_stag": "Guardián del Bosque",
 	&"r1_figs": "Amigo de las higueras",
 	&"r1_all_shards": "Quien recompuso el alba",
+	&"r1_shrines": "Peregrino de los santuarios",
 	&"r1_temple_puzzles": "Descifrador",
 	&"r1_explorer": "Caminante del bosque",
 	&"r1_dusk_trial": "Vencedor de la Penumbra",
@@ -58,6 +64,7 @@ const TITLES_FEMALE := {
 	&"boss_ash_stag": "Guardiana del Bosque",
 	&"r1_figs": "Amiga de las higueras",
 	&"r1_temple_puzzles": "Descifradora",
+	&"r1_shrines": "Peregrina de los santuarios",
 	&"r1_dusk_trial": "Vencedora de la Penumbra",
 	&"boss_sylvaryn": "Domadora de musgo",
 }

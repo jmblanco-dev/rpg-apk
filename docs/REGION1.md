@@ -464,4 +464,20 @@ templo. Es contenido opcional: la historia principal se acaba igual sin ellas. D
 
 Las presas (llama, tiempo, combate) se ven dentro de una jaula de espinas; superada la
 prueba (`r1_trial_<id>`), la jaula no vuelve. Gemas de la región: 295 → 365 (el tope de la
-prueba pasa de diez a trece cofres mágicos). Duración estimada: 191 → 209 min.
+prueba pasa de diez a trece cofres mágicos). Duración estimada: 191 → 209 min (220 con los santuarios).
+
+## Santuarios de reto (v1.2)
+
+Tres retos opcionales en claros que estaban vacíos (`Shrines`): se tocan en el altar, se
+pueden repetir y guardan la mejor marca (`r1_shrine_best_<id>`). La primera vez dan 5 gemas
+(logro), un cofre raro junto al altar (`r_shrine_<id>`) y, los tres, el título «Peregrino de
+los santuarios». Alejarse del altar o caer deshace el reto.
+
+| Santuario | Dónde | Reto |
+|---|---|---|
+| del tiempo (`time`) | (22, −24), entre el Bosque marchito y la cascada | Tres oleadas (nivel 6–8) en 80 s |
+| del temple (`poise`) | (−26, 18), al oeste del centro | Dos oleadas (nivel 7–9) recibiendo como mucho tres golpes |
+| de la senda (`path`) | (84, −72), esquina noreste | Siete luces en orden en 24 s; cuatro matas de espinas en las rectas |
+
+El decorado deja sin árboles el círculo de los dos de combate (9 m) y cada luz de la senda.
+El reloj se enseña en el aviso lateral (`HudNotice.hold`). Gemas de la región: 380.
