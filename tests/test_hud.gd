@@ -348,3 +348,14 @@ func test_very_long_objective_takes_three_lines() -> void:
 	assert_eq(" ".join(lines), text, "con todas las palabras")
 	assert_eq(tracker.size.y, QuestTracker.HEADER_HEIGHT + QuestTracker.BODY_HEIGHT + 2.0 * QuestTracker.LINE_HEIGHT, "y la placa crece con ellas")
 	tracker.free()
+
+
+## v0.99.16: la fuente va dentro del juego (Nunito, OFL), no depende del aparato.
+func test_font_is_bundled_and_covers_spanish() -> void:
+	assert_true(ResourceLoader.exists(UiStyle.FONT_FILE), "la fuente está en el proyecto")
+	assert_true(FileAccess.file_exists("res://assets/fonts/nunito/OFL.txt"), "con su licencia al lado")
+	var font := UiStyle.font() as FontVariation
+	assert_true(font != null and font.base_font is FontFile, "UiStyle usa el archivo, no una fuente del sistema")
+	var base := font.base_font as FontFile
+	for letter in "áéíóúüñÁÉÍÓÚÑ¿¡«»…·%+":
+		assert_true(base.has_char(letter.unicode_at(0)), "trae «%s»" % letter)

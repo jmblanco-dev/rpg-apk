@@ -65,17 +65,17 @@ acento) son constantes de `UiStyle`: mismo significado, mismo color.
   en líneas (`UiStyle.wrap` respeta `\n`), encoger (`fit_size`) o recortar con «…»
   (`text_fit`).
 
-## Tipografía: decisión abierta
+## Tipografía
 
-`UiStyle.font()` es una `SystemFont` (`Arial Rounded MT Bold`, `Nunito`, `Roboto`,
-`sans-serif`, peso 800): el juego no lleva fuente propia. Las capturas del Mac salen en
-Arial Rounded; un Android, según esa lista, usará Roboto. Por eso:
+`UiStyle.font()` es **Nunito** (OFL, `assets/fonts/nunito/`), variable, con peso 800 y un
+punto de engrosado (`FONT_WEIGHT`, `FONT_EMBOLDEN`). Va dentro del juego: el Mac y el móvil
+enseñan la misma letra, y la captura ya es lo que verá el jugador.
 
-- La captura no es lo que verá el jugador. Deja holgura alrededor de cada texto.
-- En los tests comprueba el texto y que cabe en su caja, no una medida exacta: la máquina
-  de integración mide con otra fuente.
-- Incluir una fuente propia (con licencia OFL) cambiaría el aspecto de todo el juego y el
-  peso de la descarga. Es decisión del usuario: pregúntale antes de añadirla.
+- Los símbolos que Nunito no trae (✕, ◆, ★…) salen de la fuente de respaldo: si usas uno
+  nuevo, míralo en captura.
+- En los tests comprueba el texto y que cabe en su caja, no una medida exacta.
+- Cambiar de fuente o de peso mueve todos los textos: repasa todas las pantallas con
+  `tools/preview/ui_sizes.gd`.
 
 ## Mirar antes de dar por hecho
 

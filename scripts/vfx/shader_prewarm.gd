@@ -69,6 +69,7 @@ func _build(hero: HeroModel, enemy_scenes: Array[PackedScene]) -> void:
 	variants.append(JudgmentSealFX.material())
 	variants.append(CombatFX.pillar_material())
 	variants.append(BurstFX.dome_material())
+	variants.append(PortalArch.veil_material())
 	for mark: CombatFX.Mark in CombatFX.Mark.values():
 		variants.append(CombatFX.mark_material(mark))
 	for style: CombatFX.Marker in CombatFX.Marker.values():

@@ -87,7 +87,7 @@ const GROTTO_DOOR := Vector3(40.0, 0.0, -86.3)
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
 const WAYPOINTS := {
-	&"village": [FOREST, Vector3(85.0, 0.0, 74.5), "Aldea de Rama", 0],
+	&"village": [FOREST, Vector3(86.4, 0.0, 70.4), "Aldea de Rama", 0],
 	&"withered": [FOREST, Vector3(28.0, 0.0, 37.5), "Bosque marchito", 0],
 	&"fig_glade": [FOREST, Vector3(-53.5, 0.0, 46.5), "Claro de la higuera", 0],
 	&"waterfall": [FOREST, Vector3(49.5, 0.0, -71.5), "Cascada gris", 0],

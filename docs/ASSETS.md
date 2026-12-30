@@ -229,6 +229,10 @@ crear su `.tres` de `HeroAppearance` y añadirlo a `HeroAppearance.PATHS`.
 | Iconos de UI | Botones, calidades | Kenney *Game Icons* / diseño propio | CC0 |
 | Sonido | Golpes, pasos, esquiva | Kenney *RPG Audio*, *Impact Sounds* | CC0 |
 
+**Fuente del juego**: Nunito (The Nunito Project Authors, github.com/googlefonts/nunito),
+variable de peso, licencia **OFL 1.1** (`assets/fonts/nunito/OFL.txt`). La carga
+`UiStyle.font()` con peso 800; es la única fuente del juego.
+
 CC0 y OFL permiten uso comercial sin atribución obligatoria. Guardar una copia de cada licencia
 junto a los recursos al incorporar un pack.
 

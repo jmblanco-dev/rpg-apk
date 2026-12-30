@@ -20,17 +20,31 @@ static var _boxes: Dictionary = {}
 const MAX_BOXES := 512
 
 
-## Fuente redondeada y gruesa del sistema, con la fuente por defecto de
-## respaldo y un engrosado extra para que se lea bien sobre el juego.
+## Fuente propia del juego (v1.0.3): Nunito, variable de peso, licencia OFL
+## (assets/fonts/nunito/OFL.txt). Antes era una fuente del sistema y cada aparato enseñaba
+## una distinta (Arial Rounded en el Mac, Roboto en Android): ahora todos ven la misma.
+const FONT_FILE := "res://assets/fonts/nunito/Nunito-wght.ttf"
+## Peso (eje «wght» de Nunito, 200–1000) y engrosado extra para leerse sobre el juego.
+const FONT_WEIGHT := 800
+const FONT_EMBOLDEN := 0.2
+
+
 static func font() -> Font:
 	if _font == null:
-		var system := SystemFont.new()
-		system.font_names = PackedStringArray(["Arial Rounded MT Bold", "Nunito", "Roboto", "sans-serif"])
-		system.font_weight = 800
-		system.fallbacks = [ThemeDB.fallback_font]
 		var variation := FontVariation.new()
-		variation.base_font = system
-		variation.variation_embolden = 0.35
+		var own := load(FONT_FILE) as Font if ResourceLoader.exists(FONT_FILE) else null
+		if own:
+			variation.base_font = own
+			variation.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): FONT_WEIGHT}
+			variation.variation_embolden = FONT_EMBOLDEN
+		else:
+			# Respaldo: sin el archivo (no debería pasar), la redondeada del sistema.
+			var system := SystemFont.new()
+			system.font_names = PackedStringArray(["Arial Rounded MT Bold", "Nunito", "Roboto", "sans-serif"])
+			system.font_weight = 800
+			variation.base_font = system
+			variation.variation_embolden = 0.35
+		variation.fallbacks = [ThemeDB.fallback_font]
 		_font = variation
 	return _font
 

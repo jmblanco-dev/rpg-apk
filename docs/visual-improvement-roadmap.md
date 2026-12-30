@@ -14,9 +14,13 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    (4.7, 4.8) siguen con sus valores de antes: miradas en movimiento en la fase 7, sin motivo para tocarlas.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: cerrada en Mac. LVL-08: las nueve salas de cada piso del templo tienen su centro marcado en
-   el suelo (novena parte de la fase 8); la luz sigue en tres. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
+   el suelo (novena parte de la fase 8); la luz sigue en tres. Fase 6: hecha en Mac; queda el tacto en un móvil (6.17). Fase 7: hecha en Mac.
    Fase 8: hecha en Mac; 8.4, 8.7 y 8.12 esperan un teléfono.
-4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
+5. Portal de viaje (v0.99.16): `PortalArch` rehecho (tarima, pilares con basa y capitel, dovelas
+   a dos tonos, clave con gema, runas y velo con remolino, `portal_veil.gdshader`); vale para el
+   altar de la Plaza, la llegada al Bosque y las Dunas. La fogata de la aldea se apartó del pie de
+   la escalinata del balcón de llegada: de (85, 74.5) a (86.4, 70.4).
+4. Fuente propia (6.18): hecha, Nunito (OFL) en `assets/fonts/nunito/`. Ya no depende del aparato.
 5. Llamadas de dibujo: molino, pelea y cascada quedaron por debajo de 150 en la fase 8 (tabla 8.1).
 6. Alturas (v1.0.2, posterior a la fase 5): la cornisa de la Cresta de 5.1–5.8 es ahora una meseta
    entera, los toboganes son escalas y sólo se pelea en el mismo nivel. Lo vigente está en
@@ -383,7 +387,7 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 | 6.15 | Transiciones | brilloria-ui-ux | Implementado (ya estaba): las once pantallas entran con un fundido de 0,12–0,15 s y se cierran al momento. Leído en el código, no visto en movimiento |
 | 6.16 | Respuesta visual al toque | brilloria-ui-ux | Implementado (ya estaba): los seis botones del HUD se hunden y sueltan un aro. Leído en el código; falta tocarlo en un móvil |
 | 6.17 | Navegación táctil | brilloria-ui-ux | Pendiente: hay que tocarlo en un móvil |
-| 6.18 | Tipografía igual en Mac y Android (necesita decisión: fuente OFL propia) | brilloria-ui-ux | Bloqueado: decisión del usuario |
+| 6.18 | Tipografía igual en Mac y Android: fuente propia, Nunito (OFL), elegida por el usuario | brilloria-ui-ux | Implementado (v0.99.16): todas las pantallas repasadas en seis tamaños en el Mac; falta verla en un móvil |
 
 Doce pantallas miradas en 16:9, 20:9 y 4:3. Los menús ya tenían buen acabado: se corrige lo que
 fallaba y no se rehace ninguno.
