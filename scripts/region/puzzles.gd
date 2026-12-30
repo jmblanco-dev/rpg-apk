@@ -235,6 +235,120 @@ class BeamPuzzle:
 		return Vector2i(direction.y, direction.x)
 
 
+## Piso 3 del templo, Sala de los reflejos (v1.1): bloques con un espejo fijo que se
+## empujan por una rejilla hasta que el rayo del cristal sale por donde está el receptor.
+## Une los bloques del piso 2 con la luz del 3: empujar es apuntar. Hay un bloque liso (corta
+## el rayo) y columnas. La palanca deshace el último empujón.
+class MirrorPuzzle:
+	extends RefCounted
+	const SIZE := Vector2i(4, 4)
+	## El rayo entra por esta celda del borde, en esta dirección.
+	const SOURCE := Vector2i(3, 0)
+	const SOURCE_DIR := Vector2i(0, 1)
+	## Y tiene que salir de la rejilla por esta celda, en esta dirección.
+	const EXIT := Vector2i(0, 3)
+	const EXIT_DIR := Vector2i(-1, 0)
+	## Bloques: celda inicial y tipo (0 espejo «/», 1 espejo «\», 2 liso).
+	const START: Array = [[Vector2i(1, 3), 1], [Vector2i(0, 1), 0], [Vector2i(3, 3), 2]]
+	const PILLARS: Array[Vector2i] = [Vector2i(1, 2)]
+	const PLAIN := 2
+
+	var blocks: Array[Vector2i] = []
+	var kinds: Array[int] = []
+	var history: Array = []
+
+	func _init() -> void:
+		reset()
+
+	func reset() -> void:
+		blocks.clear()
+		kinds.clear()
+		history.clear()
+		for entry: Array in START:
+			blocks.append(entry[0])
+			kinds.append(int(entry[1]))
+
+	func block_at(cell: Vector2i) -> int:
+		return blocks.find(cell)
+
+	func in_grid(cell: Vector2i) -> bool:
+		return cell.x >= 0 and cell.y >= 0 and cell.x < SIZE.x and cell.y < SIZE.y
+
+	func is_free(cell: Vector2i) -> bool:
+		return in_grid(cell) and not cell in PILLARS and block_at(cell) < 0
+
+	func push(index: int, direction: Vector2i) -> bool:
+		if index < 0 or index >= blocks.size() or is_solved():
+			return false
+		if absi(direction.x) + absi(direction.y) != 1 or not is_free(blocks[index] + direction):
+			return false
+		history.append(blocks.duplicate())
+		blocks[index] += direction
+		return true
+
+	func undo() -> bool:
+		if history.is_empty() or is_solved():
+			return false
+		blocks.assign(history.pop_back())
+		return true
+
+	## Celdas que recorre el rayo, en orden. `out` (si se pasa) recibe en [0] la celda y en
+	## [1] la dirección con la que sale de la rejilla, si sale.
+	func path(out: Array = []) -> Array[Vector2i]:
+		var cells: Array[Vector2i] = []
+		var cell := SOURCE
+		var direction := SOURCE_DIR
+		for _step in SIZE.x * SIZE.y * 2:
+			if not in_grid(cell):
+				out.append(cell - direction)
+				out.append(direction)
+				break
+			if cell in PILLARS:
+				break
+			cells.append(cell)
+			var block := block_at(cell)
+			if block >= 0:
+				if kinds[block] == PLAIN:
+					break
+				direction = BeamPuzzle._reflect(direction, kinds[block])
+			cell += direction
+		return cells
+
+	func is_solved() -> bool:
+		var out: Array = []
+		path(out)
+		return out.size() == 2 and out[0] == EXIT and out[1] == EXIT_DIR
+
+	## Los empujones [bloque, dirección] más cortos que lo resuelven desde como está.
+	func solution() -> Array:
+		var start := blocks.duplicate()
+		var seen := {str(start): true}
+		var queue: Array = [[start, []]]
+		var found: Array = []
+		var solved := false
+		while not queue.is_empty() and not solved:
+			var entry: Array = queue.pop_front()
+			blocks.assign(entry[0])
+			if is_solved():
+				found = entry[1]
+				solved = true
+				break
+			for i in blocks.size():
+				for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					if not is_free(blocks[i] + direction):
+						continue
+					var next: Array = (entry[0] as Array).duplicate()
+					next[i] = next[i] + direction
+					if seen.has(str(next)):
+						continue
+					seen[str(next)] = true
+					var steps: Array = (entry[1] as Array).duplicate()
+					steps.append([i, direction])
+					queue.append([next, steps])
+		blocks.assign(start)
+		return found
+
+
 ## Cascada gris: el agua baja por un canal que pasa por tres compuertas antes de llegar a
 ## la rueda del molino viejo; al girar, abre el hueco tras la cascada. Cada palanca mueve
 ## su compuerta y la siguiente (van unidas por la misma viga), así que no basta con abrir
@@ -291,7 +405,7 @@ class SluicePuzzle:
 class Hints:
 	extends RefCounted
 	## Intentos fallidos por pista: la 1.ª llega a STEP, la 2.ª a 2·STEP y la 3.ª a 3·STEP.
-	const STEP := {&"torches": 2, &"blocks": 2, &"beam": 8, &"sluice": 4}
+	const STEP := {&"torches": 2, &"blocks": 2, &"beam": 8, &"sluice": 4, &"mirrors": 8}
 	const TEXT := {
 		&"torches": [
 			"Los pebeteros tienen símbolos… ¿No había unos iguales en el friso de la sala de los guardianes? Contaba algo, como un cuento.",
@@ -307,6 +421,11 @@ class Hints:
 			"Sigue la luz desde el tragaluz: cada disco la desvía. Y fíjate en las barras de bronce: unen dos discos.",
 			"Los surcos del suelo marcan dónde empezaba y dónde acababa la luz. La luz baja en zigzag por el medio de la sala.",
 			"",  # La última se calcula (RegionDirector): qué discos girar, y brillan.
+		],
+		&"mirrors": [
+			"El rayo del cristal rebota en los bloques con espejo. El bloque liso lo corta: apártalo o úsalo de tope.",
+			"El rayo tiene que salir por la boca de bronce del muro. Mira hacia dónde lo manda cada espejo: uno gira a un lado y el otro al contrario.",
+			"",  # La última se calcula (TempleSapPlay): el siguiente empujón.
 		],
 		&"sluice": [
 			"Mira bien: cada palanca mueve su compuerta… y la siguiente.",

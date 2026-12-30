@@ -38,7 +38,6 @@ func _ready() -> void:
 	add_to_group(&"enemies")
 	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	# v0.85.0: no suben a las lomas (barrera al pie de cada rampa, Ground).
-	set_collision_mask_value(Ground.ENEMY_BARRIER_LAYER, true)
 	health.setup(data.max_health)
 	health.died.connect(_on_died)
 	if model.has_method("apply_data"):

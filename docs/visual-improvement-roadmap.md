@@ -17,7 +17,10 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    el suelo (novena parte de la fase 8); la luz sigue en tres. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
    Fase 8: hecha en Mac; 8.4, 8.7 y 8.12 esperan un teléfono.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
-5. El molino (163), la pelea de cinco (159) y la cascada (158) siguen por encima de 150 llamadas.
+5. Llamadas de dibujo: molino, pelea y cascada quedaron por debajo de 150 en la fase 8 (tabla 8.1).
+6. Alturas (v1.0.2, posterior a la fase 5): la cornisa de la Cresta de 5.1–5.8 es ahora una meseta
+   entera, los toboganes son escalas y sólo se pelea en el mismo nivel. Lo vigente está en
+   «Alturas» de docs/REGION1.md; lo que sigue en la fase 5 es el registro de entonces.
 
 Las fases 1 y 2 están en el commit `32ccd81`; 2.9, 2.10 y 3.6–3.8, en `f14a5a4`. El resto de la fase 3, en `7244146`. La primera parte de la fase 4, en `45c0266`; la segunda, en `e643981`. Antes de seguir: `git status`, pruebas unitarias y prueba del juego (AGENTS.md).
 

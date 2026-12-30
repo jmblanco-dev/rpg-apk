@@ -145,6 +145,23 @@ func _run() -> void:
 	_check(climbed, "el enemigo llega arriba tras el héroe (y = %.1f)" % (wolf.global_position.y if is_instance_valid(wolf) else -1.0))
 	_player.health.invulnerable = false
 
+	print("2b · En la escalinata se pelea, también con habilidades de área")
+	wolf = _nearest_enemy(head)
+	if wolf:
+		var mid := south.get_center()
+		_place(Vector3(mid.x, 0, mid.y - 0.9))
+		wolf.global_position = Ground.on(Vector3(mid.x + 0.4, 0, mid.y + 0.9))
+		await physics_frame
+		_check(absf(_player.global_position.y - wolf.global_position.y) > 0.5, "los dos en peldaños distintos (%.1f y %.1f)" % [_player.global_position.y, wolf.global_position.y])
+		_check(_player.combat.enemies_in_radius(_player.global_position, 3.0).has(wolf), "un área del héroe lo alcanza")
+		_check(_player.combat.deal_damage(wolf, 1.0, 0.0, _player.global_position) > 0, "y un golpe también")
+		# Del pie de la escalinata al llano de arriba, con toda la subida en medio, no.
+		_place(foot)
+		wolf.global_position = Ground.on(head)
+		await physics_frame
+		_check(not _player.combat.enemies_in_radius(_player.global_position, 12.0).has(wolf), "del pie a lo alto, un área grande no llega")
+		_unpause()
+
 	print("3 · La escala")
 	var ladder: Ladder = null
 	for node in get_nodes_in_group(Ladder.GROUP):

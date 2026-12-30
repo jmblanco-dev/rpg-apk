@@ -179,9 +179,14 @@ func _run() -> void:
 		GameSession.progression.profile.boss_kills["ash_stag"] = 1
 		story.profile.story["done"]["r1_dragon"] = true
 	# --flag NOMBRE (repetible): pone esa bandera de la historia (r1_puzzle_sluice…).
+	# Con NOMBRE=valor, ese valor (entero, o texto si no lo es): r1_sap=1, r1_live_root=sp_store.
 	for k in args.size() - 1:
 		if args[k] == "--flag":
-			story.set_flag(args[k + 1], true)
+			var pair := args[k + 1].split("=")
+			if pair.size() == 2:
+				story.set_flag(pair[0], int(pair[1]) if pair[1].is_valid_int() else pair[1])
+			else:
+				story.set_flag(args[k + 1], true)
 	# --floor N: piso del templo en el que se aparece.
 	var floor_at := args.find("--floor")
 	if floor_at >= 0 and floor_at + 1 < args.size():

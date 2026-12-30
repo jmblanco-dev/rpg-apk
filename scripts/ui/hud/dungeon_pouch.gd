@@ -4,7 +4,9 @@ extends Control
 ## (con su número), llave grande, mapa y brújula; lo que aún no tienes sale apagado. Lo
 ## que se acaba de conseguir da un pequeño salto para que se note.
 
-const SIZE := Vector2(250, 50)
+const SIZE := Vector2(292, 50)
+## v1.1: color de la savia en el medidor de nivel (tres barras, una por piso).
+const SAP := Color(0.45, 0.9, 0.5)
 const SLOT := 46.0
 const POP := 0.45
 const ITEMS: Array[StringName] = [&"key", &"big_key", &"map", &"compass"]
@@ -29,10 +31,17 @@ func set_state(next: Dictionary) -> void:
 		for item in ITEMS:
 			if _value(next, item) > _value(state, item):
 				_pop[item] = 0.0
+		if sap_level(next) != sap_level(state):
+			_pop[&"sap"] = 0.0
 	state = next.duplicate()
 	visible = true
 	set_process(not _pop.is_empty())
 	queue_redraw()
+
+
+## Hasta qué piso llega la savia (0–3).
+static func sap_level(from: Dictionary) -> int:
+	return int(from.get("sap", TempleSap.FULL))
 
 
 func has_item(item: StringName) -> bool:
@@ -76,4 +85,13 @@ func _draw() -> void:
 		UiIcons.draw(_batch, item, center + (Vector2(-6, 0) if item == &"key" else Vector2.ZERO), 14.0 * grow, color)
 		if item == &"key":
 			UiStyle.text(_batch, center + Vector2(4, 9), "%d" % _value(state, item), 20, Color.WHITE if owned else Color(0.6, 0.6, 0.7), HORIZONTAL_ALIGNMENT_LEFT, 30.0, 5)
+	# Nivel de la savia: tres barras, la de abajo es el piso 1.
+	var level := sap_level(state)
+	var grow_sap := 1.0 + (sin(clampf(_pop[&"sap"] / POP, 0.0, 1.0) * PI) * 0.3 if _pop.has(&"sap") else 0.0)
+	var origin := Vector2(SIZE.x - 34.0, SIZE.y * 0.5)
+	for floor_ in 3:
+		var bar := Vector2(20.0, 8.0) * grow_sap
+		var at := origin + Vector2(-bar.x * 0.5, (1 - floor_) * 11.0 * grow_sap - bar.y * 0.5)
+		_batch.draw_rect(Rect2(at - Vector2(1.5, 1.5), bar + Vector2(3, 3)), UiStyle.INK)
+		_batch.draw_rect(Rect2(at, bar), SAP if floor_ < level else Color(0.3, 0.3, 0.36))
 	_batch.flush()

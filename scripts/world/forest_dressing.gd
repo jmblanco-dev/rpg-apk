@@ -86,25 +86,21 @@ static func build(forest: ForestBuilder) -> void:
 
 # --- Lo alto de la cascada -----------------------------------------------------------------
 
-## El sendero del molinero: unas losas gastadas desde detrás del molino hasta el pie de la
-## escalera, y un poste con una cuerda y un saco (alguien subía por aquí).
+## El sendero del molinero (v1.0.2): unas losas gastadas en el rellano del molino, desde lo
+## alto de su escalinata hasta el pie de la escala, y un poste con una cuerda y un saco
+## (alguien subía por aquí). Todo cae en el rellano: el lote lo sube a su altura.
 static func _miller_path(forest: ForestBuilder) -> void:
-	var foot := Vector2(ForestLayout.MILLER_STAIR_X, ForestLayout.FALLS_TOP.end.y + 3.8)
-	var start := Vector2(32.6, -82.0)
-	for k in 5:
-		var at := start.lerp(foot, k / 4.0)
-		forest._put(PropFactory.flagstone(), Vector3(at.x + sin(k * 2.1) * 0.2, 0.04, at.y), Vector3(0.62, 0.02, 0.48), forest._vary(Color(0.6, 0.53, 0.42), 0.04), k * 0.9, false)
-	var post := Vector3(foot.x - 1.4, 0, foot.y + 0.2)
+	var landing := ForestLayout.MILL_LANDING
+	var foot := Vector2(ForestLayout.MILLER_STAIR_X, landing.position.y + 1.9)
+	var start := Vector2(31.6, landing.end.y - 0.6)
+	for k in 4:
+		var at := start.lerp(foot, k / 3.0)
+		forest._put(PropFactory.flagstone(), Vector3(at.x + sin(k * 2.1) * 0.2, 0.09, at.y), Vector3(0.62, 0.02, 0.48), forest._vary(Color(0.6, 0.53, 0.42), 0.04), k * 0.9, false)
+	var post := Vector3(landing.end.x - 1.0, 0, landing.position.y + 1.4)
 	forest._put(PropFactory.trunk(), post + Vector3(0, 0.7, 0), Vector3(0.09, 1.4, 0.09), WOOD_DARK)
-	forest._put(PropFactory.box(), post + Vector3(0.2, 1.2, 0), Vector3(0.42, 0.06, 0.06), WOOD_DARK, 0.0, false)
-	forest._put(PropFactory.blob_lite(1, 0.2), post + Vector3(0.36, 0.95, 0), Vector3(0.2, 0.26, 0.18), Color(0.82, 0.74, 0.56), 0.4, false)
+	forest._put(PropFactory.box(), post + Vector3(-0.2, 1.2, 0), Vector3(0.42, 0.06, 0.06), WOOD_DARK, 0.0, false)
+	forest._put(PropFactory.blob_lite(1, 0.2), post + Vector3(-0.36, 0.95, 0), Vector3(0.2, 0.26, 0.18), Color(0.82, 0.74, 0.56), 0.4, false)
 	forest._add_obstacle(post, 0.25, 2.0)
-	# Cuerda de pasamanos a lo largo de la escalera (lado oeste).
-	var stair_west := ForestLayout.MILLER_STAIR_X - 1.0
-	for k in 3:
-		var z := foot.y - k * 1.6
-		var y := ForestLayout.FALLS_TOP_HEIGHT * clampf((foot.y - z) / 3.6, 0.0, 1.0)
-		forest._put(PropFactory.trunk(), Vector3(stair_west, y + 0.45, z), Vector3(0.06, 0.9, 0.06), WOOD_DARK, 0.0, false)
 
 
 ## Lo alto: un banco de piedra que mira al valle, un mojón de piedras y la hondonada del

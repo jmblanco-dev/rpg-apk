@@ -245,7 +245,7 @@ func refresh_map() -> void:
 	for cell: Vector2i in TempleLayout.ROOMS.get(_floor(), {}):
 		if state.is_room_seen(_floor(), cell):
 			seen[cell] = true
-	temple.map_state = {"seen": seen, "map": state.has_temple_map(), "compass": state.has_compass(), "keys": state.small_keys(), "big": state.has_big_key()}
+	temple.map_state = {"seen": seen, "map": state.has_temple_map(), "compass": state.has_compass(), "keys": state.small_keys(), "big": state.has_big_key(), "sap": state.sap_level()}
 	director.hud.set_dungeon_pouch(temple.map_state)
 	for id: StringName in director._chests:
 		var chest: RegionChest = director._chests[id]

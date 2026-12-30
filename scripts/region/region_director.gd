@@ -64,6 +64,8 @@ var _at_base := false
 var extras: ForestExtras
 ## Llaves, puertas, salas de reto y mapa del templo (v0.55.0).
 var temple_rooms: TempleRooms
+## v1.1: la savia del templo (TempleSapPlay).
+var sap_play: TempleSapPlay
 ## El Cántaro de savia (v0.56.0): su botón, regar semilleros y atar enemigos.
 var sap_jug: SapJug
 ## Las Raíces hondas (v0.59.0): sala de reto y corazón de raíz (sólo en ese piso).
@@ -322,6 +324,8 @@ func _setup_temple() -> void:
 				temple.take_crystal()
 	temple_rooms = TempleRooms.new(self)
 	temple_rooms.setup()
+	sap_play = TempleSapPlay.new(self)
+	sap_play.setup()
 
 
 func _connect_campfires() -> void:
@@ -354,6 +358,7 @@ func _process(delta: float) -> void:
 		dragon_lair.process_lair(delta)
 	if place == RegionOne.TEMPLE:
 		temple_rooms.process(delta)
+		sap_play.process(delta)
 		_check_boss_rooms()
 		if temple_floor == 2:
 			_check_blocks(delta)

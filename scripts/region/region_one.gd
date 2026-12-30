@@ -247,7 +247,7 @@ const SHARDS := {
 	&"shard_deep": [CAVE, 0, Vector3(15.0, 0.0, -16.0), "Cámara honda"],
 	&"shard_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, 4.0), "Sala de las antorchas"],
 	&"shard_blocks": [TEMPLE, 2, Vector3(-22.0, 0.0, 5.0), "Sala del Rey"],
-	&"shard_light": [TEMPLE, 3, Vector3(-22.0, 0.0, 5.0), "Sala de la luz"],
+	&"shard_light": [TEMPLE, 3, Vector3(-12.5, 0.0, -5.5), "Sala de la luz"],
 }
 ## Se ven (y quedan marcadas en el mapa) al pasar a menos de esto.
 const SHARD_REVEAL := 9.0
@@ -290,8 +290,8 @@ const CHESTS := {
 	&"c_temple2": [TEMPLE, 2, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
 	&"r_temple2": [TEMPLE, 2, Vector3(0.0, 0.0, -22.0), Chest.RARE, &"ch_t2_roots"],
 	&"t_key3a": [TEMPLE, 3, Vector3(0.0, 0.0, 22.0), Chest.COMMON, &"ch_t3_trial"],
-	&"t_bigkey": [TEMPLE, 3, Vector3(-22.0, 0.0, -4.0), Chest.COMMON, &""],
-	&"c_temple3": [TEMPLE, 3, Vector3(-21.0, 0.0, 21.0), Chest.COMMON, &""],
+	&"t_bigkey": [TEMPLE, 3, Vector3(-25.3, 0.0, 5.5), Chest.COMMON, &""],
+	&"c_temple3": [TEMPLE, 3, Vector3(-14.0, 0.0, 24.0), Chest.COMMON, &""],
 	&"r_temple3": [TEMPLE, 3, Vector3(21.0, 0.0, -21.0), Chest.RARE, &""],
 	# v0.56.0, detrás de los pasos del Cántaro de savia (hay que volver con él).
 	&"r_columns": [TEMPLE, 1, Vector3(-21.0, 0.0, 13.0), Chest.RARE, &""],
@@ -300,6 +300,9 @@ const CHESTS := {
 	# de la guardia.
 	&"e_pool": [TEMPLE, 1, Vector3(13.0, 0.0, -14.0), Chest.EPIC, &"drain"],
 	&"r_guard": [TEMPLE, 3, Vector3(22.0, 0.0, 4.0), Chest.RARE, &"ch_t3_guard"],
+	# v1.1, la savia del templo: en el lecho de dos estanques, que sólo se pisa en seco.
+	&"r_tank1": [TEMPLE, 1, Vector3(19.2, 0.0, -3.0), Chest.RARE, &""],
+	&"r_tank2": [TEMPLE, 2, Vector3(-4.6, 0.0, 7.4), Chest.RARE, &""],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
 	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
@@ -408,8 +411,9 @@ const CAMPS := {
 		{"at": Vector3(6.0, 0, -13.0), "members": [&"wraith", &"wraith", &"beetle"], "leader": LEADER_WRAITH},
 	],
 	"temple_1": [
-		{"at": Vector3(18.0, 0, 0.0), "members": [&"wraith", &"wolf"]},
-		{"at": Vector3(-18.0, 0, 16.0), "members": [&"shroom", &"shroom"]},
+		# v1.1: apartados del estanque de la Galería y de la sima de las Columnas.
+		{"at": Vector3(15.0, 0, 4.5), "members": [&"wraith", &"wolf"]},
+		{"at": Vector3(-12.0, 0, 15.0), "members": [&"shroom", &"shroom"]},
 	],
 	"temple_2": [
 		{"at": Vector3(0.0, 0, 0.0), "members": [&"beetle", &"shroom"]},
@@ -417,7 +421,8 @@ const CAMPS := {
 	],
 	"temple_3": [
 		{"at": Vector3(0.0, 0, -18.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
-		{"at": Vector3(-18.0, 0, 16.0), "members": [&"beetle", &"shroom"]},
+		# v1.1: fuera de la rejilla de espejos.
+		{"at": Vector3(-13.0, 0, 23.0), "members": [&"beetle", &"shroom"]},
 	],
 }
 ## Franja de niveles de cada lugar (EnemyScaling): lleva al héroe al nivel ~10–12.

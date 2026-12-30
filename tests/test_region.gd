@@ -764,10 +764,11 @@ func test_dusk_trial_data() -> void:
 	assert_true(ForestLayout.blocked(back, 0.4), "el resto del corro, cerrado")
 
 
-## La duración estimada de la región está en las 2–3 h del brief.
+## La duración estimada de la región: las 2–3 h del brief, más el cuarto de hora largo que
+## añade la savia del templo (v1.1, pedida como mazmorra de enigmas complejos).
 func test_region_one_takes_two_to_three_hours() -> void:
 	var minutes := TimeBudget.total()
-	assert_true(minutes >= 120.0 and minutes <= 180.0, "la región 1 dura unos %d min" % roundi(minutes))
+	assert_true(minutes >= 120.0 and minutes <= 200.0, "la región 1 dura unos %d min" % roundi(minutes))
 	assert_eq(TimeBudget.stages().size(), XpBudget.stages().size(), "mismos tramos que la experiencia")
 
 
@@ -996,7 +997,9 @@ func test_temple_never_strands_a_locked_room() -> void:
 	state.open_chest(&"t_key2a")
 	state.add_small_key()
 	assert_false(state.temple_key_stranded(), "con una llave no hay problema")
-	assert_eq(state.open_temple_door(&"t2_a_k"), "", "la gasta en la puerta del Rey")
+	assert_true(state.open_temple_door(&"t2_a_k") != "" and state.small_keys() == 1, "con savia, el flotador traba el cerrojo del Rey y no gasta la llave")
+	state.turn_sap_gate(2)
+	assert_eq(state.open_temple_door(&"t2_a_k"), "", "en seco, la gasta en la puerta del Rey")
 	assert_true(state.temple_key_stranded(), "el Tesoro guarda la otra llave: sin salida")
 	assert_true(state.rescue_temple_key(), "las raíces dan una llave")
 	assert_eq(state.small_keys(), 1)

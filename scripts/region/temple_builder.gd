@@ -39,9 +39,11 @@ var jug_stand: Node3D
 var jug_pickup: Interactable
 ## Sello del puzzle del piso abierto.
 var seal_open := false
+## v1.1: el mecanismo de la savia de este piso (TempleSap).
+var works: TempleWorks
 ## Lo que pinta el mapa del templo (lo pone RegionDirector): salas pisadas, mapa, brújula,
 ## llaves. {"seen": {celda: true}, "map": bool, "compass": bool, "keys": int, "big": bool}
-var map_state := {"seen": {}, "map": false, "compass": false, "keys": 0, "big": false}
+var map_state := {"seen": {}, "map": false, "compass": false, "keys": 0, "big": false, "sap": TempleSap.FULL}
 # Piso 1
 var torches: Array[Interactable] = []
 var _torch_flames: Array[MeshInstance3D] = []
@@ -91,6 +93,11 @@ func build() -> void:
 		_build_altar()
 	_build_doors()
 	_build_seedbeds()
+	works = TempleWorks.new()
+	add_child(works)
+	works.build(_floor)
+	for id: StringName in works.sprouts:
+		seedbeds[id] = works.sprouts[id]
 	if _floor == 2:
 		_build_jug_stand()
 		_build_drain()
@@ -1061,6 +1068,10 @@ func _build_ruins() -> void:
 
 func _busy(at: Vector3) -> bool:
 	var flat := Vector2(at.x, at.z)
+	if works:
+		for rect in works.busy:
+			if rect.has_point(flat):
+				return true
 	# Rejillas de los puzzles y sus alrededores.
 	if _floor == 1 and flat.distance_to(Vector2(-1, -1)) < 7.5:
 		return true

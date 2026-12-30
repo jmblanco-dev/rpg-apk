@@ -2141,7 +2141,7 @@ func _check_fight_rooms_clear(builder: TempleBuilder) -> void:
 		low += 1
 		if TempleLayout.in_fight_zone(builder.temple_floor, piece.global_position):
 			inside.append(piece.global_position)
-	_check(low >= 5 and low == builder.fallen_columns.size() and inside.is_empty(), "piso %d: %d columnas caídas, ninguna en la zona de pelea de una sala de reto o de jefe %s" % [builder.temple_floor, low, inside])
+	_check(low >= 4 and low == builder.fallen_columns.size() and inside.is_empty(), "piso %d: %d columnas caídas, ninguna en la zona de pelea de una sala de reto o de jefe %s" % [builder.temple_floor, low, inside])
 
 
 ## v1.0 (AUDIT §50): los pilares de las puertas son macizos. Entre el portón o los barrotes

@@ -19,7 +19,8 @@ Léelo antes de proponer nada; aquí va el método y lo que ese documento no dic
   grande y los tests.
 - Lo que depende de la partida lo coloca `RegionDirector`. Encuentros hechos a mano:
   `RegionEncounters`. Pasos del cántaro: `SapSpots`. Secundarias: `SideQuests`. Templo:
-  `TempleLayout` y `TempleRooms` (celdas columna, fila).
+  `TempleLayout` y `TempleRooms` (celdas columna, fila); el nivel de la savia, sus
+  estanques, compuertas y brotes, en `TempleSap` (lo recorre `tools/region/temple_check.gd`).
 
 ## Convenciones
 
@@ -88,7 +89,7 @@ verdes, higueras; los rosas, esquirlas; los amarillos, cofres; los blancos, lo d
 | Cuenta | Herramienta | Lo que exigen los tests |
 |---|---|---|
 | Experiencia por tramos | `tools/region/xp_budget.gd` | nivel 8–9 al salir del bosque y 10–12 al acabar la región |
-| Duración | `tools/region/time_budget.gd` | entre 2 y 3 h toda la región |
+| Duración | `tools/region/time_budget.gd` | entre 2 h y 3 h 20 min toda la región |
 | Oro que entra y en qué se va | `tools/region/gold_budget.gd -- [pasadas]` | informe |
 | Dificultad de cada campamento | `tools/balance/camp_bot.gd` | informe |
 | Jefes | `tools/balance/boss_duel.gd` | informe |

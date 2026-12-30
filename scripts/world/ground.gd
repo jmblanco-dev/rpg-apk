@@ -8,10 +8,9 @@ extends RefCounted
 ## colisión (no se salta al vacío). v1.0.2: se sube por escalinata (andando; los enemigos
 ## también, y se pelea en ella) o por escala (Ladder: con el botón de acción, sólo el héroe),
 ## y sólo se pelea en el mismo nivel (`same_level`). Ya no hay barrera de enemigos al pie
-## de las rampas (ENEMY_BARRIER queda sin uso); el tobogán sigue existiendo en Terrace, pero
+## de las rampas; el tobogán sigue existiendo en Terrace, pero
 ## la región 1 no tiene ninguno.
 
-const ENEMY_BARRIER_LAYER := 6
 ## Velocidad de bajada por el tobogán (m/s) y lo que aún deja girar el joystick.
 const SLIDE_SPEED := 7.5
 const SLIDE_STEER := 2.0
@@ -25,6 +24,11 @@ static func reset() -> void:
 
 static func add(terrace: Terrace) -> void:
 	_terraces.append(terrace)
+
+
+## Quita un llano (v1.1: la balsa de un estanque del templo, cuando baja).
+static func remove(terrace: Terrace) -> void:
+	_terraces.erase(terrace)
 
 
 static func terraces() -> Array[Terrace]:

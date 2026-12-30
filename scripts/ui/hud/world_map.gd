@@ -255,9 +255,13 @@ static func temple_items_text(state: Dictionary) -> String:
 		parts.append("mapa")
 	if state.get("compass", false):
 		parts.append("brújula")
+	var sap := int(state.get("sap", TempleSap.FULL))
+	parts.append("savia hasta el piso %d" % sap if sap > 0 else "sin savia")
 	return " · ".join(parts)
 
 
+const SAP_WET := Color(0.35, 0.7, 0.38, 0.95)
+const SAP_DRY := Color(0.2, 0.22, 0.2, 0.95)
 const ROOM_SEEN := Color(0.42, 0.44, 0.4, 0.95)
 const ROOM_MAPPED := Color(0.26, 0.28, 0.3, 0.85)
 const ROOT_DOOR := Color(0.72, 0.5, 0.3)
@@ -288,6 +292,18 @@ static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary
 			icons.append([&"stairs", to_map.call(RegionOne.TEMPLE_STAIRS)])
 		if state.get("compass", false) and TempleLayout.boss_in(floor_, cell) != &"":
 			icons.append([&"boss", to_map.call(center)])
+	# v1.1: estanques (verdes con savia, oscuros en seco) y la compuerta del piso.
+	var wet := TempleSap.flooded(int(state.get("sap", TempleSap.FULL)), floor_)
+	for id in TempleSap.tanks_of(floor_):
+		var rect: Rect2 = TempleSap.TANKS[id]["rect"]
+		if not (seen.has(TempleLayout.cell_at(Vector3(rect.get_center().x, 0, rect.get_center().y))) or mapped):
+			continue
+		var quad := PackedVector2Array()
+		for corner: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+			quad.append(to_map.call(Vector3(corner.x, 0, corner.y)))
+		_clipped_polygon(canvas, quad, clip, SAP_WET if wet else SAP_DRY)
+	if TempleSap.GATES.has(floor_) and (seen.has(TempleLayout.cell_at(TempleSap.GATES[floor_])) or mapped):
+		icons.append([&"gate", to_map.call(TempleSap.GATES[floor_])])
 	for id in TempleLayout.doors_of(floor_):
 		var door: Array = TempleLayout.DOORS[id]
 		if not (seen.has(door[1]) or seen.has(door[2]) or mapped):
@@ -307,6 +323,9 @@ static func draw_temple(canvas, to_map: Callable, floor_: int, state: Dictionary
 			continue
 		if icon[0] == &"stairs":
 			draw_stairs(canvas, at, 12.0 * icon_scale)
+		elif icon[0] == &"gate":
+			canvas.draw_circle(at, 8.0 * icon_scale, UiStyle.INK)
+			canvas.draw_circle(at, 5.5 * icon_scale, SAP_WET.lightened(0.25))
 		else:
 			canvas.draw_circle(at, 13.0 * icon_scale, UiStyle.INK)
 			canvas.draw_circle(at, 10.0 * icon_scale, DOOR_COLORS[&"boss"])

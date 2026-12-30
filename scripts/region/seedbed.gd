@@ -73,6 +73,16 @@ func grow(animated: bool) -> void:
 		CombatFX.burst(global_position + Vector3(0, 0.4, 0), Color(0.7, 1.5, 0.75), 16, 3.0, 0.1, 0.7, -3.0, 160.0)
 
 
+## v1.1, raíz viva (TempleSap): el brote se seca al regar otro y se puede volver a regar.
+func wither() -> void:
+	if not grown:
+		return
+	grown = false
+	_sprout.mesh = sprout_mesh(false)
+	_bud.visible = false
+	interactable.enabled = true
+
+
 static func _at(mesh: Mesh, at: Vector3, size: Vector3, color: Color, rotation_: Vector3 = Vector3.ZERO) -> Array:
 	return [mesh, Transform3D(Basis.from_euler(rotation_) * Basis.from_scale(size), at), color]
 

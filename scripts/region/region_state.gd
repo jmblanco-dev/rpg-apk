@@ -331,6 +331,9 @@ func open_temple_door(id: StringName) -> String:
 		return ""
 	match TempleLayout.DOORS[id][3]:
 		&"lock":
+			# v1.1: el cerrojo de la Sala del Rey lo traba un flotador mientras haya savia.
+			if id == TempleLayout.FLOAT_LOCK and sap_floods(int(TempleLayout.DOORS[id][0])):
+				return "Un flotador traba el cerrojo: no cede mientras la savia esté alta"
 			if small_keys() <= 0:
 				return "Necesitas una llave pequeña"
 			story.set_flag("r1_tkeys", small_keys() - 1)
@@ -435,6 +438,85 @@ func open_skylight() -> bool:
 		return false
 	_set_true("r1_skylight")
 	return true
+
+
+# --- La savia del templo (v1.1, TempleSap) ------------------------------------------------
+
+## Hasta qué piso llega la savia (0 a 3; el templo empieza lleno).
+func sap_level() -> int:
+	return clampi(int(story.flag("r1_sap", TempleSap.FULL)), 0, TempleSap.FULL)
+
+
+func sap_floods(floor_: int) -> bool:
+	return TempleSap.flooded(sap_level(), floor_)
+
+
+## Gira la compuerta de ese piso. Devuelve el nivel nuevo.
+func turn_sap_gate(floor_: int) -> int:
+	var level := TempleSap.toggled(sap_level(), floor_)
+	story.set_flag("r1_sap", level)
+	_settle_root()
+	return level
+
+
+## La raíz viva del cántaro (&"" = ninguna) y la que sujeta una balsa.
+func live_root() -> StringName:
+	return StringName(String(story.flag("r1_live_root", "")))
+
+
+func root_held() -> StringName:
+	return StringName(String(story.flag("r1_root_held", "")))
+
+
+## Riega un brote: su raíz pasa a ser la viva y la anterior se seca. false si ya lo era.
+func water_sprout(id: StringName) -> bool:
+	if live_root() == id:
+		return false
+	story.set_flag("r1_live_root", String(id))
+	_settle_root()
+	return true
+
+
+func _settle_root() -> void:
+	story.set_flag("r1_root_held", String(TempleSap.held_after(live_root(), root_held(), sap_level())))
+
+
+func raft_up(tank: StringName) -> bool:
+	return TempleSap.raft_up(tank, sap_level(), root_held())
+
+
+## El pebetero de las Columnas caídas, encendido: suelta la rueda de la compuerta 1.
+func is_gate_free(floor_: int) -> bool:
+	match floor_:
+		1:
+			return _is("r1_flame_carried")
+		3:
+			return is_solved(&"mirrors")
+	return true
+
+
+func carry_flame() -> bool:
+	if _is("r1_flame_carried"):
+		return false
+	_set_true("r1_flame_carried")
+	return true
+
+
+## El cajón del examen (TempleSap.Crate).
+func crate() -> int:
+	return int(story.flag("r1_crate", TempleSap.Crate.ON_GALLERY))
+
+
+func push_crate() -> bool:
+	var now := crate()
+	if now == TempleSap.Crate.ON_PLATE or (now == TempleSap.Crate.IN_BED and sap_floods(3)):
+		return false
+	story.set_flag("r1_crate", now + 1)
+	return true
+
+
+func exam_open() -> bool:
+	return TempleSap.plate_pressed(crate(), sap_level())
 
 
 func is_drained() -> bool:

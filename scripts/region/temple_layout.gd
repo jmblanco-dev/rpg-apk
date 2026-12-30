@@ -56,6 +56,9 @@ const DOORS := {
 	&"t3_k_h": [3, Vector2i(0, 1), Vector2i(0, 0), &"boss", &"stag"],
 }
 
+## Candado que sólo se abre con su piso seco (v1.1, TempleSap): el de la Sala del Rey.
+const FLOAT_LOCK := &"t2_a_k"
+
 ## Nombres de las salas (mapa del templo): piso → {celda: nombre}.
 const ROOMS := {
 	1: {Vector2i(2, 2): "Vestíbulo", Vector2i(1, 2): "Sala de los guardianes", Vector2i(0, 2): "Columnas caídas",
@@ -64,7 +67,7 @@ const ROOMS := {
 	2: {Vector2i(2, 2): "Rellano", Vector2i(1, 2): "Sala de los bloques", Vector2i(0, 2): "Sala de los ecos",
 		Vector2i(2, 1): "Sala de las vasijas", Vector2i(1, 1): "Antesala", Vector2i(0, 1): "Sala del Rey",
 		Vector2i(2, 0): "Tesoro", Vector2i(1, 0): "Paso de raíces", Vector2i(0, 0): "Escalera"},
-	3: {Vector2i(2, 2): "Rellano alto", Vector2i(1, 2): "Sala de la prueba", Vector2i(0, 2): "Almacén",
+	3: {Vector2i(2, 2): "Rellano alto", Vector2i(1, 2): "Sala de la prueba", Vector2i(0, 2): "Sala de los reflejos",
 		Vector2i(2, 1): "Guardia", Vector2i(1, 1): "Sala de la luz", Vector2i(0, 1): "Cámara de la llave",
 		Vector2i(2, 0): "Mirador", Vector2i(1, 0): "Nido de cuervos", Vector2i(0, 0): "Sala del corazón"},
 }

@@ -40,7 +40,42 @@ static func progress_mark(floor_: int, state: RegionState) -> String:
 	for id: StringName in RegionOne.here(RegionOne.CHESTS, RegionOne.TEMPLE, floor_):
 		if state.is_chest_open(id):
 			chests += 1
-	return "%d|%d|%d|%d|%s|%s|%s|%s|%d" % [seen, open, chests, state.small_keys(), state.has_big_key(), state.has_temple_map(), state.has_compass(), state.has_jug(), state.temple_puzzles_solved()]
+	return "%d|%d|%d|%d|%s|%s|%s|%s|%d" % [seen, open, chests, state.small_keys(), state.has_big_key(), state.has_temple_map(), state.has_compass(), state.has_jug(), state.temple_puzzles_solved()] + "|%d|%s|%d|%s" % [state.sap_level(), state.live_root(), state.crate(), state.is_gate_free(1)]
+
+
+## v1.1, la savia: el cerrojo del Rey (piso 2) y el camino a la llave grande (piso 3). El
+## del piso 3 sale de TempleSap.exam_solution: siempre el paso siguiente que sirve.
+static func sap_hint(floor_: int, state: RegionState, reach: Dictionary) -> String:
+	var name := func(cell: Vector2i) -> String: return "«%s»" % TempleLayout.room_name(floor_, cell)
+	if floor_ == 2 and state.sap_floods(2) and not state.is_temple_door_open(TempleLayout.FLOAT_LOCK) and reach.has(Vector2i(1, 1)):
+		return "La savia anega este piso y un flotador traba el cerrojo del Rey. En %s hay una compuerta sobre la galería del fondo: sube por la escala y cruza en la balsa." % name.call(Vector2i(1, 1))
+	if floor_ != 3 or state.has_big_key() or not state.has_jug():
+		return ""
+	var store := Vector2i(0, 2)
+	var exam := Vector2i(0, 1)
+	if not reach.has(exam) or not reach.has(store):
+		return ""
+	if not state.is_solved(&"mirrors"):
+		return "En %s, el rayo del cristal tiene que entrar por la boca de bronce del muro: empuja los bloques con espejo, que lo doblan." % name.call(store)
+	var steps := TempleSap.exam_solution({"level": state.sap_level(), "live": state.live_root(), "held": state.root_held(), "crate": state.crate(), "key": false})
+	if steps.is_empty():
+		return ""
+	match steps[0]:
+		&"water_store":
+			return "En la alcoba de %s hay un brote junto a la sima: riégalo, y su raíz hará de puente hasta la compuerta." % name.call(store)
+		&"gate3":
+			return "Cruza el puente de raíz de %s y gira la compuerta: la balsa de %s tiene que subir." % [name.call(store), name.call(exam)]
+		&"water_moor":
+			return "Ahora que la balsa flota en %s, riega el brote de la galería: la raíz la amarrará ahí arriba. El cántaro sólo sostiene una raíz viva." % name.call(exam)
+		&"gate2":
+			return "La balsa ya no se cae, pero con savia el cajón flota. La compuerta de este piso quedó tras la sima… la del piso de abajo también seca éste."
+		&"crate":
+			if state.crate() == TempleSap.Crate.ON_GALLERY:
+				return "En la galería de %s hay un cajón: empújalo al estanque." % name.call(exam)
+			return "En seco, el cajón de %s se puede empujar hasta la placa del lecho: entra por la trampilla." % name.call(exam)
+		&"key":
+			return "La reja está abierta y la balsa, amarrada: sube a la galería de %s y cruza hasta el cofre." % name.call(exam)
+	return ""
 
 
 ## La pista que toca ahora, de la más concreta a la más general.
@@ -63,6 +98,10 @@ static func next_hint(floor_: int, state: RegionState) -> String:
 			var other: Vector2i = door[2] if door[1] == cell else door[1]
 			if state.is_room_seen(floor_, other) and state.is_temple_door_open(id):
 				return "Aún no lo has mirado todo: desde %s sale un paso abierto que no has cruzado." % name.call(other)
+	# 1b. La savia (v1.1): lo que cambia por dónde se pasa va antes que las llaves.
+	var sap := sap_hint(floor_, state, reach)
+	if sap != "":
+		return sap
 	# 2. Llave en mano y un candado al alcance.
 	for entry: Array in frontier:
 		if TempleLayout.DOORS[entry[0]][3] == &"lock" and state.small_keys() > 0:
@@ -86,6 +125,8 @@ static func next_hint(floor_: int, state: RegionState) -> String:
 	# 5. Cofres al alcance sin abrir (llaves, mapa, brújula…).
 	for id: StringName in RegionOne.here(RegionOne.CHESTS, RegionOne.TEMPLE, floor_):
 		var cell := TempleLayout.cell_at(RegionOne.CHESTS[id][2])
+		if id == &"t_bigkey" or (id in [&"r_tank1", &"r_tank2"] and state.sap_floods(floor_)):
+			continue
 		if state.chest_available(id) and reach.has(cell):
 			return "En %s queda un cofre sin abrir." % name.call(cell)
 	# 5b. Una sala de reto sin terminar (sus cofres salen al ganarla).

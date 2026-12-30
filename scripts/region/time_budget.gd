@@ -24,6 +24,10 @@ const BOSS := 3.0
 const SUBBOSS := 2.0
 const TEMPLE_ROOM := 0.6
 const SEEDBED := 1.0
+## v1.1, la savia del templo: cruzar y entender un estanque, y las idas y vueltas entre
+## pisos del examen de la llave grande (dos cargas y el camino a la compuerta de abajo).
+const SAP_TANK := 2.0
+const SAP_EXAM := 4.0
 const LOOKOUT := 1.5
 ## Andar: m/s del héroe sin bonos (StatBlock.move_speed) y veces que se recorre cada
 ## camino del exterior en el tramo del bosque (ida, vuelta, rodeos y recados).
@@ -59,7 +63,9 @@ static func stages() -> Array:
 		temple += WAVE * (TempleLayout.CHALLENGES[id][2] as Array).size()
 	temple += SUBBOSS + BOSS
 	temple += PUZZLE * (RegionState.TEMPLE_PUZZLES.size() + 2)
-	temple += SEEDBED * TempleLayout.SEEDS.size()
+	temple += SEEDBED * (TempleLayout.SEEDS.size() + TempleSap.SPROUTS.size())
+	# Espejos y la llama, un enigma cada uno; los tres estanques y el examen.
+	temple += PUZZLE * 2 + SAP_TANK * TempleSap.TANKS.size() + SAP_EXAM
 	temple += CHEST * _chests(func(_id: StringName, entry: Array) -> bool: return entry[0] == RegionOne.TEMPLE)
 	temple += QUEST * 2
 	# Vuelta con el cántaro: andar hasta cada semillero (media vuelta al exterior) y las

@@ -207,7 +207,7 @@ func _bed_in_front(from: Vector3, facing: Vector3) -> Seedbed:
 	var best_distance := INF
 	for id: StringName in beds:
 		var bed: Seedbed = beds[id]
-		if bed.grown:
+		if bed.grown or absf(bed.global_position.y - from.y) > 0.7:
 			continue
 		var offset := bed.global_position - from
 		offset.y = 0.0
@@ -222,6 +222,8 @@ func _bed_in_front(from: Vector3, facing: Vector3) -> Seedbed:
 ## Regar un semillero: con cántaro crece su raíz; sin él, Lumo lo dice.
 func water(bed: Seedbed) -> void:
 	if bed.grown:
+		return
+	if director.sap_play and director.sap_play.water(bed):
 		return
 	if not director.state.has_jug():
 		director.hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, "La tierra está seca y dura. Hace falta algo para regarla… algo con savia."))

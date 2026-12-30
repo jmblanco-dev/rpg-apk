@@ -99,10 +99,11 @@ Reglas (decididas con el usuario):
   `r1_sc_ladder_<id>`). En el trazado cuenta como cerrada.
 - Ya no hay toboganes en la región ni barrera de enemigos al pie de las rampas.
 
-No construidas, a falta de decisión: el **Paso del escarpe** (su puente tenía que pasar por
+Descartadas (decisión de cierre de las alturas; se pueden retomar con otro trazado): el **Paso del escarpe** (su puente tenía que pasar por
 encima de un camino y el suelo sólo tiene una altura por punto) y el **Camino alto del norte**
 (cruzaba el camino del vado del norte por el mismo motivo y, al llegar a la Peña del Alba, se
-saltaba el paso del cántaro `sd_falls` que la guarda).
+saltaba el paso del cántaro `sd_falls` que la guarda). Sus variantes sin esos cruces no
+acortaban ningún recorrido ni llevaban a nada: no se construye relleno.
 
 Comprobación en el juego: `tools/region/heights_check.gd`.
 
@@ -202,15 +203,17 @@ Comprobación en el juego: `tools/region/heights_check.gd`.
   ritmo pide nivel 8–9 al salir del bosque y 10–12 al acabar la región.
 - **Tiempo de juego** (v0.60.0, `TimeBudget`, `tools/region/time_budget.gd`): minutos por
   actividad (campamento 0,5, oleada 0,4, cofre 0,15, puzzle 2,5, jefe 3, mirador 1,5…) y lo
-  que se tarda en caminar a 5,6 m/s. El test pide 2–3 h para toda la región.
+  que se tarda en caminar a 5,6 m/s. El test pedía 2–3 h para toda la región; con la savia
+  del templo (v1.1: dos enigmas, tres estanques a 2 min y 4 min de idas y vueltas del examen)
+  el tope sube a 3 h 20 min.
 
   | Tramo | Minutos | Acumulado |
   |---|---|---|
   | Prólogo | 5 | 0 h 05 |
-  | Bosque y cueva | 62 | 1 h 06 |
-  | Templo y Rama | 61 | 2 h 08 |
-  | Cántaro y Raíces hondas | 15 | 2 h 23 |
-  | Secundarias y la Prueba | 24 | 2 h 47 |
+  | Bosque y cueva | 64 | 1 h 09 |
+  | Templo y Rama | 82 | 2 h 31 |
+  | Cántaro y Raíces hondas | 15 | 2 h 47 |
+  | Secundarias y la Prueba | 24 | 3 h 10 |
 
 ## Misiones
 
@@ -325,6 +328,44 @@ Guardado: `r1_tkeys` (llaves en mano), `r1_tdoor_<id>`, `r1_tbig`, `r1_tmap`,
 `r1_skylight` y `r1_drain`. Los cofres de reto usan la
 condición `ch_<reto>`. Un candado cuya condición ya se cumple (Rey o Ciervo vencidos en una
 partida anterior) se abre solo.
+
+### La savia del templo (v1.1)
+
+El templo tiene un mecanismo que une los tres pisos: **el nivel de la savia** (0–3, empieza
+en 3: lleno). Datos y reglas en `TempleSap`; lo que se ve y se pisa, en `TempleWorks`; lo
+que hace el jugador, en `TempleSapPlay`. Lo recorre andando `tools/region/temple_check.gd`.
+
+- **Compuertas**, una por piso (rueda de bronce). Girarla seca su piso y los de arriba, o
+  lo anega hasta el suyo (`TempleSap.toggled`). La 2 está libre; la 1 la traba savia vieja
+  hasta llevar la llama; la 3 queda tras la reja de los espejos y una sima.
+- **Estanques** con dos galerías a 1,2 m (`Terrace`, escalas fijas) y una **balsa**. Con
+  savia la balsa flota a la altura de las galerías y se cruza por arriba; en seco baja al
+  lecho, las trampillas del vaso se abren y se cruza por abajo. El nivel nunca deja una sala
+  sin salida: cambia por dónde se pasa.
+- **Raíz viva**: los brotes `sp_*` (aparte de los semilleros `sd_*`, que son para siempre)
+  se riegan con el cántaro, pero el cántaro sólo sostiene **una** a la vez. Hay dos puentes
+  sobre simas y un amarre que sujeta la balsa del piso 3 aunque baje la savia.
+
+| Piso | Sala | Qué pasa |
+|---|---|---|
+| 1 | Galería | Estanque que parte la sala: con savia, por la balsa; en seco, por el lecho, donde espera el cofre `r_tank1`. |
+| 1 | Columnas caídas | **La llama**: el pebetero encendido da 5 s de fuego (rodar la apaga). Rodeando la sima no llega; por el puente de raíz `sp_columns`, sí. Encender el otro suelta la compuerta 1. |
+| 2 | Antesala | Se llega anegado: escala, balsa y galería de la compuerta 2. El **cerrojo del Rey** (`TempleLayout.FLOAT_LOCK`) tiene un flotador: sólo se abre en seco, y sin gastar la llave si no. En el lecho, el cofre `r_tank2`. |
+| 3 | Sala de los reflejos | **Bloques con espejo** (`RegionPuzzles.MirrorPuzzle`, rejilla 4×4, tres bloques, un pilar, 9 empujones, palanca para deshacer): el rayo del cristal tiene que entrar por la boca de bronce. Abre la reja de la alcoba, donde están el brote `sp_store`, la sima y la compuerta 3. |
+| 3 | Cámara de la llave | **El examen**: la llave grande está en la galería del fondo, tras una reja. Solución (`TempleSap.exam_solution`, 7 pasos): regar el puente, compuerta 3 (la balsa sube), regar el amarre (el puente se seca: la compuerta 3 queda fuera de alcance), bajar al piso 2 y secar con su compuerta, empujar el cajón al lecho y a la placa (con savia flota y no pesa), cruzar la balsa amarrada. |
+
+**Pistas**: Lumo comenta cada pieza la primera vez (`r1_told_*`). `TempleHints.sap_hint`
+da el paso siguiente del examen calculado desde la partida, y la tercera pista de los
+espejos hace temblar el bloque que toca mover. **HUD**: la bolsa del templo lleva un medidor
+de tres barras (una por piso) y el mapa pinta los estanques (verde con savia, oscuro en seco)
+y la compuerta.
+
+Cambios de sitio: `t_bigkey` a la galería del examen, `shard_light` y `c_temple3` a un lado,
+los campamentos del piso 1 y el del piso 3 fuera de estanques, sima y rejilla, y la sala
+(0, 2) del piso 3 pasa de «Almacén» a «Sala de los reflejos».
+
+Guardado: `r1_sap` (nivel), `r1_live_root`, `r1_root_held`, `r1_flame_carried`, `r1_crate`,
+`r1_puzzle_mirrors`.
 
 **El cántaro fuera del templo (v0.59.0, `SapSpots`)**: siete semilleros más, guardados
 igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hueco de 4,4 m):
