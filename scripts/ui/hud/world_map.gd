@@ -198,6 +198,11 @@ func _build() -> void:
 	if _arena is TempleBuilder:
 		for entry: Array in [["Candado (llave pequeña)", DOOR_COLORS[&"lock"]], ["Sello (enigma)", DOOR_COLORS[&"seal"]], ["Paso de raíz (cántaro)", ROOT_DOOR], ["Puerta del jefe", DOOR_COLORS[&"boss"]]]:
 			column.add_child(_legend_row(entry[0], entry[1]))
+		# v0.99.16: la savia del piso, con los mismos colores que se pintan en el mapa.
+		var floor_: int = (_arena as TempleBuilder).temple_floor
+		# Una sola fila: la leyenda del piso 1 ya llena la columna en 16:9.
+		if not TempleSap.tanks_of(floor_).is_empty() or TempleSap.GATES.has(floor_):
+			column.add_child(_legend_row("Savia: estanque y compuerta", SAP_WET))
 	if _region():
 		column.add_child(_legend_row("Cofre abierto", OPENED, -1, -2))
 		if _arena is ForestBuilder:

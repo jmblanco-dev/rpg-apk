@@ -48,6 +48,10 @@ var map_state := {"seen": {}, "map": false, "compass": false, "keys": 0, "big": 
 var torches: Array[Interactable] = []
 var _torch_flames: Array[MeshInstance3D] = []
 var _torch_light: OmniLight3D
+## Luz de cada sala sin foco (v0.99.16): celda → OmniLight3D.
+var room_lights: Dictionary = {}
+const ROOM_LIGHT_COOL := Color(0.62, 0.78, 1.0)
+const ROOM_LIGHT_SAP := Color(0.55, 1.0, 0.6)
 # Piso 2
 var block_nodes: Array[Node3D] = []
 var _plate_marks: Array[MeshInstance3D] = []
@@ -110,8 +114,22 @@ func build() -> void:
 	# v1.0.1: las mismas tres luces, más juntas y cálidas: un foco en la llegada, en la sala
 	# central y en la del fondo (antes tan anchas y flojas que no se veía ninguna).
 	var far := RegionOne.TEMPLE_STAIRS + Vector3(2.5, 0, 2.5) if _floor < RegionOne.TEMPLE_FLOORS else TempleLayout.center(Vector2i(0, 0))
+	var lit: Array[Vector2i] = []
 	for spot: Vector3 in [arrival_point(), TempleLayout.center(Vector2i(1, 1)), far]:
 		_add_light(spot + Vector3(0, 3.0, 0), Color(1.0, 0.7, 0.4), 2.8, 8.5)
+		lit.append(TempleLayout.cell_at(spot))
+	# v0.99.16 (LVL-08): las otras seis salas, con su luz, más floja que los tres focos para
+	# que el camino principal siga mandando. Verde sobre un estanque de savia; si no, la luz
+	# fría de las grietas del techo. Cada una se queda en su sala (18 m): no se pisan.
+	var sappy: Array[Vector2i] = []
+	for id in TempleSap.tanks_of(_floor):
+		var rect: Rect2 = TempleSap.TANKS[id]["rect"]
+		sappy.append(TempleLayout.cell_at(Vector3(rect.get_center().x, 0, rect.get_center().y)))
+	for cell: Vector2i in TempleLayout.ROOMS[_floor]:
+		if cell in lit:
+			continue
+		var tone := ROOM_LIGHT_SAP if cell in sappy else ROOM_LIGHT_COOL
+		room_lights[cell] = _add_light(TempleLayout.center(cell) + Vector3(0, 3.2, 0), tone, 1.5, 8.0)
 
 
 ## v1.0.1: cada sala tiene su centro: la losa pisada y clara en medio, y el musgo y la sombra

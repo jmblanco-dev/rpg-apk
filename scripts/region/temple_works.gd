@@ -16,6 +16,8 @@ const BARK_DARK := Color(0.38, 0.27, 0.19)
 const BRONZE := Color(0.72, 0.55, 0.3)
 const VOID := Color(0.05, 0.045, 0.06)
 const MIRROR := Color(0.78, 0.9, 1.0)
+## Cuánto se recuesta el espejo que mira de canto a la cámara.
+const MIRROR_LEAN := 0.6
 const RAY := Color(1.3, 1.5, 1.0)
 const FLAME := Color(1.6, 1.05, 0.45)
 const WALL := 0.4
@@ -715,6 +717,12 @@ func _mirror_block(kind: int) -> Node3D:
 		# «/» (0) devuelve hacia arriba lo que viene de la derecha; en planta, la lámina va
 		# de abajo-izquierda a arriba-derecha (z crece hacia abajo en la rejilla).
 		plate.rotation.y = PI * 0.25 if kind == 0 else -PI * 0.25
+		if kind != 0:
+			# Esta diagonal mira de canto a la cámara (+X+Z): la lámina se recuesta como un
+			# espejo de pie y enseña la cara; más gruesa, para que el canto también cuente.
+			plate.rotation.x = -MIRROR_LEAN
+			plate.scale = Vector3(1.9, 0.9, 0.24)
+			plate.position = Vector3(-0.14, 1.6, 0.14)
 		# Una de las dos diagonales queda de canto a la cámara: la misma línea, pintada en
 		# la cara de arriba del bloque, dice hacia dónde mira el espejo.
 		var mark := _mesh(node, PropFactory.box(), ToonMaterials.toon(MIRROR, 0.6, false, MIRROR, 0.5, 0.9), Vector3(0, 1.215, 0), Vector3(1.9, 0.03, 0.3), false)

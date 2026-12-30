@@ -14,12 +14,15 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    (4.7, 4.8) siguen con sus valores de antes: miradas en movimiento en la fase 7, sin motivo para tocarlas.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: cerrada en Mac. LVL-08: las nueve salas de cada piso del templo tienen su centro marcado en
-   el suelo (novena parte de la fase 8); la luz sigue en tres. Fase 6: hecha en Mac; queda el tacto en un móvil (6.17). Fase 7: hecha en Mac.
+   el suelo (novena parte de la fase 8) y, desde la v0.99.16, su luz: los tres focos cálidos de antes y una más floja en cada una de las otras seis (verde sobre un estanque, fría en el resto). Fase 6: hecha en Mac; queda el tacto en un móvil (6.17). Fase 7: hecha en Mac.
    Fase 8: hecha en Mac; 8.4, 8.7 y 8.12 esperan un teléfono.
 5. Portal de viaje (v0.99.16): `PortalArch` rehecho (tarima, pilares con basa y capitel, dovelas
    a dos tonos, clave con gema, runas y velo con remolino, `portal_veil.gdshader`); vale para el
    altar de la Plaza, la llegada al Bosque y las Dunas. La fogata de la aldea se apartó del pie de
    la escalinata del balcón de llegada: de (85, 74.5) a (86.4, 70.4).
+6. Detalles del templo (v0.99.16): el espejo que miraba de canto a la cámara se recuesta y enseña la
+   cara; la leyenda del mapa tiene la fila «Savia: estanque y compuerta»; mapa grande de los tres
+   pisos capturado con los estanques (con savia y en seco).
 4. Fuente propia (6.18): hecha, Nunito (OFL) en `assets/fonts/nunito/`. Ya no depende del aparato.
 5. Llamadas de dibujo: molino, pelea y cascada quedaron por debajo de 150 en la fase 8 (tabla 8.1).
 6. Alturas (v1.0.2, posterior a la fase 5): la cornisa de la Cresta de 5.1–5.8 es ahora una meseta
