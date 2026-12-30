@@ -28,7 +28,7 @@ static func spawn(from: Node, at: Vector3, radius_: float, linger_: float, damag
 	cloud.linger = linger_
 	cloud.damage = damage_
 	scene.add_child(cloud)
-	cloud.global_position = Vector3(at.x, 0.0, at.z)
+	cloud.global_position = Ground.on(at, 0.0)
 	return cloud
 
 

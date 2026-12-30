@@ -30,6 +30,11 @@ static func _spawn(node: Node3D, at: Vector3) -> bool:
 		node.free()
 		return false
 	scene.add_child(node)
+	# v1.0.2: lo que se pide por debajo del suelo de un llano elevado (quien lo lanza pensaba
+	# en y = 0) sube con él.
+	var ground := Ground.height_at(at)
+	if at.y < ground - 0.05:
+		at.y += ground
 	node.global_position = at
 	return true
 
@@ -239,7 +244,7 @@ static func weapon_impact(at: Vector3, family: StringName, critical: bool, body_
 			burst(at, body_color.lightened(0.3), int(6 * extra), 3.5, 0.1, 0.35, -6.0, 90.0)
 			if heavy:
 				# El mandoble pesa: levanta polvo a los pies del enemigo.
-				poof(Vector3(at.x, 0.1, at.z), Color(0.74, 0.66, 0.52), 0.42, 5, 0.38, 0.55, 0.35)
+				poof(Ground.on(at, 0.1), Color(0.74, 0.66, 0.52), 0.42, 5, 0.38, 0.55, 0.35)
 		&"dagger":
 			streaks(at, Color(1.4, 1.5, 1.3), int(5 * extra), 9.5, 0.45, 0.16)
 			burst(at, Color(1.3, 1.4, 1.2), int(9 * extra), 8.5, 0.05, 0.18, -4.0, 60.0)
@@ -813,7 +818,7 @@ static func _free_ghosts(model: HeroModel) -> void:
 ## Mancha en el suelo: un charco central y salpicaduras alrededor (silueta irregular).
 static func splat(at: Vector3, color: Color, radius: float, linger: float = 1.2) -> void:
 	var root := Node3D.new()
-	if not _spawn(root, Vector3(at.x, 0.02, at.z)):
+	if not _spawn(root, Ground.on(at, 0.02)):
 		return
 	var material := ToonMaterials.toon(color.darkened(0.15), 0.25, false, Color.BLACK, 1.0, 0.6)
 	var blobs := [[Vector2.ZERO, 1.0]]
@@ -846,7 +851,7 @@ static func scorch(at: Vector3, radius: float, linger: float = 1.4) -> void:
 	var material := (mark.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
 	material.albedo_color = Color(0.75, 0.6, 0.45, 1.0)
 	mark.material_override = material
-	if not _spawn(mark, Vector3(at.x, 0.03, at.z)):
+	if not _spawn(mark, Ground.on(at, 0.03)):
 		return
 	var tween := mark.create_tween()
 	tween.tween_property(mark, "scale", Vector3(radius, 1, radius), 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -913,7 +918,7 @@ static func droplets(at: Vector3, color: Color, amount: int = 9, speed: float = 
 ## Golpe contra el suelo (Salto del Juicio): destello, columna de luz, dos ondas,
 ## anillo de polvo, cascotes que saltan y un cráter que tarda en desaparecer.
 static func ground_slam(at: Vector3, radius: float) -> void:
-	var ground := Vector3(at.x, 0.0, at.z)
+	var ground := Ground.on(at, 0.0)
 	shockwave(ground, Color(1.0, 0.85, 0.35, 1.0), radius, 0.45)
 	shockwave(ground, Color(1.0, 1.0, 1.0, 0.9), radius * 0.55, 0.22)
 	burst(ground + Vector3(0, 0.4, 0), Color(1.6, 1.4, 0.7), 30, 8.0, 0.14, 0.55, -12.0, 60.0)
@@ -1332,7 +1337,7 @@ static func poof(at: Vector3, color: Color, radius: float = 0.6, count: int = 6,
 ## de luz dorada: en un jefe se leía como magia del héroe y tapaba el aviso siguiente.
 ## Ahora: onda clara, corona de polvo, piedras que saltan y la tierra marcada.
 static func boss_impact(at: Vector3, radius: float, dust: Color = Color(0.6, 0.54, 0.46)) -> void:
-	var ground := Vector3(at.x, 0.0, at.z)
+	var ground := Ground.on(at, 0.0)
 	shockwave(ground, Color(1.0, 0.96, 0.88, 0.95), radius * 1.05, 0.3)
 	shockwave(ground, Color(dust.r, dust.g, dust.b, 0.8), radius * 0.8, 0.5)
 	# Corona de polvo en el borde que se abre hacia fuera, y un poco en el centro.

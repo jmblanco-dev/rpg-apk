@@ -13,7 +13,7 @@ static func find_nearest(origin: Vector3, candidates: Array, max_range: float) -
 	var best_distance := max_range
 	for node in candidates:
 		var enemy := node as Enemy
-		if enemy == null or not enemy.is_alive():
+		if enemy == null or not enemy.is_alive() or not Ground.same_level(origin, enemy.global_position):
 			continue
 		var distance := flat_distance(origin, enemy.global_position)
 		if distance <= best_distance:

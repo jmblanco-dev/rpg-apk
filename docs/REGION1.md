@@ -71,6 +71,41 @@ grande» y `docs/STREAMING.md`).
 Los campamentos son fijos (`RegionOne.CAMPS`): no hay aparición constante. Vuelven al descansar
 en una fogata o al morir.
 
+### Alturas (v1.0.2): el valle es un cuenco
+
+El valle central (Bosque marchito, Claro de la higuera, Ciénaga) queda llano y el mapa sube
+hacia el norte y el oeste. Los datos están en `ForestLayout.PLATEAUS`; el suelo de los trozos
+sube en ellas (`ForestDecor.ground_height`) y el talud y los accesos los hace `TerraceBuilder`.
+
+| Pieza | Alto | Acceso | Qué hay arriba |
+|---|---|---|---|
+| Meseta de la Cresta (`crest`) | 2,4 m | tres escalinatas, una por camino | fogata, dos campamentos, mirador de Sefi y su cofre |
+| Gradas del Templo (`temple`) | 1,2 m, y el zócalo 2,4 m | dos escalinatas al sur | campamento de la entrada; el templo, en lo más alto |
+| Repisa de la cueva (`cave`) | 1,2 m | escalinata al este | la boca de la cueva |
+| Cornisa del oeste (`west_ledge`, `west_ledge_end`) | 1,2 m | andando desde la repisa; escala de cuerda al final | ruta cueva → templo que salta los dos campamentos del camino del oeste |
+| Rellano del molino (`mill`) | 1,2 m | escalinata tras la casa | el pie de la escala del molinero (lo alto de la cascada, 2,4 m) |
+| Balcón de llegada (`arrival`) | 1,2 m | escalinata hacia la aldea | el portal |
+| Ribazos de la Hondonada (`bank_north`, `bank_west`) | 0,8 m | no se suben | nada: hacen que la Hondonada se lea hundida |
+
+Reglas (decididas con el usuario):
+
+- **Sólo se pelea en el mismo nivel** (`Ground.same_level`, más de 1,15 m de diferencia): ni
+  golpe, ni habilidad, ni proyectil, ni apuntado, para el héroe y para los enemigos.
+- **Escalinata**: se sube andando, los enemigos también, y el combate sigue en ella.
+- **Escala** (`Ladder`): se sube con el botón de acción y ningún enemigo la usa; quien te
+  perseguía se rinde a los 3 s y, si es normal, se cura. Un golpe a media subida te deja al
+  pie. Miradores, rellano del escarpe, lo alto de la cascada y cornisa de la cueva.
+- **Escala de cuerda**: nace recogida arriba, se suelta desde ahí y queda puesta (bandera
+  `r1_sc_ladder_<id>`). En el trazado cuenta como cerrada.
+- Ya no hay toboganes en la región ni barrera de enemigos al pie de las rampas.
+
+No construidas, a falta de decisión: el **Paso del escarpe** (su puente tenía que pasar por
+encima de un camino y el suelo sólo tiene una altura por punto) y el **Camino alto del norte**
+(cruzaba el camino del vado del norte por el mismo motivo y, al llegar a la Peña del Alba, se
+saltaba el paso del cántaro `sd_falls` que la guarda).
+
+Comprobación en el juego: `tools/region/heights_check.gd`.
+
 ### Mapa grande (v0.52.0)
 
 - **Datos**: `RegionOne` guarda las posiciones (todas las de antes con sus mismos ids:
@@ -310,8 +345,8 @@ igual (`r1_sd_<id>`). Los pasos son `TempleDoor` con `outdoor` (sin pilares, hue
 de `sd_falls`; el valle oculto tras una grieta de la escarpa norte (`VALE_CRACK`, tapada con
 matas) con `r_hidden_vale` (raro); cuatro miradores en loma (`LOOKOUT_HILLS`, cada uno
 con su planta y su pieza desde la v1.0.1: tocón, roca partida, piedra con flores y setas) y el de la
-Cresta en su cornisa (`CREST`, v1.0.1: 2,4 m sobre el río, escalera al sur junto a la fogata y
-desprendimiento de un solo sentido al este); y decorado
+Cresta en el balcón de su meseta (`CREST`, v1.0.2: toda la Cresta a 2,4 m); a los cuatro
+de loma se sube por una escala; y decorado
 sin mecánica: trigal con espantapájaros junto al molino, ceniza y tocones quemados en la
 Cresta, campamento de leñadores, ruinas en el camino del Claro y el nido de alimañas
 convertido en charca de barro.

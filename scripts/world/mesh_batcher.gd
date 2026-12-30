@@ -33,6 +33,9 @@ var shadow_cell := 0.0
 ## Se llama con cada copia de material que crea la fusión, para que quien lleve los
 ## materiales del decorado (la Penumbra del bosque: ClearingBuilder._dim) la apunte también.
 var material_added: Callable
+## v1.0.2: lo que hay que subir una pieza según dónde cae (las mesetas del bosque). Recibe
+## el origen de la pieza y devuelve los metros.
+var lift: Callable
 var _batches: Dictionary = {}
 ## Datos de cada malla mientras dura `commit` (v1.0.1): pedirlos a la tarjeta gráfica por cada
 ## pieza, y no por cada malla, era casi todo lo que tardaba en fundir.
@@ -42,6 +45,8 @@ static var _baked_materials: Dictionary = {}
 
 
 func add(mesh: Mesh, material: Material, xform: Transform3D, color: Color = Color.WHITE, cast_shadow: bool = true) -> void:
+	if lift.is_valid():
+		xform.origin.y += lift.call(xform.origin)
 	var key := "%d|%d|%s" % [mesh.get_instance_id(), material.get_instance_id(), cast_shadow]
 	if not _batches.has(key):
 		_batches[key] = {"mesh": mesh, "material": material, "shadow": cast_shadow, "xforms": [], "colors": []}

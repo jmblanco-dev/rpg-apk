@@ -436,7 +436,7 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 func _drop_treasure(at: Vector3) -> TreasureChest:
 	var chest := TreasureChest.new()
 	add_child(chest)
-	chest.global_position = Vector3(at.x, 0.0, at.z)
+	chest.global_position = Ground.on(at, 0.0)
 	chest.opened.connect(func(drop: LootRoll.Drop) -> void:
 		hud.show_loot(drop, [] as Array[GearItem])
 		GameSession.save_now())
@@ -762,7 +762,7 @@ func _first_light(from: Vector3) -> void:
 	light.omni_range = 3.5
 	orb.add_child(light)
 	add_child(orb)
-	var start := Vector3(from.x, 1.6, from.z)
+	var start := Ground.on(from, 1.6)
 	orb.global_position = start
 	CombatFX.burst(start, Color(1.6, 1.4, 0.7), 18, 3.0, 0.1, 0.6, 0.0, 180.0)
 	var flight := create_tween()

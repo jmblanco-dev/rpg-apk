@@ -14,7 +14,7 @@ static func spawn(from: Node, at: Vector3, radius: float, color: Color) -> void:
 	_ensure_mesh()
 	var spikes := RootSpikes.new()
 	scene.add_child(spikes)
-	spikes.global_position = Vector3(at.x, 0.0, at.z)
+	spikes.global_position = Ground.on(at, 0.0)
 	var material := ToonMaterials.toon(color.darkened(0.15), 0.3, true)
 	for i in 7:
 		var spike := MeshInstance3D.new()
@@ -45,7 +45,7 @@ static func warn(from: Node, at: Vector3, radius: float, color: Color, fuse: flo
 	var tips := Node3D.new()
 	tips.name = "RootWarn"
 	scene.add_child(tips)
-	tips.global_position = Vector3(at.x, 0.0, at.z)
+	tips.global_position = Ground.on(at, 0.0)
 	# Algo más claras que las de verdad: sobre la tierra oscura del claro se leen mejor.
 	var material := ToonMaterials.toon(color.lightened(0.2), 0.3, true)
 	for i in 3:
@@ -65,10 +65,10 @@ static func warn(from: Node, at: Vector3, radius: float, color: Color, fuse: flo
 		var shake := tip.create_tween().set_loops(maxi(1, int(fuse / 0.08)))
 		shake.tween_property(tip, "rotation:z", tip.rotation.z + 0.12, 0.04)
 		shake.tween_property(tip, "rotation:z", tip.rotation.z - 0.12, 0.04)
-	CombatFX.burst(Vector3(at.x, 0.15, at.z), Color(0.55, 0.45, 0.32), 6, 1.6, 0.12, 0.45, -5.0, 60.0)
+	CombatFX.burst(Ground.on(at, 0.15), Color(0.55, 0.45, 0.32), 6, 1.6, 0.12, 0.45, -5.0, 60.0)
 	from.get_tree().create_timer(fuse * 0.55, false).timeout.connect(func() -> void:
 		if is_instance_valid(tips):
-			CombatFX.burst(Vector3(at.x, 0.15, at.z), Color(0.55, 0.45, 0.32), 6, 2.0, 0.12, 0.45, -5.0, 60.0))
+			CombatFX.burst(Ground.on(at, 0.15), Color(0.55, 0.45, 0.32), 6, 2.0, 0.12, 0.45, -5.0, 60.0))
 	from.get_tree().create_timer(fuse, false).timeout.connect(tips.queue_free)
 
 

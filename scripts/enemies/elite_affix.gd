@@ -184,7 +184,7 @@ func _set_shield(on: bool) -> void:
 # --- Venenoso -------------------------------------------------------------------------
 
 func drop_pool(at: Vector3) -> void:
-	at.y = 0.0
+	at.y = Ground.height_at(at)
 	var marker := CombatFX.create_ground_marker(POOL_RADIUS, Color(0.45, 1.0, 0.3, 0.8))
 	marker.name = "VenomPool"
 	marker.set_instance_shader_parameter(&"fill", 0.85)

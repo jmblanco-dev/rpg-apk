@@ -99,6 +99,8 @@ var _soups: Dictionary = {}
 var _shapes: Dictionary = {}
 var _reserved: Array[Vector2] = []
 var _camps: Array = []  # centros de los campamentos (Vector2)
+## Escalinatas de las mesetas (Rect2): ni hierba ni piedras encima.
+var _stairs: Array[Rect2] = []
 var _avoid: Array = []  # [centro Vector2, radio]: nada de árboles (aldea, estanque, puertas…)
 var _channel: Array = []  # tramos [a, b] del canal de la cascada
 var _bloom_centers: Array = []  # [centro Vector2, radio menor, radio mayor]
@@ -151,6 +153,7 @@ func prepare() -> void:
 	_camps = []
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
 		_camps.append(_flat(camp["at"]))
+	_stairs.clear()
 	_avoid = [
 		[_flat(village[1]), float(village[2]) + 1.0],
 		[_flat(RegionOne.POOL), 7.0],
@@ -163,12 +166,11 @@ func prepare() -> void:
 	for fig in RegionOne.FIGS:
 		_avoid.append([_flat(fig), 4.5])
 	for hill in ForestLayout.hills():
-		if hill.rect == ForestLayout.CREST:
-			# Alargada (v1.0.1): un círculo que la cubriera entera pelaría media Cresta.
-			for k in 4:
-				_avoid.append([Vector2(hill.rect.get_center().x, lerpf(hill.rect.position.y, hill.rect.end.y, k / 3.0)), 5.2])
+		if ForestLayout.is_plateau(hill.rect):
+			# v1.0.2: la meseta lleva su bosque arriba; sólo se despejan sus escalinatas.
 			for ramp in hill.ramps:
 				_avoid.append([hill.ramp_rect(ramp).get_center(), 4.6])
+				_stairs.append(hill.ramp_rect(ramp).grow(0.9))
 			continue
 		_avoid.append([hill.rect.get_center(), hill.rect.size.length() * 0.5 + 3.6])
 	var order: Array[Vector3] = [RegionOne.SLUICE_SOURCE]
@@ -314,7 +316,7 @@ static func _crag(at: Vector2, size: float, rng: RandomNumberGenerator, shadow_d
 	var color := _shade(rng)
 	var yaw := rng.randf() * TAU
 	# v1.0.1: junto a la cornisa de la Cresta, más bajas: son su pretil y dejan ver el río.
-	if ForestLayout.CREST.grow(3.0).has_point(at):
+	if ForestLayout.CREST_BALCONY.grow(3.0).has_point(at):
 		tall *= 0.62
 	# Junto a un paso del cántaro en un acantilado (derrumbe), la peña se encoge para no
 	# tapar el hueco (su pie llega a unas 1,15 veces su tamaño).
@@ -495,6 +497,9 @@ func _free_for_tree(ctx: Dictionary, point: Vector2) -> bool:
 	for area: Array in _avoid:
 		if point.distance_to(area[0]) < float(area[1]):
 			return false
+	# v1.0.2: ni en el talud de una meseta ni asomado a su borde.
+	if ForestLayout.plateau_edge_distance(point) < 2.2:
+		return false
 	return true
 
 
@@ -573,6 +578,12 @@ func _ground_cover(ctx: Dictionary, rng: RandomNumberGenerator) -> void:
 func _grass_room(ctx: Dictionary, point: Vector2) -> bool:
 	if _in_fall_water(ctx, point):
 		return false
+	# v1.0.2: el talud de una meseta y sus escalinatas, limpios.
+	if ForestLayout.plateau_edge_distance(point) < (0.5 if ForestLayout.plateau_at(point) > 0.0 else 1.5):
+		return false
+	for stair in _stairs:
+		if stair.has_point(point):
+			return false
 	for door: Vector3 in [RegionOne.PLAZA_PORTAL, RegionOne.CAVE_DOOR, RegionOne.TEMPLE_DOOR]:
 		if point.distance_squared_to(Vector2(door.x, door.z)) < 9.0:
 			return false
@@ -846,12 +857,13 @@ static func _block_is_smooth(colors: PackedColorArray, heights: PackedFloat32Arr
 static func ground_height(x: float, z: float, noise: FastNoiseLite) -> float:
 	var outside := ForestLayout.edge_distance(Vector2(x, z)) - ArenaBuilder.EDGE_RISE_START
 	if outside <= 0.0:
-		return 0.0
+		# v1.0.2: dentro del mapa, llano salvo en las mesetas.
+		return ForestLayout.plateau_lift(Vector2(x, z))
 	var bank := smoothstep(0.0, ArenaBuilder.EDGE_RISE_WIDTH, outside) * ArenaBuilder.EDGE_RISE
 	var height := bank + clampf((outside - ArenaBuilder.EDGE_RISE_WIDTH) / 10.0, 0.0, 1.0) * (0.6 + noise.get_noise_2d(x * 1.5, z * 1.5) * 0.8)
 	# v1.0: el río sale del mapa por un valle (antes el talud tapaba el agua en recto).
 	var from_river := ForestLayout.river_distance(Vector2(x, z)) - ForestLayout.RIVER_WIDTH * 0.5
-	return height * smoothstep(0.3, 5.0, from_river)
+	return maxf(height * smoothstep(0.3, 5.0, from_river), ForestLayout.plateau_lift(Vector2(x, z)))
 
 
 func _new_noise() -> FastNoiseLite:
@@ -877,7 +889,8 @@ func _add(batches: Dictionary, mesh_key: StringName, material_key: StringName, a
 		batches[key] = {"mesh": _meshes[mesh_key], "material": materials[material_key], "key": material_key, "buffer": PackedFloat32Array(), "count": 0}
 	var batch: Dictionary = batches[key]
 	var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)) * Basis.from_scale(scale_)
-	var local := Vector3(at.x, height, at.y)
+	# v1.0.2: lo que cae en una meseta va arriba.
+	var local := Vector3(at.x, height + ForestLayout.plateau_at(at), at.y)
 	var buffer: PackedFloat32Array = batch["buffer"]
 	buffer.append_array([basis.x.x, basis.y.x, basis.z.x, local.x, basis.x.y, basis.y.y, basis.z.y, local.y,
 		basis.x.z, basis.y.z, basis.z.z, local.z, color.r, color.g, color.b, color.a])

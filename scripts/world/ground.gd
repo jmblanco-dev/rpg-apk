@@ -1,15 +1,15 @@
 class_name Ground
 extends RefCounted
-## Alto del suelo (v0.85.0). Hasta ahora todo vivía en el plano y = 0; ahora hay lomas,
-## cornisas y gradas (Terrace) a las que se sube andando por escaleras y de las que se baja
-## por toboganes. Las registra el constructor del lugar y main.gd las borra al cargar cada
-## escena (`reset`): sólo hay una escena de juego a la vez.
+## Alto del suelo (v0.85.0). Hay lomas, cornisas, gradas y mesetas (Terrace). Las registra el
+## constructor del lugar y main.gd las borra al cargar cada escena (`reset`): sólo hay una
+## escena de juego a la vez.
 ##
 ## El héroe y los enemigos ponen su y con `height_at`. Los bordes de cada loma tienen
-## colisión (no se salta al vacío); las escaleras y toboganes son los huecos. Capas:
-##   ENEMY_BARRIER (6): al pie de cada rampa. La pisan los enemigos, no el héroe: las
-##     lomas son sitios tranquilos y el combate sigue en el suelo.
-## El tobogán no se sube: empuja al héroe hacia abajo más deprisa de lo que anda.
+## colisión (no se salta al vacío). v1.0.2: se sube por escalinata (andando; los enemigos
+## también, y se pelea en ella) o por escala (Ladder: con el botón de acción, sólo el héroe),
+## y sólo se pelea en el mismo nivel (`same_level`). Ya no hay barrera de enemigos al pie
+## de las rampas (ENEMY_BARRIER queda sin uso); el tobogán sigue existiendo en Terrace, pero
+## la región 1 no tiene ninguno.
 
 const ENEMY_BARRIER_LAYER := 6
 ## Velocidad de bajada por el tobogán (m/s) y lo que aún deja girar el joystick.
@@ -39,6 +39,45 @@ static func height_at(point: Vector3) -> float:
 	for terrace in _terraces:
 		best = maxf(best, terrace.height_at(flat))
 	return best
+
+
+## Sólo se pelea en el mismo nivel (v1.0.2): con más de LEVEL_GAP de alto entre los dos no
+## hay golpe, proyectil, habilidad ni apuntado, ni del héroe ni de los enemigos. Una
+## escalinata une sus dos niveles poco a poco (dos que pelean en ella están a menos de eso);
+## una escala vertical, no.
+const LEVEL_GAP := 1.15
+
+
+static func same_level(a: Vector3, b: Vector3) -> bool:
+	if _terraces.is_empty():
+		return true
+	return absf(height_at(a) - height_at(b)) <= LEVEL_GAP
+
+
+## `at`, puesto sobre el suelo de ese punto (más `lift`). Para lo que se dibuja a ras de
+## suelo o a una altura fija sobre él: marcas, avisos, charcos, disparos.
+static func on(at: Vector3, lift: float = 0.0) -> Vector3:
+	return Vector3(at.x, height_at(at) + lift, at.z)
+
+
+## ¿Puede un enemigo en `a` ir a por el héroe en `b`? Si están en el mismo nivel, o si los
+## dos están junto a la misma escalinata (uno arriba y otro al pie): por ella se llega.
+const STAIR_REACH := 4.0
+
+
+static func linked(a: Vector3, b: Vector3) -> bool:
+	if same_level(a, b):
+		return true
+	var flat_a := Vector2(a.x, a.z)
+	var flat_b := Vector2(b.x, b.z)
+	for terrace in _terraces:
+		for ramp in terrace.ramps:
+			if not Terrace.is_ramp(ramp) or ramp["slide"]:
+				continue
+			var area := terrace.ramp_rect(ramp).grow(STAIR_REACH)
+			if area.has_point(flat_a) and area.has_point(flat_b):
+				return true
+	return false
 
 
 ## Dirección de bajada del tobogán bajo `point` (XZ), o cero si no hay ninguno.

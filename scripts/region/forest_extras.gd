@@ -29,6 +29,18 @@ func setup() -> void:
 		if director.state.is_shortcut_open(id):
 			gate.open(false)
 		gate.interactable.interacted.connect(func(_who: Player) -> void: _open_shortcut(id))
+	# v1.0.2: las escalas de cuerda de las cornisas se sueltan desde arriba y se quedan.
+	for node in forest.get_tree().get_nodes_in_group(Ladder.GROUP):
+		var ladder := node as Ladder
+		if not ladder.rope or not forest.is_ancestor_of(ladder):
+			continue
+		var key := StringName("ladder_%s" % ladder.get_meta(&"ladder_id", &""))
+		if director.state.is_shortcut_open(key):
+			ladder.dropped = true
+		ladder.was_dropped.connect(func() -> void:
+			if director.state.open_shortcut(key):
+				director.hud.show_toast("Escala de cuerda puesta", Color(0.75, 0.95, 0.6), 2.6)
+				GameSession.save_now())
 	var ring_material := forest.tint_material(ToonMaterials.Sway.NONE, true)
 	for id: StringName in RegionOne.FOREST_SECRETS:
 		_add_fairy_ring(forest, RegionOne.FOREST_SECRETS[id], ring_material)

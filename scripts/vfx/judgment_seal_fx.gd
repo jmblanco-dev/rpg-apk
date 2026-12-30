@@ -33,7 +33,7 @@ static func spawn(at: Vector3, radius_: float, hold_: float, color_: Color, spin
 	fx.color = color_
 	fx.spin_speed = spin_speed_
 	tree.current_scene.add_child(fx)
-	fx.global_position = Vector3(at.x, 0.05, at.z)
+	fx.global_position = Ground.on(at, 0.05)
 	return fx
 
 

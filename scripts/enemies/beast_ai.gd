@@ -601,7 +601,7 @@ func _set_state(new_state: State) -> void:
 # --- Avisos en el suelo -----------------------------------------------------------
 
 func _show_circle(at: Vector3, radius: float) -> void:
-	_circle.global_position = Vector3(at.x, 0.05, at.z)
+	_circle.global_position = Ground.on(at, 0.05)
 	_circle.scale = Vector3(radius, 1, radius)
 	_circle.set_instance_shader_parameter(&"fill", 0.02)
 	_circle.visible = true

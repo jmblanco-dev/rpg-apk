@@ -277,6 +277,9 @@ var _slide_dust := 0.0
 
 
 func _follow_ground(delta: float) -> void:
+	# En una escala (Ladder) la altura la lleva ella.
+	if _phasing.has(&"ladder"):
+		return
 	var ground := Ground.height_at(global_position)
 	var y := global_position.y
 	if sliding or absf(ground - y) > 1.6:
@@ -599,6 +602,10 @@ const MAX_HIT_FRACTION := 0.4
 ## del Draco hacía 3 de sus 8 tics.
 func receive_hit(amount: int, source_position: Vector3, knockback_force: float, tick: bool = false) -> bool:
 	if health.is_dead:
+		return false
+	# v1.0.2: lo que viene de otro nivel no llega (Ground.same_level). Los tics (veneno,
+	# charcos) nacen donde está el héroe y pasan igual.
+	if not Ground.same_level(global_position, source_position):
 		return false
 	if not health.can_be_damaged():
 		if dodge.is_active:

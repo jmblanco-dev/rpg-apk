@@ -39,7 +39,7 @@ static func spawn(combat: PlayerCombat, at: Vector3, blast_radius: float, wait: 
 	blast.knockback = push
 	blast.color = tint
 	scene.add_child(blast)
-	blast.global_position = Vector3(at.x, 0.0, at.z)
+	blast.global_position = Ground.on(at, 0.0)
 	return blast
 
 

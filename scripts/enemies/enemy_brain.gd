@@ -118,8 +118,30 @@ func _open_side(normal: Vector3, liked: int) -> int:
 	return liked
 
 
+## Fotogramas de física que un enemigo sigue buscando al héroe después de perderlo de nivel
+## (3 s): el que le pisaba los talones en una escalinata no se rinde por un peldaño.
+const LEVEL_GRACE := 180
+var _level_frame := -100000
+var _gave_up := false
+
+
+## El héroe, si está vivo y en el mismo nivel (v1.0.2, Ground.same_level). Si ha subido por
+## una escala o está en otra altura, no existe para este enemigo: pasados 3 s se rinde, y si
+## no es un jefe se cura (no sirve para ir a golpes sueltos desde un refugio).
 func find_player() -> Player:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if player == null or player.health.is_dead:
 		return null
-	return player
+	var frame := Engine.get_physics_frames()
+	if Ground.linked(enemy.global_position, player.global_position):
+		_level_frame = frame
+		_gave_up = false
+		return player
+	if frame - _level_frame <= LEVEL_GRACE:
+		return player
+	if not _gave_up:
+		_gave_up = true
+		if enemy.data and enemy.data.rank == EnemyData.Rank.NORMAL and enemy.is_alive() and enemy.health.current < enemy.health.max_health:
+			enemy.health.heal(enemy.health.max_health)
+			CombatFX.floating_text(enemy.global_position + Vector3(0, enemy.data.bar_height + 0.4, 0), "Se recupera", Color(0.6, 1.0, 0.6))
+	return null

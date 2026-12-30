@@ -42,6 +42,21 @@ const CREST := {
 	"path": Color(0.6, 0.52, 0.4), "rocks": Color(0.54, 0.51, 0.5), "grass": Color(0.52, 0.54, 0.28),
 	"bush": Color(0.5, 0.46, 0.27), "flowers": [Color(0.95, 0.8, 0.45)],
 }
+## Una meseta (v1.0.2): el mismo talud que la cornisa, pero con 140 m de borde en una sola
+## malla que se dibuja entera en cuanto asoma. Pocas piedras, sin matas (la hierba de arriba
+## es la del bosque) y nada en las caras que dan a la roca del río y al borde del mapa.
+static func plateau_earth(height: float = 2.4, buried: Array = []) -> Dictionary:
+	var style := CREST.duplicate()
+	style["spacing"] = 5.5
+	style["tufts"] = 0.0
+	style["buried"] = buried
+	# En las bajas, el borde ondula menos y la pared de colisión va más pegada.
+	var low := clampf(height / 2.4, 0.3, 1.0)
+	style["wave"] = float(style.get("wave", 0.0)) * low
+	style["skirt"] = minf(float(style.get("skirt", 0.0)), float(style["talud"]) * height + 0.15)
+	return style
+
+
 const CAVE := {
 	"natural": true, "talud": 0.32,
 	"top": Color(0.5, 0.45, 0.39), "lip": Color(0.42, 0.38, 0.34), "side": Color(0.33, 0.29, 0.28),
@@ -101,7 +116,7 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 		if turf:
 			_turf(root, terrace, rim, turf)
 		for ramp in terrace.ramps:
-			if Terrace.is_opening(ramp):
+			if not Terrace.is_ramp(ramp):
 				continue
 			if ramp["slide"]:
 				_earth_slide(painter, terrace, ramp, kit)
@@ -132,8 +147,27 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 		meshes.append_array(_block(root, terrace, style))
 	ModelMerger.merge(meshes, [], true)
 	_build_colliders(root, terrace, float(style.get("skirt", 0.0)))
+	var lean := float(style["talud"]) * terrace.height + 0.22 if style.get("natural", false) else 0.38
+	_build_ladders(root, terrace, float(style.get("skirt", 0.0)), lean)
+	# Una loma sobre una meseta se construye igual y se sube entera a su base.
+	root.position.y = terrace.base
 	Ground.add(terrace)
 	return root
+
+
+## Las escalas del llano (v1.0.2), hijas de la loma con el nombre «Ladder_<id>» si lo tienen.
+static func _build_ladders(root: Node3D, terrace: Terrace, skirt: float, lean: float) -> void:
+	for ramp in terrace.ramps:
+		if not Terrace.is_ladder(ramp):
+			continue
+		var ladder := Ladder.make(terrace.height, ramp["rope"], skirt, lean)
+		var id: StringName = ramp["id"]
+		ladder.name = "Ladder_%s" % id if id != &"" else "Ladder"
+		ladder.set_meta(&"ladder_id", id)
+		var at := terrace.ladder_point(ramp)
+		var out := Terrace.outward(int(ramp["side"]))
+		root.add_child(ladder)
+		ladder.global_transform = Transform3D(Basis.looking_at(Vector3(-out.x, 0, -out.y), Vector3.UP), Vector3(at.x, 0, at.y))
 
 
 # --- Grada de losas (templo) -------------------------------------------------------------
@@ -318,8 +352,10 @@ static func _open_weight(terrace: Terrace, point: Vector2, normal: Vector2, marg
 		if normal.dot(out) < 0.5:
 			continue
 		var across := Vector2(-out.y, out.x)
-		var along := absf((point - terrace.ramp_rect(ramp).get_center()).dot(across))
-		var d := along - (float(ramp["width"]) * 0.5 + margin)
+		# Junto a una escala el borde también va recto y limpio: se apoya en él.
+		var middle := terrace.ladder_point(ramp) if Terrace.is_ladder(ramp) else terrace.ramp_rect(ramp).get_center()
+		var along := absf((point - middle).dot(across))
+		var d := along - ((0.5 if Terrace.is_ladder(ramp) else float(ramp["width"]) * 0.5) + margin)
 		weight = minf(weight, clampf(d / 0.8, 0.0, 1.0))
 	return weight
 
@@ -404,7 +440,7 @@ static func _mound(painter: Painter, terrace: Terrace, style: Dictionary, rng: R
 		painter.quad(inner[k][0], points[k][0][0], points[n][0][0], inner[n][0], inner[k][1], points[k][0][1], points[n][0][1], inner[n][1], Vector3.UP)
 	# Suelo gastado donde llega cada escalera, y unas manchas de hierba más clara u oscura.
 	for ramp in terrace.ramps:
-		if ramp["slide"] or Terrace.is_opening(ramp):
+		if ramp["slide"] or not Terrace.is_ramp(ramp):
 			continue
 		var out := Terrace.outward(int(ramp["side"]))
 		var head := ramp_point(terrace, ramp, 1.0, 0.0)
@@ -433,7 +469,7 @@ static func _turf(root: Node3D, terrace: Terrace, rim: PackedVector3Array, mater
 	for k in rim.size():
 		painter.tri(middle, rim[k] + LIFT, rim[(k + 1) % rim.size()] + LIFT, grass, grass, grass, Vector3.UP)
 	for ramp in terrace.ramps:
-		if ramp["slide"] or Terrace.is_opening(ramp):
+		if ramp["slide"] or not Terrace.is_ramp(ramp):
 			continue
 		var out := Terrace.outward(int(ramp["side"]))
 		var across := Vector2(-out.y, out.x)
@@ -733,7 +769,6 @@ static func _shape(body: StaticBody3D, center: Vector3, size: Vector3) -> void:
 
 static func _build_colliders(root: Node3D, terrace: Terrace, skirt: float = 0.0) -> void:
 	var walls := _body(root, "Edge", 1)
-	var barrier := _body(root, "EnemyBarrier", Ground.ENEMY_BARRIER_LAYER)
 	var area := terrace.rect
 	var tall := terrace.height + WALL_EXTRA
 	# Cada lado del rectángulo, con los huecos de sus rampas.
@@ -744,7 +779,7 @@ static func _build_colliders(root: Node3D, terrace: Terrace, skirt: float = 0.0)
 		var middle := area.get_center().x if horizontal else area.get_center().y
 		var gaps: Array = []
 		for ramp in terrace.ramps:
-			if int(ramp["side"]) == side:
+			if int(ramp["side"]) == side and not Terrace.is_ladder(ramp):
 				gaps.append([middle + float(ramp["offset"]) - float(ramp["width"]) * 0.5, middle + float(ramp["offset"]) + float(ramp["width"]) * 0.5])
 		gaps.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 		var cursor := start
@@ -775,7 +810,7 @@ static func _build_colliders(root: Node3D, terrace: Terrace, skirt: float = 0.0)
 			else:
 				_shape(walls, Vector3(line + out.x, 0, mid), Vector3(WALL_THICKNESS + skirt, tall, length + WALL_THICKNESS))
 	for ramp in terrace.ramps:
-		if Terrace.is_opening(ramp):
+		if not Terrace.is_ramp(ramp):
 			continue
 		var run: float = ramp["run"]
 		var width: float = ramp["width"]
@@ -784,8 +819,5 @@ static func _build_colliders(root: Node3D, terrace: Terrace, skirt: float = 0.0)
 		for lateral: float in [-1.0, 1.0]:
 			var at := ramp_point(terrace, ramp, 0.5, lateral * (width * 0.5 + 0.2))
 			_shape(walls, at, Vector3(WALL_THICKNESS, tall, run) if horizontal_ramp else Vector3(run, tall, WALL_THICKNESS))
-		var foot := ramp_point(terrace, ramp, 0.06, 0.0)
-		var across := Vector3(width, tall, 0.3) if horizontal_ramp else Vector3(0.3, tall, width)
-		# Los enemigos no suben por ninguna. El héroe no puede subir el tobogán porque lo
-		# empuja hacia abajo más deprisa de lo que anda (Player, Ground.SLIDE_SPEED).
-		_shape(barrier, foot, across)
+		# v1.0.2: por una escalinata suben también los enemigos (antes una barrera los
+		# paraba al pie). Lo que debe quedar tranquilo se sube por una escala (Ladder).

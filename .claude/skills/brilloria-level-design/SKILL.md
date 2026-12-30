@@ -38,16 +38,24 @@ Léelo antes de proponer nada; aquí va el método y lo que ese documento no dic
 
 Conviven dos recursos; mira cuál usa el sitio antes de tocarlo.
 
-**Alturas reales** (`Ground`, `Terrace`, `TerraceBuilder`, desde la v0.85.0): lomas,
-cornisas y gradas a las que se sube andando por una escalera de peldaños y de las que se
-baja por un tobogán que no se sube.
+**Alturas reales** (`Ground`, `Terrace`, `TerraceBuilder`, `Ladder`): lomas, cornisas,
+gradas y mesetas. En el bosque, las mesetas son datos (`ForestLayout.PLATEAUS`): el suelo de
+los trozos sube en ellas y el decorado va arriba.
 
-- Arriba es llano, a `height` metros. El borde tiene colisión y las rampas son los huecos.
-- Al pie de cada rampa hay una barrera que frena sólo a los enemigos (capa 6): **las lomas
-  son sitios tranquilos y el combate sigue abajo.** Un mirador, un cofre o un secreto
-  encajan arriba; un campamento, abajo.
-- Cada loma se registra en `Ground` desde el constructor del lugar. La cubre
-  `tests/test_ground.gd`.
+- **Sólo se pelea en el mismo nivel** (`Ground.same_level`): ni golpe, ni habilidad, ni
+  proyectil, ni apuntado entre dos alturas, para el héroe y para los enemigos.
+- **Escalinata** (`add_stairs`): se sube andando y los enemigos también. Úsala donde quieras
+  combate arriba (una zona entera, un campamento). Cada una, al pie de un camino.
+- **Escala** (`add_ladder`): con el botón de acción; ningún enemigo la usa y quien te
+  perseguía se rinde. Úsala para sitios tranquilos: un mirador, un cofre, un secreto.
+- **Escala de cuerda** (`add_ladder(..., true, id)`): atajo de un solo sentido hasta que se
+  suelta desde arriba; después queda puesta.
+- Una pieza baja sobre la que haya paso mide más de `Ground.LEVEL_GAP` (hoy, 1,2 m).
+- El suelo tiene una sola altura por punto: no se pasa por debajo de un puente ni de una
+  cornisa. Una ruta alta no puede cruzar un camino.
+- Dos piezas del mismo alto se unen con un hueco (`openings`) en cada una.
+- Lo que se dibuja a ras de suelo se coloca con `Ground.on(punto, alto)`.
+- Las cubren `tests/test_ground.gd` y, en el juego, `tools/region/heights_check.gd`.
 
 **Niveles en el mismo plano** (la cueva): galería alta y cámara honda separadas por paredes
 y una sima, y se cambia de nivel trepando por raíces con un fundido. Es la decisión
@@ -105,6 +113,7 @@ de docs/REGION1.md.
 
 - [ ] Planta (`layout_map`) de antes y de después, y captura del sitio con
       `capture_place.gd`, enseñadas al usuario.
+- [ ] Si tocaste alturas: `tools/region/heights_check.gd` en verde.
 - [ ] `tests/run_tests.gd` (cubre `test_forest_layout`, `test_region`, `test_ground`,
       `test_story` y `test_world_regions`) y la prueba del juego.
 - [ ] Cuentas de experiencia, duración y oro pasadas de nuevo si añadiste o quitaste

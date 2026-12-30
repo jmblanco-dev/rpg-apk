@@ -70,26 +70,104 @@ func test_clouds_are_painted_by_the_ground_not_a_decal() -> void:
 	clouds.free()
 
 
-func test_slides_are_shorter_than_their_stairs_and_sit_against_rock() -> void:
-	# v0.99.0: el tobogán se baja de un resbalón (más corto y empinado que la escalera) y
-	# las lomas están apoyadas en algo: la cornisa en la pared de la cueva, el rellano del
-	# bosque en el escarpe.
+func test_quiet_ledges_are_climbed_by_ladder_and_sit_against_rock() -> void:
+	# v1.0.2: a los sitios tranquilos se sube por una escala (Ladder): no tienen rampa, así
+	# que ningún enemigo llega arriba. Antes, escalera de troncos y tobogán.
 	var ledge := CaveBuilder.ledge()
 	var scarp: Terrace = ForestLayout.hills()[0]
 	for hill: Terrace in [ledge, scarp]:
-		var stairs_run := 0.0
-		var slide_run := 0.0
-		for ramp in hill.ramps:
-			if ramp["slide"]:
-				slide_run = ramp["run"]
-			else:
-				stairs_run = ramp["run"]
-		assert_true(slide_run > 0.0 and slide_run < stairs_run, "tobogán %.1f < escalera %.1f" % [slide_run, stairs_run])
+		assert_eq(hill.ramps.size(), 1, "un solo acceso")
+		assert_true(Terrace.is_ladder(hill.ramps[0]), "y es una escala")
+		assert_false(Terrace.is_ramp(hill.ramps[0]), "que no abre hueco en el borde")
 	assert_true(ledge.rect.end.y >= RegionOne.CAVE_HALF - 0.5, "la cornisa llega a la pared de +Z")
 	var chest: Vector3 = RegionOne.CHESTS[&"c_cave"][2]
 	assert_true(ledge.rect.has_point(Vector2(chest.x, chest.z)), "el cofre de la cueva, arriba")
 	chest = RegionOne.CHESTS[&"c_scarp"][2]
 	assert_true(scarp.rect.has_point(Vector2(chest.x, chest.z)), "el cofre del escarpe, arriba")
+
+
+func test_ladder_keeps_the_edge_closed_and_the_ground_flat() -> void:
+	Ground.reset()
+	var hill := Terrace.make(Rect2(0, 0, 4, 4), 1.3).add_ladder(Terrace.Side.SOUTH, 0.5)
+	var holder := Node3D.new()
+	var root := TerraceBuilder.build(holder, hill)
+	assert_eq(Ground.height_at(Vector3(2.5, 0, 4.6)), 0.0, "al pie de la escala, el suelo de abajo")
+	assert_eq(Ground.height_at(Vector3(2.5, 0, 3.6)), 1.3, "y arriba, el llano")
+	var south_walls := 0
+	for shape in root.get_node("Edge").get_children():
+		var at: Vector3 = (shape as CollisionShape3D).position
+		var box := (shape as CollisionShape3D).shape as BoxShape3D
+		if at.z > 4.0 and absf(at.x - 2.0) < 0.1 and box.size.x > 3.9:
+			south_walls += 1
+	assert_eq(south_walls, 1, "el borde del sur, de una pieza: sin hueco")
+	var ladder := root.get_node("Ladder") as Ladder
+	assert_true(ladder != null, "con su escala")
+	assert_eq(ladder.height, 1.3)
+	holder.free()
+	Ground.reset()
+
+
+func test_fighting_needs_the_same_level() -> void:
+	Ground.reset()
+	assert_true(Ground.same_level(Vector3(0, 0, 0), Vector3(50, 0, 50)), "sin alturas, todo es un nivel")
+	Ground.add(Terrace.make(Rect2(0, 0, 10, 10), 2.4).add_stairs(Terrace.Side.SOUTH, 0.0, 3.0, 4.6))
+	assert_false(Ground.same_level(Vector3(5, 0, 5), Vector3(5, 0, 20)), "de arriba a abajo no se pelea")
+	assert_true(Ground.same_level(Vector3(2, 0, 2), Vector3(8, 0, 8)), "arriba, entre sí, sí")
+	# En la escalinata, dos que pelean a un par de metros están a menos de LEVEL_GAP.
+	assert_true(Ground.same_level(Vector3(5, 0, 12.0), Vector3(5, 0, 14.0)), "en la escalinata se sigue peleando")
+	assert_true(Ground.same_level(Vector3(5, 0, 9.5), Vector3(5, 0, 11.6)), "y entre el llano y sus primeros peldaños")
+	Ground.reset()
+
+
+## v1.0.2: el valle es un cuenco. Cada meseta o cornisa se alcanza por una escalinata a la
+## que llega un camino, por el hueco hacia una vecina del mismo alto o por una escala; y
+## ninguna queda al alcance de un golpe desde el suelo de abajo.
+func test_plateaus_have_a_way_up_and_a_level_of_their_own() -> void:
+	var ids := {}
+	for index in ForestLayout.PLATEAUS.size():
+		var entry: Dictionary = ForestLayout.PLATEAUS[index]
+		var terrace := ForestLayout.plateau(index)
+		ids[entry["id"]] = true
+		if not String(entry["id"]).begins_with("bank"):
+			assert_true(float(entry["height"]) > Ground.LEVEL_GAP, "%s: más alta que el alcance de un golpe" % entry["id"])
+			assert_true(terrace.ramps.size() > 0, "%s: tiene por dónde subir" % entry["id"])
+		for ramp in terrace.ramps:
+			# El rellano del molino se sube por detrás de la casa: es el sendero del molinero.
+			if not Terrace.is_ramp(ramp) or entry["id"] == &"mill":
+				continue
+			var foot := terrace.ramp_rect(ramp).get_center() + Terrace.outward(int(ramp["side"])) * (float(ramp["run"]) * 0.5 + 0.6)
+			var nearest := INF
+			for path: Array in ForestLayout.PATHS:
+				nearest = minf(nearest, ForestLayout.polyline_distance(foot, path))
+			assert_true(nearest < 2.2, "%s: un camino llega al pie de la escalinata (%.1f m)" % [entry["id"], nearest])
+			assert_false(ForestLayout.blocked(foot, 0.5), "%s: el pie está libre" % entry["id"])
+	assert_eq(ids.size(), ForestLayout.PLATEAUS.size(), "ids distintos")
+	# La cornisa del oeste: de la repisa de la cueva se pasa andando; acaba en escala de cuerda.
+	var shelf := ForestLayout.plateau_named(&"cave")
+	var ledge := ForestLayout.plateau_named(&"west_ledge")
+	var tip := ForestLayout.plateau_named(&"west_ledge_end")
+	assert_eq(shelf.rect.position.y, ledge.rect.end.y, "la cornisa nace de la repisa")
+	assert_eq(ledge.rect.end.x, tip.rect.position.x, "y dobla hacia el camino")
+	assert_false(ForestLayout.plateau_wall(Vector2(-116.75, -24.0)), "entre repisa y cornisa no hay borde")
+	assert_false(ForestLayout.plateau_wall(Vector2(-114.5, -64.0)), "ni en el recodo")
+	var ropes := 0
+	for ramp in tip.ramps:
+		if Terrace.is_ladder(ramp) and ramp["rope"]:
+			ropes += 1
+			assert_true(ForestLayout.plateau_wall(tip.ladder_point(ramp) + Vector2(0.3, 0)), "la escala de cuerda cuenta como cerrada en el trazado")
+	assert_eq(ropes, 1, "una escala de cuerda al final")
+	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
+		var at := Vector2(camp["at"].x, camp["at"].z)
+		for area: Rect2 in [shelf.rect, ledge.rect, tip.rect, ForestLayout.MILL_LANDING, ForestLayout.ARRIVAL]:
+			assert_false(area.grow(1.5).has_point(at), "ningún campamento en los sitios de paso")
+	# El templo: su zócalo es la segunda grada.
+	Ground.reset()
+	Ground.add(ForestLayout.plateau_named(&"temple"))
+	var plinth := ForestBuilder.temple_plinth()
+	Ground.add(plinth)
+	assert_eq(plinth.base, ForestLayout.LEDGE_HEIGHT, "el zócalo se levanta sobre la primera grada")
+	assert_eq(Ground.height_at(RegionOne.TEMPLE_DOOR), ForestLayout.LEDGE_HEIGHT + ForestBuilder.TEMPLE_LIFT, "la puerta, en lo más alto")
+	Ground.reset()
 
 
 func test_natural_terrace_is_a_mound_not_a_box() -> void:
@@ -140,8 +218,7 @@ func test_falls_top_and_dawn_rock_are_joined_by_the_fallen_tree() -> void:
 	Ground.add(rock)
 	var h := ForestLayout.FALLS_TOP_HEIGHT
 	assert_eq(top.height, rock.height, "a la misma altura")
-	var stairs: Dictionary = top.ramps[0]
-	assert_false(stairs["slide"], "lo alto se sube por una escalera")
+	assert_true(Terrace.is_ladder(top.ramps[0]), "lo alto se sube por la escala del molinero")
 	var middle := Vector3((top.rect.end.x + rock.rect.position.x) * 0.5, 0, ForestLayout.DAWN_BRIDGE_Z)
 	assert_eq(Ground.height_at(middle), 0.0, "sin el árbol, el barranco está abajo")
 	Ground.add(ForestLayout.dawn_bridge())
@@ -172,26 +249,39 @@ func test_lookouts_sit_on_hills() -> void:
 	Ground.reset()
 
 
-## v1.0.1: la cornisa de la Cresta. Se sube por el sur y se baja por el este, lejos una rampa
-## de la otra; arriba, el mirador y su cofre; ni camino ni campamento debajo.
-func test_crest_shelf() -> void:
+## v1.0.2: la meseta de la Cresta. Toda la zona en alto, con una escalinata por cada camino
+## que llega; arriba, la fogata, los dos campamentos, el mirador y su cofre.
+func test_crest_plateau() -> void:
 	Ground.reset()
 	var crest := ForestLayout.crest()
 	Ground.add(crest)
-	var lookout: Vector3 = SideQuests.LOOKOUTS[&"ridge"][1]
-	var chest: Vector3 = RegionOne.CHESTS[&"c_look_ridge"][2]
-	assert_eq(Ground.height_at(lookout), ForestLayout.CREST_HEIGHT, "el mirador, arriba")
-	assert_eq(Ground.height_at(chest), ForestLayout.CREST_HEIGHT, "su cofre, arriba")
-	var stairs := crest.ramp_rect(crest.ramps[0]).get_center()
-	var slide := crest.ramp_rect(crest.ramps[1]).get_center()
-	assert_true(stairs.distance_to(slide) > 10.0, "escalera y pendiente, separadas (%.1f m)" % stairs.distance_to(slide))
-	assert_true(crest.ramps[0]["side"] != crest.ramps[1]["side"], "en caras distintas")
-	for path: Array in ForestLayout.PATHS:
-		for i in path.size() - 1:
-			for k in 21:
-				assert_false(crest.rect.has_point((path[i] as Vector2).lerp(path[i + 1], k / 20.0)), "ningún camino pasa por debajo")
+	var h := ForestLayout.CREST_HEIGHT
+	assert_eq(Ground.height_at(SideQuests.LOOKOUTS[&"ridge"][1]), h, "el mirador, arriba")
+	assert_eq(Ground.height_at(RegionOne.CHESTS[&"c_look_ridge"][2]), h, "su cofre, arriba")
+	assert_eq(Ground.height_at(Vector3(90, 0, -32)), h, "la fogata de la Cresta, arriba")
+	var up := 0
 	for camp: Dictionary in RegionOne.camps_for(RegionOne.FOREST, 0):
-		assert_false(crest.covers(Vector2(camp["at"].x, camp["at"].z), 2.0), "el combate, abajo")
+		if crest.rect.has_point(Vector2(camp["at"].x, camp["at"].z)):
+			up += 1
+			assert_true(ForestLayout.plateau_edge_distance(Vector2(camp["at"].x, camp["at"].z)) > 2.5, "el campamento no cuelga del borde")
+	assert_true(up >= 2, "se pelea arriba: %d campamentos" % up)
+	assert_eq(crest.ramps.size(), 3, "tres escalinatas")
+	var sides := {}
+	for ramp in crest.ramps:
+		assert_true(Terrace.is_ramp(ramp) and not ramp["slide"], "se suben andando")
+		sides[ramp["side"]] = true
+		# Cada una, en un camino: se llega a su pie sin buscarla.
+		var area := crest.ramp_rect(ramp)
+		var foot := area.get_center() + Terrace.outward(int(ramp["side"])) * (float(ramp["run"]) * 0.5 + 0.6)
+		var nearest := INF
+		for path: Array in ForestLayout.PATHS:
+			nearest = minf(nearest, ForestLayout.polyline_distance(foot, path))
+		assert_true(nearest < 1.6, "un camino llega al pie (%.1f m)" % nearest)
+		# Y no la tapa un acantilado.
+		assert_false(ForestLayout.blocked(foot, 0.5), "el pie está libre")
+	assert_eq(sides.size(), 3, "en tres caras")
+	assert_eq(ForestLayout.plateau_at(Vector2(90, -32)), h, "el decorado sabe que es meseta")
+	assert_eq(ForestLayout.plateau_at(Vector2(60, -32)), 0.0)
 	Ground.reset()
 
 

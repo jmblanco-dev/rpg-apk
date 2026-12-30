@@ -145,7 +145,28 @@ const BAKE_SPLIT := 24
 const SHADOW_CELL := 40.0
 
 
+## v1.0.2: lo que cae en una meseta (ForestLayout.PLATEAUS) va arriba. Las piezas de los
+## lotes suben al añadirse; los nodos sueltos (fogatas, cofres, PNJ, carteles), al entrar.
+static func _plateau_lift(at: Vector3) -> float:
+	return ForestLayout.plateau_at(Vector2(at.x, at.z))
+
+
+func _lift_node(node: Node) -> void:
+	var body := node as Node3D
+	if body == null or body is CharacterBody3D or not body.is_inside_tree() or body.has_meta(&"lifted"):
+		return
+	var at := body.global_position
+	var up := _plateau_lift(at)
+	# Lo que ya viene a su altura (lo coloca quien sabe de Ground) se queda.
+	if up > 0.0 and at.y < Ground.height_at(at) - 0.3:
+		body.set_meta(&"lifted", true)
+		body.global_position.y = at.y + up
+
+
 func build() -> void:
+	for batch: MeshBatcher in [_batch, _bloom_batch, _gloom_batch]:
+		batch.lift = _plateau_lift
+	child_entered_tree.connect(func(node: Node) -> void: _lift_node.call_deferred(node))
 	_batch.bake_cell = BAKE_CELL
 	_batch.bake_split = BAKE_SPLIT
 	_batch.shadow_cell = SHADOW_CELL
@@ -173,7 +194,8 @@ func build() -> void:
 	_build_cave_door()
 	_build_temple_door()
 	for hill in ForestLayout.hills():
-		_dim_tree(TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill), 0, _turf_material()))
+		# La meseta de la Cresta no lleva capa de hierba: su tapa es el suelo del bosque, levantado.
+		_dim_tree(TerraceBuilder.build(self, hill, ForestLayout.hill_style(hill), 0, null if ForestLayout.is_plateau(hill.rect) else _turf_material()))
 	_build_lair_door()
 	_build_thorn_pocket()
 	_build_vermin_nest()
@@ -350,8 +372,12 @@ func _build_hollow_mist() -> void:
 
 
 func _follow(at: Vector3) -> void:
+	# v1.0.2: sobre el suelo que pisa el héroe (en una meseta, arriba con él).
+	var ground := Ground.height_at(at)
 	for node in _followers:
-		node.position = Vector3(at.x, node.position.y, at.z)
+		if not node.has_meta(&"rise"):
+			node.set_meta(&"rise", node.position.y)
+		node.position = Vector3(at.x, float(node.get_meta(&"rise")) + ground, at.z)
 	# La bruma sólo donde el color no ha vuelto (no dentro del de una higuera).
 	_mist.emitting = penumbra_at(at) > 0.5 and GraphicsSettings.decor_scale() >= 0.75
 
@@ -1241,7 +1267,10 @@ const TEMPLE_LIFT := 1.2
 ## La grada del templo: abarca la fachada y sus alas; la escalinata baja al camino.
 static func temple_plinth() -> Terrace:
 	var door := RegionOne.TEMPLE_DOOR
-	return Terrace.make(Rect2(door.x - 7.2, door.z - 3.0, 14.4, 5.4), TEMPLE_LIFT).add_stairs(Terrace.Side.SOUTH, 0.0, 5.0, 2.6)
+	var plinth := Terrace.make(Rect2(door.x - 7.2, door.z - 3.0, 14.4, 5.4), TEMPLE_LIFT).add_stairs(Terrace.Side.SOUTH, 0.0, 5.0, 2.6)
+	# v1.0.2: sobre la primera grada (ForestLayout.TEMPLE_GRADE): es la segunda.
+	plinth.base = ForestLayout.plateau_at(Vector2(door.x, door.z))
+	return plinth
 
 
 func _build_temple_door() -> void:

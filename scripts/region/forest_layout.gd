@@ -56,11 +56,11 @@ const PATHS: Array = [
 	# Desvío al recinto de espinas.
 	[Vector2(29, 7), Vector2(44, 11.5)],
 	# Vado del centro → Cresta de ceniza.
-	[Vector2(34, -10), Vector2(56.5, -9.6), Vector2(61, -10), Vector2(65.5, -10.4), Vector2(71, -18.5), Vector2(80, -22), Vector2(90, -32)],
+	[Vector2(34, -10), Vector2(56.5, -9.6), Vector2(61, -10), Vector2(65.5, -10.4), Vector2(67.6, -20.6), Vector2(73.5, -21.2), Vector2(81, -23.5), Vector2(90, -32)],
 	# Camino del este: aldea → Cresta (sin cruzar el río).
-	[Vector2(85, 74.5), Vector2(98, 48), Vector2(100, 10), Vector2(94, -4), Vector2(80, -22)],
+	[Vector2(85, 74.5), Vector2(98, 48), Vector2(100, 10), Vector2(94, -4), Vector2(84.5, -13), Vector2(83, -19.5), Vector2(81, -23.5)],
 	# Cascada → vado del norte → Cresta.
-	[Vector2(49.5, -71.5), Vector2(56.5, -59.6), Vector2(61, -60), Vector2(65.5, -60.4), Vector2(69.5, -53), Vector2(76, -48), Vector2(90, -32)],
+	[Vector2(49.5, -71.5), Vector2(56.5, -59.6), Vector2(61, -60), Vector2(65.5, -60.4), Vector2(70, -54.5), Vector2(76.5, -52.5), Vector2(76.5, -46), Vector2(90, -32)],
 	# Ciénaga → Cascada (por el escarpe).
 	[Vector2(-28, -14), Vector2(-10, -40), Vector2(10, -60), Vector2(30, -74)],
 	# v0.54.0, atajos (cerrados hasta abrirlos desde su lado; ver SHORTCUTS):
@@ -506,7 +506,7 @@ static func blocked(point: Vector2, clearance: float = 0.0) -> bool:
 		var closest := Geometry2D.get_closest_point_to_segment(point, root[0], root[1])
 		if point.distance_to(closest) < ROOT_THICKNESS * 0.5 + clearance:
 			return true
-	return false
+	return plateau_wall(point, clearance)
 
 
 ## ¿Lo corta la barrera de un atajo cerrado? `open`: ids de los atajos ya abiertos.
@@ -568,10 +568,12 @@ static func style_at(point: Vector2) -> Array:
 ## del escarpe entre la marisma y la cascada: su fondo se apoya en la roca, se sube por la
 ## escalera de troncos del sur y se baja resbalando por el tobogán del este, más corto.
 static func hills() -> Array[Terrace]:
-	var scarp := Terrace.make(Rect2(-19.0, -50.0, 7.0, 5.0), 1.5) \
-		.add_stairs(Terrace.Side.SOUTH, -1.6, 2.2, 3.0) \
-		.add_slide(Terrace.Side.EAST, 0.8, 1.8, 2.0)
-	var list: Array[Terrace] = [scarp, falls_top(), dawn_rock(), crest()]
+	# v1.0.2: los sitios tranquilos se suben por una escala (Ladder), no andando: así ningún
+	# enemigo llega arriba. Antes, escalera de troncos y tobogán.
+	var scarp := Terrace.make(Rect2(-19.0, -50.0, 7.0, 5.0), 1.5).add_ladder(Terrace.Side.SOUTH, -1.6)
+	var list: Array[Terrace] = [scarp, falls_top(), dawn_rock()]
+	for index in PLATEAUS.size():
+		list.append(plateau(index))
 	# v1.0: cada mirador está en una loma baja con su escalera (se sube a mirar).
 	for id: StringName in LOOKOUT_HILLS:
 		var at: Vector3 = SideQuests.LOOKOUTS[id][1]
@@ -581,15 +583,15 @@ static func hills() -> Array[Terrace]:
 		var side: int = plan[0]
 		# La escalera, siempre a la altura del poste, aunque el llano no esté centrado en él.
 		var offset := at.x - area.get_center().x if side in [Terrace.Side.NORTH, Terrace.Side.SOUTH] else at.z - area.get_center().y
-		list.append(Terrace.make(area, LOOKOUT_HEIGHT).add_stairs(side, offset, 1.8, 2.4))
+		list.append(Terrace.make(area, LOOKOUT_HEIGHT).add_ladder(side, offset))
 	return list
 
 
 ## Estilo de cada loma: las mesetas de lo alto de la cascada, entre peñas, y las lomas de
 ## los miradores llevan menos adorno (presupuesto de triángulos: docs/AUDIT_V1.md §15).
 static func hill_style(hill: Terrace) -> Dictionary:
-	if hill.rect == CREST:
-		return TerraceBuilder.CREST
+	if is_plateau(hill.rect):
+		return TerraceBuilder.plateau_earth(hill.height, plateau_buried(hill.rect))
 	if hill.height >= FALLS_TOP_HEIGHT - 0.01:
 		return TerraceBuilder.sparse_earth(1000.0, 0.0)
 	if is_equal_approx(hill.height, LOOKOUT_HEIGHT):
@@ -621,24 +623,188 @@ const DAWN_BRIDGE_Z := -94.6
 const DAWN_BRIDGE_WIDTH := 1.4
 
 
-## La cornisa de la Cresta (v1.0.1): un rellano sobre el río, apoyado en la pared del oeste
-## (el tramo (71, -49)–(72, -24) de CLIFFS), que por fin separa dos alturas. Se sube por el
-## sur, junto a la fogata, y se baja por un desprendimiento de la cara este, a unos 14 m de
-## la escalera, que cae al camino del vado del norte. Arriba, el mirador de Sefi.
-const CREST := Rect2(73.6, -41.0, 5.4, 14.0)
+## La meseta de la Cresta (v1.0.2): toda la Cresta de ceniza, 2,4 m por encima del valle. Es
+## la primera zona entera en alto: su fogata y sus dos campamentos quedan arriba y se pelea
+## allí. Se sube andando por tres escalinatas, una por cada camino que llega (el del vado del
+## centro por el oeste, el del este por el sur y el del vado del norte por el norte), y por
+## ellas suben y bajan también los enemigos. El suelo de arriba es el del bosque, levantado
+## (ForestDecor.ground_height); el talud y las escalinatas, de TerraceBuilder.
+## Antes (v1.0.1) aquí sólo había una cornisa de 5 × 14 m pegada a la pared del río: el
+## mirador de Sefi y su cofre siguen en ese sitio, ahora el balcón de la meseta.
+const CREST := Rect2(73.5, -47.0, 44.5, 27.5)
 const CREST_HEIGHT := 2.4
+## El tramo de la pared del río donde estaba la cornisa: sus peñas son más bajas (el pretil).
+const CREST_BALCONY := Rect2(73.6, -41.0, 5.4, 14.0)
+## Mesetas y cornisas (v1.0.2): suelo del bosque levantado. El de los trozos sube en ellas y
+## el decorado se coloca arriba (lo leen los hilos que generan los trozos: sólo datos).
+##   stairs:   escalinatas [lado, dónde (x o z del mundo), ancho]: se suben andando.
+##   ladders:  escalas [lado, dónde, ¿de cuerda?, id]: con el botón de acción.
+##   openings: huecos del borde [lado, dónde, ancho] hacia la pieza vecina del mismo alto.
+##   buried:   caras pegadas a roca o al borde del mapa (sin talud adornado).
+## El valle es un cuenco: sube hacia el norte (Cresta, Cascada) y el oeste (cueva, Templo).
+const _N := Terrace.Side.NORTH
+const _S := Terrace.Side.SOUTH
+const _E := Terrace.Side.EAST
+const _W := Terrace.Side.WEST
+const LEDGE_HEIGHT := 1.2
+const TEMPLE_GRADE := Rect2(-96.0, -97.0, 36.0, 29.0)
+const CAVE_SHELF := Rect2(-119.0, -24.0, 12.0, 12.0)
+const WEST_LEDGE := Rect2(-119.0, -66.0, 4.5, 42.0)
+const WEST_LEDGE_END := Rect2(-114.5, -66.0, 22.5, 4.0)
+const MILL_LANDING := Rect2(28.8, -90.4, 5.6, 5.2)
+const ARRIVAL := Rect2(89.5, 73.5, 13.0, 11.5)
+const HOLLOW_BANKS: Array[Rect2] = [Rect2(-33.0, 51.5, 22.0, 3.5), Rect2(-44.0, 66.0, 3.5, 16.0)]
+const PLATEAUS: Array = [
+	# N1 · Meseta de la Cresta.
+	{"id": &"crest", "rect": CREST, "height": CREST_HEIGHT, "buried": [_W, _E],
+		"stairs": [[_W, -21.2, 3.0], [_S, 83.0, 3.2], [_N, 76.5, 3.0]]},
+	# N2 · Gradas del Templo: la primera grada, con el campamento de la entrada; el zócalo
+	# del templo (ForestBuilder.temple_plinth) es la segunda, encima.
+	{"id": &"temple", "rect": TEMPLE_GRADE, "height": LEDGE_HEIGHT, "buried": [_N],
+		"stairs": [[_S, -66.4, 3.4], [_S, -84.0, 3.4]]},
+	# N3 · Repisa de la cueva: la boca, sobre un escalón. El campamento del camino, abajo.
+	{"id": &"cave", "rect": CAVE_SHELF, "height": LEDGE_HEIGHT, "buried": [_W],
+		"stairs": [[_E, -15.2, 3.0]], "openings": [[_N, -116.75, 4.5]]},
+	# R3 · Cornisa del oeste: de la repisa de la cueva hacia el templo, pegada al borde del
+	# mapa; acaba en una escala de cuerda sobre el camino del oeste, ya pasados sus dos
+	# campamentos.
+	{"id": &"west_ledge", "rect": WEST_LEDGE, "height": LEDGE_HEIGHT, "buried": [_W],
+		"openings": [[_S, -116.75, 4.5], [_E, -64.0, 4.0]]},
+	{"id": &"west_ledge_end", "rect": WEST_LEDGE_END, "height": LEDGE_HEIGHT,
+		"openings": [[_W, -64.0, 4.0]], "ladders": [[_E, -64.0, true, &"west_ledge"]]},
+	# N4 · Rellano del molino: el nivel intermedio bajo lo alto de la cascada; de él sale la
+	# escala del molinero.
+	{"id": &"mill", "rect": MILL_LANDING, "height": LEDGE_HEIGHT, "buried": [_N],
+		"stairs": [[_S, 31.6, 2.6]], "openings": [[_N, MILLER_STAIR_X, 3.2]]},
+	# N5 · Balcón de llegada: el portal, sobre una terraza baja que mira a la aldea.
+	{"id": &"arrival", "rect": ARRIVAL, "height": LEDGE_HEIGHT, "stairs": [[_W, 75.9, 3.2]]},
+	# N6 · Ribazos de la Hondonada: dos taludes bajos al norte y al oeste; no se suben.
+	{"id": &"bank_north", "rect": HOLLOW_BANKS[0], "height": 0.8},
+	{"id": &"bank_west", "rect": HOLLOW_BANKS[1], "height": 0.8},
+]
+## Lo que el suelo levantado sobresale del llano (queda bajo el borde del talud) y lo que
+## va por encima de la tapa del talud, para que no parpadeen.
+const PLATEAU_GROW := 0.25
+const PLATEAU_SKIN := 0.05
+## Lo que avanza una escalinata por cada metro que sube.
+const STAIR_SLOPE := 1.92
 
 
 static func crest() -> Terrace:
-	return Terrace.make(CREST, CREST_HEIGHT) \
-		.add_stairs(Terrace.Side.SOUTH, 0.6, 2.2, 3.8) \
-		.add_slide(Terrace.Side.EAST, -4.4, 2.2, 3.6)
+	return plateau(0)
+
+
+static func plateau_named(id: StringName) -> Terrace:
+	for index in PLATEAUS.size():
+		if PLATEAUS[index]["id"] == id:
+			return plateau(index)
+	return null
+
+
+static func is_plateau(area: Rect2) -> bool:
+	for entry: Dictionary in PLATEAUS:
+		if entry["rect"] == area:
+			return true
+	return false
+
+
+static func plateau_buried(area: Rect2) -> Array:
+	for entry: Dictionary in PLATEAUS:
+		if entry["rect"] == area:
+			return entry.get("buried", [])
+	return []
+
+
+static func _along(side: int) -> bool:
+	return side == _S or side == _N
+
+
+static func plateau(index: int) -> Terrace:
+	var entry: Dictionary = PLATEAUS[index]
+	var area: Rect2 = entry["rect"]
+	var terrace := Terrace.make(area, entry["height"])
+	var center := area.get_center()
+	for stair: Array in entry.get("stairs", []):
+		terrace.add_stairs(stair[0], float(stair[1]) - (center.x if _along(stair[0]) else center.y), stair[2], float(entry["height"]) * STAIR_SLOPE)
+	for gap: Array in entry.get("openings", []):
+		terrace.add_opening(gap[0], float(gap[1]) - (center.x if _along(gap[0]) else center.y), gap[2])
+	for ladder: Array in entry.get("ladders", []):
+		terrace.add_ladder(ladder[0], float(ladder[1]) - (center.x if _along(ladder[0]) else center.y), ladder[2], ladder[3])
+	return terrace
+
+
+## ¿Corta el paso el borde de una meseta? Sólo se cruza por sus escalinatas, sus huecos y
+## sus escalas fijas (las de cuerda cuentan como cerradas: se sueltan desde arriba).
+static func plateau_wall(point: Vector2, clearance: float = 0.0) -> bool:
+	for entry: Dictionary in PLATEAUS:
+		var area: Rect2 = entry["rect"]
+		var band := 0.55 + clearance
+		if not area.grow(band).has_point(point) or area.grow(-band).has_point(point):
+			continue
+		var gaps: Array = []
+		gaps.append_array(entry.get("stairs", []))
+		gaps.append_array(entry.get("openings", []))
+		for ladder: Array in entry.get("ladders", []):
+			if not ladder[2]:
+				gaps.append([ladder[0], ladder[1], 1.6])
+		var open := false
+		for gap: Array in gaps:
+			var half := float(gap[2]) * 0.5 - clearance
+			match int(gap[0]):
+				_S:
+					open = absf(point.x - float(gap[1])) < half and point.y > area.end.y - band
+				_N:
+					open = absf(point.x - float(gap[1])) < half and point.y < area.position.y + band
+				_E:
+					open = absf(point.y - float(gap[1])) < half and point.x > area.end.x - band
+				_:
+					open = absf(point.y - float(gap[1])) < half and point.x < area.position.x + band
+			if open:
+				break
+		if not open:
+			return true
+	return false
+
+
+## Alto de la meseta que hay en `point` (0 si ninguna).
+static func plateau_at(point: Vector2) -> float:
+	var best := 0.0
+	for entry: Dictionary in PLATEAUS:
+		if (entry["rect"] as Rect2).has_point(point):
+			best = maxf(best, entry["height"])
+	return best
+
+
+## Lo que sube el suelo de los trozos en `point`.
+static func plateau_lift(point: Vector2) -> float:
+	var best := 0.0
+	for entry: Dictionary in PLATEAUS:
+		if (entry["rect"] as Rect2).grow(PLATEAU_GROW).has_point(point):
+			best = maxf(best, float(entry["height"]) + PLATEAU_SKIN)
+	return best
+
+
+## Distancia al borde de la meseta más cercana (por dentro o por fuera); INF si está lejos.
+static func plateau_edge_distance(point: Vector2) -> float:
+	var best := INF
+	for entry: Dictionary in PLATEAUS:
+		var area: Rect2 = entry["rect"]
+		if not area.grow(6.0).has_point(point):
+			continue
+		var inside := minf(minf(point.x - area.position.x, area.end.x - point.x), minf(point.y - area.position.y, area.end.y - point.y))
+		if inside >= 0.0:
+			best = minf(best, inside)
+		else:
+			var dx := maxf(maxf(area.position.x - point.x, point.x - area.end.x), 0.0)
+			var dz := maxf(maxf(area.position.y - point.y, point.y - area.end.y), 0.0)
+			best = minf(best, Vector2(dx, dz).length())
+	return best
 
 
 static func falls_top() -> Terrace:
 	var center := FALLS_TOP.get_center()
 	return Terrace.make(FALLS_TOP, FALLS_TOP_HEIGHT) \
-		.add_stairs(Terrace.Side.SOUTH, MILLER_STAIR_X - center.x, 1.6, 3.6) \
+		.add_ladder(Terrace.Side.SOUTH, MILLER_STAIR_X - center.x) \
 		.add_opening(Terrace.Side.EAST, DAWN_BRIDGE_Z - center.y, DAWN_BRIDGE_WIDTH)
 
 

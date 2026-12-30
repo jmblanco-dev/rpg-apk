@@ -617,7 +617,7 @@ func _climb_along(path: Array[Vector3], text: String) -> void:
 			CombatFX.burst(at + Vector3(0, 0.3, 0), Color(0.5, 0.85, 0.45), 5, 1.4, 0.06, 0.6, -2.5, 160.0)
 		await get_tree().process_frame
 	if is_instance_valid(player):
-		player.global_position.y = 0.0
+		player.global_position.y = Ground.height_at(player.global_position)
 		player.velocity = Vector3.ZERO
 		player.scripted = false
 		player.set_phasing(&"climb", false)

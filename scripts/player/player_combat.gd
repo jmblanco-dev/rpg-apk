@@ -180,7 +180,10 @@ func is_target_in_reach() -> bool:
 ## Sin tipo en el parámetro: un enemigo ya liberado no pasa la comprobación de tipo.
 func _is_valid(enemy: Variant) -> bool:
 	# Fuera del grupo (p. ej. un jefe bajo tierra) deja de ser objetivo.
-	return enemy != null and is_instance_valid(enemy) and (enemy as Enemy).is_alive() and (enemy as Enemy).is_in_group(&"enemies")
+	if enemy == null or not is_instance_valid(enemy) or not (enemy as Enemy).is_alive() or not (enemy as Enemy).is_in_group(&"enemies"):
+		return false
+	# v1.0.2: sólo se pelea en el mismo nivel (Ground.same_level).
+	return Ground.same_level(_player.global_position, (enemy as Enemy).global_position)
 
 
 func _distance(enemy: Enemy) -> float:

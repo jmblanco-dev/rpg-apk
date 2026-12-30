@@ -60,7 +60,7 @@ class Action extends SkillAction:
 		var target := player.combat.target
 		if burst.at_target and player.combat.has_valid_target() and TargetFinder.flat_distance(player.global_position, target.global_position) <= burst.target_range:
 			at = target.global_position
-		at.y = 0.0
+		at.y = Ground.height_at(at)
 		return at
 
 	## Aviso en el suelo y flechas que caen escalonadas para llegar justo al impacto.

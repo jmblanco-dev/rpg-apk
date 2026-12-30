@@ -82,8 +82,7 @@ func build() -> void:
 ## la roca del borde). El tobogán es más corto que la escalera: se baja de un resbalón.
 static func ledge() -> Terrace:
 	return Terrace.make(Rect2(-1.0, 13.2, 6.0, 6.8), 1.3) \
-		.add_stairs(Terrace.Side.NORTH, -1.2, 2.0, 2.6) \
-		.add_slide(Terrace.Side.EAST, 0.4, 1.8, 1.8)
+		.add_ladder(Terrace.Side.NORTH, -1.2)
 
 
 func arrival_point() -> Vector3:

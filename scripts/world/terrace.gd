@@ -16,6 +16,9 @@ const STEP_RISE := 0.26
 
 var rect: Rect2
 var height := 1.0
+## Alto del suelo sobre el que se levanta (v1.0.2): 0 en el valle; el de la meseta si está
+## encima de una. `height` se mide desde aquí.
+var base := 0.0
 ## [{side, offset, width, run, slide}]
 var ramps: Array[Dictionary] = []
 
@@ -44,8 +47,38 @@ func add_opening(side: int, offset: float, width: float) -> Terrace:
 	return self
 
 
+## v1.0.2: una escala vertical (Ladder). No abre hueco en el borde ni cambia el alto del
+## suelo: se sube con el botón de acción y los enemigos no la usan. `rope`: de cuerda,
+## recogida arriba hasta que se suelta desde allí (un atajo); `id`, para guardarlo.
+func add_ladder(side: int, offset: float, rope: bool = false, id: StringName = &"") -> Terrace:
+	ramps.append({"side": side, "offset": offset, "width": 1.0, "run": 0.0, "slide": false, "ladder": true, "rope": rope, "id": id})
+	return self
+
+
 static func is_opening(ramp: Dictionary) -> bool:
 	return ramp.get("opening", false)
+
+
+static func is_ladder(ramp: Dictionary) -> bool:
+	return ramp.get("ladder", false)
+
+
+## ¿Es una rampa de verdad (escalinata o tobogán), con su hueco en el borde y su suelo?
+static func is_ramp(ramp: Dictionary) -> bool:
+	return not ramp.get("opening", false) and not ramp.get("ladder", false)
+
+
+## Punto del borde donde va una escala (XZ) y hacia dónde mira (hacia fuera).
+func ladder_point(ramp: Dictionary) -> Vector2:
+	var offset: float = ramp["offset"]
+	match int(ramp["side"]):
+		Side.SOUTH:
+			return Vector2(rect.get_center().x + offset, rect.end.y)
+		Side.NORTH:
+			return Vector2(rect.get_center().x + offset, rect.position.y)
+		Side.EAST:
+			return Vector2(rect.end.x, rect.get_center().y + offset)
+	return Vector2(rect.position.x, rect.get_center().y + offset)
 
 
 func steps() -> int:
@@ -99,16 +132,16 @@ func ramp_progress(ramp: Dictionary, point: Vector2) -> float:
 ## Alto del suelo en `point` (XZ), o -1 si no es de esta loma.
 func height_at(point: Vector2) -> float:
 	if rect.has_point(point):
-		return height
+		return base + height
 	for ramp in ramps:
-		if is_opening(ramp) or not ramp_rect(ramp).has_point(point):
+		if not is_ramp(ramp) or not ramp_rect(ramp).has_point(point):
 			continue
 		var t := ramp_progress(ramp, point)
 		if ramp["slide"]:
-			return height * t
+			return base + height * t
 		# Peldaños: cada uno es un escalón plano (se ve subir uno a uno).
 		var count := steps()
-		return height * ceilf(t * count - 0.001) / count
+		return base + height * ceilf(t * count - 0.001) / count
 	return -1.0
 
 
@@ -125,6 +158,6 @@ func covers(point: Vector2, margin: float = 0.0) -> bool:
 	if rect.grow(margin).has_point(point):
 		return true
 	for ramp in ramps:
-		if not is_opening(ramp) and ramp_rect(ramp).grow(margin).has_point(point):
+		if is_ramp(ramp) and ramp_rect(ramp).grow(margin).has_point(point):
 			return true
 	return false

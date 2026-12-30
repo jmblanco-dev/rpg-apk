@@ -56,10 +56,10 @@ static func launch(combat: PlayerCombat, data: ProjectileData, origin: Vector3, 
 	projectile.knockback = push
 	projectile.kind = damage_kind
 	scene.add_child(projectile)
-	projectile.global_position = Vector3(origin.x, HEIGHT, origin.z)
+	projectile.global_position = Ground.on(origin, HEIGHT)
 	if check_launcher:
 		var launcher := combat.get_player().global_position
-		projectile._launcher_position = Vector3(launcher.x, HEIGHT, launcher.z)
+		projectile._launcher_position = Ground.on(launcher, HEIGHT)
 	return projectile
 
 
@@ -179,6 +179,11 @@ func _physics_process(delta: float) -> void:
 	global_position += direction * step
 	_traveled += step
 	_animate(delta)
+	# v1.0.2: al salir de su nivel (el borde de un llano, o contra él) se deshace: no se
+	# pelea de un nivel a otro.
+	if absf(Ground.height_at(global_position) + HEIGHT - global_position.y) > Ground.LEVEL_GAP:
+		_fade()
+		return
 	if spec.pierce:
 		_tick_left -= delta
 		# Las de un solo golpe por enemigo (flechas) miran en cada fotograma, no cada
@@ -214,7 +219,7 @@ func _stun(enemy: Enemy) -> void:
 
 
 func _ground() -> Vector3:
-	return Vector3(global_position.x, 0.0, global_position.z)
+	return Ground.on(global_position, 0.0)
 
 
 func _start_ribbon() -> void:

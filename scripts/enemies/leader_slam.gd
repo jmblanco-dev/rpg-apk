@@ -56,7 +56,7 @@ func start() -> void:
 	_timer = EVERY
 	_windup = 0.0
 	_at = enemy.global_position
-	_at.y = 0.0
+	_at.y = Ground.height_at(_at)
 	_marker = CombatFX.create_ground_marker(RADIUS, Color(1.0, 0.36, 0.16, 0.9), CombatFX.Marker.DANGER)
 	_marker.name = "LeaderSlamMarker"
 	enemy.get_parent().add_child(_marker)

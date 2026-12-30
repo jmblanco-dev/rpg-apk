@@ -149,7 +149,8 @@ libre. El lado se elige al empezar con unos pocos rayos (`_open_side`: dónde ha
 cerca, hasta 6 m); de frente y a igual distancia, cada enemigo tiene el suyo y una manada
 se abre. Si en 3 s no lo libra o sólo se aleja, prueba el otro lado; si tampoco, descansa
 2,5 s empujando de frente (un muro sin paso) y vuelve a intentarlo. Con el héroe en lo alto
-de una loma no rodea nada: las lomas siguen siendo sitios tranquilos. `Detour` es sólo la
+de una loma a la que se sube por escala no lo persigue (v1.0.2, `EnemyBrain.find_player`:
+sólo ve al héroe en su nivel o junto a una escalinata que los une, `Ground.linked`). `Detour` es sólo la
 decisión, sin física, y tiene sus pruebas (`tests/test_detour.gd`). Una IA nueva pasa por
 `steer()` lo que sea **andar**; las embestidas, los saltos y los viajes bajo tierra van en
 línea recta a propósito y no pasan por ahí.

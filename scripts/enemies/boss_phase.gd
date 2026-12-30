@@ -97,7 +97,7 @@ func rain(center: Vector3) -> void:
 		if k > 0:
 			var angle := TAU * k / maxf(1.0, count - 1.0) + randf() * 0.6
 			at += Vector3(cos(angle), 0, sin(angle)) * randf_range(RAIN_SPREAD * 0.55, RAIN_SPREAD)
-		at.y = 0.0
+		at.y = Ground.height_at(at)
 		var marker := CombatFX.create_ground_marker(RAIN_RADIUS, Color(ENRAGE_COLOR, 0.9), CombatFX.Marker.DANGER)
 		marker.name = "BossStrike"
 		arena.add_child(marker)

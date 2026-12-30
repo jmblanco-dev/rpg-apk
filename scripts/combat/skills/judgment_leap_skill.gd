@@ -53,7 +53,7 @@ class Action extends SkillAction:
 		_marker = CombatFX.create_ground_marker(leap.impact_radius, Color(leap.fx_color, 0.85))
 		_marker.name = "LeapMarker"
 		scene.add_child(_marker)
-		_marker.global_position = Vector3(at.x, 0.04, at.z)
+		_marker.global_position = Ground.on(at, 0.04)
 		var marker := _marker
 		marker.create_tween().tween_method(func(fill: float) -> void:
 			if is_instance_valid(marker):

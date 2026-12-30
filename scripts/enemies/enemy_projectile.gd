@@ -20,6 +20,10 @@ var _shell: MeshInstance3D
 static var _mesh: SphereMesh
 
 
+## Desde dónde se disparó (en el suelo): el proyectil no sale de ese nivel.
+var _origin := Vector3.ZERO
+
+
 static func fire(from: Enemy, origin: Vector3, aim: Vector3) -> EnemyProjectile:
 	var scene := from.get_tree().current_scene
 	if scene == null:
@@ -34,7 +38,9 @@ static func fire(from: Enemy, origin: Vector3, aim: Vector3) -> EnemyProjectile:
 	shot.knockback = data.attack_knockback
 	shot.color = data.body_color
 	scene.add_child(shot)
-	shot.global_position = Vector3(origin.x, WorldQuery.SHOT_HEIGHT, origin.z)
+	# v1.0.2: vuela a la altura del suelo de quien dispara y no cambia de nivel.
+	shot._origin = Vector3(origin.x, 0, origin.z)
+	shot.global_position = Vector3(origin.x, Ground.height_at(origin) + WorldQuery.SHOT_HEIGHT, origin.z)
 	return shot
 
 
@@ -68,6 +74,9 @@ func _physics_process(delta: float) -> void:
 		return
 	global_position += direction * step
 	_traveled += step
+	if not Ground.same_level(_origin, global_position):
+		_pop()
+		return
 	_shell.rotation.y += delta * 8.0
 	_shell.scale = Vector3.ONE * radius * (1.0 + 0.1 * sin(_traveled * 5.0))
 	_trail -= delta
@@ -90,5 +99,5 @@ func _physics_process(delta: float) -> void:
 func _pop() -> void:
 	set_physics_process(false)
 	CombatFX.burst(global_position, color.lightened(0.25), 12, 3.5, 0.13, 0.35, -6.0, 120.0)
-	CombatFX.splat(Vector3(global_position.x, 0, global_position.z), color.darkened(0.2), 0.45)
+	CombatFX.splat(Vector3(global_position.x, Ground.height_at(global_position), global_position.z), color.darkened(0.2), 0.45)
 	queue_free()

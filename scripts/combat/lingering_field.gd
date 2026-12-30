@@ -30,7 +30,7 @@ static func spawn(combat: PlayerCombat, at: Vector3, radius: float, duration: fl
 	field._color = color
 	field._visual = visual
 	combat.get_tree().current_scene.add_child(field)
-	field.global_position = Vector3(at.x, 0.0, at.z)
+	field.global_position = Ground.on(at, 0.0)
 	return field
 
 
