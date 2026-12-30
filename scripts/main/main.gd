@@ -90,6 +90,8 @@ var story: StoryProgress
 var in_prologue := false
 ## v0.84.0: golpes y bajas en esta escena (para enseñar el truco del arma a su tiempo).
 const SKILL_LESSON_HITS := 6
+## Tope de la espera de _after_lessons (segundos de juego).
+const LESSON_WAIT_MAX := 20.0
 var _hits_landed := 0
 var _kills_here := 0
 var _leaving := false
@@ -249,6 +251,14 @@ func _ready() -> void:
 		_hits_landed += 1
 		if _hits_landed >= SKILL_LESSON_HITS:
 			story.reach(&"first_hits"))
+	# v1.0.1: en el prólogo, el grupo siguiente espera a que se cuente lo que haya pendiente.
+	if in_prologue and hud.guides:
+		spawner.stage_hold = hud.guides.wants_calm
+	# v1.0.1: rodar se enseña la primera vez que te pegan, que es cuando hace falta.
+	if in_prologue and hud.guides and not hud.guides.has_seen(Guides.DODGE):
+		player.health.damaged.connect(func(_amount: int, _from: Vector3) -> void:
+			if not player.health.is_dead:
+				hud.guides.teach_now(Guides.DODGE))
 	_connect_story()
 	_refresh_objective()
 	hud.restart_requested.connect(_restart)
@@ -569,11 +579,24 @@ func _on_quest_started(quest: QuestData) -> void:
 	# Saliendo hacia otro lugar: la presentación se cuenta al llegar (_play_pending_intros).
 	if _leaving:
 		return
+	await _after_lessons()
+	if not is_inside_tree() or _leaving:
+		return
 	hud.show_notice("Nueva misión", quest.title, UiStyle.GOLD, 2.8)
 	# Quien la empieza ya la ha presentado a su manera (p. ej. un mirador, SideQuests).
 	if not story.has_seen("intro:%s" % quest.id):
 		_play_intro(quest)
 	_refresh_objective()
+
+
+## Prólogo: espera (jugando) a que Lumo cuente las lecciones de menú que haya pendientes,
+## para que lo siguiente (otra misión, el jefe) no las deje para más tarde. Fuera del
+## prólogo, o sin nada pendiente, vuelve en el acto.
+func _after_lessons() -> void:
+	var waited := 0.0
+	while is_inside_tree() and in_prologue and hud.guides and hud.guides.wants_calm() and waited < LESSON_WAIT_MAX:
+		await get_tree().create_timer(0.25, false).timeout
+		waited += 0.25
 
 
 func _play_intro(quest: QuestData) -> void:
@@ -620,9 +643,14 @@ func _on_quest_completed(quest: QuestData) -> void:
 	Sfx.play(Sfx.LEVEL_UP)
 	if quest.id == &"prologue_gel_guard" and arena is ClearingBuilder:
 		# Lumo habla cuando la luz ya ha llegado al farol y el claro tiene color.
+		# Las lecciones esperan a que acabe la secuencia y Lumo diga lo suyo (v1.0.1).
+		if hud.guides:
+			hud.guides.suspended = true
 		await _first_light(_last_kill_position)
 		if not is_inside_tree():
 			return
+		if hud.guides:
+			hud.guides.suspended = false
 	hud.play_dialogue(outro_of(quest))
 	_refresh_objective()
 	GameSession.save_now()
@@ -654,6 +682,9 @@ func _apply_step(quest: QuestData, step: int, fresh: bool = true) -> void:
 	if objective.type == QuestObjective.Type.DEFEAT_BOSS and BOSS_SCENES.has(objective.target) and region == null and not RegionOne.is_location(location):
 		# Cuando acabe la conversación, para no pelear con el juego en pausa.
 		get_tree().create_timer(BOSS_DELAY).timeout.connect(func() -> void:
+			# Prólogo (v1.0.1): antes se cuenta lo que haya pendiente (la primera pieza, el
+			# primer nivel); si no, quedaba para después del jefe.
+			await _after_lessons()
 			if is_inside_tree() and story.current_objective(quest) == objective:
 				spawn_boss(objective.target))
 	if objective.type == QuestObjective.Type.REACH and objective.target == &"portal" and arena is ClearingBuilder:

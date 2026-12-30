@@ -9,9 +9,16 @@ extends CanvasLayer
 ##  - Hitos de la historia (StoryFeatures): cada hito deja una **lección** pendiente en la
 ##    partida (`guides_pending`, entrada «lesson:<función>,…»): Lumo cuenta lo nuevo, sale
 ##    el cartel «¡NUEVO!» y, justo después, su guía si la tiene. Las lecciones van de una
-##    en una y sólo con calma (v0.65.1): sin enemigos cerca, sin diálogos ni pantallas, y
-##    tras TEACH_GAP segundos tranquilos desde lo último que se enseñó. Antes todo salía a
-##    la vez en mitad de la primera pelea del prólogo.
+##    en una. Cada una sale cuando ocurre lo que enseña (v1.0.1):
+##     · Lo que se usa peleando (URGENT: las dos habilidades del arma, rodar) sale en el
+##       momento, en mitad de la pelea: el juego se para, se resalta el botón y al tocarlo
+##       se usa contra lo que se tiene delante.
+##     · Lo que se hace en un menú (equipo, atributos, talentos, mapa) espera a que acabe
+##       la pelea en curso: CALM_WAIT segundos sin enemigos cerca, sin diálogos ni
+##       pantallas, y TEACH_GAP desde lo último que se enseñó.
+##    Hasta la v1.0 todo esperaba 4 s de calma: en el prólogo el truco del arma se abría al
+##    sexto golpe y se explicaba con el jefe ya muerto, junto a todo lo demás
+##    (tools/story/prologue_timeline.gd).
 ##  - Pantallas que se abren por primera vez (forja, fusión, viaje): `on_screen_opened`.
 ##
 ## Los pasos «Toca para seguir» sólo explican: el toque se lo queda la guía (no pulsa el
@@ -31,6 +38,8 @@ const EQUIP := &"equip"
 const SKILL := &"skill"
 const MAIN_SKILL := &"main_skill"
 const ATTRIBUTES := &"attributes"
+const TALENTS := &"talents"
+const DODGE := &"dodge"
 const FORGE := &"forge"
 const FUSION := &"fusion"
 const MAP := &"map"
@@ -41,12 +50,20 @@ const BY_FEATURE := {
 	StoryFeatures.SECONDARY_SKILL: SKILL,
 	StoryFeatures.MAIN_SKILL: MAIN_SKILL,
 	StoryFeatures.ATTRIBUTES: ATTRIBUTES,
+	StoryFeatures.TALENTS: TALENTS,
 	StoryFeatures.MAP: MAP,
 }
+## Lo que se enseña en el momento, aunque haya pelea: se usa peleando.
+const URGENT_FEATURES: Array[StringName] = [StoryFeatures.SECONDARY_SKILL, StoryFeatures.MAIN_SKILL]
+const URGENT_GUIDES: Array[StringName] = [DODGE]
 const PENDING_FLAG := "guides_pending"
 const LESSON_PREFIX := "lesson:"
-## Segundos de calma (jugando, sin enemigos cerca) entre una lección y la siguiente.
+## Segundos jugando entre una lección de menú y la siguiente.
 const TEACH_GAP := 4.0
+## Segundos seguidos de calma (sin enemigos cerca) antes de una lección de menú.
+const CALM_WAIT := 1.5
+## Una lección de habilidad sale con un enemigo a menos de estos metros.
+const SKILL_REACH := 4.0
 ## «Sin enemigos cerca»: ninguno vivo a menos de estos metros del héroe.
 const CALM_RADIUS := 11.0
 ## Si el objetivo de un paso no aparece en este tiempo, el paso se salta.
@@ -61,6 +78,8 @@ var hud: Hud
 var story: StoryProgress
 var progression: CharacterProgression
 ## Hay una guía en marcha y retiene la pausa.
+## Mientras sea true no se enseña nada nuevo (una secuencia en marcha: la primera luz).
+var suspended := false
 var holding := false
 var current: StringName = &""
 
@@ -77,6 +96,8 @@ var _skip: Button
 var _paused_by_me := false
 ## Segundos seguidos de calma (se reinicia con cada diálogo, guía, pantalla o enemigo cerca).
 var _quiet := 0.0
+## Segundos de juego desde lo último que se enseñó.
+var _since_taught := 99.0
 ## Guía que va pegada a la lección que se acaba de contar (arranca sin esperar la calma).
 var _follow_up: StringName = &""
 
@@ -193,6 +214,8 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_update_quiet(delta)
+	if not get_tree().paused:
+		_since_taught += delta
 	if current == &"":
 		_try_pending()
 		return
@@ -285,12 +308,13 @@ func _finish(skipped: bool) -> void:
 		get_tree().paused = false
 	_paused_by_me = false
 	_quiet = 0.0
+	_since_taught = 0.0
 	GameSession.mark_dirty()
 	guide_finished.emit(id, skipped)
 
 
 func _try_pending() -> void:
-	if not enabled or hud == null or int(_time * 4.0) % 2 != 0:
+	if not enabled or suspended or hud == null or int(_time * 4.0) % 2 != 0:
 		return
 	var pending := _pending()
 	if pending.is_empty() or get_tree().paused or hud.has_open_screen():
@@ -300,9 +324,17 @@ func _try_pending() -> void:
 	if hud._player == null or hud._player.health.is_dead:
 		return
 	var entry := String(pending[0])
-	# La guía de la lección recién contada va enseguida; lo demás espera su rato de calma.
-	if StringName(entry) != _follow_up and _quiet < TEACH_GAP:
-		return
+	# La guía de la lección recién contada va enseguida; lo que se usa peleando, también,
+	# esté donde esté en la cola; lo demás espera a que acabe la pelea.
+	if StringName(entry) != _follow_up:
+		var urgent := pending.filter(func(candidate: String) -> bool: return is_urgent(candidate) and _urgent_ready(candidate))
+		if not urgent.is_empty():
+			entry = String(urgent[0])
+		else:
+			var calm := pending.filter(func(candidate: String) -> bool: return not is_urgent(candidate))
+			if calm.is_empty() or _quiet < CALM_WAIT or _since_taught < TEACH_GAP:
+				return
+			entry = String(calm[0])
 	_follow_up = &""
 	if entry.begins_with(LESSON_PREFIX):
 		_unqueue(StringName(entry))
@@ -313,8 +345,51 @@ func _try_pending() -> void:
 		_unqueue(id)
 
 
+## ¿Esta entrada de la cola se enseña en el momento, sin esperar a la calma?
+static func is_urgent(entry: String) -> bool:
+	if not entry.begins_with(LESSON_PREFIX):
+		return StringName(entry) in URGENT_GUIDES
+	for raw in entry.trim_prefix(LESSON_PREFIX).split(",", false):
+		if not StringName(raw) in URGENT_FEATURES:
+			return false
+	return true
+
+
+## ¿Hay una guía en marcha o una lección de menú esperando su rato de calma?
+func wants_calm() -> bool:
+	if not enabled:
+		return false
+	return current != &"" or not _pending().filter(func(entry: String) -> bool: return not is_urgent(entry)).is_empty()
+
+
+## ¿Se puede enseñar ya esta entrada urgente? Una habilidad necesita a quién pegarle: si
+## no, el toque de la guía se gastaría en «Sin objetivo».
+func _urgent_ready(entry: String) -> bool:
+	if not entry.begins_with(LESSON_PREFIX) or hud._player == null or hud._player.practice:
+		return true
+	return TargetFinder.find_nearest(hud._player.global_position, get_tree().get_nodes_in_group(&"enemies"), SKILL_REACH) != null
+
+
+## Enseña ya un botón de pelea que hace falta ahora (rodar, la primera vez que te pegan).
+func teach_now(id: StringName) -> void:
+	if has_seen(id) or is_pending(id) or current == id:
+		return
+	var pending := _pending()
+	pending.insert(0, String(id))
+	story.set_flag(PENDING_FLAG, pending)
+
+
 ## Lumo cuenta lo que se ha abierto, sale el cartel y su guía queda la primera de la cola.
 func _teach(features: PackedStringArray) -> void:
+	# Atributos y talentos están en la misma ficha: si los dos esperan, se cuentan juntos y
+	# la guía de atributos enseña también la pestaña de talentos.
+	if String(StoryFeatures.ATTRIBUTES) in features and not String(StoryFeatures.TALENTS) in features:
+		var talents := LESSON_PREFIX + String(StoryFeatures.TALENTS)
+		if talents in _pending():
+			_unqueue(StringName(talents))
+			features.append(String(StoryFeatures.TALENTS))
+	if String(StoryFeatures.ATTRIBUTES) in features and String(StoryFeatures.TALENTS) in features:
+		story.set_flag("guide_%s" % TALENTS, true)
 	var names: PackedStringArray = []
 	var lines: PackedStringArray = []
 	var guides: Array[StringName] = []
@@ -326,6 +401,7 @@ func _teach(features: PackedStringArray) -> void:
 		if BY_FEATURE.has(feature) and not has_seen(BY_FEATURE[feature]):
 			guides.append(BY_FEATURE[feature])
 	_quiet = 0.0
+	_since_taught = 0.0
 	hud.announce_features(names, lines)
 	var pending := _pending()
 	for i in range(guides.size() - 1, -1, -1):
@@ -453,6 +529,10 @@ func _build(id: StringName) -> Array[Dictionary]:
 			return [_press_step("¡Tu golpe fuerte ya está listo! Tócalo cuando quieras un ataque potente.", hud.main_skill_button)]
 		ATTRIBUTES:
 			return _attribute_steps()
+		TALENTS:
+			return _menu_steps(GameMenu.CHARACTER, "Entra en tu Personaje.", func() -> bool: return _sheet() != null) + _talent_steps()
+		DODGE:
+			return [_press_step("¡Te han dado! Con este botón ruedas: mientras ruedas no te alcanzan. ¡Tócalo!", hud.dodge_button)]
 		FORGE:
 			return _forge_steps()
 		FUSION:
@@ -512,17 +592,26 @@ func _attribute_steps() -> Array[Dictionary]:
 		"target": func() -> Rect2: return _first_enabled_plus(),
 		"tap": true,
 	})
-	steps.append({
-		"text": "Y aquí están los talentos: cambian cómo luchas.",
-		"target": func() -> Rect2: return _sheet().tab_rect(CharacterSheet.Tab.TALENTS) if _sheet() else Rect2(),
-		"done": func() -> bool: return _sheet() != null and _sheet().current_tab() == CharacterSheet.Tab.TALENTS,
-	})
-	steps.append({
-		"text": "Gasta los puntos de talento cuando quieras, sin prisa. Toca para seguir.",
-		"target": func() -> Rect2: return _sheet().talents_tab.get_global_rect() if _sheet() else Rect2(),
-		"tap": true,
-	})
+	# Los talentos, sólo si ya están abiertos (los abre el jefe del prólogo); si no, tienen
+	# su propia guía cuando lleguen.
+	if progression.is_feature_unlocked(StoryFeatures.TALENTS):
+		steps.append_array(_talent_steps())
 	return steps
+
+
+func _talent_steps() -> Array[Dictionary]:
+	return [
+		{
+			"text": "Y aquí están los talentos: cambian cómo luchas.",
+			"target": func() -> Rect2: return _sheet().tab_rect(CharacterSheet.Tab.TALENTS) if _sheet() else Rect2(),
+			"done": func() -> bool: return _sheet() != null and _sheet().current_tab() == CharacterSheet.Tab.TALENTS,
+		},
+		{
+			"text": "Gasta los puntos de talento cuando quieras, sin prisa. Toca para seguir.",
+			"target": func() -> Rect2: return _sheet().talents_tab.get_global_rect() if _sheet() else Rect2(),
+			"tap": true,
+		},
+	]
 
 
 func _forge_steps() -> Array[Dictionary]:

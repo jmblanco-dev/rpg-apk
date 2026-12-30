@@ -45,7 +45,7 @@ const INFO := {
 	MAIN_SKILL: ["Habilidad principal", "Ya brillas lo bastante para el golpe fuerte de tu arma: el botón grande con su icono."],
 	EQUIPMENT: ["Equipo", "¡Algo ha caído! Mira el Inventario en el menú: lo que te pones se ve en ti."],
 	ATTRIBUTES: ["Atributos", "Al subir de nivel ganas puntos: repártelos en tu ficha de héroe."],
-	TALENTS: ["Talentos", "Y con los puntos de talento puedes cambiar cómo luchas."],
+	TALENTS: ["Talentos", "¡Talentos! Con sus puntos cambias cómo luchas: están en tu ficha."],
 	FORGE: ["Forja de Bram", "Bram ha encendido su forja: allí se mejora el equipo."],
 	TUNING: ["Afinación", "Una pieza Rara tiene huecos: Bram puede afinarlos a tu gusto."],
 	FUSION: ["Fusión", "Tres piezas de la misma ranura y calidad se funden en una mejor. Pregúntale a Bram."],

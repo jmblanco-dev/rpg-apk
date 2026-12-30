@@ -22,7 +22,7 @@ text = "Esas criaturas grises son apagados: la Penumbra les ha robado el color."
 
 [sub_resource type="Resource" id="Resource_fgjlq"]
 script = ExtResource("1_lber7")
-text = "Muévete con el círculo de la izquierda y ataca con el botón grande. ¡Y rueda para esquivar!"
+text = "Muévete con el círculo de la izquierda y ataca con el botón grande."
 
 [sub_resource type="Resource" id="Resource_y501w"]
 script = ExtResource("2_45vfa")

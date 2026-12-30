@@ -22,7 +22,8 @@ func _initialize() -> void:
 	var arrival := _quest(&"prologue_arrival", "La llegada", "Un portal te ha dejado en un claro gris. Lumo te enseña a defenderte.", [
 		_step(O.KILL, &"", 3, "Derrota a los apagados", [
 			[L, "Esas criaturas grises son apagados: la Penumbra les ha robado el color."],
-			[L, "Muévete con el círculo de la izquierda y ataca con el botón grande. ¡Y rueda para esquivar!"],
+			# v1.0.1: sólo lo que hace falta ya. Rodar se enseña con el primer golpe recibido (Guides.DODGE).
+			[L, "Muévete con el círculo de la izquierda y ataca con el botón grande."],
 		]),
 		# Sin presentación propia: Lumo ya lo cuenta al abrirse la habilidad (Guides).
 		_step(O.USE_SKILL, &"secondary", 1, "Usa el truco de tu arma"),
@@ -51,7 +52,7 @@ func _initialize() -> void:
 	])
 	guard.outro = _lines([
 		[L, "¡Lo has logrado! Mira esa chispa que ha soltado: es luz del Corazón."],
-		[L, "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: ya puedes repartir puntos en tu ficha."],
+		[L, "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: se te abren los talentos."],
 	])
 	guard.reward_xp = 150
 	guard.reward_gold = 60

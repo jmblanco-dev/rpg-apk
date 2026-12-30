@@ -277,6 +277,20 @@ func test_guides_open_when_the_action_happens() -> void:
 	assert_eq(story.reach(&"prologue_boss"), [StoryFeatures.TALENTS] as Array[StringName], "el jefe del prólogo sólo abre los talentos")
 
 
+## v1.0.1: lo que se usa peleando se enseña en el momento; lo de menú espera a la calma.
+func test_fight_lessons_do_not_wait_for_calm() -> void:
+	assert_true(Guides.is_urgent(Guides.LESSON_PREFIX + String(StoryFeatures.SECONDARY_SKILL)), "el truco del arma, en el momento")
+	assert_true(Guides.is_urgent(Guides.LESSON_PREFIX + String(StoryFeatures.MAIN_SKILL)), "el golpe fuerte, en el momento")
+	assert_true(Guides.is_urgent(String(Guides.DODGE)), "rodar, al primer golpe recibido")
+	for feature: StringName in [StoryFeatures.EQUIPMENT, StoryFeatures.ATTRIBUTES, StoryFeatures.TALENTS, StoryFeatures.MAP]:
+		assert_false(Guides.is_urgent(Guides.LESSON_PREFIX + String(feature)), "%s abre un menú: espera a que acabe la pelea" % feature)
+	assert_false(Guides.is_urgent(Guides.LESSON_PREFIX + "%s,%s" % [StoryFeatures.MAIN_SKILL, StoryFeatures.ATTRIBUTES]), "mezclada con una de menú, espera")
+	assert_false(Guides.is_urgent(String(Guides.EQUIP)), "una guía de menú suelta, también")
+	var arrival := load("res://resources/story/quests/prologue_arrival.tres") as QuestData
+	for line: DialogueLine in arrival.objective(0).intro:
+		assert_false(line.text.contains("rueda"), "rodar ya no se cuenta de entrada, junto a moverse y atacar")
+
+
 ## v1.0: Noctra asoma antes del templo y Rama tiene algo en juego (docs/STORY.md §8.4).
 func test_region_one_voices_are_placed() -> void:
 	var speaks := func(lines: Array, who: StringName, fragment: String) -> bool:

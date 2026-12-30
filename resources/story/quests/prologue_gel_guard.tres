@@ -24,7 +24,7 @@ text = "¡Lo has logrado! Mira esa chispa que ha soltado: es luz del Corazón."
 
 [sub_resource type="Resource" id="Resource_usybv"]
 script = ExtResource("1_tt36e")
-text = "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: ya puedes repartir puntos en tu ficha."
+text = "Guárdala en tu farol. Con ella el portal vuelve a brillar… y tú te haces más fuerte: se te abren los talentos."
 
 [resource]
 script = ExtResource("3_iftpy")

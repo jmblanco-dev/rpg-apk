@@ -51,6 +51,12 @@ const CAMP_SPREAD := 1.7
 var staged := false
 const STAGE_LEFT := 1
 const STAGE_DELAY := 1.4
+## Mientras devuelva true, el siguiente campamento espera (v1.0.1): el prólogo lo usa para
+## que una lección de menú (la primera pieza, el primer nivel) tenga su rato de calma en
+## cuanto cae el grupo en curso, en vez de quedar para después del jefe.
+var stage_hold := Callable()
+## Tope de la espera: si la lección no llega a salir, el claro no se queda vacío.
+const STAGE_HOLD_MAX := 12.0
 var _next_camp := 0
 var _stage_waiting := false
 
@@ -185,6 +191,10 @@ func _advance_stage() -> void:
 		return
 	_stage_waiting = true
 	await get_tree().create_timer(STAGE_DELAY, false).timeout
+	var held := 0.0
+	while is_inside_tree() and stage_hold.is_valid() and stage_hold.call() and held < STAGE_HOLD_MAX:
+		await get_tree().create_timer(0.25, false).timeout
+		held += 0.25
 	_stage_waiting = false
 	if not is_inside_tree() or paused or _next_camp >= camps.size() or _camp_alive.size() != camps.size():
 		return

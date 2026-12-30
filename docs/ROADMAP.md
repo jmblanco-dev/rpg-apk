@@ -572,6 +572,25 @@ monetización): ver `docs/PROGRESSION.md`.
   profundidad suave hacia el fondo de la pantalla.
 - **Oclusión de contacto**: sombra suave en la base de árboles, rocas y columnas.
 
+## Sin publicar — Tutoriales del prólogo en su momento
+
+- **Problema** (medido con `tools/story/prologue_timeline.gd`, un bot que juega el claro y apunta cuándo
+  pasa cada cosa y cuándo se enseña): todas las lecciones esperaban 4 s sin enemigos cerca, y en el
+  prólogo los grupos y el jefe salen seguidos. El truco del arma se abría al sexto golpe (segundo 5,6) y
+  Lumo lo explicaba en el 32,6, con el jefe ya muerto y junto a todo lo demás.
+- **Lo que se usa peleando, en el momento** (`Guides.URGENT_FEATURES`): el truco del arma al sexto golpe
+  y el golpe fuerte al llegar a nivel 2, con un enemigo a tiro (4 m): el juego se para, se resalta el
+  botón y el toque lo usa.
+- **Rodar, la primera vez que te pegan** (`Guides.DODGE`); la frase de llegada ya sólo cuenta moverse y
+  atacar.
+- **Lo que se hace en un menú, al acabar la pelea en curso**: la primera pieza y el primer nivel esperan
+  1,5 s sin enemigos cerca (`CALM_WAIT`) y 4 s desde la lección anterior. Para que ese rato exista, en el
+  prólogo el grupo siguiente (`EnemySpawner.stage_hold`) y el jefe (`Main._after_lessons`) esperan a que
+  se cuente lo pendiente, con tope.
+- **Atributos y talentos**: si esperan los dos, se cuentan juntos y con una sola guía; los talentos
+  tienen guía propia cuando llegan solos (los abre el jefe). Durante la primera luz no se enseña nada;
+  Lumo habla primero.
+
 ## v0.99.1 — Enemigos más ligeros
 
 Tres arreglos de rendimiento y estabilidad que salieron al medir la v0.98.0.
