@@ -76,6 +76,14 @@ const ZONES := {
 		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
 		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(-0.01, 0.01, 0.02),
 	},
+	## Región 1 · Molino hundido (v1.2): piedra mojada, luz fría de agua y faroles cálidos.
+	RegionOne.MILL: {
+		"sun": Color(0.8, 0.88, 0.98), "sun_energy": 0.55,
+		"ambient": Color(0.6, 0.68, 0.76), "ambient_energy": 0.8,
+		"contrast": 1.07, "saturation": 1.0, "brightness": 0.97,
+		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
+		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(0.0, 0.01, 0.01),
+	},
 	## Región 1 · Cámara del Alba (v1.2): piedra clara y luz de amanecer.
 	RegionOne.DAWN: {
 		"sun": Color(1.0, 0.86, 0.72), "sun_energy": 0.45,

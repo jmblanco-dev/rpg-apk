@@ -82,6 +82,11 @@ static func stages() -> Array:
 	sap += waves_xp(CaveDepths.WAVES, CaveDepths.LEADERS)
 	# v0.60.0: el canal, los miradores y la Prueba de la Penumbra (sus oleadas, una vez).
 	var late: int = quest_xp["late"] + dusk_xp()
+	# v1.2: el Molino hundido (sus dos campamentos y la sala de la muela, una vez).
+	late += camps_xp([RegionOne.MILL]) + pairs_xp(MillPlay.WAVES)
+	# v1.2: los dos santuarios de combate (Shrines), una vez.
+	for id: StringName in Shrines.SHRINES:
+		late += pairs_xp(Shrines.SHRINES[id].get("waves", []))
 	return [["Prólogo", prologue], ["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap], ["Secundarias y la Prueba", late]]
 
 
@@ -97,8 +102,13 @@ static func encounters_xp() -> int:
 
 ## XP de la Prueba de la Penumbra (SideQuests.DUSK_WAVES: [tipo, jefe]).
 static func dusk_xp() -> int:
+	return pairs_xp(SideQuests.DUSK_WAVES)
+
+
+## XP de unas oleadas de pares [tipo, jefe de grupo].
+static func pairs_xp(waves: Array) -> int:
 	var total := 0
-	for wave: Array in SideQuests.DUSK_WAVES:
+	for wave: Array in waves:
 		for member: Array in wave:
 			var xp := xp_of(NAMES[member[0]])
 			total += roundi(xp * EnemyData.LEADER_XP) if member[1] != "" else xp

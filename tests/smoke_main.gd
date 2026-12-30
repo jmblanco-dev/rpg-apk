@@ -1160,7 +1160,6 @@ func _check_grotto(forest_main: Node) -> void:
 	_check(region.ambience != null and region.ambience.place == RegionOne.GROTTO and region.ambience.bed_volume(&"cave") > Ambience.SILENT_DB, "la gruta tiene su sonido ambiente")
 	var flame := grotto_main.arena.get_node_or_null("GuardianFlame_flame_falls") as GuardianFlame
 	_check(flame != null, "la llama de Ondra está en la gruta")
-	_check(region._shards.has(&"shard_fall") or region.state.has_shard(&"shard_fall"), "y la esquirla de la cascada")
 	var epic_chest := region._chests.get(&"e_fall") as RegionChest
 	_check(epic_chest != null, "el cofre épico del canal está en la gruta")
 	if epic_chest:
@@ -1213,6 +1212,74 @@ func _check_grotto(forest_main: Node) -> void:
 	seeker.global_position = chamber.exit_door.global_position + Vector3(-1.2, 0, -1.2)
 	var up := await _travel_region(dawn_main, func() -> void: chamber.exit_door.interactable.interact(seeker), ForestBuilder)
 	_check(up != null and (up.get_node("Player") as Player).global_position.distance_to(RegionOne.DAWN_DOOR) < 4.0, "al subir se aparece junto a la bajada")
+	if up != null:
+		await _check_mill(up)
+
+
+## v1.2 · El Molino hundido: la puerta del molino, las tres ruedas de compuerta, las balsas,
+## la alberca y la sala de la muela.
+func _check_mill(forest_main: Node) -> void:
+	var outside := forest_main.region as RegionDirector
+	var hero := forest_main.get_node("Player") as Player
+	_check(outside.mill_play.door != null, "el molino de la cascada tiene su bajada")
+	hero.global_position = RegionOne.MILL_DOOR + Vector3(0.3, 0, 1.0)
+	await _frames(2)
+	var mill_main := await _travel_region(forest_main, func() -> void: outside.mill_play.door.interact(hero), MillBuilder)
+	if mill_main == null:
+		return
+	var region := mill_main.region as RegionDirector
+	var mill := mill_main.arena as MillBuilder
+	var play := region.mill_play
+	var miller := mill_main.get_node("Player") as Player
+	var hud := mill_main.hud as Hud
+	await _frames(4)
+	_check(bool(region.story.flag(MillPlay.FLAG_SEEN, false)), "Lumo explica las balsas al entrar")
+	hud.dialogue.skip_all()
+	var open := func(arm: StringName) -> bool: return (mill._blockers[arm] as CollisionShape3D).disabled
+	_check(open.call(&"s") and open.call(&"n") and not open.call(&"e") and not open.call(&"w"), "al llegar flotan las balsas del sur y del norte")
+	var spin := func(id: StringName) -> void:
+		miller.global_position = (mill.wheels[id] as Interactable).global_position + Vector3(0.3, 0, 0.3)
+		await _frames(2)
+		(mill.wheels[id] as Interactable).interact(miller)
+		await _frames(3)
+	await spin.call(&"b")
+	_check(play.second() == MillPlay.WEST and open.call(&"w") and not open.call(&"n"), "la rueda b lleva el agua al brazo del oeste: se cruza a la alcoba")
+	await spin.call(&"c")
+	_check(play.second() == MillPlay.WEST, "con el agua al oeste, la rueda c gira en vacío")
+	await spin.call(&"b")
+	await spin.call(&"a")
+	_check(play.east() and open.call(&"e") and not open.call(&"s"), "la rueda a pasa el agua del sur al este")
+	await spin.call(&"c")
+	_check(play.second() == MillPlay.POND and mill._pond_blocker.disabled and region._chests.has(&"r_mill_pond"), "la rueda c llena la alberca y el tablón llega al cofre")
+	await spin.call(&"c")
+	_check(open.call(&"n") and open.call(&"e"), "y de vuelta al norte se cruza a la sala de la muela")
+	_check(not region._chests.has(&"e_mill"), "el cofre épico espera al reto")
+	miller.global_position = RegionOne.MILL_HALL + Vector3(1.0, 0, 1.0)
+	await _frames(3)
+	_check(play.running, "pisar la muela empieza el reto")
+	for wave in MillPlay.WAVES.size():
+		for _i in 240:
+			await _frames(1)
+			if play.wave == wave and not play.alive.is_empty():
+				break
+		for enemy in play.alive:
+			if is_instance_valid(enemy):
+				enemy.queue_free()
+		miller.health.heal(miller.health.max_health)
+	for _i in 240:
+		await _frames(1)
+		if play.done():
+			break
+	_check(play.done() and region._chests.has(&"e_mill") and region.story.profile.gem_awards.has(String(MillPlay.ACHIEVEMENT)), "vencidas las tres oleadas aparece el cofre épico y se gana el título")
+	hud.dialogue.skip_all()
+	miller.global_position = mill.exit_door.global_position + Vector3(-1.2, 0, -1.2)
+	var out := await _travel_region(mill_main, func() -> void: mill.exit_door.interactable.interact(miller), ForestBuilder)
+	_check(out != null and (out.get_node("Player") as Player).global_position.distance_to(RegionOne.MILL_DOOR) < 4.0, "al subir se aparece ante la puerta del molino")
+	# Las comprobaciones que siguen cuentan con el héroe en el llano de la aldea, no al pie
+	# de la cascada (alturas distintas a un paso).
+	if out != null:
+		(out.get_node("Player") as Player).global_position = RegionOne.DAWN_DOOR + Vector3(1.4, 0, 2.2)
+		await _frames(2)
 
 
 ## v0.76.0: segunda fase de un jefe (aviso, séquito, círculos que estallan, música de jefe

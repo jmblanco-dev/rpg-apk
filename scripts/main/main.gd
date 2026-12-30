@@ -37,6 +37,7 @@ const REGION_SCRIPTS := {
 	RegionOne.LAIR: preload("res://scripts/region/lair_builder.gd"),
 	RegionOne.GROTTO: preload("res://scripts/region/grotto_builder.gd"),
 	RegionOne.DAWN: preload("res://scripts/region/dawn_builder.gd"),
+	RegionOne.MILL: preload("res://scripts/region/mill_builder.gd"),
 }
 const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
@@ -825,6 +826,8 @@ static func travel_title(from: String, place: String) -> String:
 				return "Saliendo de la gruta"
 			if from == RegionOne.DAWN:
 				return "Subiendo a la aldea"
+			if from == RegionOne.MILL:
+				return "Subiendo al molino"
 			return "Entrando en el Bosque Esmeralda"
 		RegionOne.CAVE:
 			return "Recorriendo la cueva" if from == RegionOne.CAVE else "Entrando en la cueva"
@@ -836,6 +839,8 @@ static func travel_title(from: String, place: String) -> String:
 			return "Cruzando la cascada"
 		RegionOne.DAWN:
 			return "Bajando a la Cámara del Alba"
+		RegionOne.MILL:
+			return "Bajando al Molino hundido"
 		WorldRegions.DUNES_LOCATION:
 			return "Cruzando a las Dunas Doradas"
 	return "Viajando"
@@ -949,6 +954,7 @@ func _zone_label() -> String:
 		RegionOne.LAIR: return "Hondonada del Draco"
 		RegionOne.GROTTO: return "Gruta de la cascada"
 		RegionOne.DAWN: return "Cámara del Alba"
+		RegionOne.MILL: return "Molino hundido"
 		WorldRegions.DUNES_LOCATION: return "Dunas"
 	return location
 

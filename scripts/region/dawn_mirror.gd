@@ -38,7 +38,7 @@ const RIDDLES := {
 	&"shard_thorns": "«Una piedra canta junto al árbol muerto, y mientras canta las espinas sueltan lo que guardan. Corre.»",
 	&"shard_stumps": "«Los tocones hacen corro alrededor de algo. Llama a la piedra del corro y sabrás por qué nadie se sienta.»",
 	&"shard_ledge": "«En la cueva, una cornisa se asoma a la sima. Lo que brilla allí no se ve desde el camino.»",
-	&"shard_fall": "«Detrás del agua gris hay una sala que no moja. Quien cruza la cortina la encuentra.»",
+	&"shard_fall": "«Bajo la rueda que ya no muele, el agua elige brazo. Dale el del poniente y la balsa te lleva.»",
 	&"shard_torches": "«En el primer piso del templo duerme una bajo la savia. Con el estanque lleno, ni la verás.»",
 	&"shard_blocks": "«En el segundo piso hay una que sólo existe en el reflejo: sin savia no hay espejo, y sin espejo no hay esquirla.»",
 	&"shard_light": "«En lo alto, la luz rebota de espejo en espejo hasta abrir una reja. Detrás, junto a la sima, espera la última.»",

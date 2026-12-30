@@ -268,6 +268,45 @@ func test_achievements_titles_and_shard_bonus() -> void:
 		length += (course[k] as Vector3).distance_to(course[k + 1])
 	var straight := length / StatBlock.new().move_speed
 	assert_true(straight < float(Shrines.SHRINES[&"path"]["limit"]) and straight > float(Shrines.SHRINES[&"path"]["limit"]) * 0.55, "la senda se puede acabar en línea recta, sin sobrar (%.1f s de %d)" % [straight, int(Shrines.SHRINES[&"path"]["limit"])])
+	# v1.2 · Molino hundido: las reglas del agua (MillPlay) y que cada cosa está en su cámara.
+	assert_eq(MillPlay.turn(&"b", false, MillPlay.POND), [false, MillPlay.POND, false], "con el agua en la alberca, la rueda b gira en vacío")
+	assert_eq(MillPlay.turn(&"c", false, MillPlay.WEST), [false, MillPlay.WEST, false], "con el agua al oeste, la rueda c gira en vacío")
+	# Cámaras unidas por la balsa de un brazo, y la rueda de cada una.
+	var mill_links := {&"s": ["se", "sw"], &"e": ["se", "ne"], &"w": ["sw", "alcove"], &"n": ["ne", "hall"]}
+	var mill_wheels := {"se": &"a", "sw": &"b", "ne": &"c"}
+	var seen := {}
+	var queue: Array = [["se", false, MillPlay.NORTH]]
+	while not queue.is_empty():
+		var at: Array = queue.pop_back()
+		if seen.has(at):
+			continue
+		seen[at] = true
+		for arm: StringName in mill_links:
+			var ends: Array = mill_links[arm]
+			if at[0] in ends and MillPlay.flooded(arm, at[1], at[2]):
+				queue.append([ends[1] if at[0] == ends[0] else ends[0], at[1], at[2]])
+		if mill_wheels.has(at[0]):
+			var turned := MillPlay.turn(mill_wheels[at[0]], at[1], at[2])
+			queue.append([at[0], turned[0], turned[1]])
+	var mill_rooms := {}
+	var pond_reached := false
+	for at: Array in seen:
+		mill_rooms[at[0]] = true
+		pond_reached = pond_reached or (at[0] == "ne" and at[2] == MillPlay.POND)
+		assert_true(at[0] in ["se", "sw", "ne"] or seen.has([("sw" if at[0] == "alcove" else "ne"), at[1], at[2]]), "de %s se sale por donde se entró" % [at])
+	assert_eq(mill_rooms.size(), 5, "se llega a las cinco cámaras del molino")
+	assert_true(pond_reached, "y la alberca se llena estando junto a ella")
+	var mill_shard: Vector3 = RegionOne.SHARDS[&"shard_fall"][2]
+	assert_true(RegionOne.SHARDS[&"shard_fall"][0] == RegionOne.MILL and mill_shard.x < RegionOne.MILL_SPLIT.x - 1.5 and mill_shard.z > RegionOne.MILL_SPLIT.z + 1.5 and mill_shard.z < -MillBuilder.CHANNEL - 1.5, "la esquirla del molino está en la alcoba")
+	var mill_epic: Vector3 = RegionOne.CHESTS[&"e_mill"][2]
+	assert_true(mill_epic.z < RegionOne.MILL_SPLIT.z - 1.5 and mill_epic.x < -MillBuilder.CHANNEL - 1.5 and mill_epic.distance_to(RegionOne.MILL_HALL) > 4.0, "y el cofre épico, en la sala de la muela, fuera del corro")
+	assert_true(RegionOne.MILL_WHEELS[&"a"].x > 2.5 and RegionOne.MILL_WHEELS[&"a"].z > 2.5 and RegionOne.MILL_WHEELS[&"b"].x < -2.5 and RegionOne.MILL_WHEELS[&"b"].z > 2.5 and RegionOne.MILL_WHEELS[&"c"].x > 2.5 and RegionOne.MILL_WHEELS[&"c"].z < -2.5, "cada rueda está en su cámara")
+	for camp: Dictionary in RegionOne.CAMPS["mill"]:
+		assert_true(absf(camp["at"].x) > 4.5 and absf(camp["at"].z) > 4.5 and maxf(absf(camp["at"].x), absf(camp["at"].z)) < RegionOne.MILL_HALF - 3.0, "campamento del molino fuera del caz")
+	var mill_state := RegionState.new(hero.story)
+	assert_false(mill_state.chest_available(&"e_mill"), "el cofre épico del molino espera a la sala de la muela")
+	hero.story.set_flag(MillPlay.FLAG_DONE, true)
+	assert_true(mill_state.chest_available(&"e_mill") and GemRewards.ACHIEVEMENTS.has(MillPlay.ACHIEVEMENT))
 	for id: StringName in DawnMirror.TRIALS:
 		assert_true(RegionOne.SHARDS.has(id) and RegionOne.SHARDS[id][0] == RegionOne.FOREST, "la prueba de %s es del bosque" % id)
 
@@ -477,7 +516,7 @@ func test_guardian_flames_stand_on_open_ground() -> void:
 			assert_false(ForestLayout.blocked(Vector2(at.x + 1.2, at.z + 1.2), 0.3), "%s: se llega hasta ella" % id)
 	# v1.0: la gruta de la cascada es un interior propio; la llama, el cofre del canal y la
 	# esquirla están dentro, en suelo libre (ni en la poza ni en la pared).
-	for entry: Array in [RegionOne.GUARDIAN_FLAMES[&"flame_falls"], RegionOne.CHESTS[&"e_fall"], RegionOne.SHARDS[&"shard_fall"]]:
+	for entry: Array in [RegionOne.GUARDIAN_FLAMES[&"flame_falls"], RegionOne.CHESTS[&"e_fall"]]:
 		assert_eq(entry[0], RegionOne.GROTTO, "%s está en la gruta" % [entry])
 		var at: Vector3 = entry[2]
 		assert_true(at.length() < RegionOne.GROTTO_RADIUS - 2.5, "%s queda lejos de la pared" % at)

@@ -22,8 +22,10 @@ const LAIR := "lair"
 const GROTTO := "grotto"
 ## v1.2: la Cámara del Alba, bajo la aldea (DawnMirror, DawnBuilder).
 const DAWN := "dawn"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN]
-const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN]
+## v1.2: el Molino hundido, bajo el molino de la cascada (MillBuilder, MillPlay).
+const MILL := "mill"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL]
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -89,6 +91,15 @@ const GROTTO_DOOR := Vector3(40.0, 0.0, -86.3)
 ## con el espejo entero; y la Cámara por dentro (redonda, como la gruta).
 const MIRROR_FRAME := Vector3(87.6, 0.0, 63.6)
 const MIRROR_FRAME_YAW := PI * 0.25
+## El Molino hundido: la puerta (la del molino, de cara a la poza) y su planta.
+const MILL_DOOR := Vector3(35.9, 0.0, -79.7)
+const MILL_HALF := 22.0
+const MILL_ENTRY := Vector3(16.0, 0.0, 16.0)
+## Ruedas de compuerta (MillPlay.turn): a en la entrada, b al suroeste, c junto a la alberca.
+const MILL_WHEELS := {&"a": Vector3(4.6, 0.0, 4.6), &"b": Vector3(-4.6, 0.0, 4.6), &"c": Vector3(7.2, 0.0, -6.6)}
+## Esquina del muro que separa la alcoba de la esquirla de la sala de la muela.
+const MILL_SPLIT := Vector3(-7.0, 0.0, -8.0)
+const MILL_HALL := Vector3(-12.0, 0.0, -15.0)
 const DAWN_DOOR := Vector3(92.8, 0.0, 60.2)
 const DAWN_HALF := 12.0
 const DAWN_RADIUS := 8.5
@@ -251,7 +262,7 @@ const SHARDS := {
 	&"shard_stumps": [FOREST, 0, Vector3(15.0, 0.0, 41.0), "Corro de tocones"],
 	&"shard_thorns": [FOREST, 0, Vector3(48.0, 0.0, 9.0), "Entre espinas"],
 	&"shard_pool": [FOREST, 0, Vector3(19.5, 0.0, -94.0), "Sobre la cascada"],
-	&"shard_fall": [GROTTO, 0, Vector3(-7.2, 0.0, 2.6), "Gruta de la cascada"],
+	&"shard_fall": [MILL, 0, Vector3(-16.0, 0.0, -4.8), "Alcoba del Molino hundido"],
 	&"shard_fig": [FOREST, 0, Vector3(65.5, 0.0, 29.0), "Recodo del río"],
 	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
 	&"shard_alcove": [FOREST, 0, Vector3(102.6, 0.0, -38.2), "Pebetero de la Cresta"],
@@ -345,6 +356,9 @@ const CHESTS := {
 	&"c_look_ridge": [FOREST, 0, Vector3(77.6, 0.0, -31.4), Chest.COMMON, &"look_ridge"],
 	&"c_look_marsh": [FOREST, 0, Vector3(-48.4, 0.0, -12.4), Chest.COMMON, &"look_marsh"],
 	&"e_dusk": [FOREST, 0, Vector3(-86.0, 0.0, 79.0), Chest.EPIC, &"ch_f_dusk"],
+	# v1.2 · Molino hundido: el islote de la alberca y la sala de la muela.
+	&"r_mill_pond": [MILL, 0, Vector3(13.0, 0.0, -13.0), Chest.RARE, &""],
+	&"e_mill": [MILL, 0, Vector3(-17.5, 0.0, -18.5), Chest.EPIC, &"mill_done"],
 	# v1.2 · Santuarios de reto (Shrines): un cofre raro junto a cada altar, al superarlo.
 	&"r_shrine_time": [FOREST, 0, Vector3(24.6, 0.0, -26.0), Chest.RARE, &"shrine_time"],
 	&"r_shrine_poise": [FOREST, 0, Vector3(-23.4, 0.0, 16.0), Chest.RARE, &"shrine_poise"],
@@ -423,6 +437,11 @@ const CAMPS := {
 		{"at": Vector3(-14.0, 0, 9.0), "members": [&"shroom", &"shroom"]},
 		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 	],
+	# v1.2 · Molino hundido: la cámara suroeste y la de la alberca.
+	"mill": [
+		{"at": Vector3(-12.0, 0, 12.5), "members": [&"beetle", &"shroom", &"shroom"]},
+		{"at": Vector3(5.5, 0, -17.0), "members": [&"wraith", &"wraith", &"wolf"]},
+	],
 	# v0.59.0: los guardianes del corazón de raíz (Raíces hondas).
 	"cave_1": [
 		{"at": Vector3(6.0, 0, -13.0), "members": [&"wraith", &"wraith", &"beetle"], "leader": LEADER_WRAITH},
@@ -452,6 +471,7 @@ const LEVELS := {
 	# v0.82.0: el Draco semanal, por encima del tope del bosque (luego lo sube el nivel de mundo).
 	"lair": Vector2i(13, 14),
 	"grotto": Vector2i(2, 9),
+	"mill": Vector2i(5, 9),
 }
 
 

@@ -1496,7 +1496,8 @@ func _build_mill_house() -> void:
 	_put(PropFactory.box(), Vector3(wheel.x, 1.2, (wheel.z + at.z + size.y * 0.5) * 0.5), Vector3(0.18, 0.18, absf(at.z + size.y * 0.5 - wheel.z) + 0.3), Color(0.36, 0.26, 0.2), 0.0, false)
 	# Sacos de grano junto a la puerta y una muela vieja apoyada en la pared.
 	for i in 3:
-		var sack := at + Vector3(size.x * 0.5 + 0.55, 0.0, -1.5 + i * 0.55)
+		# v1.2: apartados de la puerta, que ahora baja al Molino hundido (RegionOne.MILL_DOOR).
+		var sack := at + Vector3(size.x * 0.5 + 0.55, 0.0, -1.78 + i * 0.44)
 		_put(PropFactory.blob_lite(i % 4, 0.1), sack + Vector3(0, 0.32, 0), Vector3(0.5, 0.64, 0.46), Color(0.86, 0.78, 0.6), i * 0.8)
 	_put(PropFactory.trunk(), at + Vector3(-size.x * 0.5 - 0.25, 0.6, 0.8), Vector3(1.1, 0.2, 1.1), _vary(STONE_DARK, 0.03), 0.0, true, Vector3(0, 0, 1.3))
 	# v1.0.1: el camino de la Ciénaga acaba en el cargadero del molino (antes, en un borde

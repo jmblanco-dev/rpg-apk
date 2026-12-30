@@ -212,6 +212,8 @@ func condition_met(condition: StringName) -> bool:
 			return mirror_placed() >= 8
 		&"mirror_whole":
 			return mirror_whole()
+		&"mill_done":
+			return _is(MillPlay.FLAG_DONE)
 		&"cave_secret":
 			return story.profile.gem_awards.has(String(RegionOne.CAVE_SECRET))
 		&"king":

@@ -457,7 +457,7 @@ templo. Es contenido opcional: la historia principal se acaba igual sin ellas. D
 | `shard_thorns` | Entre espinas | Tiempo: la piedra que canta la suelta 7 s |
 | `shard_stumps` | Corro de tocones | Combate: dos oleadas (la segunda, con jefe de grupo) |
 | `shard_ledge` | Cornisa de la sima (cueva) | Provisional: pasará al Túmulo de ceniza |
-| `shard_fall` | Gruta de la cascada | Provisional: pasará al Molino hundido |
+| `shard_fall` | Alcoba del Molino hundido | Con el agua segunda en el brazo del oeste (rueda b) |
 | `shard_torches` | Templo 1, lecho de la galería | Savia: sólo con el estanque seco |
 | `shard_blocks` | Templo 2, balsa de la antesala | Savia: sólo anegado |
 | `shard_light` | Templo 3, alcoba de la compuerta | Tras la reja de los espejos |
@@ -481,3 +481,33 @@ los santuarios». Alejarse del altar o caer deshace el reto.
 
 El decorado deja sin árboles el círculo de los dos de combate (9 m) y cada luz de la senda.
 El reloj se enseña en el aviso lateral (`HudNotice.hold`). Gemas de la región: 380.
+
+## El Molino hundido (v1.2)
+
+Mazmorra pequeña y opcional, de antes del templo (`RegionOne.MILL`, `MillBuilder`,
+`MillPlay`). Se baja por la puerta del molino de la cascada (`MILL_DOOR`, de cara a la
+poza). Niveles 5–9; unos 12 minutos.
+
+Un caz en cruz parte la planta (44 × 44 m) en cuatro cámaras alrededor de la gran rueda. En
+cada brazo hay una balsa: con agua flota y se cruza; sin agua queda varada, con la cadena
+echada. Hay dos aguas y tres ruedas de compuerta:
+
+| Rueda | Dónde | Qué mueve |
+|---|---|---|
+| a | Cámara de la entrada (sureste) | El agua primera, entre el brazo del sur y el del este |
+| b | Cámara suroeste | El agua segunda, entre el brazo del norte y el del oeste |
+| c | Cámara de la alberca (noreste) | El agua segunda, entre el brazo del norte y la alberca |
+
+Las ruedas b y c giran en vacío si el agua segunda está en el sitio de la otra. Lo que pide
+cada cosa:
+
+| Meta | Agua |
+|---|---|
+| Esquirla `shard_fall` (alcoba del noroeste) | segunda al oeste |
+| Cofre raro `r_mill_pond` (islote de la alberca) | primera al este y segunda en la alberca |
+| Sala de la muela (tres oleadas, nivel 7–9) → cofre épico `e_mill`, logro `r1_mill` y título «Molinero del agua honda» | primera al este y segunda al norte |
+
+Nadie se queda encerrado: las cámaras sin rueda no cambian mientras se está dentro (lo
+recorre `tests/test_region.gd`). Campamentos: cámara suroeste y cámara de la alberca. El
+logro no da gemas (la región sigue en 380). La gruta de la cascada conserva la llama de
+Ondra, el cofre épico del canal y la estela.

@@ -74,6 +74,7 @@ var depths: CaveDepths
 var side_quests: SideQuests
 var shard_trials: ShardTrials
 var shrines: Shrines
+var mill_play: MillPlay
 ## v0.82.0: el Draco semanal (la boca de la Hondonada, la misión y el combate).
 var dragon_lair: DragonLair
 
@@ -117,6 +118,8 @@ func setup(main_node: Node) -> void:
 			_setup_dawn()
 	sap_jug = SapJug.new(self)
 	sap_jug.setup()
+	mill_play = MillPlay.new(self)
+	mill_play.setup()
 	if place == RegionOne.TEMPLE:
 		var temple := arena as TempleBuilder
 		for id: StringName in temple.doors:
@@ -165,6 +168,8 @@ func arrival_point() -> Vector3:
 			return RegionOne.GROTTO_DOOR + Vector3(0.0, 0, 1.2)
 		"door:dawn":
 			return RegionOne.DAWN_DOOR + Vector3(1.4, 0, 2.2)
+		"door:mill":
+			return RegionOne.MILL_DOOR + Vector3(0.3, 0, 1.8)
 		"stairs":
 			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
 		"sima":
@@ -431,6 +436,8 @@ func _process(delta: float) -> void:
 		shard_trials.process(delta)
 	if shrines:
 		shrines.process(delta)
+	if mill_play:
+		mill_play.process(delta)
 	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()
@@ -1494,7 +1501,7 @@ const VILLAGE_MUSIC_RADIUS := 17.0
 
 func music_here() -> StringName:
 	match place:
-		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO, RegionOne.DAWN:
+		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO, RegionOne.DAWN, RegionOne.MILL:
 			return Sfx.MUSIC_TEMPLE
 		RegionOne.FOREST:
 			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:
@@ -1737,6 +1744,8 @@ func _route(spot: Array) -> Vector3:
 			return at if where == RegionOne.GROTTO else (arena as InteriorBuilder).exit_door.global_position
 		RegionOne.DAWN:
 			return at if where == RegionOne.DAWN else (arena as InteriorBuilder).exit_door.global_position
+		RegionOne.MILL:
+			return at if where == RegionOne.MILL else (arena as InteriorBuilder).exit_door.global_position
 	return Vector3.INF
 
 
@@ -1750,6 +1759,8 @@ func _door_of(where: String) -> Vector3:
 			return RegionOne.GROTTO_DOOR
 		RegionOne.DAWN:
 			return RegionOne.DAWN_DOOR
+		RegionOne.MILL:
+			return RegionOne.MILL_DOOR
 	return RegionOne.TEMPLE_DOOR
 
 
