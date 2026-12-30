@@ -82,7 +82,9 @@ static func make_data(data: EnemyData, affix: StringName) -> EnemyData:
 	var copy := data.duplicate() as EnemyData
 	copy.affix = affix
 	copy.rank = EnemyData.Rank.ELITE
-	copy.display_name = "%s %s" % [data.display_name, display(affix).to_lower()]
+	# v1.0.1: «Escarabajo acorazado acorazado» no; si el nombre ya lo dice, «de élite».
+	var word := display(affix).to_lower()
+	copy.display_name = "%s de élite" % data.display_name if data.display_name.to_lower().ends_with(word) else "%s %s" % [data.display_name, word]
 	copy.max_health = roundi(data.max_health * HEALTH)
 	copy.xp_reward = roundi(data.xp_reward * XP)
 	copy.attack_damage = roundi(data.attack_damage * DAMAGE)

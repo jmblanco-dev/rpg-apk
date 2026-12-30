@@ -13,8 +13,8 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
 2. Fase 3: cerrada en Mac. Fase 4: cerrada en Mac; la luz, las sombras y la niebla del exterior
    (4.7, 4.8) siguen con sus valores de antes: miradas en movimiento en la fase 7, sin motivo para tocarlas.
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
-3. Fase 5: cerrada en Mac. LVL-08 queda a medias: hay foco en tres salas por piso del templo, no en las
-   nueve. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
+3. Fase 5: cerrada en Mac. LVL-08: las nueve salas de cada piso del templo tienen su centro marcado en
+   el suelo (novena parte de la fase 8); la luz sigue en tres. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
    Fase 8: hecha en Mac; 8.4, 8.7 y 8.12 esperan un teléfono.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. El molino (163), la pelea de cinco (159) y la cascada (158) siguen por encima de 150 llamadas.
@@ -156,7 +156,7 @@ comprobación nueva de que la malla usa su esqueleto. El fallo y su arreglo, vis
 | 3.11 | Variación de materiales | brilloria-environment-art | Validado técnicamente (mesetas y ceniza) |
 | 3.12 | Costuras visibles | brilloria-environment-art | Validado técnicamente |
 | 3.13 | Aspecto de las superficies | brilloria-environment-art | Validado técnicamente |
-| 3.14 | Coherencia con distintas luces | brilloria-environment-art | Validado visualmente (color, gris y Baja; falta la luz de los jefes) |
+| 3.14 | Coherencia con distintas luces | brilloria-environment-art | Validado visualmente (color, gris, Baja y con el Ciervo y el Draco delante) |
 
 ### 3.6–3.8 · Pisadas, ondas y salpicaduras
 
@@ -214,9 +214,9 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 | 4.5 | Composición | brilloria-environment-art | Validado técnicamente |
 | 4.6 | Reparto del decorado | brilloria-environment-art | Validado técnicamente (árboles) |
 | 4.7 | Iluminación y sombras | brilloria-environment-art | En análisis (revisado, sin cambios; el ajuste va con 7.4 y 7.5) |
-| 4.8 | Profundidad atmosférica | brilloria-environment-art | Implementado en parte (color del suelo por paraje; niebla sin tocar) |
+| 4.8 | Profundidad atmosférica | brilloria-environment-art | Validado visualmente en los ocho lugares; la niebla se queda como estaba |
 | 4.9 | Animaciones ambientales | brilloria-environment-art | Validado visualmente (racha sobre la pradera; el resto, en la fase 7) |
-| 4.10 | Viento | brilloria-environment-art | Validado visualmente (tres fotogramas; falta verlo en vídeo) |
+| 4.10 | Viento | brilloria-environment-art | Validado visualmente (seis fotogramas con `--motion`; falta verlo en un móvil) |
 | 4.11 | Partículas | brilloria-environment-art | Validado técnicamente |
 | 4.12 | Personalidad de cada paraje | brilloria-environment-art | Validado técnicamente |
 | 4.13 | Coherencia entre piezas | brilloria-environment-art | Validado técnicamente (roca) |
@@ -284,7 +284,7 @@ ambas; alto de la cascada, 94 798 a 94 225 y de 101 a 102. **Sin verificar en un
 | 5.1 | Propuesta técnica y visual para la Cresta | brilloria-level-design | Validado técnicamente |
 | 5.2 | Elevaciones, plataformas y mesetas | brilloria-level-design | Validado técnicamente (Cresta y lomas; el bosque sigue llano entre ellas) |
 | 5.3 | Miradores | brilloria-level-design | Validado técnicamente |
-| 5.4 | Acantilados que separen niveles | brilloria-level-design | En implementación (pared del río en la Cresta) |
+| 5.4 | Acantilados que separen niveles | brilloria-level-design | Validado visualmente (Cresta, escarpe, miradores, zócalo del templo y cornisa de la cueva) |
 | 5.5 | Escaleras integradas en el terreno | brilloria-level-design | Validado técnicamente |
 | 5.6 | Conexiones entre alturas | brilloria-level-design | Validado técnicamente (sin conexiones nuevas: subir y bajar de cada altura, comprobado) |
 | 5.7 | Pendientes de descenso naturales | brilloria-level-design | Validado técnicamente (derrame en arco en todas; canto rodado en la Cresta) |
@@ -424,8 +424,8 @@ fallaba y no se rehace ninguno.
 | 7.4 | Luz ambiental | brilloria-environment-art | Validado técnicamente (rayos de luz) |
 | 7.5 | Sombras | brilloria-environment-art | Validado visualmente, sin cambios |
 | 7.6 | Partículas | brilloria-vfx | Validado técnicamente, sin cambios |
-| 7.7 | Antorchas y luces | brilloria-environment-art | Validado técnicamente; LVL-08 a medias |
-| 7.8 | Ritmo de combate | brilloria-vfx | Validado visualmente, sin cambios (falta mirar arco y bastón) |
+| 7.7 | Antorchas y luces | brilloria-environment-art | Validado técnicamente; centro de sala en las 27 salas del templo |
+| 7.8 | Ritmo de combate | brilloria-vfx | Validado visualmente, sin cambios (espada, dagas, mandoble, arco y bastón) |
 | 7.9 | Transiciones entre efectos | brilloria-vfx | Validado técnicamente (silueta del héroe) |
 | 7.10 | Senda Baluarte: inspeccionar y mejorar | brilloria-vfx | Validado técnicamente |
 | 7.11 | Senda Furia: inspeccionar y mejorar | brilloria-vfx | Validado técnicamente |
@@ -573,6 +573,35 @@ Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo
     `character_creation.gd`, `codex_screen.gd`, `forge_screen.gd`, `apothecary_screen.gd`, `chest_screen.gd`,
     `settings_screen.gd`, `world_map.gd`, `travel_panel.gd`, `world_travel_panel.gd`, `test_hud.gd`.
   - *Capturas*: [antes y después](visual-progress/fase-8/interfaz-antes-despues.jpg), [plegable](visual-progress/fase-8/interfaz-plegable.jpg).
+- **Todo el mapa (novena parte)**. Skills: brilloria-android-performance, brilloria-environment-art,
+  brilloria-level-design. Repaso de los ocho lugares que existen (Plaza, claro del prólogo, Bosque, cueva,
+  templo, guarida, gruta y Dunas) con la misma herramienta y el mismo encuadre de llegada.
+  - *Sombras de las Dunas y del claro del prólogo*. Problema: como la Plaza antes de la v1.0, cada lote de
+    decorado daba su sombra por celda: 78 llamadas de sombra en las Dunas y 77 en el claro, casi tantas
+    como las visibles. Solución: `shadow_cell = PLAZA_SHADOW` en `dunes_builder.gd` y `clearing_builder.gd`
+    (una malla «sólo sombra»). Medido en Mac: Dunas 92 + 78 → 92 + 6; claro 86 + 77 → 86 + 4; mismos
+    triángulos (35 738 y 43 532) y misma imagen.
+  - *Sombras de la cueva y del templo*. Además de `shadow_whole`, el decorado toon va a una malla de
+    sombra (`shadow_cell = 200`): cueva, cornisa, 38 → 29 llamadas de sombra; templo, piso 2, 31 → 20.
+    Misma imagen.
+  - *Salas del templo (LVL-08)*. Problema: el suelo era el mismo gris de pared a pared en las nueve salas
+    de cada piso y sólo las tres con foco tenían un punto al que mirar. Solución:
+    `TempleBuilder._path_amount()` pinta la losa clara y pisada en el centro de cada sala y deja el musgo y
+    lo oscuro hacia los muros; es la máscara del suelo, sin mallas ni luces nuevas (llamadas y triángulos,
+    los mismos ±1). [Antes y después](visual-progress/fase-8/templo-salas-antes-despues.jpg).
+  - *Nombre de élite repetido*. Un escarabajo de élite con el rasgo de coraza se llamaba «Escarabajo
+    acorazado acorazado» (visto en la captura del zócalo del templo). `EliteAffix.make_data()` pone «de
+    élite» cuando el nombre ya acaba en el rasgo. Prueba en `test_elite_affixes`.
+  - *Mirado sin cambios*: lomas y riscos (5.4: escarpe, miradores del Marchito y de la Ciénaga, lo alto de
+    la cascada, Cresta, zócalo del templo y cornisa de la cueva tienen pared, talud o escalera); arco y
+    bastón fotograma a fotograma (7.8); Ciervo y Draco con sus avisos sobre hierba y camino (3.14); senda
+    en el bosque gris; río y hojas en seis fotogramas (4.10); niebla y fondo de cada lugar (4.8).
+  - *Duelos de bots* (`boss_duel.gd`, antes del programa y ahora, una pasada cada uno): Raíz y Rey Limo
+    ganan en todos los casos (sólo pasados ahora); Ciervo y Draco dan el mismo resultado antes y ahora (el Ciervo con dagas y
+    esquiva agota los 240 s con el jefe al 1–3 % en los dos: es de antes del programa y no se ha tocado).
+  - *Observado y sin tocar*: las Dunas tienen poco decorado (es el valle de llegada de la región 2).
+  - *Pruebas*: 532 unitarias, 0 fallos; `Smoke: OK`; Dunas, claro, cueva y templo con Vulkan, sin fallos
+    de dibujo. Nada verificado en Android.
   - *Rendimiento*: sin nodos nuevos en el HUD; los avisos calculan sus líneas al mostrarse, no al dibujar.
   - *Sin hacer*: tocarlo en un móvil (6.17) y ver los textos con Roboto, la fuente de Android.
 - **Pruebas**: 532 unitarias (cuatro nuevas de interfaz) y prueba del juego en verde.

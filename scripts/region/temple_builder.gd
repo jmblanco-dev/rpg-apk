@@ -63,6 +63,8 @@ var _crystal_mesh: MeshInstance3D
 func build() -> void:
 	# Un piso son 54 m: la sombra de cada pieza va en un solo lote (MeshBatcher.shadow_whole).
 	_batch.shadow_whole = true
+	# v1.0.1: y las del decorado toon, en una sola malla (MeshBatcher.shadow_cell).
+	_batch.shadow_cell = 200.0
 	half_size = RegionOne.TEMPLE_HALF
 	_place = RegionOne.TEMPLE
 	_floor = clampi(temple_floor, 1, RegionOne.TEMPLE_FLOORS)
@@ -103,6 +105,16 @@ func build() -> void:
 	var far := RegionOne.TEMPLE_STAIRS + Vector3(2.5, 0, 2.5) if _floor < RegionOne.TEMPLE_FLOORS else TempleLayout.center(Vector2i(0, 0))
 	for spot: Vector3 in [arrival_point(), TempleLayout.center(Vector2i(1, 1)), far]:
 		_add_light(spot + Vector3(0, 3.0, 0), Color(1.0, 0.7, 0.4), 2.8, 8.5)
+
+
+## v1.0.1: cada sala tiene su centro: la losa pisada y clara en medio, y el musgo y la sombra
+## hacia los muros. Antes el suelo era el mismo gris de pared a pared en las nueve salas, y
+## sólo las tres con foco de luz tenían un punto al que mirar. No cuesta nada: es la máscara
+## del suelo.
+func _path_amount(x: float, z: float) -> float:
+	var center := TempleLayout.center(TempleLayout.cell_at(Vector3(x, 0.0, z)))
+	var away := Vector2(x - center.x, z - center.z).length() / (TempleLayout.ROOM * 0.5)
+	return clampf(1.0 - away * 0.85 + _noise.get_noise_2d(x * 1.3, z * 1.3) * 0.35, 0.0, 1.0)
 
 
 func arrival_point() -> Vector3:

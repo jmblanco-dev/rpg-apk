@@ -80,6 +80,10 @@ func _init() -> void:
 func build() -> void:
 	_bloom_batch.cell_size = BATCH_CELL
 	_gloom_batch.cell_size = BATCH_CELL
+	# v1.0.1: claro pequeño, como la Plaza: las sombras de cada grupo de decorado, en una malla
+	# (eran 77 llamadas de sombra en el prólogo).
+	for batch: MeshBatcher in [_batch, _bloom_batch, _gloom_batch]:
+		batch.shadow_cell = PLAZA_SHADOW
 	# (Main cambia el guion del nodo Arena: los valores se fijan aquí, no en la escena.)
 	half_size = 13.0
 	layout_seed = 11

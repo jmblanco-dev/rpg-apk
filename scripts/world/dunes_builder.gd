@@ -48,6 +48,9 @@ var _tint_cache: Dictionary = {}
 
 func build() -> void:
 	# (Main cambia el guion del nodo Arena: los valores se fijan aquí, no en la escena.)
+	# v1.0.1: valle pequeño, como la Plaza: las sombras del decorado, en una malla y no una por
+	# lote y celda (eran 78 llamadas de sombra en la llegada).
+	_batch.shadow_cell = PLAZA_SHADOW
 	half_size = 16.0
 	layout_seed = 23
 	_rng.seed = layout_seed

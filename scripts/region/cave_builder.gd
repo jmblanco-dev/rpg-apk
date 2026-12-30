@@ -41,6 +41,8 @@ var sap_gates: Dictionary = {}
 func build() -> void:
 	# Sala pequeña (v1.0): una sombra por pieza y no por celda (MeshBatcher.shadow_whole).
 	_batch.shadow_whole = true
+	# v1.0.1: y las del decorado toon, en una sola malla (MeshBatcher.shadow_cell).
+	_batch.shadow_cell = 200.0
 	half_size = RegionOne.CAVE_HALF
 	_place = RegionOne.CAVE
 	_floor = cave_floor

@@ -921,6 +921,8 @@ func test_elite_affixes() -> void:
 		assert_true(data.attack_damage > base.attack_damage, "%s: también pega más (v1.0)" % affix)
 		assert_true(data.display_name.ends_with(EliteAffix.display(affix).to_lower()))
 	assert_eq(base.rank, EnemyData.Rank.NORMAL, "los datos compartidos no se tocan")
+	var beetle := EliteAffix.make_data(load("res://resources/enemies/armored_beetle.tres") as EnemyData, EliteAffix.ARMORED)
+	assert_eq(beetle.display_name, "Escarabajo acorazado de élite", "el rasgo no repite lo que el nombre ya dice")
 	assert_true(EliteAffix.make_data(base, EliteAffix.SWIFT).move_speed > base.move_speed, "el veloz corre más")
 	var old_zone := EnemyScaling.zone_levels
 	var rng := RandomNumberGenerator.new()
