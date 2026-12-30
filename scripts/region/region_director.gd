@@ -72,6 +72,7 @@ var sap_jug: SapJug
 var depths: CaveDepths
 ## Secundarias de la v0.60.0 en el exterior (canal, miradores y Prueba de la Penumbra).
 var side_quests: SideQuests
+var shard_trials: ShardTrials
 ## v0.82.0: el Draco semanal (la boca de la Hondonada, la misión y el combate).
 var dragon_lair: DragonLair
 
@@ -111,6 +112,8 @@ func setup(main_node: Node) -> void:
 			dragon_lair.setup_lair()
 		RegionOne.GROTTO:
 			_setup_grotto()
+		RegionOne.DAWN:
+			_setup_dawn()
 	sap_jug = SapJug.new(self)
 	sap_jug.setup()
 	if place == RegionOne.TEMPLE:
@@ -124,6 +127,8 @@ func setup(main_node: Node) -> void:
 	_connect_campfires()
 	_start_ambience()
 	_place_shards()
+	shard_trials = ShardTrials.new(self)
+	shard_trials.setup()
 	_refresh_chests(false)
 	story.quest_started.connect(_on_quest_started)
 	story.changed.connect(refresh)
@@ -155,6 +160,8 @@ func arrival_point() -> Vector3:
 			return RegionOne.LAIR_DOOR + Vector3(0.6, 0, 3.2)
 		"door:grotto":
 			return RegionOne.GROTTO_DOOR + Vector3(0.0, 0, 1.2)
+		"door:dawn":
+			return RegionOne.DAWN_DOOR + Vector3(1.4, 0, 2.2)
 		"stairs":
 			return RegionOne.TEMPLE_STAIRS + Vector3(2.4, 0, 2.4)
 		"sima":
@@ -209,6 +216,7 @@ func _setup_forest() -> void:
 		state.set_cave_floor(0)
 		_go(RegionOne.CAVE, ""))
 	forest.grotto_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.GROTTO, ""))
+	_setup_mirror()
 	forest.temple_door.interactable.interacted.connect(func(_who: Player) -> void:
 		state.set_temple_floor(1)
 		_go(RegionOne.TEMPLE, ""))
@@ -242,6 +250,79 @@ func _setup_forest() -> void:
 
 
 ## La gruta de la cascada (v1.0): salir al bosque y la estela de Ondra (opcional).
+# --- El Espejo del Alba (v1.2, DawnMirror) -----------------------------------------------
+
+var mirror_frame: MirrorFrame
+var dawn_hatch: Node3D
+
+
+func _setup_mirror() -> void:
+	mirror_frame = MirrorFrame.new()
+	arena.add_child(mirror_frame)
+	mirror_frame.global_position = RegionOne.MIRROR_FRAME
+	mirror_frame.rotation.y = RegionOne.MIRROR_FRAME_YAW
+	mirror_frame.show_count(state.mirror_placed())
+	mirror_frame.interactable.interacted.connect(func(_who: Player) -> void: _on_mirror_frame())
+	dawn_hatch = MirrorFrame.make_hatch()
+	arena.add_child(dawn_hatch)
+	dawn_hatch.global_position = RegionOne.DAWN_DOOR
+	dawn_hatch.rotation.y = RegionOne.MIRROR_FRAME_YAW
+	(dawn_hatch.get_node("Enter") as Interactable).interacted.connect(func(_who: Player) -> void: _go(RegionOne.DAWN, ""))
+	_show_hatch(state.mirror_whole())
+
+
+func _show_hatch(on: bool) -> void:
+	dawn_hatch.visible = on
+	(dawn_hatch.get_node("Enter") as Interactable).enabled = on
+
+
+## Encaja las esquirlas que se llevan encima y da los premios de 4, 8 y 12.
+func _on_mirror_frame() -> void:
+	var before := state.mirror_placed()
+	var added := state.place_shards()
+	var lumo := func(line: String) -> void: hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMO, line))
+	if added == 0:
+		if before == 0:
+			lumo.call(DawnMirror.FRAME_EMPTY)
+		elif state.mirror_whole():
+			lumo.call(DawnMirror.FRAME_WHOLE)
+		else:
+			lumo.call(DawnMirror.FRAME_WAIT % before)
+		return
+	var now := state.mirror_placed()
+	mirror_frame.show_count(now, true)
+	hud.show_toast("Encajas %d %s: %d / %d" % [added, "esquirla" if added == 1 else "esquirlas", now, RegionOne.SHARDS.size()], RegionPickup.SHARD_COLOR, 2.4)
+	for tier in DawnMirror.tiers_reached(before, now):
+		_claim(DawnMirror.TIERS[tier])
+		match tier:
+			4:
+				hud.show_toast("Cuatro esquirlas: +5 % de vida máxima", ACHIEVEMENT_COLOR, 3.0)
+			8:
+				hud.show_toast("Ocho esquirlas: +5 % de vida máxima.\nUn cofre épico aparece junto al marco.", ACHIEVEMENT_COLOR, 3.4)
+			12:
+				_show_hatch(true)
+				hud.banner.show_ribbon("EL ESPEJO DEL ALBA", "Algo se abre junto al marco", Color(1.0, 0.85, 0.6), 2.8)
+				lumo.call("¡Está entero! Y mira… el suelo se ha abierto ahí al lado. Hay peldaños que bajan.")
+	player.progression.refresh_region_bonus()
+	_refresh_chests(true)
+	GameSession.save_now()
+
+
+func _setup_dawn() -> void:
+	var chamber := arena as DawnBuilder
+	chamber.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:dawn"))
+	chamber.mirror.interacted.connect(func(_who: Player) -> void:
+		var lines: Array[DialogueLine] = []
+		if story.flag("r1_dawn_scene", false):
+			lines.append(DialogueLine.make(StorySpeakers.LUMO, "El bosque al amanecer… Podría quedarme mirándolo todo el día."))
+		else:
+			story.set_flag("r1_dawn_scene", true)
+			for entry: Array in DawnMirror.CHAMBER_SCENE:
+				lines.append(DialogueLine.make(entry[0], entry[1]))
+			GameSession.save_now()
+		hud.dialogue.play(lines))
+
+
 func _setup_grotto() -> void:
 	var grotto := arena as GrottoBuilder
 	grotto.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _go(RegionOne.FOREST, "door:grotto"))
@@ -343,6 +424,8 @@ func _process(delta: float) -> void:
 	ChapterFinale.tick_time(story, delta)
 	if side_quests and player:
 		side_quests.process(delta)
+	if shard_trials:
+		shard_trials.process(delta)
 	if player == null or player.health.is_dead or _climbing:
 		return
 	_discover_campfires()
@@ -957,24 +1040,9 @@ func _shard_hint() -> String:
 			missing.append(id)
 	if missing.is_empty():
 		return "¡Las doce esquirlas! Mi mapa ya no tiene secretos… ¿o sí?"
+	# v1.2 (DawnMirror): Sefi ya no marca el sitio; lo describe con un acertijo.
 	var id := missing[randi() % missing.size()]
-	# La flecha y el mapa la señalan cuando no hay otro objetivo (objective_point).
-	story.set_flag("r1_shard_tip", String(id))
-	if _shards.has(id):
-		(_shards[id] as RegionPickup).marker.visible = true
-	var entry: Array = RegionOne.SHARDS[id]
-	var where := "el exterior"
-	if entry[0] == RegionOne.CAVE:
-		where = "la cueva de raíces"
-	elif entry[0] == RegionOne.GROTTO:
-		where = "la gruta de la cascada"
-	elif entry[0] == RegionOne.TEMPLE:
-		where = "el piso %d del templo" % int(entry[1])
-	else:
-		var zone := RegionOne.zone_at(entry[2])
-		if zone != &"":
-			where = String(RegionOne.ZONES[zone][0]).to_lower()
-	return "En %s he visto un brillo rosado… «%s», lo llamo en mi mapa. Te faltan %d." % [where, entry[3], missing.size()]
+	return "Tengo una copla para una de las que te faltan (%d): %s" % [missing.size(), DawnMirror.riddle(id)]
 
 
 # --- Semillas, alimañas y corrupción ------------------------------------------------
@@ -1136,15 +1204,15 @@ func _place_shards() -> void:
 		shard.setup(id, RegionPickup.Kind.SHARD, state.is_shard_seen(id))
 		arena.add_child(shard)
 		shard.global_position = RegionOne.SHARDS[id][2]
-		shard.global_position.y = Ground.height_at(shard.global_position)  # v0.85.0: lomas
+		if place != RegionOne.TEMPLE:
+			shard.global_position.y = Ground.height_at(shard.global_position)  # v0.85.0: lomas
 		shard.revealed.connect(func(pickup: RegionPickup) -> void:
 			state.see_shard(pickup.id)
 			hud.show_notice("Esquirla", "Brilla una cerca", RegionPickup.SHARD_COLOR, 1.6))
 		shard.collected.connect(_on_shard)
 		_shards[id] = shard
-		# La de la pista de Sefi sale en el mapa aunque aún no se haya visto brillar.
-		if String(id) == str(story.flag("r1_shard_tip", "")):
-			shard.marker.visible = true
+		if place == RegionOne.TEMPLE and DawnMirror.SAP_SHARDS.has(id):
+			shard.set_present(state.sap_floods(floor_here) == bool(DawnMirror.SAP_SHARDS[id]))
 
 
 func _on_shard(pickup: RegionPickup) -> void:
@@ -1153,12 +1221,10 @@ func _on_shard(pickup: RegionPickup) -> void:
 		return
 	var gems := GemRewards.claim(player.progression, pickup.id)
 	hud.show_achievement(GemRewards.display_name(pickup.id), gems)
-	hud.show_toast("Esquirla %d / %d" % [state.shard_count(), RegionOne.SHARDS.size()], RegionPickup.SHARD_COLOR, 2.0)
-	if state.all_shards():
-		_claim(&"r1_all_shards")
-		player.progression.refresh_region_bonus()
-		hud.show_toast("Las doce esquirlas: +10 % de vida máxima. Un cofre épico espera en la aldea.", ACHIEVEMENT_COLOR, 3.4)
-		_refresh_chests(true)
+	hud.show_toast("Esquirla %d / %d\nLlévala al marco del Espejo, en la aldea" % [state.shard_count(), RegionOne.SHARDS.size()], RegionPickup.SHARD_COLOR, 2.6)
+	# v1.2: cada esquirla guarda un eco (DawnMirror.ECHOES): la voz de quien la escondió.
+	if DawnMirror.echo(pickup.id) != "":
+		hud.dialogue.say(DialogueLine.make(StorySpeakers.LUMENARI, DawnMirror.echo(pickup.id)))
 	GameSession.save_now()
 
 
@@ -1423,7 +1489,7 @@ const VILLAGE_MUSIC_RADIUS := 17.0
 
 func music_here() -> StringName:
 	match place:
-		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO:
+		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO, RegionOne.DAWN:
 			return Sfx.MUSIC_TEMPLE
 		RegionOne.FOREST:
 			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:
@@ -1625,11 +1691,10 @@ func _target_spots(objective: QuestObjective) -> Array:
 ## Esquirlas a señalar cuando no hay objetivo: la de la pista de Sefi y las ya vistas.
 func _shard_spots() -> Array:
 	var spots: Array = []
-	var tip := StringName(str(story.flag("r1_shard_tip", "")))
 	for id: StringName in RegionOne.SHARDS:
 		if state.has_shard(id):
 			continue
-		if id == tip or state.is_shard_seen(id):
+		if state.is_shard_seen(id):
 			spots.append(RegionOne.SHARDS[id])
 	return spots
 
@@ -1665,6 +1730,8 @@ func _route(spot: Array) -> Vector3:
 			return at if where == RegionOne.LAIR else (arena as InteriorBuilder).exit_door.global_position
 		RegionOne.GROTTO:
 			return at if where == RegionOne.GROTTO else (arena as InteriorBuilder).exit_door.global_position
+		RegionOne.DAWN:
+			return at if where == RegionOne.DAWN else (arena as InteriorBuilder).exit_door.global_position
 	return Vector3.INF
 
 
@@ -1676,6 +1743,8 @@ func _door_of(where: String) -> Vector3:
 			return RegionOne.LAIR_DOOR
 		RegionOne.GROTTO:
 			return RegionOne.GROTTO_DOOR
+		RegionOne.DAWN:
+			return RegionOne.DAWN_DOOR
 	return RegionOne.TEMPLE_DOOR
 
 

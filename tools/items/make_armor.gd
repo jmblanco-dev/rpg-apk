@@ -106,11 +106,12 @@ const ITEMS := [
 	# Únicas de la región 1 (cofres legendarios, docs/REGION1.md): no salen al azar.
 	["stag_pendant", "Colgante del Ciervo", S.NECK, "Una astilla de asta de ceniza que aún guarda calor. Lo soltó el guardián del fragmento.", [["max_health", 26.0], ["defense", 3.0], ["physical_damage", 0.04]]],
 	["shard_ring", "Anillo de las esquirlas", S.RING, "Doce astillas de cristal engarzadas en un aro de raíz.", [["crit_chance", 0.03], ["max_energy", 8.0], ["effect_power", 0.04]]],
+	["dawn_mirror", "Espejo del Alba", S.NECK, "Un espejo del tamaño de una moneda. No refleja a quien lo mira: refleja el amanecer.", [["max_health", 24.0], ["crit_chance", 0.03], ["effect_power", 0.05], ["max_energy", 8.0]]],
 	["eternal_seed", "Semilla eterna", S.NECK, "Una semilla de higuera que nunca se seca. Late despacio, como un corazón.", [["max_health", 20.0], ["stamina_regen", 3.0], ["magic_damage", 0.04]]],
 ]
 ## Piezas únicas (no entran en el botín al azar). Las de los conjuntos avanzados también lo
 ## son: se añaden solas (ADVANCED_SETS).
-const UNIQUE := ["stag_pendant", "shard_ring", "eternal_seed"]
+const UNIQUE := ["stag_pendant", "shard_ring", "eternal_seed", "dawn_mirror"]
 
 ## Icono de cada pieza: [forma, material].
 const LOOKS := {
@@ -131,7 +132,7 @@ const LOOKS := {
 	"ether_leggings": [&"leggings", "ETHER"], "ether_slippers": [&"slippers", "ETHER"],
 	"ether_amulet": [&"pendant", "ETHER"], "ether_ring": [&"gem_ring", "ETHER"],
 	"stag_pendant": [&"medallion", "EMBER"], "shard_ring": [&"gem_ring", "CRYSTAL"],
-	"eternal_seed": [&"pendant", "GOLD"],
+	"eternal_seed": [&"pendant", "GOLD"], "dawn_mirror": [&"sun", "CRYSTAL"],
 	"berserker_pelt": [&"cap", "FUR"], "berserker_harness": [&"vest", "FUR"],
 	"berserker_bracers": [&"wraps", "FUR"], "berserker_breeches": [&"pants", "FUR"],
 	"berserker_fang": [&"pendant", "FUR"], "berserker_band": [&"band", "FUR"],

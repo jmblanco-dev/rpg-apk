@@ -114,6 +114,9 @@ static func sap_chests() -> Array[StringName]:
 	for id: StringName in SapSpots.here(RegionOne.FOREST, 0):
 		if SapSpots.SPOTS[id]["chest"] != &"":
 			list.append(SapSpots.SPOTS[id]["chest"])
+	# v1.2: y las esquirlas que esconden (DawnMirror.SAP_GUARDED).
+	for id: StringName in DawnMirror.SAP_GUARDED:
+		list.append(id)
 	return list
 
 
@@ -188,6 +191,9 @@ static func problems() -> Array[String]:
 		var points: Array[Vector3] = [spot["inside"]]
 		if spot["chest"] != &"":
 			points.append(RegionOne.CHESTS[spot["chest"]][2])
+		for shard: StringName in DawnMirror.SAP_GUARDED:
+			if DawnMirror.SAP_GUARDED[shard] == id:
+				points.append(RegionOne.SHARDS[shard][2])
 		for at: Vector3 in points:
 			var point := Vector2(at.x, at.z)
 			if ForestLayout.blocked(point, 0.3):

@@ -996,18 +996,56 @@ func _check_forest() -> void:
 	_check(canal != null and canal.pivots.size() == gates * 2 and astray == 0, "compuertas y palancas siguen a sus nodos (%d atrasadas)" % astray)
 	# v1.0: el cofre épico del canal espera dentro de la gruta (se abre al volver de la cueva).
 	_check(region.state.is_solved(&"sluice") and forest.grotto_door.interactable.enabled and not region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y abren la gruta de la cascada")
-	# Esquirla: se revela al acercarse y da gemas.
+	# Esquirla (v1.2, DawnMirror): se revela de cerca, está presa hasta vencer el corro, y al
+	# cogerla da gemas y su eco; los premios grandes son del marco del Espejo.
 	var gems := player.progression.wallet.gems()
 	player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(3.0, 0, 3.0)
 	await _frames(3)
 	var shard := region._shards.get(&"shard_stumps") as RegionPickup
 	_check(shard != null and shard.is_revealed and region.state.is_shard_seen(&"shard_stumps"), "la esquirla se revela al acercarse")
+	var trials := region.shard_trials
+	_check(shard != null and shard.caged and not shard.interactable.enabled, "la esquirla del corro está presa en su jaula de espinas")
 	if shard:
+		player.global_position = (trials.starts[&"shard_stumps"] as Interactable).global_position + Vector3(0.9, 0, 0.9)
+		await _frames(2)
+		(trials.starts[&"shard_stumps"] as Interactable).interact(player)
+		var fight_waves: Array = DawnMirror.TRIALS[&"shard_stumps"]["waves"]
+		for wave in fight_waves.size():
+			for _i in 240:
+				await _frames(1)
+				if trials.wave == wave and not trials.alive.is_empty():
+					break
+			_check(trials.running == &"shard_stumps" and trials.alive.size() == (fight_waves[wave] as Array).size(), "el corro saca su oleada %d" % (wave + 1))
+			await _frames(20)
+			for enemy in trials.alive:
+				if is_instance_valid(enemy):
+					enemy.health.take_damage(99999)
+			await _frames(20)
+			# Los que aguantan el golpe (un espectro a medio desvanecerse) se retiran a mano.
+			for enemy in trials.alive:
+				if is_instance_valid(enemy) and enemy.is_alive():
+					enemy.queue_free()
+		for _i in 240:
+			await _frames(1)
+			if trials.running == &"":
+				break
+		_check(region.state.trial_done(&"shard_stumps") and not shard.caged and shard.interactable.enabled, "vencido el corro, la jaula se deshace [corre «%s» · ola %d · vivos %d · hecha %s · presa %s]" % [trials.running, trials.wave, trials.alive.size(), region.state.trial_done(&"shard_stumps"), shard.caged])
 		player.global_position = RegionOne.SHARDS[&"shard_stumps"][2] + Vector3(0.8, 0, 0.8)
 		await _frames(2)
 		shard.interactable.interact(player)
 		await _frames(2)
 	_check(region.state.has_shard(&"shard_stumps") and player.progression.wallet.gems() == gems + RegionOne.SHARD_GEMS, "recogerla da gemas (logro)")
+	# El marco del Espejo: encaja la que se lleva; con cuatro, +5 % de vida y 20 gemas.
+	var frame_health := player.stats.get_value(Stat.MAX_HEALTH)
+	region._on_mirror_frame()
+	_check(region.state.mirror_placed() == 1 and not GemRewards.has_claimed(player.progression, &"r1_mirror_4"), "el marco recibe la esquirla (1 / 12)")
+	for id: StringName in [&"shard_village", &"shard_pool", &"shard_fig"]:
+		region.state.take_shard(id)
+	gems = player.progression.wallet.gems()
+	region._on_mirror_frame()
+	await _frames(2)
+	_check(region.state.mirror_placed() == 4 and player.progression.wallet.gems() == gems + 20 and absf(player.stats.get_value(Stat.MAX_HEALTH) - frame_health * 1.05) < 1.0, "cuatro esquirlas en el marco: 20 gemas y +5 %% de vida")
+	_check(region.mirror_frame != null and not region.dawn_hatch.visible, "la bajada a la Cámara del Alba sigue cerrada")
 	# Cueva: puerta, fogata, raíces y vuelta.
 	player.global_position = RegionOne.CAVE_DOOR + Vector3(1.4, 0, 0.6)
 	var forest_id := forest_main.get_instance_id()
@@ -1099,6 +1137,37 @@ func _check_grotto(forest_main: Node) -> void:
 	diver.global_position = grotto.exit_door.global_position + Vector3(-1.2, 0, -1.2)
 	var out := await _travel_region(grotto_main, func() -> void: grotto.exit_door.interactable.interact(diver), ForestBuilder)
 	_check(out != null and (out.get_node("Player") as Player).global_position.distance_to(RegionOne.GROTTO_DOOR) < 3.0, "al salir de la gruta se aparece tras la cortina")
+	if out == null:
+		return
+	# v1.2 · El Espejo del Alba entero: se abre la bajada, y abajo esperan la escena y el collar.
+	var back := out.region as RegionDirector
+	var walker := out.get_node("Player") as Player
+	for id: StringName in RegionOne.SHARDS:
+		back.state.take_shard(id)
+	var dawn_gems := walker.progression.wallet.gems()
+	back._on_mirror_frame()
+	await _frames(2)
+	(out.hud as Hud).dialogue.skip_all()
+	_check(back.state.mirror_whole() and back.dawn_hatch.visible and walker.progression.wallet.gems() == dawn_gems + 30 + 60, "con las doce el espejo se recompone: 30 + 60 gemas y se abre la bajada")
+	_check("Quien recompuso el alba" in GemRewards.earned_titles(walker.progression) and back._chests.has(&"l_shards"), "da su título y el cofre épico de las ocho")
+	walker.global_position = RegionOne.DAWN_DOOR + Vector3(1.2, 0, 1.2)
+	var dawn_main := await _travel_region(out, func() -> void: (back.dawn_hatch.get_node("Enter") as Interactable).interact(walker), DawnBuilder)
+	if dawn_main == null:
+		return
+	var below := dawn_main.region as RegionDirector
+	var chamber := dawn_main.arena as DawnBuilder
+	var seeker := dawn_main.get_node("Player") as Player
+	_check(dawn_main.get_tree().get_nodes_in_group(&"enemies").is_empty() and below._chests.has(&"l_dawn"), "en la Cámara del Alba no hay enemigos y espera su cofre legendario")
+	(dawn_main.hud as Hud).dialogue.skip_all()
+	seeker.global_position = chamber.mirror.global_position + Vector3(0.5, 0, 0.5)
+	await _frames(2)
+	chamber.mirror.interact(seeker)
+	await _frames(2)
+	_check((dawn_main.hud as Hud).dialogue.is_talking() and bool(below.story.flag("r1_dawn_scene", false)), "mirar el espejo cuenta su escena")
+	(dawn_main.hud as Hud).dialogue.skip_all()
+	seeker.global_position = chamber.exit_door.global_position + Vector3(-1.2, 0, -1.2)
+	var up := await _travel_region(dawn_main, func() -> void: chamber.exit_door.interactable.interact(seeker), ForestBuilder)
+	_check(up != null and (up.get_node("Player") as Player).global_position.distance_to(RegionOne.DAWN_DOOR) < 4.0, "al subir se aparece junto a la bajada")
 
 
 ## v0.76.0: segunda fase de un jefe (aviso, séquito, círculos que estallan, música de jefe

@@ -16,7 +16,10 @@ extends RefCounted
 const CAMP := 0.5
 const WAVE := 0.4
 const CHEST := 0.15
-const SHARD := 0.6
+## v1.2 (DawnMirror): cada esquirla es un acertijo, un desvío y a menudo una prueba; y
+## hay que llevarlas al marco (MIRROR: los viajes a la aldea y la Cámara del Alba).
+const SHARD := 1.6
+const MIRROR := 4.0
 const SECRET := 0.5
 const QUEST := 0.6
 const PUZZLE := 2.5
@@ -52,7 +55,7 @@ static func stages() -> Array:
 	forest += camps(RegionOne.FOREST) + camps(RegionOne.CAVE)
 	forest += SUBBOSS
 	forest += PUZZLE
-	forest += SHARD * RegionOne.SHARDS.size()
+	forest += SHARD * RegionOne.SHARDS.size() + MIRROR
 	forest += SECRET * (RegionOne.FOREST_SECRETS.size() + 1)
 	forest += CHEST * _chests(func(id: StringName, entry: Array) -> bool: return entry[0] != RegionOne.TEMPLE and not _is_late(id) and entry[1] == 0)
 	forest += QUEST * _quests(func(id: String) -> bool: return (id.begins_with("r1_") or id.begins_with("forest_")) and not id in [&"r1_temple", &"r1_heart"] and not StringName(id) in XpBudget.LATE_QUESTS)

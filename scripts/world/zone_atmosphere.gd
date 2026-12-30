@@ -76,6 +76,14 @@ const ZONES := {
 		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
 		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(-0.01, 0.01, 0.02),
 	},
+	## Región 1 · Cámara del Alba (v1.2): piedra clara y luz de amanecer.
+	RegionOne.DAWN: {
+		"sun": Color(1.0, 0.86, 0.72), "sun_energy": 0.45,
+		"ambient": Color(0.72, 0.6, 0.56), "ambient_energy": 0.7,
+		"contrast": 1.06, "saturation": 1.04, "brightness": 0.98,
+		"fog": Color(0.24, 0.16, 0.16), "fog_amount": 0.45,
+		"clouds": 0.0, "shade": Vector3(0.02, 0.0, 0.02), "light": Vector3(0.02, 0.01, -0.01),
+	},
 	## Región 2 · Dunas Doradas (fase D): sol bajo y frío, arena apagada y polvo gris.
 	WorldRegions.DUNES_LOCATION: {
 		"sun": Color(1.0, 0.92, 0.8), "sun_energy": 0.7,

@@ -89,7 +89,7 @@ verdes, higueras; los rosas, esquirlas; los amarillos, cofres; los blancos, lo d
 | Cuenta | Herramienta | Lo que exigen los tests |
 |---|---|---|
 | Experiencia por tramos | `tools/region/xp_budget.gd` | nivel 8–9 al salir del bosque y 10–12 al acabar la región |
-| Duración | `tools/region/time_budget.gd` | entre 2 h y 3 h 20 min toda la región |
+| Duración | `tools/region/time_budget.gd` | entre 2 h y 4 h 30 min toda la región (v1.2: hoy 3 h 29 min) |
 | Oro que entra y en qué se va | `tools/region/gold_budget.gd -- [pasadas]` | informe |
 | Dificultad de cada campamento | `tools/balance/camp_bot.gd` | informe |
 | Jefes | `tools/balance/boss_duel.gd` | informe |

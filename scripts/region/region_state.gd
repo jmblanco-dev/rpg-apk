@@ -132,6 +132,37 @@ func see_shard(id: StringName) -> void:
 		_set_true("r1_seen_%s" % id)
 
 
+## v1.2 (DawnMirror): prueba de una esquirla ya superada (la jaula no vuelve).
+func trial_done(id: StringName) -> bool:
+	return _is("r1_trial_%s" % id)
+
+
+func win_trial(id: StringName) -> bool:
+	if trial_done(id):
+		return false
+	_set_true("r1_trial_%s" % id)
+	return true
+
+
+## Esquirlas ya encajadas en el marco del Espejo del Alba.
+func mirror_placed() -> int:
+	return clampi(int(story.flag("r1_mirror", 0)), 0, RegionOne.SHARDS.size())
+
+
+## Encaja las que se llevan encima; devuelve cuántas eran nuevas.
+func place_shards() -> int:
+	var before := mirror_placed()
+	var now := shard_count()
+	if now <= before:
+		return 0
+	story.set_flag("r1_mirror", now)
+	return now - before
+
+
+func mirror_whole() -> bool:
+	return mirror_placed() >= RegionOne.SHARDS.size()
+
+
 # --- Cofres y semillas ------------------------------------------------------------------
 
 func is_chest_open(id: StringName) -> bool:
@@ -158,6 +189,10 @@ func condition_met(condition: StringName) -> bool:
 			return true
 		&"all_shards":
 			return all_shards()
+		&"mirror_8":
+			return mirror_placed() >= 8
+		&"mirror_whole":
+			return mirror_whole()
 		&"cave_secret":
 			return story.profile.gem_awards.has(String(RegionOne.CAVE_SECRET))
 		&"king":

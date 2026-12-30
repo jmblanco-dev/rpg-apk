@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://scripts/character/stat_modifier.gd" id="1_5ed68"]
+[ext_resource type="Script" path="res://scripts/items/armor_data.gd" id="2_mawqq"]
+
+[sub_resource type="Resource" id="Resource_41jjm"]
+script = ExtResource("1_5ed68")
+stat = &"max_health"
+value = 24.0
+
+[sub_resource type="Resource" id="Resource_ek7n4"]
+script = ExtResource("1_5ed68")
+stat = &"crit_chance"
+value = 0.03
+
+[sub_resource type="Resource" id="Resource_5ni3g"]
+script = ExtResource("1_5ed68")
+stat = &"effect_power"
+value = 0.05
+
+[sub_resource type="Resource" id="Resource_f1qyv"]
+script = ExtResource("1_5ed68")
+stat = &"max_energy"
+value = 8.0
+
+[resource]
+script = ExtResource("2_mawqq")
+id = &"dawn_mirror"
+display_name = "Espejo del Alba"
+slot = 6
+description = "Un espejo del tamaño de una moneda. No refleja a quien lo mira: refleja el amanecer."
+modifiers = Array[ExtResource("1_5ed68")]([SubResource("Resource_41jjm"), SubResource("Resource_ek7n4"), SubResource("Resource_5ni3g"), SubResource("Resource_f1qyv")])
+icon_shape = &"sun"
+icon_material = 8
+unique = true

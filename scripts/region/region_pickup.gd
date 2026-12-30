@@ -26,6 +26,12 @@ var marker: MinimapMarker
 var _gem: MeshInstance3D
 var _glow: OmniLight3D
 var _time := 0.0
+## v1.2 (DawnMirror): una esquirla presa se ve pero no se coge hasta superar su prueba.
+var caged := false
+## Falso mientras una regla del sitio la esconde (la savia del templo): ni se ve ni se revela.
+var present := true
+var _cage: MeshInstance3D
+const CAGE_COLOR := Color(0.2, 0.14, 0.3)
 
 
 func setup(pickup_id: StringName, pickup_kind: Kind, already_seen: bool = false) -> void:
@@ -72,12 +78,42 @@ func _ready() -> void:
 	_show(is_revealed, false)
 
 
+## Jaula de espinas de Penumbra alrededor de la esquirla (o fuera, con un estallido).
+func set_caged(on: bool, animated: bool = false) -> void:
+	if caged == on:
+		return
+	caged = on
+	if on and _cage == null:
+		var thorns: Array = []
+		for k in 7:
+			var angle := TAU * k / 7.0
+			var lean := Basis(Vector3.UP, -angle) * Basis(Vector3.BACK, 0.42)
+			thorns.append([PropFactory.crystal(), Transform3D(lean * Basis.from_scale(Vector3(0.1, 0.78, 0.1)), Vector3(cos(angle) * 0.5, 0.75, sin(angle) * 0.5)), CAGE_COLOR])
+		_cage = MeshInstance3D.new()
+		_cage.name = "Cage"
+		_cage.mesh = PropFactory.painted(thorns)
+		_cage.material_override = ToonMaterials.vertex_colored(0.3, true)
+		_cage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_cage)
+	if not on and animated and is_revealed and present:
+		Sfx.play(Sfx.UI_TAP)
+		CombatFX.burst(global_position + Vector3(0, 0.9, 0), Color(0.6, 0.4, 0.9), 18, 3.6, 0.09, 0.6, -2.0, 180.0)
+	_show(is_revealed, false)
+
+
+func set_present(on: bool) -> void:
+	if present == on:
+		return
+	present = on
+	_show(is_revealed, false)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	if kind != Kind.GLOWCAP:
 		_gem.rotation.y += delta * 1.4
 		_gem.position.y = 0.9 + sin(_time * 2.2) * 0.1
-	if not is_revealed:
+	if not is_revealed and present:
 		var player := get_tree().get_first_node_in_group(&"player") as Node3D
 		if player and Vector2(player.global_position.x - global_position.x, player.global_position.z - global_position.z).length() <= reveal_radius:
 			is_revealed = true
@@ -86,10 +122,13 @@ func _process(delta: float) -> void:
 
 
 func _show(on: bool, animated: bool) -> void:
+	on = on and present
 	_gem.visible = on
 	_glow.visible = on
-	interactable.enabled = on
+	interactable.enabled = on and not caged
 	marker.visible = on
+	if _cage:
+		_cage.visible = on and caged
 	if on and animated:
 		Sfx.play(Sfx.UI_TAP)
 		CombatFX.burst(global_position + Vector3(0, 1.0, 0), COLORS[kind], 16, 3.0, 0.08, 0.6, 0.0, 180.0)

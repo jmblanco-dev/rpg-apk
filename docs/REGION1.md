@@ -12,7 +12,7 @@ Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no ca
 | Mapa | Exterior continuo (aldea, bosque marchito, cascada gris, claro de la higuera) + interiores con su propia carga (cueva de raíces y templo). En los interiores no hay waypoint. |
 | Enemigos | Base: lobo de ceniza, escarabajo acorazado, champiñón saltarín y espectro de raíz. Subjefe: Rey Limo (suelta la llave del piso 3). Jefe: Ciervo de Ceniza, guardián del fragmento. El fragmento es el Cristal de Vida. |
 | Personajes | Abuela Rama (principal e higueras) y Sefi (mapa y pistas de esquirlas). Pip y el reto de Lumo desaparecen; Lumo sigue comentando. v0.75.0: vecinos (Brezo, Tilo y el abuelo Cano, `RegionVillagers`) con frases según el avance, y Noctra asoma al encender la tercera llama. |
-| Mejora de las esquirlas | +10 % de vida máxima permanente. |
+| Mejora de las esquirlas | v1.2 · El Espejo del Alba: +5 % de vida máxima al encajar 4 y otro +5 % al encajar 8; con las 12, la Cámara del Alba. |
 | Bloques pesados | Se mueven rodando contra ellos (o con cualquier habilidad de desplazamiento): vale con cualquier arma. |
 | Títulos | Algunos logros dan un título; se elige en el códice y se ve bajo el nombre en el panel del héroe. |
 
@@ -37,7 +37,8 @@ Lumo y santuario de tres salas). El prólogo, la Plaza del Corazón y Bram no ca
   seguida. Si el paso está en otro lugar, señala la puerta que lleva allí. Se oculta a menos
   de 4 m y en interiores.
 - **Esquirlas.** Doce. Cada una da 5 gemas y su propio logro pequeño («Esquirla: …»). Se ven
-  (y quedan marcadas en el mapa) al pasar a menos de 9 m.
+  (y quedan marcadas en el mapa) al pasar a menos de 6 m. Desde la v1.2 son los trozos del
+  Espejo del Alba: ver la sección del final.
 - **Cofres.** Fijos y de una vez. Común: oro y materiales. Raro: una pieza de equipo de calidad
   común (literal del prompt) y oro. Épico (v0.51.0): un arma Rara (Épica el 10 %) y
   fragmentos de mejora. Legendario: una pieza única de calidad legendaria, que sólo sale de
@@ -405,7 +406,9 @@ oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y
 | Derrota al Rey Limo | 20 | — |
 | Derrota al Ciervo de Ceniza | 30 | Guardián del Bosque |
 | Restaura las tres higueras | 30 | Amigo de las higueras |
-| Reúne las 12 esquirlas | 40 (y +10 % de vida) | Buscador de esquirlas |
+| Encaja 4 esquirlas en el Espejo del Alba | 20 (y +5 % de vida) | — |
+| Encaja 8 esquirlas | 30 (y +5 % de vida; cofre épico con el Anillo de las esquirlas) | — |
+| Recompón el Espejo con las 12 | 60 (y la Cámara del Alba: escena y collar legendario «Espejo del Alba») | Quien recompuso el alba |
 | Resuelve los tres enigmas del templo | 25 | Descifrador |
 | Haz girar el molino de la cascada | 10 | — |
 | Enciende todas las fogatas | 15 | Caminante del bosque |
@@ -425,3 +428,40 @@ oleadas con Escarabajo coloso y Lobo alfa), guardianes del corazón (`cave_1`) y
 - Piezas: `region_campfire.gd`, `fig_tree.gd`, `region_pickup.gd`, `region_chest.gd`, `corruption_node.gd`.
 - HUD: `objective_arrow.gd` (waypoint), `travel_panel.gd` (fogatas), pestañas y «Seguir» en `quest_log.gd`, leyenda en `world_map.gd`, logros y títulos en `codex_screen.gd`.
 - Tests: `tests/test_region.gd`, capítulo 1 en `tests/test_story.gd`, recorrido completo en `tests/smoke_main.gd`.
+
+## El Espejo del Alba (v1.2)
+
+Las doce esquirlas son los trozos de un espejo que los Lumenari rompieron al cerrar el
+templo. Es contenido opcional: la historia principal se acaba igual sin ellas. Datos en
+`DawnMirror`; pruebas en `ShardTrials`; marco y bajada en `MirrorFrame`; la sala, en
+`DawnBuilder` (lugar `RegionOne.DAWN`).
+
+- **Encontrarlas.** Ya no se marcan con la pista de Sefi: Sefi recita un acertijo por
+  esquirla (`DawnMirror.RIDDLES`) que describe el sitio sin nombrarlo. Brillan a 6 m (antes 9).
+  Una vez vista, sí queda en el mapa.
+- **Eco.** Al recoger cada una habla un «Eco lumenari» (`ECHOES`): doce frases que cuentan
+  cómo se rompió el espejo, sin adelantar la revelación de docs/STORY.md §5.
+- **Marco.** En la aldea (`RegionOne.MIRROR_FRAME`). Al tocarlo se encajan las que se llevan
+  (bandera `r1_mirror`); los premios son del marco, no de llevarlas encima.
+- **Cámara del Alba.** Con las doce se abre una bajada junto al marco (`DAWN_DOOR`): una
+  rotonda con doce estelas, el espejo entero (escena, bandera `r1_dawn_scene`) y el cofre
+  legendario `l_dawn`. Sin enemigos.
+
+| Esquirla (id) | Sitio | Qué pide |
+|---|---|---|
+| `shard_village` | Balcón del oeste (cornisa alta) | Altura: subir por la escala |
+| `shard_pool` | Sobre la cascada | Altura: el sendero del molinero |
+| `shard_fig` | Recodo del río | Cántaro: regar `sd_bend` |
+| `shard_deep` | Raíces hondas (cueva, piso 1) | Cántaro: bajar por la raíz de la sima |
+| `shard_alcove` | Pebetero de la Cresta | Llama: llevarla 6 s sin rodar |
+| `shard_thorns` | Entre espinas | Tiempo: la piedra que canta la suelta 7 s |
+| `shard_stumps` | Corro de tocones | Combate: dos oleadas (la segunda, con jefe de grupo) |
+| `shard_ledge` | Cornisa de la sima (cueva) | Provisional: pasará al Túmulo de ceniza |
+| `shard_fall` | Gruta de la cascada | Provisional: pasará al Molino hundido |
+| `shard_torches` | Templo 1, lecho de la galería | Savia: sólo con el estanque seco |
+| `shard_blocks` | Templo 2, balsa de la antesala | Savia: sólo anegado |
+| `shard_light` | Templo 3, alcoba de la compuerta | Tras la reja de los espejos |
+
+Las presas (llama, tiempo, combate) se ven dentro de una jaula de espinas; superada la
+prueba (`r1_trial_<id>`), la jaula no vuelve. Gemas de la región: 295 → 365 (el tope de la
+prueba pasa de diez a trece cofres mágicos). Duración estimada: 191 → 209 min.

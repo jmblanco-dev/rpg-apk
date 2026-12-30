@@ -20,8 +20,10 @@ const LAIR := "lair"
 ## v1.0: la gruta tras la cascada, ahora un interior propio (GrottoBuilder). Antes era un
 ## hueco de 9 × 5 m en el exterior, abierto por detrás hasta el río.
 const GROTTO := "grotto"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO]
-const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO]
+## v1.2: la Cámara del Alba, bajo la aldea (DawnMirror, DawnBuilder).
+const DAWN := "dawn"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN]
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -83,6 +85,15 @@ const GROTTO_SHRINE := Vector3(-5.6, 0.0, -5.6)
 ## Boca de la gruta en el exterior: al fondo del hueco, tras la cortina de agua.
 ## v1.0: la boca está en la roca, justo detrás de la cortina (no hay hueco que pisar).
 const GROTTO_DOOR := Vector3(40.0, 0.0, -86.3)
+## v1.2 · El Espejo del Alba: el marco (en la aldea) y la bajada a la Cámara, que aparece
+## con el espejo entero; y la Cámara por dentro (redonda, como la gruta).
+const MIRROR_FRAME := Vector3(87.6, 0.0, 63.6)
+const MIRROR_FRAME_YAW := PI * 0.25
+const DAWN_DOOR := Vector3(92.8, 0.0, 60.2)
+const DAWN_HALF := 12.0
+const DAWN_RADIUS := 8.5
+const DAWN_ENTRY := Vector3(5.6, 0.0, 5.6)
+const DAWN_MIRROR := Vector3(-4.2, 0.0, -4.2)
 
 ## Fogatas de viaje: id → [lugar, posición, nombre, piso del templo (0 si no)].
 ## La de la aldea es el altar de portales (también lleva a la Plaza).
@@ -236,21 +247,21 @@ const ALTAR := Vector3(-22.0, 0.0, -22.0)
 ## id → [lugar, piso, posición, nombre]. Visibles, tras puzzles, en la cueva y en zonas
 ## de habilidad (espinas que se cruzan rodando).
 const SHARDS := {
-	&"shard_village": [FOREST, 0, Vector3(97.0, 0.0, 64.0), "Tras la cabaña"],
+	&"shard_village": [FOREST, 0, Vector3(-95.0, 0.0, -64.0), "Balcón del oeste"],
 	&"shard_stumps": [FOREST, 0, Vector3(15.0, 0.0, 41.0), "Corro de tocones"],
 	&"shard_thorns": [FOREST, 0, Vector3(48.0, 0.0, 9.0), "Entre espinas"],
-	&"shard_pool": [FOREST, 0, Vector3(33.5, 0.0, -83.0), "Orilla gris"],
+	&"shard_pool": [FOREST, 0, Vector3(19.5, 0.0, -94.0), "Sobre la cascada"],
 	&"shard_fall": [GROTTO, 0, Vector3(-7.2, 0.0, 2.6), "Gruta de la cascada"],
-	&"shard_fig": [FOREST, 0, Vector3(-72.5, 0.0, 44.0), "Raíces de la higuera"],
+	&"shard_fig": [FOREST, 0, Vector3(65.5, 0.0, 29.0), "Recodo del río"],
 	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
-	&"shard_alcove": [CAVE, 0, Vector3(17.0, 0.0, -4.0), "Rincón de la cueva"],
-	&"shard_deep": [CAVE, 0, Vector3(15.0, 0.0, -16.0), "Cámara honda"],
-	&"shard_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, 4.0), "Sala de las antorchas"],
-	&"shard_blocks": [TEMPLE, 2, Vector3(-22.0, 0.0, 5.0), "Sala del Rey"],
-	&"shard_light": [TEMPLE, 3, Vector3(-12.5, 0.0, -5.5), "Sala de la luz"],
+	&"shard_alcove": [FOREST, 0, Vector3(102.6, 0.0, -38.2), "Pebetero de la Cresta"],
+	&"shard_deep": [CAVE, 1, Vector3(15.5, 0.0, -14.5), "Fondo de las Raíces hondas"],
+	&"shard_torches": [TEMPLE, 1, Vector3(15.4, 0.0, -3.0), "Lecho de la galería"],
+	&"shard_blocks": [TEMPLE, 2, Vector3(-4.6, 1.2, -6.0), "Reflejo de la antesala"],
+	&"shard_light": [TEMPLE, 3, Vector3(-25.0, 0.0, 18.6), "Alcoba de los reflejos"],
 }
 ## Se ven (y quedan marcadas en el mapa) al pasar a menos de esto.
-const SHARD_REVEAL := 9.0
+const SHARD_REVEAL := 6.0
 const SHARD_GEMS := 5
 
 # --- Cofres -------------------------------------------------------------------------------
@@ -305,7 +316,8 @@ const CHESTS := {
 	&"r_tank2": [TEMPLE, 2, Vector3(-4.6, 0.0, 7.4), Chest.RARE, &""],
 	# v0.51.0: las esquirlas dan su anillo en Épica (las Legendarias de la región 1 sólo
 	# salen del jefe final y del gran secreto).
-	&"l_shards": [FOREST, 0, Vector3(89.5, 0.0, 69.0), Chest.EPIC, &"all_shards"],
+	&"l_shards": [FOREST, 0, Vector3(89.4, 0.0, 61.2), Chest.EPIC, &"mirror_8"],
+	&"l_dawn": [DAWN, 0, Vector3(1.6, 0.0, -4.6), Chest.LEGENDARY, &"mirror_whole"],
 	# El gran secreto: sólo aparece al examinar el destello escondido al fondo de la grieta.
 	&"l_secret": [CAVE, 0, Vector3(2.0, 0.0, -16.0), Chest.LEGENDARY, &"cave_secret"],
 	# v0.54.0, fuera del camino (escondidos: el mapa no los marca hasta pasar cerca).
@@ -343,6 +355,7 @@ const HIDDEN_CHESTS: Array[StringName] = [&"r_west_bank", &"r_marsh_pocket", &"e
 const UNIQUE_ITEMS := {
 	&"l_stag": [&"stag_pendant", WeaponQuality.Grade.LEGENDARY],
 	&"l_shards": [&"shard_ring", WeaponQuality.Grade.EPIC],
+	&"l_dawn": [&"dawn_mirror", WeaponQuality.Grade.LEGENDARY],
 	&"l_secret": [&"eternal_seed", WeaponQuality.Grade.LEGENDARY],
 }
 ## Destello del gran secreto (GemRewards.SECRETS): al examinarlo aparece el cofre.

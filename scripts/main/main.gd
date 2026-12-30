@@ -36,6 +36,7 @@ const REGION_SCRIPTS := {
 	RegionOne.TEMPLE: preload("res://scripts/region/temple_builder.gd"),
 	RegionOne.LAIR: preload("res://scripts/region/lair_builder.gd"),
 	RegionOne.GROTTO: preload("res://scripts/region/grotto_builder.gd"),
+	RegionOne.DAWN: preload("res://scripts/region/dawn_builder.gd"),
 }
 const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
@@ -201,7 +202,7 @@ func _ready() -> void:
 	if location == RegionOne.LAIR:
 		spawner.paused = true
 	# La gruta de la cascada (v1.0): un rincón tranquilo, sin enemigos.
-	if location == RegionOne.GROTTO:
+	if location == RegionOne.GROTTO or location == RegionOne.DAWN:
 		spawner.paused = true
 	if location == StoryProgress.PLAZA:
 		# La Plaza está siempre en calma: sólo muñecos, y golpearlos no da nada.
@@ -411,7 +412,7 @@ func _on_boss_defeated(enemy: Enemy) -> void:
 	kills_to_boss = KILLS_PER_BOSS
 	# Tras el Guardián el claro queda en calma; en la región siguen los campamentos.
 	var prologue_done := in_prologue and enemy.data.id == &"gel_guard"
-	spawner.paused = (not in_prologue and region == null) or prologue_done or location == RegionOne.LAIR or location == RegionOne.GROTTO
+	spawner.paused = (not in_prologue and region == null) or prologue_done or location == RegionOne.LAIR or location == RegionOne.GROTTO or location == RegionOne.DAWN
 	if prologue_done:
 		spawner.clear_camps()
 	_refresh_objective()
@@ -822,6 +823,8 @@ static func travel_title(from: String, place: String) -> String:
 				return "Saliendo de la Hondonada"
 			if from == RegionOne.GROTTO:
 				return "Saliendo de la gruta"
+			if from == RegionOne.DAWN:
+				return "Subiendo a la aldea"
 			return "Entrando en el Bosque Esmeralda"
 		RegionOne.CAVE:
 			return "Recorriendo la cueva" if from == RegionOne.CAVE else "Entrando en la cueva"
@@ -831,6 +834,8 @@ static func travel_title(from: String, place: String) -> String:
 			return "Bajando a la Hondonada del Draco"
 		RegionOne.GROTTO:
 			return "Cruzando la cascada"
+		RegionOne.DAWN:
+			return "Bajando a la Cámara del Alba"
 		WorldRegions.DUNES_LOCATION:
 			return "Cruzando a las Dunas Doradas"
 	return "Viajando"
@@ -943,6 +948,7 @@ func _zone_label() -> String:
 		RegionOne.TEMPLE: return "Templo · piso %d" % int($Arena.get("temple_floor"))
 		RegionOne.LAIR: return "Hondonada del Draco"
 		RegionOne.GROTTO: return "Gruta de la cascada"
+		RegionOne.DAWN: return "Cámara del Alba"
 		WorldRegions.DUNES_LOCATION: return "Dunas"
 	return location
 

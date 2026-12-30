@@ -66,12 +66,25 @@ func test_chest_conditions() -> void:
 	assert_false(state.chest_available(&"e_king"))
 	state.take_key()
 	assert_true(state.chest_available(&"e_king"), "la llave del Rey Limo")
+	# v1.2 (DawnMirror): los premios son del marco, no de llevarlas encima.
 	assert_false(state.chest_available(&"l_shards"))
+	var taken := 0
 	for id: StringName in RegionOne.SHARDS:
 		state.take_shard(id)
-	assert_true(state.all_shards() and state.chest_available(&"l_shards"), "todas las esquirlas: cofre legendario")
+		taken += 1
+		if taken == 8:
+			assert_false(state.chest_available(&"l_shards"), "llevarlas encima no basta: hay que encajarlas")
+			assert_eq(state.place_shards(), 8, "el marco recibe las ocho")
+			assert_true(state.chest_available(&"l_shards"), "ocho en el marco: cofre épico")
+			assert_false(state.chest_available(&"l_dawn"))
+	assert_true(state.all_shards() and not state.mirror_whole(), "las doce encima no recomponen el espejo")
+	assert_eq(state.place_shards(), 4)
+	assert_eq(state.place_shards(), 0, "no hay más que encajar")
+	assert_true(state.mirror_whole() and state.chest_available(&"l_dawn"), "el espejo entero: cofre legendario de la Cámara")
 	state.open_chest(&"l_shards")
 	assert_false(state.chest_available(&"l_shards"), "una sola vez")
+	assert_eq(DawnMirror.tiers_reached(3, 9), [4, 8] as Array[int], "dos escalones de golpe")
+	assert_eq(DawnMirror.tiers_reached(8, 12), [12] as Array[int])
 
 
 func test_chest_contents_by_tier() -> void:
@@ -104,7 +117,9 @@ func test_region_one_rarity_sources() -> void:
 	for id: StringName in RegionOne.CHESTS:
 		if RegionOne.CHESTS[id][3] == RegionOne.Chest.LEGENDARY:
 			legendary_chests.append(id)
-	assert_eq(legendary_chests, [&"l_stag", &"l_secret"] as Array[StringName], "legendarios: el jefe final y el gran secreto")
+	assert_eq(legendary_chests, [&"l_stag", &"l_dawn", &"l_secret"] as Array[StringName], "legendarios: el jefe final, el Espejo del Alba y el gran secreto")
+	var dawn := RegionChest.roll(RegionOne.Chest.LEGENDARY, 9, rng, RegionOne.UNIQUE_ITEMS[&"l_dawn"])
+	assert_true(dawn.gear.size() == 1 and dawn.gear[0].id == &"dawn_mirror" and dawn.gear[0].quality == WeaponQuality.Grade.LEGENDARY, "la Cámara del Alba da su collar legendario")
 	assert_eq(RegionOne.CHESTS[&"l_secret"][4], &"cave_secret", "el gran secreto está escondido")
 	var shards := RegionChest.roll(RegionOne.Chest.EPIC, 5, rng, RegionOne.UNIQUE_ITEMS[&"l_shards"])
 	assert_true(shards.gear.size() == 1 and shards.gear[0].id == &"shard_ring" and shards.gear[0].quality == WeaponQuality.Grade.EPIC, "las esquirlas dan su anillo en Épica")
@@ -210,7 +225,8 @@ func test_sluice_levers_are_linked() -> void:
 	assert_true(puzzle.is_solved(), "palanca 1 y luego 2")
 
 
-## Logros de la región: gemas una vez, título elegible y +10 % de vida con las 12 esquirlas.
+## Logros de la región: gemas una vez, título elegible y +5 % de vida a las 4 y a las 8
+## esquirlas encajadas en el Espejo del Alba (v1.2).
 func test_achievements_titles_and_shard_bonus() -> void:
 	var hero := _hero()
 	assert_false(hero.set_title("Amigo de las higueras"), "un título no ganado no se elige")
@@ -222,11 +238,22 @@ func test_achievements_titles_and_shard_bonus() -> void:
 	assert_eq(GemRewards.claim(hero, &"shard_fig"), RegionOne.SHARD_GEMS, "cada esquirla es un logro con gemas")
 	assert_true(GemRewards.display_name(&"shard_fig").begins_with(GemRewards.SHARD_PREFIX))
 	var health := hero.stats.get_value(&"max_health")
-	GemRewards.claim(hero, &"r1_all_shards")
+	assert_eq(GemRewards.claim(hero, &"r1_mirror_4"), 20)
 	hero.refresh_region_bonus()
-	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.1) < 0.6, "+10 % de vida máxima")
+	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.05) < 0.6, "cuatro esquirlas: +5 % de vida máxima")
+	assert_eq(GemRewards.claim(hero, &"r1_mirror_8"), 30)
+	hero.refresh_region_bonus()
+	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.1) < 0.6, "ocho: +10 % en total")
+	assert_eq(GemRewards.claim(hero, &"r1_all_shards"), 60)
+	hero.refresh_region_bonus()
+	assert_true(absf(hero.stats.get_value(&"max_health") - health * 1.1) < 0.6, "las doce no dan más vida: dan la Cámara")
 	assert_true(&"r1_all_shards" in GemRewards.achievement_ids())
-	assert_true("Buscador de esquirlas" in GemRewards.earned_titles(hero), "y su título")
+	assert_true("Quien recompuso el alba" in GemRewards.earned_titles(hero), "y su título")
+	for id: StringName in RegionOne.SHARDS:
+		assert_true(DawnMirror.riddle(id) != "" and DawnMirror.echo(id) != "", "%s tiene acertijo y eco" % id)
+		assert_false(String(RegionOne.SHARDS[id][3]).to_lower() in DawnMirror.riddle(id).to_lower(), "el acertijo de %s no dice el nombre del sitio" % id)
+	for id: StringName in DawnMirror.TRIALS:
+		assert_true(RegionOne.SHARDS.has(id) and RegionOne.SHARDS[id][0] == RegionOne.FOREST, "la prueba de %s es del bosque" % id)
 
 
 ## Prompt 5: gemas moderadas y sólo de fuentes raras (logros, esquirlas y secretos).
@@ -238,9 +265,10 @@ func test_gem_supply_is_moderate() -> void:
 	for id: StringName in GemRewards.SECRETS:
 		total += int(GemRewards.SECRETS[id][1])
 	total += RegionOne.SHARDS.size() * RegionOne.SHARD_GEMS
-	assert_eq(total, 295, "logros 170 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10; v0.60.0: la Prueba de la Penumbra sólo da título)")
+	assert_eq(total, 365, "logros 240 + esquirlas 60 + secretos 65 (v0.54.0: tres destellos del bosque de 5; v0.59.0: el del corazón de raíz, 10; v0.60.0: la Prueba de la Penumbra sólo da título; v1.2: el Espejo del Alba da 20 + 30 + 60 en lugar de 40)")
 	var magic := ChestCatalog.get_default().find(&"magic")
-	assert_true(total < magic.cost_gems * 10, "no da ni para diez cofres mágicos")
+	# v1.2: el tope sube de diez a trece cofres mágicos: 70 gemas más, todas del Espejo.
+	assert_true(total < magic.cost_gems * 13, "no da ni para trece cofres mágicos")
 	for property in ["reward_gems", "gems"]:
 		assert_false(property in QuestData.new(), "las misiones no dan gemas")
 
@@ -768,7 +796,8 @@ func test_dusk_trial_data() -> void:
 ## añade la savia del templo (v1.1, pedida como mazmorra de enigmas complejos).
 func test_region_one_takes_two_to_three_hours() -> void:
 	var minutes := TimeBudget.total()
-	assert_true(minutes >= 120.0 and minutes <= 200.0, "la región 1 dura unos %d min" % roundi(minutes))
+	# v1.2: el Espejo del Alba alarga la región (el usuario la quiere más larga): tope 270.
+	assert_true(minutes >= 120.0 and minutes <= 270.0, "la región 1 dura unos %d min" % roundi(minutes))
 	assert_eq(TimeBudget.stages().size(), XpBudget.stages().size(), "mismos tramos que la experiencia")
 
 

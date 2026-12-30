@@ -92,10 +92,20 @@ func _sync_chests() -> void:
 			chest.interactable.enabled = not flooded and not _state().is_chest_open(id)
 
 
+## v1.2 (DawnMirror.SAP_SHARDS): una esquirla sólo está en seco y otra sólo con savia.
+func _sync_shards() -> void:
+	var flooded := _state().sap_floods(_floor())
+	for id: StringName in DawnMirror.SAP_SHARDS:
+		var shard := director._shards.get(id) as RegionPickup
+		if shard:
+			shard.set_present(flooded == bool(DawnMirror.SAP_SHARDS[id]))
+
+
 func process(delta: float) -> void:
 	if works == null:
 		return
 	_sync_chests()
+	_sync_shards()
 	if flame_left > 0.0:
 		_carry(delta)
 	if _floor() == 3 and not mirrors.is_solved():

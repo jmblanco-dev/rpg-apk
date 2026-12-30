@@ -32,7 +32,7 @@ const SOURCE_EQUIPMENT := &"equipment"
 ## Mejoras permanentes ganadas en las regiones (región 1: todas las esquirlas, +10 % de
 ## vida máxima; decisión del prompt 4).
 const SOURCE_REGIONS := &"regions"
-const SHARDS_HEALTH_BONUS := 0.10
+## (v1.2: la vida de las esquirlas la dan los escalones del Espejo del Alba, DawnMirror.)
 ## Maestría de arma (prompt 5: MEJORA, no desbloquea): cada nivel por encima del 1 da a
 ## todas las habilidades de esa arma +5 % de daño y −3 % de recarga (nivel 5: +20 % y −12 %).
 ## Desbloquear habilidades y variantes es del árbol de talentos.
@@ -364,8 +364,9 @@ func check_inventory_milestones() -> void:
 
 ## +10 % de vida máxima si ya se reunieron todas las esquirlas de la región 1.
 func refresh_region_bonus() -> void:
-	if GemRewards.has_claimed(self, &"r1_all_shards"):
-		stats.set_source(SOURCE_REGIONS, [StatModifier.make(Stat.MAX_HEALTH, SHARDS_HEALTH_BONUS, StatModifier.Op.PERCENT)])
+	var bonus := DawnMirror.health_bonus(self)
+	if bonus > 0.0:
+		stats.set_source(SOURCE_REGIONS, [StatModifier.make(Stat.MAX_HEALTH, bonus, StatModifier.Op.PERCENT)])
 	else:
 		stats.clear_source(SOURCE_REGIONS)
 

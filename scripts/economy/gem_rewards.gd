@@ -24,7 +24,10 @@ const ACHIEVEMENTS := {
 	# gemas); su premio son las escamas de cada semana (WeeklyBoss).
 	&"boss_sylvaryn": ["Calma a Sylvaryn, el Draco de Musgo", 0],
 	&"r1_figs": ["Restaura las tres higueras sagradas", 30],
-	&"r1_all_shards": ["Reúne las 12 esquirlas del bosque", 40],
+	# v1.2: el Espejo del Alba (DawnMirror): premios al encajar 4, 8 y 12 esquirlas.
+	&"r1_mirror_4": ["Encaja cuatro esquirlas en el Espejo del Alba", 20],
+	&"r1_mirror_8": ["Encaja ocho esquirlas en el Espejo del Alba", 30],
+	&"r1_all_shards": ["Recompón el Espejo del Alba con las 12 esquirlas", 60],
 	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
 	&"r1_sluice": ["Haz girar el molino de la cascada", 10],
 	&"r1_explorer": ["Enciende todas las fogatas del bosque", 15],
@@ -43,7 +46,7 @@ const SHARD_PREFIX := "Esquirla: "
 const TITLES := {
 	&"boss_ash_stag": "Guardián del Bosque",
 	&"r1_figs": "Amigo de las higueras",
-	&"r1_all_shards": "Buscador de esquirlas",
+	&"r1_all_shards": "Quien recompuso el alba",
 	&"r1_temple_puzzles": "Descifrador",
 	&"r1_explorer": "Caminante del bosque",
 	&"r1_dusk_trial": "Vencedor de la Penumbra",
@@ -54,7 +57,6 @@ const TITLES := {
 const TITLES_FEMALE := {
 	&"boss_ash_stag": "Guardiana del Bosque",
 	&"r1_figs": "Amiga de las higueras",
-	&"r1_all_shards": "Buscadora de esquirlas",
 	&"r1_temple_puzzles": "Descifradora",
 	&"r1_dusk_trial": "Vencedora de la Penumbra",
 	&"boss_sylvaryn": "Domadora de musgo",
