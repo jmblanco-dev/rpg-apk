@@ -106,6 +106,7 @@ func _build(prompt: String) -> void:
 			add_child(layer)
 			_deep = layer
 		# Suelo que entra: tierra que se oscurece hacia la boca.
+		var floor_pieces: Array[MeshInstance3D] = []
 		for k in 3:
 			var ground := MeshInstance3D.new()
 			ground.mesh = PropFactory.box()
@@ -113,6 +114,10 @@ func _build(prompt: String) -> void:
 			ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			ground.transform = Transform3D(Basis.from_scale(Vector3(2.2 - k * 0.35, 0.02, 0.4)), Vector3(0, 0.03, 0.45 - k * 0.38))
 			add_child(ground)
+			floor_pieces.append(ground)
+		# v1.0.1: los tres tramos, una malla (eran tres llamadas en cada boca de cueva).
+		for piece in ModelMerger.whole(self, floor_pieces, [], true):
+			piece.material_override = ToonMaterials.toon_pieces(false)
 	_sparks = CPUParticles3D.new()
 	_sparks.amount = 16
 	_sparks.lifetime = 2.0

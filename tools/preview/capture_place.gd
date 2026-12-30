@@ -21,7 +21,7 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
-## `--sluices` (v1.0.1): mueve la primera compuerta y palanca de cada lote y dice si siguen a su nodo.
+## `--sluices` (v1.0.1): sube las compuertas y gira las palancas, y dice si su malla las sigue.
 ## `--census` (v1.0.1): qué hay dentro de la cámara y en cuántas pasadas, por rama y material.
 ## `--motion` (v1.0.1): seis fotos sin interfaz cada 0,25 s y cuánto cambia la imagen.
 ## Con `--level-up`, empezando en el destello de subir de nivel.
@@ -530,16 +530,18 @@ func _run() -> void:
 		await _breakdown(main)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# --seq: además, una captura cada segundo durante 8 s (para efectos que pasan).
-	# --sluices (v1.0.1): las compuertas y palancas (MovingLot) a medio mover, y si se dibujan ahí.
+	# --sluices (v1.0.1): las compuertas subidas y las palancas a medio girar, y si su malla las sigue.
 	if args.has("--sluices"):
-		for lot: MovingLot in main.find_children("*", "MultiMeshInstance3D", true, false).filter(func(n: Node) -> bool: return n is MovingLot):
-			lot._pivots[0].position.y += 0.6
-			await process_frame
-			await process_frame
-			var off := 0
-			for k in lot._pivots.size():
-				off += int(not (lot.global_transform * lot.multimesh.get_instance_transform(k)).origin.is_equal_approx(lot._pivots[k].global_transform * lot._local.origin))
-			print("MovingLot: %d piezas, %d fuera de sitio" % [lot._pivots.size(), off])
+		var canal := main.find_child("Arena", true, false).get_node("RigDriver") as ModelMerger.RigDriver
+		for pivot in canal.pivots:
+			pivot.position.y += 0.6
+			pivot.rotation.z -= 0.5
+		await process_frame
+		await process_frame
+		var off := 0
+		for k in canal.pivots.size():
+			off += int(not canal.skeleton.get_bone_pose(k).is_equal_approx(ModelMerger.relative(canal.pivots[k], canal.model)))
+		print("Compuertas y palancas: %d piezas, %d fuera de sitio" % [canal.pivots.size(), off])
 	# --motion (v1.0.1): sin interfaz, una captura cada 0,25 s (agua, viento, fuego), y cuánto
 	# cambia la imagen de una a otra.
 	if args.has("--motion"):
@@ -665,8 +667,9 @@ func _census(main: Node) -> void:
 		var branch_key := String(branch.name) if not String(branch.name).begins_with("@") else "(%s suelto)" % branch.get_class()
 		branches[branch_key] = int(branches.get(branch_key, 0)) + passes
 		var key := "%s · %s · %s" % [branch_key, item.get_class(), " + ".join(materials)]
-		var row: Array = groups.get(key, [0, 0])
-		groups[key] = [row[0] + passes, row[1] + 1]
+		var row: Array = groups.get(key, [0, 0, 0])
+		var pieces := (item as MultiMeshInstance3D).multimesh.instance_count if item is MultiMeshInstance3D else 1
+		groups[key] = [row[0] + passes, row[1] + 1, row[2] + (_mesh_triangles(mesh) * pieces * passes if mesh else 0)]
 	print("Censo · %d pasadas dentro de la cámara (techo de llamadas visibles)" % total)
 	var names := branches.keys()
 	names.sort_custom(func(a: String, b: String) -> bool: return branches[a] > branches[b])
@@ -712,11 +715,11 @@ func _census(main: Node) -> void:
 		if sway != null and float(sway) > 0.0:
 			var tris := _mesh_triangles(lot.multimesh.mesh)
 			print("  malla %d · %3d piezas · %5d triángulos%s · material #%d · %s" % [lot.multimesh.mesh.get_instance_id() % 997, lot.multimesh.instance_count, tris * lot.multimesh.instance_count, " +contorno" if toon.next_pass else "", toon.get_instance_id() % 997, String(lot.get_parent().name).left(20)])
-	print("Por malla y material:")
+	print("Por malla y material (triángulos sin contar los niveles de detalle):")
 	var keys := groups.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool: return groups[a][0] > groups[b][0])
 	for key: String in keys.slice(0, 26):
-		print("  %3d pasadas · %3d nodos · %s" % [groups[key][0], groups[key][1], key.left(150)])
+		print("  %3d pasadas · %3d nodos · %6d triángulos · %s" % [groups[key][0], groups[key][1], groups[key][2], key.left(150)])
 
 
 func _material_name(material: Material) -> String:

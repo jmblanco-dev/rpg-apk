@@ -985,15 +985,15 @@ func _check_forest() -> void:
 	forest.levers[0].interacted.emit(player)
 	forest.levers[1].interacted.emit(player)
 	await _frames(2)
-	# v1.0.1: losas y palancas van en lotes (MovingLot): cada lote anota dónde puso cada pieza (sin
-	# pantalla el motor no guarda las posiciones de un MultiMesh: la captura enseña el resto).
-	var lots := forest.find_children("*", "MultiMeshInstance3D", false, false).filter(func(n: Node) -> bool: return n is MovingLot)
+	# v1.0.1: losas y palancas van en una malla con un hueso por pieza: cada hueso, con su nodo.
+	var canal := forest.get_node_or_null("RigDriver") as ModelMerger.RigDriver
 	var astray := 0
-	for lot: MovingLot in lots:
-		lot._process(0.0)
-		for k in lot._pivots.size():
-			astray += int(lot._last[k] != lot._pivots[k].global_transform)
-	_check(lots.size() == 4 and astray == 0, "los lotes de compuertas y palancas siguen a sus nodos (%d lotes, %d atrasadas)" % [lots.size(), astray])
+	if canal:
+		canal._process(0.0)
+		for k in canal.pivots.size():
+			astray += int(not canal.skeleton.get_bone_pose(k).is_equal_approx(ModelMerger.relative(canal.pivots[k], forest)))
+	var gates := RegionOne.SLUICE_GATES.size() + SideQuests.CANAL_GATES.size()
+	_check(canal != null and canal.pivots.size() == gates * 2 and astray == 0, "compuertas y palancas siguen a sus nodos (%d atrasadas)" % astray)
 	# v1.0: el cofre épico del canal espera dentro de la gruta (se abre al volver de la cueva).
 	_check(region.state.is_solved(&"sluice") and forest.grotto_door.interactable.enabled and not region._chests.has(&"e_fall"), "las compuertas hacen girar el molino y abren la gruta de la cascada")
 	# Esquirla: se revela al acercarse y da gemas.

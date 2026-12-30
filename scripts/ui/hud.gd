@@ -561,7 +561,10 @@ func _layout() -> void:
 	var boss_width := clampf(half * 2.0, EnemyTargetPanel.SIZE.x, BossHealthBar.SIZE.x)
 	boss_bar.scale = Vector2.ONE * (boss_width / BossHealthBar.SIZE.x)
 	boss_bar.position = Vector2(center_x - boss_width * 0.5, 0)
-	banner.position = Vector2(center_x - HudBanner.WIDTH * 0.5, 92)
+	# Los avisos, entre el botín y el objetivo: con textos largos se montaban.
+	var banner_half := minf(center_x - LootFeed.ROW_SIZE.x, area.x - QuestTracker.WIDTH - center_x) - 8.0
+	banner.set_room(clampf(banner_half * 2.0, HudBanner.RIBBON_WIDTH, HudBanner.WIDTH))
+	banner.position = Vector2(center_x - banner.size.x * 0.5, HeroPanel.PANEL_SIZE.y)
 	_place_notice()
 	if fps_counter:
 		fps_counter.size = Vector2(120, 24)

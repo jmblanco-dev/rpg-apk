@@ -19,6 +19,8 @@ const COLLAPSED_WIDTH := 150.0
 const TEXT_SIZE := 17
 const MIN_TEXT_SIZE := 14
 const LINE_HEIGHT := 21.0
+## v1.0.1: si ni con la letra pequeña caben en dos, tres líneas antes que cortar la frase.
+const MAX_LINES := 3
 
 var objective: String = ""
 var progress: String = ""
@@ -97,14 +99,14 @@ func set_collapsed(value: bool) -> void:
 
 ## [líneas, tamaño de letra] del objetivo en el ancho que deja el progreso.
 func layout_lines() -> Array:
-	var font := UiStyle.font()
 	var room := _text_room()
-	for text_size in range(TEXT_SIZE, MIN_TEXT_SIZE - 1, -1):
-		var lines := _wrap(objective, room, text_size, font)
-		if lines.size() <= 2:
-			return [lines, text_size]
-	var last := _wrap(objective, room, MIN_TEXT_SIZE, font)
-	return [[last[0], " ".join(last.slice(1))], MIN_TEXT_SIZE]
+	for most in [2, MAX_LINES]:
+		for text_size in range(TEXT_SIZE, MIN_TEXT_SIZE - 1, -1):
+			var lines := UiStyle.wrap(objective, room, text_size)
+			if lines.size() <= most:
+				return [lines, text_size]
+	var last := UiStyle.wrap(objective, room, MIN_TEXT_SIZE)
+	return [Array(last.slice(0, MAX_LINES - 1)) + [" ".join(last.slice(MAX_LINES - 1))], MIN_TEXT_SIZE]
 
 
 func _text_room() -> float:
@@ -114,29 +116,11 @@ func _text_room() -> float:
 	return WIDTH - 28.0 - progress_width
 
 
-static func _wrap(text: String, room: float, text_size: int, font: Font) -> PackedStringArray:
-	var lines := PackedStringArray()
-	# Un salto de línea en el texto parte ahí (v1.0: el Diario, la cifra arriba y el premio
-	# debajo, sin un «·» colgando al final de la primera línea).
-	for paragraph in text.split("\n", false):
-		var line := ""
-		for word in paragraph.split(" ", false):
-			var candidate := word if line == "" else line + " " + word
-			if line != "" and font.get_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size).x > room:
-				lines.append(line)
-				line = word
-			else:
-				line = candidate
-		if line != "":
-			lines.append(line)
-	return lines
-
-
 func _resize() -> void:
 	var extra := 0.0
 	var compact := is_compact()
-	if not compact and objective != "" and (layout_lines()[0] as Array).size() > 1:
-		extra = LINE_HEIGHT
+	if not compact and objective != "":
+		extra = LINE_HEIGHT * ((layout_lines()[0] as Array).size() - 1)
 	var compact_width := COLLAPSED_WIDTH
 	if compact and progress != "":
 		compact_width += UiStyle.font().get_string_size(progress, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 10.0
@@ -202,4 +186,4 @@ func _draw_batched() -> void:
 	if progress != "":
 		var scale := 1.0 + 0.35 * _pop
 		var size_px := int(22 * scale)
-		UiStyle.text(_batch, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26 + (LINE_HEIGHT * 0.5 if two else 0.0)), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)
+		UiStyle.text(_batch, Vector2(size.x - 14 - progress_width, HEADER_HEIGHT + 26 + LINE_HEIGHT * 0.5 * (lines.size() - 1)), progress, size_px, UiStyle.GOLD.lerp(Color.WHITE, _pop), HORIZONTAL_ALIGNMENT_RIGHT, progress_width, 7)

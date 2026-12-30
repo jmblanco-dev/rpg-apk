@@ -16,6 +16,8 @@ const ENERGY := Color(0.72, 0.5, 1.0)
 
 static var _font: Font
 static var _boxes: Dictionary = {}
+## Un fundido pide una caja por cada tono que pasa: al llegar aquí se empieza de nuevo (v1.0.1).
+const MAX_BOXES := 512
 
 
 ## Fuente redondeada y gruesa del sistema, con la fuente por defecto de
@@ -47,6 +49,12 @@ static func is_emulated(event: InputEvent) -> bool:
 	return event.device == InputEvent.DEVICE_ID_EMULATION
 
 
+static func _keep_box(key: String, style: StyleBoxFlat) -> void:
+	if _boxes.size() >= MAX_BOXES:
+		_boxes.clear()
+	_boxes[key] = style
+
+
 static func box(color: Color, radius: int, border: Color = Color.TRANSPARENT, border_width: int = 0) -> StyleBoxFlat:
 	var key := "%s|%d|%s|%d" % [color.to_html(), radius, border.to_html(), border_width]
 	if not _boxes.has(key):
@@ -57,7 +65,7 @@ static func box(color: Color, radius: int, border: Color = Color.TRANSPARENT, bo
 		if border_width > 0:
 			style.border_color = border
 			style.set_border_width_all(border_width)
-		_boxes[key] = style
+		_keep_box(key, style)
 	return _boxes[key]
 
 
@@ -67,6 +75,48 @@ static func text(canvas, position: Vector2, value: String, size: int, color: Col
 	var thickness := outline if outline >= 0 else maxi(4, int(size * 0.32))
 	canvas.draw_string_outline(f, position, value, align, width, size, thickness, Color(INK, color.a))
 	canvas.draw_string(f, position, value, align, width, size, color)
+
+
+static func text_width(value: String, size: int) -> float:
+	return font().get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## Letra más grande, entre `least` y `size`, con la que `value` cabe en una línea de `room`.
+static func fit_size(value: String, size: int, least: int, room: float) -> int:
+	for candidate in range(size, least, -1):
+		if text_width(value, candidate) <= room:
+			return candidate
+	return least
+
+
+## Una línea que cabe siempre: encoge la letra hasta `least` y, si ni así, acaba en «…».
+static func text_fit(canvas, position: Vector2, value: String, size: int, least: int, room: float, color: Color = Color.WHITE, outline: int = -1) -> void:
+	var fitted := fit_size(value, size, least, room)
+	var shown := value
+	while shown.length() > 1 and text_width(shown, fitted) > room:
+		shown = shown.trim_suffix("…").left(-1).strip_edges(false, true) + "…"
+		if shown == "…":
+			break
+	text(canvas, position, shown, fitted, color, HORIZONTAL_ALIGNMENT_LEFT, -1, outline)
+
+
+## Parte un texto en las líneas que caben en `room`.
+static func wrap(value: String, room: float, text_size: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	# Un salto de línea en el texto parte ahí (v1.0: el Diario, la cifra arriba y el premio
+	# debajo, sin un «·» colgando al final de la primera línea).
+	for paragraph in value.split("\n", false):
+		var line := ""
+		for word in paragraph.split(" ", false):
+			var candidate := word if line == "" else line + " " + word
+			if line != "" and text_width(candidate, text_size) > room:
+				lines.append(line)
+				line = word
+			else:
+				line = candidate
+		if line != "":
+			lines.append(line)
+	return lines
 
 
 ## Barra con borde oscuro, fondo, rastro opcional, relleno de dos tonos y reflejo.
@@ -214,7 +264,7 @@ static func _top_box(color: Color, radius: int) -> StyleBoxFlat:
 		style.corner_radius_top_left = radius
 		style.corner_radius_top_right = radius
 		style.anti_aliasing = true
-		_boxes[key] = style
+		_keep_box(key, style)
 	return _boxes[key]
 
 
@@ -314,7 +364,7 @@ static func _outline_box(color: Color, radius: int, width: int) -> StyleBoxFlat:
 		style.border_color = color
 		style.set_border_width_all(width)
 		style.anti_aliasing = true
-		_boxes[key] = style
+		_keep_box(key, style)
 	return _boxes[key]
 
 

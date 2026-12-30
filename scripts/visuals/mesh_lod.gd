@@ -7,7 +7,7 @@ extends RefCounted
 ## poco: son mallas de 100–300 triángulos.
 
 ## Por debajo de esto no merece la pena (matas de hierba, flores, piedrecitas).
-const MIN_TRIANGLES := 90
+const MIN_TRIANGLES := 80
 
 static var _cache: Dictionary = {}
 

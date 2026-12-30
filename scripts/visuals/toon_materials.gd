@@ -79,7 +79,14 @@ static func tangent_outline(width: float = CHARACTER_OUTLINE) -> ShaderMaterial:
 
 ## Un modelo entero en una malla (ModelMerger.whole, v1.0.1): color, borde, brillo, emisión y
 ## contorno van en cada vértice, así que basta un material para todos los enemigos.
-static func toon_pieces() -> ShaderMaterial:
+## `outlined = false`: para lo que no lleva contorno en ninguna pieza (se ahorra esa pasada).
+static func toon_pieces(outlined: bool = true) -> ShaderMaterial:
+	if not outlined:
+		if not _cache.has("toon_pieces_bare"):
+			var bare := ShaderMaterial.new()
+			bare.shader = preload("res://shaders/toon_pieces.gdshader")
+			_cache["toon_pieces_bare"] = bare
+		return _cache["toon_pieces_bare"]
 	if not _cache.has("toon_pieces"):
 		var material := ShaderMaterial.new()
 		material.shader = preload("res://shaders/toon_pieces.gdshader")
@@ -182,14 +189,14 @@ static func terrain(rim: float = 0.2, normal_outline: bool = false) -> ShaderMat
 	return material
 
 
-## Piedras y matas de una loma fundidas en una malla (v1.0.1): el contorno sale de la
-## tangente (PropFactory.painted con `directions`), así una roca de caras planas lo conserva
-## entero. Por la normal, cada arista lo abría.
+## Una loma entera (talud, peldaños, piedras y matas) en una malla (v1.0.1): el contorno de
+## cada pieza sale de CUSTOM0 (PropFactory.painted con `custom`), así una roca de caras planas
+## lo conserva entero. Por la normal, cada arista lo abría.
 static func terrain_pieces(rim: float = 0.3) -> ShaderMaterial:
 	var key := "terrain_pieces|%.2f" % rim
 	if not _cache.has(key):
 		var material := terrain(rim, true).duplicate() as ShaderMaterial
-		material.next_pass = tangent_outline(PROP_OUTLINE)
+		material.next_pass = custom_outline(PROP_OUTLINE)
 		_cache[key] = material
 	return _cache[key]
 
@@ -227,9 +234,12 @@ const CUTAWAY_RADIUS := 1.7
 ## Apunta un material (y su contorno) para verse a través alrededor del héroe. Quien
 ## duplique uno ya apuntado llama a esto con su copia.
 static func track_cutaway(material: ShaderMaterial) -> void:
+	# v1.0.1: fuera los de lugares que ya se dejaron.
+	_cut = _cut.filter(func(held: WeakRef) -> bool: return held.get_ref() != null)
 	var current := material
 	while current:
-		_cut.append(weakref(current))
+		if not _cut.any(func(held: WeakRef) -> bool: return held.get_ref() == current):
+			_cut.append(weakref(current))
 		current = current.next_pass as ShaderMaterial
 
 

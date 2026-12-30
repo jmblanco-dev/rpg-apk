@@ -73,6 +73,10 @@ static func lookout_earth() -> Dictionary:
 	return style
 
 
+## Hasta cuántas plantas de una loma van en su misma malla (las de los miradores de la
+## cascada; las lomas de tierra llevan muchas más).
+const FEW_PLANTS := 12
+
 static var _log_mesh: CylinderMesh
 static var _spike_mesh: CylinderMesh
 
@@ -89,7 +93,7 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 	rng.seed = rng_seed if rng_seed != 0 else hash(terrace.rect)
 	var meshes: Array[MeshInstance3D] = []
 	if style.get("natural", false):
-		var kit := {"rocks": [], "plants": [], "rng": rng, "style": style}
+		var kit := {"rocks": [], "plants": [], "steps": [], "beams": [], "rng": rng, "style": style}
 		var center := terrace.rect.get_center()
 		# El montículo y sus toboganes, una sola malla (centrada en la loma: el contorno).
 		var painter := Painter.new(Vector3(center.x, terrace.height * 0.4, center.y))
@@ -102,11 +106,28 @@ static func build(parent: Node3D, terrace: Terrace, style: Dictionary = EARTH, r
 			if ramp["slide"]:
 				_earth_slide(painter, terrace, ramp, kit)
 			else:
-				meshes.append_array(_natural_stairs(root, terrace, ramp, kit))
-		painter.commit(root, "Mound", ToonMaterials.terrain(0.25, false), true)
+				_natural_stairs(terrace, ramp, kit)
 		_dress(terrace, kit)
-		_commit(root, "Dressing", kit["rocks"], ToonMaterials.terrain_pieces(0.3), true)
-		_commit(root, "Plants", kit["plants"], ToonMaterials.vertex_colored(0.2, false))
+		# v1.0.1: talud, peldaños y piedras en una malla; eran tres, cada una con su contorno.
+		# La sombra, como antes, sólo del talud y de los peldaños.
+		var solid: Array = [[painter.tool.commit(), Transform3D(Basis.IDENTITY, painter.origin), Color.WHITE]]
+		solid.append_array(kit["steps"])
+		var parts := solid.duplicate()
+		parts.append_array(kit["beams"])
+		parts.append_array(kit["rocks"])
+		# Unas pocas plantas van dentro, sin contorno. Muchas, aparte: sus triángulos se
+		# dibujarían otra vez en la pasada del contorno (hasta 4 700 en una loma de tierra).
+		var plants: Array = kit["plants"]
+		if plants.size() <= FEW_PLANTS:
+			for plant: Array in plants:
+				parts.append([plant[0], plant[1], plant[2], false])
+		else:
+			_commit(root, "Plants", plants, ToonMaterials.vertex_colored(0.2, false), Vector3(center.x, 0, center.y))
+		_commit(root, "Mound", parts, ToonMaterials.terrain_pieces(0.27), Vector3(center.x, 0, center.y))
+		var shadow := PackedVector3Array()
+		for part: Array in solid:
+			shadow.append_array((part[1] as Transform3D) * MeshBatcher.triangle_soup(part[0]))
+		root.add_child(MeshBatcher.shadow_proxy(shadow))
 	else:
 		meshes.append_array(_block(root, terrace, style))
 	ModelMerger.merge(meshes, [], true)
@@ -449,8 +470,7 @@ static func _patch(painter: Painter, at: Vector3, across: Vector2, half_across: 
 
 ## Peldaños de tierra con un tronco delante (bosque) o tallados en la roca (cueva), entre
 ## piedras que hacen de pretil.
-static func _natural_stairs(root: Node3D, terrace: Terrace, ramp: Dictionary, kit: Dictionary) -> Array[MeshInstance3D]:
-	var result: Array[MeshInstance3D] = []
+static func _natural_stairs(terrace: Terrace, ramp: Dictionary, kit: Dictionary) -> void:
 	var style: Dictionary = kit["style"]
 	var rng: RandomNumberGenerator = kit["rng"]
 	var count := terrace.steps()
@@ -468,24 +488,17 @@ static func _natural_stairs(root: Node3D, terrace: Terrace, ramp: Dictionary, ki
 		var jitter := Basis(Vector3.UP, rng.randf_range(-0.04, 0.04)) if not logs else Basis.IDENTITY
 		var size := Vector3(width + rng.randf_range(-0.06, 0.1), rise, depth + 0.02)
 		var at := ramp_point(terrace, ramp, t, rng.randf_range(-0.04, 0.04)) + Vector3(0, rise * 0.5, 0)
-		result.append(_box(root, at, size, ToonMaterials.toon(_tint(step, tone), 0.3, true), basis * jitter))
+		(kit["steps"] as Array).append([PropFactory.box(), Transform3D(basis * jitter * Basis.from_scale(size), at), _tint(step, tone)])
 		if logs:
 			# El tronco que sujeta la tierra del peldaño, en su borde de fuera.
 			var front := ramp_point(terrace, ramp, float(k - 1) / count + 0.04 / run, 0.0) + Vector3(0, rise - 0.06, 0)
-			var beam := MeshInstance3D.new()
-			beam.mesh = _log()
-			beam.material_override = ToonMaterials.toon(style["log"], 0.3, true)
-			beam.transform = Transform3D(basis * Basis(Vector3.FORWARD, PI * 0.5) * Basis.from_scale(Vector3(1, width + 0.16, 1)), front)
-			beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			root.add_child(beam)
-			result.append(beam)
+			(kit["beams"] as Array).append([_log(), Transform3D(basis * Basis(Vector3.FORWARD, PI * 0.5) * Basis.from_scale(Vector3(1, width + 0.16, 1)), front), style["log"]])
 		# Piedras a los lados, a la altura del peldaño: no hace falta pretil.
 		for lateral: float in [-1.0, 1.0]:
 			var stone := ramp_point(terrace, ramp, t, lateral * (width * 0.5 + 0.22))
 			var size_r := rng.randf_range(0.3, 0.38) + rise * 0.12
 			stone.y = rise - size_r * 0.35
 			_rock(kit, stone, size_r, rng.randf_range(0.65, 0.85))
-	return result
 
 
 static func _log() -> CylinderMesh:
@@ -682,12 +695,17 @@ static func _spike() -> CylinderMesh:
 	return _spike_mesh
 
 
-static func _commit(root: Node3D, node_name: String, parts: Array, material: Material, directions: bool = false) -> void:
-	if parts.is_empty():
-		return
+static func _commit(root: Node3D, node_name: String, parts: Array, material: Material, center: Vector3) -> void:
 	var mesh := MeshInstance3D.new()
 	mesh.name = node_name
-	mesh.mesh = PropFactory.painted(parts, directions)
+	# Centrada en la loma: la cámara la descarta con su caja.
+	var local: Array = []
+	for part: Array in parts:
+		var moved := part.duplicate()
+		moved[1] = (part[1] as Transform3D).translated(-center)
+		local.append(moved)
+	mesh.mesh = PropFactory.painted(local, false, node_name == "Mound")
+	mesh.position = center
 	mesh.material_override = material
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mesh)

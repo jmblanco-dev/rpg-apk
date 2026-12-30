@@ -60,9 +60,22 @@ static func smooth(source: PrimitiveMesh, jitter: float = 0.0, jitter_seed: int 
 			rng.seed = hash(key) ^ jitter_seed
 			vertices[i] = vertex * (1.0 + rng.randf_range(-1.0, 1.0) * jitter)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = faces(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX])
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## Los índices sin los triángulos de área nula (v1.0.1). Las esferas de Godot traen uno por
+## lado en cada polo, y los conos en la punta: no se ven, pero el móvil los procesa. En una
+## copa eran 60 de 198.
+static func faces(vertices: PackedVector3Array, indices: PackedInt32Array) -> PackedInt32Array:
+	var kept := PackedInt32Array()
+	for i in range(0, indices.size(), 3):
+		var a := vertices[indices[i]]
+		if (vertices[indices[i + 1]] - a).cross(vertices[indices[i + 2]] - a).length() > 1e-7:
+			kept.append_array([indices[i], indices[i + 1], indices[i + 2]])
+	return kept
 
 
 ## Une varias mallas (con su transformación) en una sola.
@@ -322,9 +335,13 @@ static func flower() -> Mesh:
 ## `directions` (v1.0): guarda en la tangente de cada vértice la dirección de contorno de su
 ## pieza suelta (su posición local girada a donde queda), para ToonMaterials.tangent_outline:
 ## así cada pieza conserva su contorno aunque la malla junta no esté centrada en ella.
-static func painted(parts: Array, directions: bool = false) -> ArrayMesh:
+## `custom` (v1.0.1): la dirección va en CUSTOM0 (la tangente la recorta Godot), para
+## ToonMaterials.custom_outline. Una parte con un cuarto valor `false` no lleva contorno.
+static func painted(parts: Array, directions: bool = false, custom: bool = false) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if custom:
+		tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
 	for part: Array in parts:
 		var arrays := (part[0] as Mesh).surface_get_arrays(0)
 		var xform: Transform3D = part[1]
@@ -333,21 +350,30 @@ static func painted(parts: Array, directions: bool = false) -> ArrayMesh:
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
 		var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR] if arrays[Mesh.ARRAY_COLOR] != null else PackedColorArray()
+		indices = faces(vertices, indices)
 		var normal_basis := xform.basis.inverse().transposed()
 		var count := indices.size() if indices.size() > 0 else vertices.size()
 		for k in count:
 			var i := indices[k] if indices.size() > 0 else k
 			tool.set_color(color * colors[i] if colors.size() > i else color)
 			tool.set_normal((normal_basis * normals[i]).normalized())
-			if directions:
+			if custom and part.size() > 3 and not part[3]:
+				tool.set_custom(0, Color(0, 0, 0, 0))
+			elif directions or custom:
 				var direction := xform.basis * (vertices[i] if vertices[i].length_squared() > 1e-8 else normals[i])
-				tool.set_tangent(Plane(direction.normalized() if direction.length_squared() > 1e-10 else Vector3.UP, 1.0))
+				direction = direction.normalized() if direction.length_squared() > 1e-10 else Vector3.UP
+				if custom:
+					tool.set_custom(0, Color(direction.x, direction.y, direction.z, 0))
+				else:
+					tool.set_tangent(Plane(direction, 1.0))
 			tool.add_vertex(xform * vertices[i])
 	return tool.commit()
 
 
-static func _cylinder(top: float, bottom: float, height: float, segments: int, jitter: float = 0.0, jitter_seed: int = 0) -> Mesh:
+## `base`: con la tapa de abajo; sin ella si va enterrada o pegada a otra pieza (v1.0.1).
+static func _cylinder(top: float, bottom: float, height: float, segments: int, jitter: float = 0.0, jitter_seed: int = 0, base: bool = true) -> Mesh:
 	var mesh := CylinderMesh.new()
+	mesh.cap_bottom = base
 	mesh.top_radius = top
 	mesh.bottom_radius = bottom
 	mesh.height = height
@@ -569,8 +595,8 @@ static func crag(variant: int) -> Mesh:
 			var height: float = block[1] * rng.randf_range(0.9, 1.1)
 			var lean := Basis(Vector3(1, 0, 0.4).normalized(), float(block[3])) * Basis(Vector3.UP, rng.randf() * TAU)
 			var base: Vector3 = block[2]
-			parts.append([_cylinder(radius * 0.82, radius, height, 6, 0.05, 510 + variant * 7 + i), Transform3D(lean, base + lean.y * height * 0.5), stone.darkened(0.04 * i)])
-			parts.append([_cylinder(radius * 0.8, radius * 0.82, 0.06, 6), Transform3D(lean, base + lean.y * (height + 0.02)), top])
+			parts.append([_cylinder(radius * 0.82, radius, height, 6, 0.05, 510 + variant * 7 + i, false), Transform3D(lean, base + lean.y * height * 0.5), stone.darkened(0.04 * i)])
+			parts.append([_cylinder(radius * 0.8, radius * 0.82, 0.06, 6, 0.0, 0, false), Transform3D(lean, base + lean.y * (height + 0.02)), top])
 			if i == 1:
 				parts.append([_sphere(8, 4, 0.12, 520 + variant), Transform3D(lean * Basis.from_scale(Vector3(0.36, 0.1, 0.32)), base + lean.y * (height + 0.06)), Color(0.42, 0.6, 0.34)])
 		return painted(parts))

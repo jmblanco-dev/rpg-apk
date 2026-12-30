@@ -15,7 +15,7 @@ Validado técnicamente · Bloqueado. «Validado técnicamente» incluye la valid
    La prueba del juego comparte carpeta de guardado: nunca dos a la vez.
 3. Fase 5: cerrada en Mac. LVL-08 queda a medias: hay foco en tres salas por piso del templo, no en las
    nueve. Fase 6: hecha en Mac; quedan el tacto en un móvil (6.17) y la fuente (6.18). Fase 7: hecha en Mac.
-   Fase 8: empezada; quedan 8.4, 8.6, 8.7, 8.10 y el teléfono (8.12).
+   Fase 8: hecha en Mac; 8.4, 8.7 y 8.12 esperan un teléfono.
 4. Pendiente del usuario: fuente OFL propia (6.18), porque cambia todo el juego.
 5. El molino (163), la pelea de cinco (159) y la cascada (158) siguen por encima de 150 llamadas.
 
@@ -463,16 +463,16 @@ no se tocó.
 
 | # | Tarea | Skill | Estado |
 |---|---|---|---|
-| 8.1 | Llamadas de dibujo | brilloria-android-performance | Implementado; siguen por encima del tope el molino, las peleas, la cascada y, por una, la ciénaga |
-| 8.2 | Triángulos | brilloria-android-performance | Validado técnicamente: todo lo medido por debajo de 100 000 (el máximo, el molino: 91 758) |
+| 8.1 | Llamadas de dibujo | brilloria-android-performance | Implementado: molino, ciénaga, pelea, lo alto de la cascada, Hondonada (161 → 138) y Cresta (159 → 128 y 153 → 120), por debajo de 150; el pie de la cascada, de 150–156 a 146–148, medido en cinco puntos |
+| 8.2 | Triángulos | brilloria-android-performance | Validado técnicamente (Mac): todo lo medido por debajo de 100 000 (el máximo, lo alto de la cascada: 92 847) |
 | 8.3 | Memoria | brilloria-android-performance | Validado técnicamente en Mac: +5 MB de memoria gráfica en la Plaza y +4 en el bosque |
-| 8.4 | Shaders | brilloria-android-performance | En análisis: ningún shader nuevo; coste por píxel sin medir |
+| 8.4 | Shaders | brilloria-android-performance | Revisado en el código; coste por píxel sin medir: en el Mac el ruido (0,4 ms) tapa las diferencias. Hace falta el teléfono |
 | 8.5 | Partículas | brilloria-android-performance | Validado técnicamente (fase 7): ningún emisor apagado se dibuja con Vulkan |
-| 8.6 | Texturas | brilloria-android-performance | Pendiente |
-| 8.7 | Iluminación | brilloria-android-performance | Pendiente: medir en móvil la fogata de la cueva, que alcanza más |
+| 8.6 | Texturas | brilloria-android-performance | Validado técnicamente (Mac): 21 MB menos de memoria gráfica |
+| 8.7 | Iluminación | brilloria-android-performance | Implementado: las fogatas y llamas sin encender ya no cuentan como luz; pendiente medir en móvil la fogata de la cueva, que alcanza más |
 | 8.8 | Sombras | brilloria-android-performance | Implementado: Plaza de 26 a 12 llamadas, cascada de 37 a 27 |
 | 8.9 | Escenas exigentes | brilloria-android-performance | Implementado; ver la tabla |
-| 8.10 | Estabilidad | brilloria-android-performance | En análisis: carga medida; falta una sesión larga |
+| 8.10 | Estabilidad | brilloria-android-performance | Validado técnicamente (Mac): sesión larga con `tools/region/soak.gd`; una fuga corregida |
 | 8.11 | Resoluciones y proporciones | brilloria-android-performance | Validado visualmente en la Plaza (20:9, 4:3 y calidad Baja) y en los menús (fase 6) |
 | 8.12 | Android (sin medir en teléfono) | brilloria-android-performance | Pendiente: hace falta un teléfono |
 
@@ -482,16 +482,16 @@ Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo
 |---|---|---|---|
 | Plaza | 179 | **147** | 69 530 → 75 498 |
 | Aldea | 160 | **150** | 71 580 → 72 110 |
-| Cascada | 192 | 158 | 74 044 → 81 208 |
-| Molino | 181 | 163 | 84 639 → 91 566 |
-| Ciénaga (con enemigos) | 160 | 151 | 71 790 → 73 384 |
-| Pelea con cinco enemigos | 188 | 159 | 76 116 → 79 010 |
+| Cascada | 192 | 147–153 | 74 044 → 79 189–81 493 |
+| Molino | 181 | **148** | 84 639 → 84 494 |
+| Ciénaga (con enemigos) | 160 | **144** | 71 790 → 73 440 |
+| Pelea con cinco enemigos | 188 | **146** | 76 116 → 76 259 |
 
 - **Cómo se buscó**: `--breakdown` engañaba (esconde una rama y mide, pero la escena cambia mientras tanto).
   `capture_place --census` cuenta lo que hay dentro de la cámara sin esconder nada.
 - **Plaza**: lo quieto no se fundía nunca (sólo en el bosque). `MeshBatcher.bake_split` funde también los
   trozos pequeños de lotes partidos. Celdas de 6 m: con 12 m bajaban 13 llamadas más y subían 16 000 triángulos.
-- **Cascada y canal**: compuertas y palancas, en cuatro lotes (`MovingLot`) que siguen a sus nodos.
+- **Cascada y canal**: compuertas y palancas, en cuatro lotes que siguen a sus nodos (una sola malla desde la séptima parte).
 - **Sitios de `ForestDressing`**: fundidos por celdas, con una malla de sombra por sitio.
 - **Cambio visible**: la sombra de las farolas de la Plaza tiene ahora la forma de la farola. Antes salía
   engordada porque el contorno de tinta también proyectaba sombra.
@@ -500,6 +500,9 @@ Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo
 - **Descartado**: fundir las plantas con viento (en el bosque son 8–15 lotes) y los cofres (uno en pantalla).
 - **Sin explicar del todo**: una captura de la cascada con Vulkan salió con un triángulo de suelo vacío, con seis
   procesos a la vez. No se repitió en cuatro intentos; por los triángulos que faltaban, parece un trozo sin cargar.
+  En la cuarta parte se repitió en el molino, siempre en capturas que se quedaban colgadas: la pila de hilos
+  de dos cuelgues muestra a Godot esperando al compilador de shaders de macOS, saturado por seis Vulkan a la
+  vez. Lanzado con menos carga sale entero. Es la explicación más probable, no una prueba.
 - **Enemigos (segunda parte)**: cada uno eran 5–8 mallas porque borde de luz, brillo, emisión y contorno
   cambian de pieza a pieza. `ModelMerger.whole` guarda esos valores en el vértice (`toon_pieces.gdshader`):
   una malla, su contorno y la mancha de sombra. Montar un enemigo repetido tarda lo mismo (≤ 1,1 ms); el
@@ -513,10 +516,64 @@ Llamadas = visibles + sombras + unas 30 del HUD. Tope: 150. Medido en Mac, mismo
   dirección en CUSTOM0. `ModelMerger.rig` ya no lo usaba nadie y se quitó.
   Una malla menos por jefe, mismos triángulos; montar el Ciervo o el Draco tarda unos 3 ms menos y la Raíz, igual.
   [Jefes, antes y después](visual-progress/fase-8/jefes.jpg).
+- **Molino, cascada y armas (cuarta parte)**: cada arma, una malla por mano (`ModelMerger.whole` con `rigid`;
+  el color de la emisión va en CUSTOM1): el héroe pasa de 16 a 13 llamadas en todo el juego. Las lomas juntan
+  talud, peldaños y piedras; las dos peñas que tapan la gruta van en un lote, y lo alto de la cascada se funde
+  entero y no por celdas. La hoja recta con su punta es ahora una pieza (`HeroModel._blade`): pegadas, las
+  caras de dentro asomaban en el contorno.
+  **Cambio visible**: hojas y bastones llevan contorno completo.
+  En las capturas repetidas, las llamadas varían en 2–5 porque los enemigos pasean.
+  [Molino y armas, antes y después](visual-progress/fase-8/molino-y-armas.jpg).
+- **Lo alto de la cascada y la pelea (quinta parte)**: las esferas y conos de Godot traen triángulos de área
+  nula en los polos y las puntas (60 de los 198 de una copa). `PropFactory.faces` los quita de todas las piezas:
+  lo alto baja de 102 747 a 92 847. Las peñas pierden además la tapa enterrada. Cada trozo usa una sola variante
+  de copa (dos llamadas menos por trozo que tenía las dos), y cada foco de Penumbra es una malla.
+  Descartado: el musgo de media esfera; ahorraba unos 5 700 más, pero se veía distinto.
+  `capture_place --census` da ahora los triángulos por malla y material.
+  [Lo alto y la pelea, antes y después](visual-progress/fase-8/alto-y-pelea.jpg).
+- **Texturas, luz y estabilidad (sexta parte)**:
+  - Las seis texturas de los personajes KayKit entran a 512 px (eran 1024 sin comprimir) y sin mipmaps, que su
+    shader (`filter_nearest`) no lee: Plaza de 271 a 250 MB de memoria gráfica, bosque de 292 a 270. La espuma
+    del agua gana mipmaps, que su shader sí pedía.
+  - `RegionCampfire` y `GuardianFlame` apagan su luz hasta encenderse: con energía 0 se calculaba igual.
+  - `tools/region/soak.gd` (nueva) da vueltas por los seis lugares, pelea y compara cada lugar vuelta a vuelta.
+    Encontró una malla sin liberar por cada entrada al bosque (`ForestDecor.warm_up_node`), corregida, y varias
+    listas que engordaban en cada viaje (`HeroModel._lite_cache`, `MeshBatcher._baked_materials`,
+    `ToonMaterials._cut`, `UiStyle._boxes`), ahora con limpieza o tope.
+- **Pie de la cascada (séptima parte)**: compuertas y palancas de los dos canales pasan de cuatro lotes a una
+  malla con un hueso por pieza (`ForestBuilder.add_moving` y `ModelMerger.whole`): de 12 llamadas a 3. `MovingLot`
+  se quita. El suelo de cada boca de cueva, de tres llamadas a una. `RigDriver` sólo toca el hueso que se mueve.
+  Corregido de paso: un material duplicado antes por otro devolvía un tinte transparente y `ModelMerger` dejaba
+  su pieza sin fundir. Vista también con las compuertas a medio subir (`capture_place --sluices`) y con Vulkan.
 - **Capturas de enemigos**: [antes y después](visual-progress/fase-8/enemigos.jpg).
 - **Archivos**: `mesh_batcher.gd`, `moving_lot.gd` (nuevo), `arena_builder.gd`, `forest_builder.gd`,
   `forest_dressing.gd`, `side_props.gd`, `capture_place.gd` (`--census`, `--sluices`), `test_performance.gd`,
   `smoke_main.gd`.
-- **Capturas**: [Plaza y cascada, antes y después](visual-progress/fase-8/plaza-y-cascada.jpg).
-- **Pruebas**: 519 unitarias (cuatro nuevas; la de `rig` se fue con él) y prueba del juego (una comprobación nueva) en verde.
-| 8.13 | HUD en distintos móviles | brilloria-android-performance | Pendiente |
+- **Capturas**: [pie de la cascada](visual-progress/fase-8/pie-de-la-cascada.jpg), [Plaza y cascada, antes y después](visual-progress/fase-8/plaza-y-cascada.jpg).
+- **Interfaz en otras pantallas (octava parte, 8.13)**. Skill: brilloria-ui-ux.
+  - *Problema*: sólo el HUD respetaba la zona segura. En un móvil 21:9 con cámara, la ficha, la forja, la
+    botica, la tienda, el Códice, el registro y la creación de héroe dejaban el nombre, el botón de cerrar y
+    columnas enteras bajo la cámara. Además se cortaban textos en cualquier pantalla: los avisos largos
+    («Las doce esquirlas: +10 % de vida máxima. Un cofre épico…» se salía por los dos lados y pisaba el
+    botín y el objetivo), los nombres largos del botín y de «Equipar», el objetivo de más de dos líneas, la
+    segunda línea de la cinta de maestría, los botones de habilidad del Códice («Golpe sís», «Tajo asce») y
+    el letrero de los huecos de set.
+  - *Solución*: `SafeAreaFrame.pad()` da a cada menú a pantalla completa su margen de siempre o el que pida
+    la cámara (el fondo sigue llegando al borde), y `centered_room()` hace lo mismo con mapa, viaje y altar.
+    `HudBanner` parte el aviso en dos líneas dentro del hueco que hay entre el botín y el objetivo;
+    `UiStyle.text_fit()` encoge y, si no basta, acaba en «…»; el objetivo admite una tercera línea; los
+    botones del Códice pasan a la línea siguiente (y suben de 32 a 40 de alto). En 16:9 sin cámara los menús
+    no se mueven.
+  - *Herramienta nueva*: `tools/preview/ui_sizes.gd` recorre 34 pantallas en seis tamaños (16:9, 20:9 y 21:9
+    con cámara, 16:10, 4:3 y plegable), guarda una imagen de cada una y comprueba sola zona segura, textos
+    cortados, solapes y botones bajos. Antes: 136 problemas en nueve pantallas y dos tamaños; ahora, 0 en
+    las 34 y los seis (también con Vulkan en 21:9).
+  - *Archivos*: `safe_area_frame.gd`, `ui_style.gd`, `hud.gd`, `hud_banner.gd`, `quest_tracker.gd`,
+    `loot_feed.gd`, `quick_equip.gd`, `character_sheet.gd`, `sets_tab.gd`, `weapons_tab.gd`,
+    `character_creation.gd`, `codex_screen.gd`, `forge_screen.gd`, `apothecary_screen.gd`, `chest_screen.gd`,
+    `settings_screen.gd`, `world_map.gd`, `travel_panel.gd`, `world_travel_panel.gd`, `test_hud.gd`.
+  - *Capturas*: [antes y después](visual-progress/fase-8/interfaz-antes-despues.jpg), [plegable](visual-progress/fase-8/interfaz-plegable.jpg).
+  - *Rendimiento*: sin nodos nuevos en el HUD; los avisos calculan sus líneas al mostrarse, no al dibujar.
+  - *Sin hacer*: tocarlo en un móvil (6.17) y ver los textos con Roboto, la fuente de Android.
+- **Pruebas**: 532 unitarias (cuatro nuevas de interfaz) y prueba del juego en verde.
+| 8.13 | HUD y menús en distintos móviles | brilloria-ui-ux | Validado técnicamente (Mac); falta tocarlo en un móvil |

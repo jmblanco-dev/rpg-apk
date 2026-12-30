@@ -220,14 +220,16 @@ func _mastery_row(row_level: int, current: int, color: Color) -> Control:
 	return row
 
 
-## Selector de la habilidad de una ranura: la inicial y las de la rama. Las que
+## Selector de la habilidad de una ranura: la inicial y las de la rama. v1.0.1: pasan a la
+## línea siguiente si no caben (en una sola se cortaban los nombres). Las que
 ## faltan por desbloquear salen apagadas con un candado.
 func _skill_picker(weapon: WeaponData, slot: int, base: WeaponSkill) -> Control:
 	var loadout := _progression.loadout
 	var selected := loadout.selected_id(weapon.style, slot)
-	var row := HBoxContainer.new()
+	var row := HFlowContainer.new()
 	row.name = "Skills_%d" % slot
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	var options: Array = [[SkillLoadout.INITIAL, base.display_name]]
 	for skill in loadout.catalog.for_slot(weapon.style, slot):
 		options.append([skill.id, skill.display_name])
@@ -235,11 +237,9 @@ func _skill_picker(weapon: WeaponData, slot: int, base: WeaponSkill) -> Control:
 		var id: StringName = option[0]
 		var unlocked := loadout.is_unlocked(weapon.style, slot, id)
 		var active := selected == id
-		var button := UiStyle.make_button(String(option[1]), Color(0.3, 0.28, 0.42), Vector2(0, 32), 11)
+		var button := UiStyle.make_button(String(option[1]), Color(0.3, 0.28, 0.42), Vector2(0, 40), 13)
 		button.name = "Skill_" + (String(id) if id != &"" else "initial")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.clip_text = true
-		button.custom_minimum_size.x = 30
 		button.tooltip_text = String(option[1]) if unlocked else "Desbloquéala en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower()
 		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
 		button.disabled = active or not unlocked
@@ -252,9 +252,10 @@ func _skill_picker(weapon: WeaponData, slot: int, base: WeaponSkill) -> Control:
 func _variant_picker(weapon: WeaponData, slot: int, base: WeaponSkill, variants: Array[SkillVariant]) -> Control:
 	var mastery := _progression.mastery
 	var selected := mastery.selected_variant(weapon.style, slot)
-	var row := HBoxContainer.new()
+	var row := HFlowContainer.new()
 	row.name = "Variants_%d" % slot
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("h_separation", 6)
+	row.add_theme_constant_override("v_separation", 6)
 	var options: Array = [[&"", base.display_name, true]]
 	for variant in variants:
 		options.append([variant.id, variant.display_name, mastery.is_unlocked(variant)])
@@ -264,11 +265,9 @@ func _variant_picker(weapon: WeaponData, slot: int, base: WeaponSkill, variants:
 		var unlocked: bool = option[2]
 		# Las cerradas salen apagadas, como las habilidades que faltan por desbloquear.
 		var text: String = "Original" if id == &"" else option[1]
-		var button := UiStyle.make_button(text, Color(0.3, 0.28, 0.42), Vector2(0, 32), 12)
+		var button := UiStyle.make_button(text, Color(0.3, 0.28, 0.42), Vector2(0, 40), 13)
 		button.name = "Variant_" + (String(id) if id != &"" else "original")
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.clip_text = true
-		button.custom_minimum_size.x = 40
 		button.tooltip_text = "" if id == &"" else (String(option[1]) if unlocked else "Ábrela en la rama de talentos de %s" % TalentData.path_name(weapon.style).to_lower())
 		_compact(button, UiStyle.GOLD.darkened(0.05) if active else Color.TRANSPARENT)
 		button.disabled = active or not unlocked

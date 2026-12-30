@@ -72,7 +72,9 @@ static func build(forest: ForestBuilder) -> void:
 	for group: Array in groups:
 		var own := MeshBatcher.new()
 		# v1.0.1: lo quieto, fundido por celdas, y una sola malla de sombra por sitio.
-		own.bake_cell = ForestBuilder.BAKE_CELL
+		# Lo alto de la cascada, en una sola: caía en cuatro celdas y desde el molino se
+		# dibujaban casi todas (12 llamadas; ahora 6, por 500 triángulos más).
+		own.bake_cell = WHOLE if group.size() > 1 else ForestBuilder.BAKE_CELL
 		own.shadow_cell = WHOLE
 		own.material_added = shared.material_added
 		forest._batch = own

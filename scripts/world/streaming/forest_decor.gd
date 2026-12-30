@@ -636,13 +636,20 @@ func _dead_tree(ctx: Dictionary, at: Vector2, size: float, rng: RandomNumberGene
 		_obstacle(ctx, at, 0.4 * size)
 
 
+## Copa de árbol o mata. v1.0.1: una sola variante por trozo (cada malla distinta son dos
+## llamadas de dibujo por trozo); el giro, el tamaño y el tono siguen siendo de cada una.
+func _crown_key(ctx: Dictionary, rng: RandomNumberGenerator) -> StringName:
+	rng.randi()  # la tirada de la variante: que lo que viene después no cambie de sitio.
+	return StringName("blob%d" % posmod(hash((ctx["rect"] as Rect2).position), BLOB_VARIANTS))
+
+
 func _round_tree(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: RandomNumberGenerator, solid: bool = true) -> void:
 	if _burnt(at):
 		leaf = BURNT_LEAF
 	var batches: Dictionary = ctx["batches"]
 	_contact(ctx, at, 0.95 * size)
 	_add(batches, &"trunk", &"solid", at, 0.6 * size, Vector3(0.2, 1.2, 0.2) * size, _vary(rng, DEAD_WOOD))
-	_add(batches, StringName("blob%d" % (rng.randi() % BLOB_VARIANTS)), &"foliage", at, 1.75 * size, Vector3(1.0, 0.82, 1.0) * size, _vary(rng, leaf, 0.04), rng.randf() * TAU)
+	_add(batches, _crown_key(ctx, rng), &"foliage", at, 1.75 * size, Vector3(1.0, 0.82, 1.0) * size, _vary(rng, leaf, 0.04), rng.randf() * TAU)
 	if solid:
 		_obstacle(ctx, at, 0.4 * size)
 
@@ -651,7 +658,7 @@ func _bush(ctx: Dictionary, at: Vector2, size: float, leaf: Color, rng: RandomNu
 	if _burnt(at):
 		leaf = BURNT_LEAF
 	_contact(ctx, at, 0.85 * size)
-	_add(ctx["batches"], StringName("blob%d" % (rng.randi() % BLOB_VARIANTS)), &"foliage", at, 0.3 * size, Vector3(0.7, 0.45, 0.65) * size, _vary(rng, leaf, 0.04), rng.randf() * TAU)
+	_add(ctx["batches"], _crown_key(ctx, rng), &"foliage", at, 0.3 * size, Vector3(0.7, 0.45, 0.65) * size, _vary(rng, leaf, 0.04), rng.randf() * TAU)
 	if solid:
 		_obstacle(ctx, at, 0.45 * size)
 
@@ -1132,9 +1139,10 @@ func warm_up_node() -> Node3D:
 			root.add_child(instance)
 	# El decorado sólido fundido es una malla normal (otra variante del sombreador).
 	if materials.has(&"solid_merged"):
-		var sample := MeshInstance3D.new()
-		sample.mesh = _merge_solid([{"mesh": _meshes[&"stone"], "count": 1, "buffer": PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1])}]).mesh
-		sample.material_override = materials[&"solid_merged"]
+		# v1.0.1: el nodo que devuelve, no sólo su malla: suelto, se quedaba uno sin liberar
+		# por cada entrada al bosque.
+		var sample := _merge_solid([{"mesh": _meshes[&"stone"], "count": 1, "buffer": PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1])}])
+		sample.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sample.extra_cull_margin = 16384.0
 		root.add_child(sample)
 		var shadow := _shadow_proxy([{"mesh": _meshes[&"stone"], "count": 1, "buffer": PackedFloat32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 1])}])

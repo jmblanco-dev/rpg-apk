@@ -182,7 +182,9 @@ func _empty_hint(locked: bool, index: int) -> Control:
 		else:
 			UiIcons.draw(hint, &"bookmark", mid, 24.0, Color(0.36, 0.33, 0.5))
 		var line := "Llena antes el hueco %d" % index if locked else "Guarda aquí cómo vas ahora"
-		UiStyle.text(hint, Vector2(rect.position.x + 6, mid.y + 52), line, 13, Color(0.62, 0.6, 0.74), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12, 4))
+		var lines := UiStyle.wrap(line, rect.size.x - 16, 13)
+		for i in lines.size():
+			UiStyle.text(hint, Vector2(rect.position.x + 6, mid.y + 52 + 18 * i), lines[i], 13, Color(0.62, 0.6, 0.74), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 12, 4))
 	return hint
 
 

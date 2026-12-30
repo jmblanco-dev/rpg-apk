@@ -267,6 +267,7 @@ func _baked_material(source: ShaderMaterial) -> ShaderMaterial:
 	line.set_shader_parameter(&"use_custom", true)
 	copy.next_pass = line
 	ToonMaterials.track_cutaway(copy)
+	ModelMerger.drop_dead(_baked_materials)
 	_baked_materials[source.get_instance_id()] = weakref(copy)
 	if material_added.is_valid():
 		material_added.call(copy)

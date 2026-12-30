@@ -177,6 +177,29 @@ func test_enemy_meshes_use_reduced_detail() -> void:
 	slime.free()
 
 
+## v1.0.1: las piezas repetidas del bosque no llevan triángulos de área nula (los polos de las
+## esferas, la punta de los conos): eran hasta un 30 % de una copa.
+func test_props_have_no_zero_area_triangles() -> void:
+	var pieces := {"copa": PropFactory.crown(0), "pino": PropFactory.pine(false), "peña": PropFactory.crag(0), "piedra": PropFactory.pebble(1), "flor": PropFactory.flower(), "mata": PropFactory.blob_lite(0)}
+	for id: String in pieces:
+		var arrays := (pieces[id] as Mesh).surface_get_arrays(0)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var index: Variant = arrays[Mesh.ARRAY_INDEX]
+		var indices: PackedInt32Array = index if index != null else PackedInt32Array(range(vertices.size()))
+		assert_true(indices.size() > 0, "%s: tiene triángulos" % id)
+		assert_eq(PropFactory.faces(vertices, indices).size(), indices.size(), "%s: ningún triángulo sin área" % id)
+
+
+## v1.0.1: un foco de Penumbra es una malla (bulto y púas) y conserva su sombra.
+func test_corruption_node_is_one_mesh() -> void:
+	var node := CorruptionNode.new()
+	node._ready()
+	var meshes := node._body.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D and not n.is_queued_for_deletion())
+	assert_eq(meshes.size(), 1, "bulto y púas van juntos")
+	assert_eq((meshes[0] as MeshInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "sigue dando sombra")
+	node.free()
+
+
 ## v1.0: los lotes pequeños de decorado quieto se funden en una malla por celda (antes un
 ## MultiMesh por malla para todo el mapa). El color de la instancia pasa al vértice y la
 ## dirección del contorno a CUSTOM0 (la tangente la deja Godot perpendicular a la normal).
@@ -246,6 +269,94 @@ func test_batch_shadows_go_in_one_proxy_per_cell() -> void:
 	assert_eq(vertices.size(), soup.size() * 2, "la quieta y la que se mece; la que no daba sombra, no")
 	assert_true(vertices[0].is_equal_approx(soup[0] + Vector3(3, 0, 3)) or vertices[0].is_equal_approx(soup[0] + Vector3(10, 0, 3)), "cada pieza en su sitio")
 	root.free()
+
+
+## v1.0.1: preparar los sombreadores del bosque no deja nodos sueltos (se perdía una malla
+## por cada entrada al bosque; lo vio tools/region/soak.gd).
+func test_forest_warm_up_leaves_no_orphans() -> void:
+	var decor := ForestDecor.new()
+	decor.materials = {&"solid": ToonMaterials.vertex_colored(0.25, true), &"solid_merged": ToonMaterials.vertex_colored(0.25, true)}
+	decor.prepare()
+	var before := Node.get_orphan_node_ids()
+	var samples := decor.warm_up_node()
+	assert_true(samples.get_child_count() > 2, "hay muestras que precalentar")
+	samples.free()
+	assert_eq(Node.get_orphan_node_ids().size(), before.size(), "al soltarlas no queda ninguna")
+
+
+## v1.0.1: que otro haya duplicado antes un material no deja sus piezas fuera del fundido.
+func test_whole_takes_pieces_whose_material_was_duplicated() -> void:
+	var material := ToonMaterials.toon(Color(0.31, 0.22, 0.13), 0.25, true)
+	material.duplicate()
+	material.set_shader_parameter(&"dye", Color(1, 1, 1, 0))
+	assert_false(ModelMerger._piece_look(material).is_empty(), "el tinte transparente no cuenta")
+	material.set_shader_parameter(&"dye", Color(1, 0, 0, 0.5))
+	assert_true(ModelMerger._piece_look(material).is_empty(), "el tinte de verdad, sí")
+	material.set_shader_parameter(&"dye", null)
+
+
+## v1.0.1: la boca de una cueva: tres capas de sombra y un solo suelo, sin pasada de contorno.
+func test_cave_mouth_floor_is_one_mesh() -> void:
+	var door := PortalArch.new()
+	door.setup("Entrar", Color.WHITE, &"cave")
+	var meshes := door.find_children("*", "MeshInstance3D", false, false)
+	var solid := meshes.filter(func(node: MeshInstance3D) -> bool: return node.material_override is ShaderMaterial)
+	assert_eq(solid.size(), 1, "el suelo, una malla")
+	assert_true((solid[0] as MeshInstance3D).material_override.next_pass == null, "sin contorno")
+	assert_eq(meshes.size(), 4, "y las tres capas de la boca")
+	door.free()
+
+
+## v1.0.1: compuertas y palancas de los dos canales, una malla: cada hueso sigue a su nodo.
+func test_moving_canal_pieces_are_one_mesh() -> void:
+	var forest := ForestBuilder.new()
+	var pivots: Array[Node3D] = []
+	for i in 6:
+		var pivot := Node3D.new()
+		pivot.position = Vector3(i * 4.0, 0.0, 1.0)
+		forest.add_child(pivot)
+		pivots.append(pivot)
+	forest.add_moving(BoxMesh.new(), Color.GRAY, pivots.slice(0, 3), Transform3D.IDENTITY)
+	forest.add_moving(PropFactory.trunk(), Color.BROWN, pivots.slice(3), Transform3D.IDENTITY)
+	forest._merge_moving()
+	var meshes := forest.find_children("*", "MeshInstance3D", true, false)
+	assert_eq(meshes.size(), 1, "una sola malla")
+	assert_eq((meshes[0] as MeshInstance3D).cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_ON, "con su sombra")
+	var driver := forest.get_node("RigDriver") as ModelMerger.RigDriver
+	driver._process(0.0)
+	pivots[4].position.y = 2.0
+	driver._process(0.0)
+	assert_eq(driver.skeleton.get_bone_pose(4).origin.y, 2.0, "el hueso sigue a su nodo")
+	forest.free()
+
+
+## v1.0.1: las listas que viven entre viajes no engordan: ni repiten ni guardan lo ya liberado.
+func test_caches_between_trips_do_not_grow() -> void:
+	var line := ShaderMaterial.new()
+	var first := ShaderMaterial.new()
+	first.next_pass = line
+	ToonMaterials.track_cutaway(first)
+	var size := ToonMaterials._cut.size()
+	ToonMaterials.track_cutaway(first)
+	assert_eq(ToonMaterials._cut.size(), size, "un material ya apuntado no se repite")
+	var cache := {1: weakref(first), 2: weakref(ShaderMaterial.new())}
+	ModelMerger.drop_dead(cache)
+	assert_eq(cache.keys(), [1], "lo que ya no existe sale de la caché")
+	for i in UiStyle.MAX_BOXES + 10:
+		UiStyle.box(Color8(i % 256, i / 256, 7), 3)
+	assert_true(UiStyle._boxes.size() <= UiStyle.MAX_BOXES, "las cajas de interfaz tienen tope")
+
+
+## v1.0.1: una fogata o una llama sin encender no cuenta entre las luces que se calculan.
+func test_unlit_fires_keep_their_light_off() -> void:
+	var fires: Array[Node3D] = [RegionCampfire.new(), GuardianFlame.new()]
+	for fire in fires:
+		fire.call("_ready")
+		var light := fire.get("_light") as OmniLight3D
+		assert_false(light.visible, "apagada: su luz no se calcula")
+		fire.call("light", false)
+		assert_true(light.visible and light.light_energy > 0.0, "encendida: alumbra")
+		fire.free()
 
 
 ## v1.0: un trozo del bosque proyecta toda su sombra con una malla (antes una por variante

@@ -79,12 +79,10 @@ static func _canal(forest: ForestBuilder, built: Built) -> void:
 		forest._river_water.append(water)
 	for i in SideQuests.CANAL_GATES.size():
 		_canal_gate(forest, built, i)
-	# v1.0.1: las cuatro compuertas en un lote y las cuatro palancas en otro (MovingLot): eran
-	# 24 llamadas, contando contornos y sombras, y son 6.
 	var slab := BoxMesh.new()
 	slab.size = Vector3(1.4, 0.9, 0.22)
-	forest.add_child(MovingLot.create(slab, ToonMaterials.toon(CANAL_STONE.darkened(0.15), 0.25, true), built.canal_gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0))))
-	forest.add_child(MovingLot.create(PropFactory.trunk(), ToonMaterials.toon(ClearingBuilder.DEAD_WOOD, 0.25, true), built.canal_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0))))
+	forest.add_moving(slab, CANAL_STONE.darkened(0.15), built.canal_gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)))
+	forest.add_moving(PropFactory.trunk(), ClearingBuilder.DEAD_WOOD, built.canal_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0)))
 	# Rueda pequeña junto a la reja de la alberca (la mueve el agua y sube la reja).
 	var wheel_at: Vector3 = SideQuests.POOL_WHEEL
 	built.wheel = Node3D.new()

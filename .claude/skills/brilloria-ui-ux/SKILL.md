@@ -30,9 +30,12 @@ acento) son constantes de `UiStyle`: mismo significado, mismo color.
 ## Lienzo y dedos
 
 - Lienzo lógico de 1280 × 720 que se estira (`canvas_items`, `expand`): el alto vale
-  siempre 720 y una pantalla más ancha enseña más mundo. Coloca respecto a los bordes.
+  720 y una pantalla más ancha enseña más mundo; en una más estrecha que 16:9 (tableta,
+  plegable) el ancho se queda en 1280 y crece el alto. Coloca respecto a los bordes.
 - Todo el HUD cuelga de `SafeAreaFrame`: respeta la cámara frontal y las esquinas, y con
   menos de 1180 de ancho lógico (tabletas) se escala hacia abajo.
+- Un menú a pantalla completa pone sus márgenes con `SafeAreaFrame.pad()`; uno de panel
+  centrado mide la pantalla con `SafeAreaFrame.centered_room()`.
 - Botón estándar: 210 × 70 (`UiStyle.make_button`).
 - Lee los toques con `UiStyle.is_press()`. Android manda además un clic de ratón emulado
   por cada dedo, y sin ese filtro un mismo toque abre y cierra lo mismo.
@@ -57,7 +60,8 @@ acento) son constantes de `UiStyle`: mismo significado, mismo color.
 - Tamaños en uso: de 13 a 16 para cuerpo y datos, de 20 a 24 para botones y de 28 a 30
   para títulos. Hoy no hay nada por debajo de 13.
 - Un texto que puede crecer (nombre de objeto, objetivo de misión) lleva su plan: partir
-  en líneas (`QuestTracker._wrap` respeta `\n`), ajustar o recortar.
+  en líneas (`UiStyle.wrap` respeta `\n`), encoger (`fit_size`) o recortar con «…»
+  (`text_fit`).
 
 ## Tipografía: decisión abierta
 
@@ -82,6 +86,10 @@ Opciones de interfaz: `--hud <método>` (abre esa pantalla: `open_menu`, `open_s
 `--rich` (oro, gemas y materiales de sobra), `--loot N`, `--idle` y `--size AxB` para otra
 pantalla (`1600x720` es un 20:9; `960x720`, una tableta 4:3). La cabecera del script las
 lista todas. Para simular la cámara frontal: `SafeAreaFrame.debug_insets`.
+
+Todas las pantallas en seis tamaños, con sus comprobaciones (zona segura, textos cortados,
+solapes): `tools/preview/ui_sizes.gd -- [tamaños] [--only pantalla,…]`; deja las imágenes
+en `.preview/ui/`. Una pantalla nueva se añade a su lista.
 
 Mira cada pantalla en 16:9, en 20:9 y en 4:3; si es del HUD, también con una pelea en
 marcha. Lee el PNG y enséñaselo al usuario.

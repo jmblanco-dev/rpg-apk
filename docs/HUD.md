@@ -72,4 +72,10 @@ los enemigos heridos y la flecha del objetivo), que ocupan la pantalla entera.
 - `tests/test_hud.gd`: márgenes de zona segura y escala en tabletas, botín, objetivo, menú.
 - `tests/smoke_main.gd` (`_check_hud`): zonas dentro de pantalla y sin solaparse, vida real, enemigo
   seleccionado, barra de jefe con fases, botín, interacción con un cofre, menú que pausa y abre la ficha, el clic emulado que no cierra el menú, el mapa grande y que un enemigo normal no sale arriba.
+- `tools/preview/ui_sizes.gd`: HUD y menús en seis tamaños de pantalla, con cámara simulada; guarda las
+  imágenes en `.preview/ui/` y acaba con 1 si algo se sale de la zona segura, se corta o se monta.
+- Los menús también respetan la zona segura (v1.0.1): a pantalla completa, con `SafeAreaFrame.pad(margen,
+  lado, borde)`; los de panel centrado miden con `SafeAreaFrame.centered_room()`.
+- Textos que pueden crecer: `UiStyle.wrap()` (líneas), `fit_size()` (encoger) y `text_fit()` (una línea que
+  encoge y acaba en «…»). Los avisos de `HudBanner` van en dos líneas si no caben.
 - Zona segura simulada para capturas: `SafeAreaFrame.debug_insets = Vector4(izq, arr, der, abj)` (píxeles de ventana).

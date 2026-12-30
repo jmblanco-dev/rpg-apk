@@ -84,5 +84,6 @@ func _draw_batched() -> void:
 		HudArt.plate(_batch, rect, 12, alpha)
 		_batch.draw_style_box(UiStyle.box(Color(color, 0.85 * alpha), 3), Rect2(rect.position + Vector2(6, 8), Vector2(5, rect.size.y - 16)))
 		UiIcons.medallion(_batch, row["icon"], rect.position + Vector2(34, rect.size.y * 0.5), 15.0, Color(color, alpha))
-		UiStyle.text(_batch, rect.position + Vector2(58, 29), str(row["name"]), 17, Color(1, 1, 1, alpha), HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 130, 6)
+		var room := rect.size.x - 58.0 - 14.0 - 10.0 - UiStyle.text_width("x%d" % int(row["amount"]), 20)
+		UiStyle.text_fit(_batch, rect.position + Vector2(58, 29), str(row["name"]), 17, 13, room, Color(1, 1, 1, alpha), 6)
 		UiStyle.text(_batch, rect.position + Vector2(0, 30), "x%d" % int(row["amount"]), 20, Color(color.lightened(0.3), alpha), HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 14, 7)

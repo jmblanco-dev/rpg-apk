@@ -102,7 +102,7 @@ func _draw() -> void:
 	_batch.draw_rect(Rect2(rect.position + Vector2(8, 10), Vector2(5, SIZE.y - 20)), color)
 	HudArt.diamond(_batch, rect.position + Vector2(10.5, SIZE.y * 0.5), 6.0, color.lightened(0.3))
 	UiStyle.text(_batch, rect.position + Vector2(24, 24), "▲ MEJOR QUE LO TUYO", 14, Color(0.55, 1.0, 0.5), HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 160, 4)
-	UiStyle.text(_batch, rect.position + Vector2(24, 52), item.display_name(), 19, color.lightened(0.25), HORIZONTAL_ALIGNMENT_LEFT, SIZE.x - 160, 5)
+	UiStyle.text_fit(_batch, rect.position + Vector2(24, 52), item.display_name(), 19, 13, SIZE.x - 156, color.lightened(0.25), 5)
 	# La barra de tiempo que le queda.
 	var left := 1.0 - clampf(_age / STAY, 0.0, 1.0)
 	_batch.draw_rect(Rect2(rect.position + Vector2(20, SIZE.y - 9), Vector2((SIZE.x - 40) * left, 3)), Color(color, 0.7))

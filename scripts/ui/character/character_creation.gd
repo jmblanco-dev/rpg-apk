@@ -209,9 +209,12 @@ func _build() -> void:
 	add_child(background)
 
 	var layout := HBoxContainer.new()
-	layout.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layout.add_theme_constant_override("separation", 0)
-	add_child(layout)
+	var safe := MarginContainer.new()
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeAreaFrame.pad(safe, 0, 0)
+	safe.add_child(layout)
+	add_child(safe)
 
 	# Izquierda: título y vista previa.
 	var left := VBoxContainer.new()

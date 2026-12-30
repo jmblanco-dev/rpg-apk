@@ -42,7 +42,8 @@ void vertex() {
 	offset.x *= VIEWPORT_SIZE.y / VIEWPORT_SIZE.x;
 	clip.xy += offset * (width / 360.0) * clip.w;
 	// La pieza sin contorno se junta en un punto fuera de la pantalla: no dibuja nada.
-	POSITION = (by_piece && UV2.y < 0.5) ? vec4(2.0, 2.0, 2.0, 1.0) : clip;
+	bool bare = (by_piece && UV2.y < 0.5) || (use_custom && dot(CUSTOM0.xyz, CUSTOM0.xyz) < 0.0001);
+	POSITION = bare ? vec4(2.0, 2.0, 2.0, 1.0) : clip;
 }
 
 void fragment() {

@@ -43,6 +43,13 @@ static func merge(meshes: Array[MeshInstance3D], keep: Array = [], by_color: boo
 	return result
 
 
+## ¿Lleva tinte? Un material que alguien duplicó antes devuelve los valores por defecto del
+## shader (tinte transparente) en vez de nada: eso no cuenta (v1.0.1).
+static func _dyed(toon: ShaderMaterial) -> bool:
+	var dye: Variant = toon.get_shader_parameter(&"dye")
+	return dye != null and (dye as Color).a > 0.0
+
+
 ## Clave de un material toon liso (color de uniforme, sin textura ni brillo propio) o "".
 static func _plain_toon(material: Material) -> String:
 	var toon := material as ShaderMaterial
@@ -50,9 +57,9 @@ static func _plain_toon(material: Material) -> String:
 		return ""
 	if toon.get_shader_parameter(&"use_texture") or toon.get_shader_parameter(&"use_vertex_color"):
 		return ""
-	if toon.get_shader_parameter(&"emission") != null:
+	if toon.get_shader_parameter(&"emission") not in [null, Color.BLACK]:
 		return ""
-	if toon.get_shader_parameter(&"dye") != null:
+	if _dyed(toon):
 		return ""
 	var outline := "none"
 	if toon.next_pass:
@@ -77,6 +84,14 @@ static func mesh_key(mesh: Mesh) -> int:
 		if int(property["usage"]) & PROPERTY_USAGE_STORAGE and not str(property["name"]).begins_with("resource_") and property["name"] != "script":
 			values.append(mesh.get(property["name"]))
 	return hash(values)
+
+
+## Quita de una caché débil lo que ya nadie usa (v1.0.1). Se llama al apuntar algo nuevo: sin
+## ello, cada viaje dejaba unas entradas muertas para siempre.
+static func drop_dead(cache: Dictionary) -> void:
+	for key: Variant in cache.keys():
+		if (cache[key] as WeakRef).get_ref() == null:
+			cache.erase(key)
 
 
 ## Quita las entradas cuya malla ya nadie usa.
@@ -284,6 +299,8 @@ class RigDriver extends Node:
 	var skeleton: Skeleton3D
 	var model: Node3D
 	var pivots: Array[Node3D] = []
+	## Lo último que se puso en cada hueso: tocar uno, aunque sea con lo mismo, recalcula la malla.
+	var _placed: Array[Transform3D] = []
 
 	func _ready() -> void:
 		# Después de los animadores (que mueven los pivotes en su _process).
@@ -297,6 +314,11 @@ class RigDriver extends Node:
 			var pose := ModelMerger.relative(pivot, model)
 			if not pivot.visible:
 				pose.basis = Basis.from_scale(Vector3.ONE * 0.0001)
+			if i >= _placed.size():
+				_placed.append(pose)
+			elif _placed[i] == pose:
+				continue
+			_placed[i] = pose
 			skeleton.set_bone_pose(i, pose)
 
 
@@ -356,7 +378,9 @@ static var _skin_cache: Dictionary = {}
 ## Se llama con las piezas recién hechas, en lugar de `merge`. Lo que lleve un material de
 ## `live` (los que el modelo cambia en la pelea: el brillo de un jefe) no entra: conserva su
 ## material y sólo se junta con las piezas iguales de su pivote.
-static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []) -> Array[MeshInstance3D]:
+## `rigid`: nada se mueve dentro de `model` (un arma en la mano): una malla sin esqueleto
+## colgada de él, con todo el detalle, aunque las piezas vengan en nodos anidados.
+static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = [], rigid: bool = false) -> Array[MeshInstance3D]:
 	var loose: Array[MeshInstance3D] = []
 	var parts: Array[MeshInstance3D] = []
 	var looks: Array = []
@@ -368,7 +392,7 @@ static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []
 				or part.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or part.layers != 1:
 			loose.append(part)
 			continue
-		var pivot := part.get_parent() as Node3D
+		var pivot := model if rigid else part.get_parent() as Node3D
 		if pivot not in pivots:
 			pivots.append(pivot)
 		parts.append(part)
@@ -378,7 +402,7 @@ static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []
 	var single := pivots.size() == 1
 	var root: Node3D = pivots[0] if single else model
 	for i in parts.size():
-		signature.append_array([mesh_key(parts[i].mesh), relative(parts[i], root), pivots.find(parts[i].get_parent()), looks[i]])
+		signature.append_array([mesh_key(parts[i].mesh), relative(parts[i], root), pivots.find(model if rigid else parts[i].get_parent()), looks[i]])
 	var key := hash(signature)
 	var held: WeakRef = _skin_cache.get(key)
 	var mesh: ArrayMesh = held.get_ref() if held else null
@@ -391,7 +415,7 @@ static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []
 	var fused := MeshInstance3D.new()
 	fused.name = "Whole"
 	fused.mesh = mesh
-	fused.lod_bias = LOD_BIAS
+	fused.lod_bias = 1.0 if rigid else LOD_BIAS
 	fused.material_override = ToonMaterials.toon_pieces()
 	fused.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if single:
@@ -426,28 +450,25 @@ static func whole(model: Node3D, meshes: Array[MeshInstance3D], live: Array = []
 	return result
 
 
-## Lo que `toon_pieces` guarda de un material: [color, borde, brillo, emisión, contorno], o
-## vacío si no sabe representarlo (textura, tinte, transparencia, emisión de otro color…).
+## Lo que `toon_pieces` guarda de un material: [color, borde, brillo, emisión, contorno,
+## color de la emisión], o vacío si no sabe representarlo (textura, tinte, transparencia…).
 static func _piece_look(material: Material) -> Array:
 	var flat := material as StandardMaterial3D
 	if flat:
 		if flat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED or flat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or flat.albedo_texture or flat.next_pass:
 			return []
-		return [flat.albedo_color, 0.0, 0.0, -1.0, false]
+		return [flat.albedo_color, 0.0, 0.0, -1.0, false, Color.BLACK]
 	var toon := material as ShaderMaterial
 	if toon == null or toon.shader != ToonMaterials.TOON_SHADER:
 		return []
-	for parameter: StringName in [&"use_texture", &"use_vertex_color", &"dye"]:
-		if toon.get_shader_parameter(parameter):
-			return []
+	if toon.get_shader_parameter(&"use_texture") or toon.get_shader_parameter(&"use_vertex_color") or _dyed(toon):
+		return []
 	if toon.next_pass and toon.next_pass != ToonMaterials.outline(ToonMaterials.CHARACTER_OUTLINE):
 		return []
 	var albedo: Color = toon.get_shader_parameter(&"albedo")
 	var emission: Variant = toon.get_shader_parameter(&"emission")
-	if emission != null and emission != albedo:
-		return []
 	var energy: float = toon.get_shader_parameter(&"emission_energy") if emission != null else 0.0
-	return [albedo, float(toon.get_shader_parameter(&"rim")), float(toon.get_shader_parameter(&"gloss")), energy, toon.next_pass != null]
+	return [albedo, float(toon.get_shader_parameter(&"rim")), float(toon.get_shader_parameter(&"gloss")), energy, toon.next_pass != null, emission if emission != null else Color.BLACK]
 
 
 static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Array, pivots: Array[Node3D], single: bool) -> ArrayMesh:
@@ -457,6 +478,7 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 	var colors := PackedColorArray()
 	var light := PackedVector2Array()
 	var extra := PackedVector2Array()
+	var glow := PackedByteArray()
 	var bones := PackedInt32Array()
 	var weights := PackedFloat32Array()
 	var indices := PackedInt32Array()
@@ -467,7 +489,7 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 		var normal_basis := xform.basis.inverse().transposed()
 		var flip := xform.basis.determinant() < 0.0
 		var base := vertices.size()
-		var bone := pivots.find(parts[p].get_parent())
+		var bone := 0 if single else pivots.find(parts[p].get_parent())
 		var part_vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 		var part_normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 		for i in part_vertices.size():
@@ -476,6 +498,7 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 			colors.append(look[0])
 			light.append(Vector2(look[1], look[2]))
 			extra.append(Vector2(look[3], 1.0 if look[4] else 0.0))
+			glow.append_array([(look[5] as Color).r8, (look[5] as Color).g8, (look[5] as Color).b8, 255])
 			if not single:
 				bones.append_array([bone, 0, 0, 0])
 				weights.append_array([1.0, 0.0, 0.0, 0.0])
@@ -509,10 +532,11 @@ static func _build_whole(root: Node3D, parts: Array[MeshInstance3D], looks: Arra
 	out[Mesh.ARRAY_TANGENT] = tangents
 	out[Mesh.ARRAY_CUSTOM0] = directions
 	out[Mesh.ARRAY_COLOR] = colors
+	out[Mesh.ARRAY_CUSTOM1] = glow
 	out[Mesh.ARRAY_TEX_UV] = light
 	out[Mesh.ARRAY_TEX_UV2] = extra
 	if not single:
 		out[Mesh.ARRAY_BONES] = bones
 		out[Mesh.ARRAY_WEIGHTS] = weights
 	out[Mesh.ARRAY_INDEX] = indices
-	return with_lods(out, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return with_lods(out, (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT))

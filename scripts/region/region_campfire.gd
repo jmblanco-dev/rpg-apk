@@ -73,6 +73,7 @@ func light(animated: bool = true) -> void:
 	interactable.enabled = true
 	interactable.prompt = ("Altar de portales" if altar else "Fogata") + ": descansar o viajar"
 	_embers.emitting = true
+	_light.visible = true
 	if not animated:
 		_set_warmth(1.0)
 		_light.light_energy = _energy()
@@ -155,6 +156,9 @@ func _build() -> void:
 	_light.light_energy = 0.0
 	_light.omni_range = INDOOR_RANGE if indoors else 3.4
 	_light.position = Vector3(0, 1.4, 0)
+	# v1.0.1: apagada del todo hasta encenderla. Con energía 0 no alumbraba, pero contaba
+	# igual entre las luces que cada píxel cercano repasa.
+	_light.visible = false
 	add_child(_light)
 	_embers = CPUParticles3D.new()
 	_embers.amount = 12

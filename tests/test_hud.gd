@@ -252,3 +252,69 @@ func test_map_marks_spread() -> void:
 		assert_true(apart[i].distance_to(points[i]) <= WorldMap.MARK_SHIFT + 0.01, "cerca de su sitio")
 		for j in range(i + 1, 3):
 			assert_true(apart[i].distance_to(apart[j]) > WorldMap.MARK_GAP * 0.8, "%d y %d se ven aparte" % [i, j])
+
+
+# --- v1.0.1: la interfaz en otras pantallas ---------------------------------------------
+
+class _Canvas:
+	var drawn: Array = []
+	func draw_string_outline(_font: Font, _at: Vector2, value: String, _align: int, _width: float, size: int, _thickness: int, _color: Color) -> void:
+		drawn.append([value, size])
+	func draw_string(_font: Font, _at: Vector2, _value: String, _align: int, _width: float, _size: int, _color: Color) -> void:
+		pass
+
+
+func test_menus_leave_room_for_the_camera() -> void:
+	var root := (Engine.get_main_loop() as SceneTree).root
+	var margin := MarginContainer.new()
+	SafeAreaFrame.apply_pad(margin, root, 30, 14)
+	assert_eq(margin.get_theme_constant("margin_left"), 30, "sin cámara, el margen de siempre")
+	assert_eq(margin.get_theme_constant("margin_bottom"), 14)
+	assert_eq(SafeAreaFrame.centered_room(root), root.get_visible_rect().size, "sin cámara, un panel centrado tiene toda la pantalla")
+	SafeAreaFrame.debug_insets = Vector4(200, 0, 0, 0)
+	var wanted := SafeAreaFrame.screen_margins(root, Vector4(30, 14, 30, 14))
+	SafeAreaFrame.apply_pad(margin, root, 30, 14)
+	var room := SafeAreaFrame.centered_room(root)
+	SafeAreaFrame.debug_insets = Vector4.ZERO
+	assert_true(wanted.x > 30.0, "la cámara cuenta: %s" % wanted)
+	assert_eq(margin.get_theme_constant("margin_left"), ceili(wanted.x), "con cámara, lo que ella pide")
+	assert_eq(margin.get_theme_constant("margin_right"), 30, "y el otro lado no se mueve")
+	assert_eq(room.x, root.get_visible_rect().size.x - 2.0 * (wanted.x - 20.0), "un panel centrado pierde sitio por los dos lados")
+	margin.free()
+
+
+func test_long_toast_wraps_instead_of_running_off() -> void:
+	var banner := HudBanner.new()
+	banner.set_room(600.0)
+	banner.show_text("Las doce esquirlas: +10 % de vida máxima. Un cofre épico espera en la aldea.", Color.WHITE, 3.0)
+	assert_eq(banner._lines.size(), 2, "un aviso largo va en dos líneas")
+	for line in banner._lines:
+		assert_true(UiStyle.text_width(line, banner._line_size) <= 600.0, "y cada una cabe: %s" % line)
+	assert_eq(" ".join(banner._lines), banner.get_title(), "sin perder palabras")
+	banner.show_text("Sin energía", Color.WHITE, 1.0)
+	assert_eq(banner._line_size, 34, "uno corto conserva su tamaño")
+	banner.show_ribbon("¡Maestría 5 · Espada y escudo!", "Tus habilidades de espada y escudo hacen más daño y se recargan antes")
+	assert_eq(banner._lines.size(), 1, "el título de una cinta no se parte")
+	assert_true(UiStyle.text_width(banner._subtitle, banner._subtitle_size) <= 600.0, "y su segunda línea encoge hasta caber")
+	banner.free()
+
+
+func test_one_line_text_shrinks_then_ends_in_dots() -> void:
+	var canvas := _Canvas.new()
+	UiStyle.text_fit(canvas, Vector2.ZERO, "Madera", 17, 13, 200.0)
+	assert_eq(canvas.drawn[0], ["Madera", 17], "si cabe, no se toca")
+	UiStyle.text_fit(canvas, Vector2.ZERO, "Escama de dragón ancestral del bosque viejo", 17, 13, 200.0)
+	var shown: String = canvas.drawn[1][0]
+	assert_eq(canvas.drawn[1][1], 13, "primero encoge")
+	assert_true(shown.ends_with("…") and UiStyle.text_width(shown, 13) <= 200.0, "y si ni así, acaba en puntos: %s" % shown)
+
+
+func test_very_long_objective_takes_three_lines() -> void:
+	var tracker := QuestTracker.new()
+	var text := "Ve al círculo de la Penumbra (suroeste del Claro) y enciende las tres llamas en el orden del mural"
+	tracker.set_objective(text, "2/3")
+	var lines: Array = tracker.layout_lines()[0]
+	assert_eq(lines.size(), QuestTracker.MAX_LINES, "tres líneas antes que cortar")
+	assert_eq(" ".join(lines), text, "con todas las palabras")
+	assert_eq(tracker.size.y, QuestTracker.HEADER_HEIGHT + QuestTracker.BODY_HEIGHT + 2.0 * QuestTracker.LINE_HEIGHT, "y la placa crece con ellas")
+	tracker.free()

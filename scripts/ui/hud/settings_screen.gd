@@ -221,12 +221,11 @@ func open_log() -> void:
 	_log_view.add_child(dim)
 	var panel := PanelContainer.new()
 	UiStyle.ornate_panel(panel, 22)
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 60
-	panel.offset_right = -60
-	panel.offset_top = 30
-	panel.offset_bottom = -30
-	_log_view.add_child(panel)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	SafeAreaFrame.pad(margin, 60, 30)
+	margin.add_child(panel)
+	_log_view.add_child(margin)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	panel.add_child(column)

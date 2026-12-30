@@ -685,10 +685,37 @@ static func _box(size: Vector3) -> BoxMesh:
 	return mesh
 
 
-static func _tip(width: float, height: float) -> PrismMesh:
-	var tip := PrismMesh.new()
-	tip.size = Vector3(width, height, 0.035)
-	return tip
+static var _blades: Dictionary = {}
+
+## Hoja recta con su punta, en una pieza (v1.0.1): `size` es la caja del filo, centrada en el
+## origen, y la punta sale hacia −Y. Eran una caja y un prisma pegados: al fundir el arma, las
+## caras de la unión, que quedan por dentro, asomaban en el contorno como una raya oscura.
+static func _blade(size: Vector3, tip: float) -> ArrayMesh:
+	var key := [size, tip]
+	if _blades.has(key):
+		return _blades[key]
+	var half := size * 0.5
+	var outline: Array[Vector2] = [Vector2(-half.x, half.y), Vector2(half.x, half.y), Vector2(half.x, -half.y), Vector2(0, -half.y - tip), Vector2(-half.x, -half.y)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tri := func(a: Vector3, b: Vector3, c: Vector3, normal: Vector3) -> void:
+		# Godot dibuja la cara delantera en sentido horario.
+		for point: Vector3 in ([a, c, b] if (b - a).cross(c - a).dot(normal) > 0.0 else [a, b, c]):
+			tool.set_normal(normal)
+			tool.add_vertex(point)
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i + 1) % outline.size()]
+		var out := Vector2(b.y - a.y, a.x - b.x).normalized()
+		var normal := Vector3(out.x, out.y, 0) * (1.0 if out.dot(a + b) > 0.0 else -1.0)
+		tri.call(Vector3(a.x, a.y, half.z), Vector3(b.x, b.y, half.z), Vector3(b.x, b.y, -half.z), normal)
+		tri.call(Vector3(a.x, a.y, half.z), Vector3(b.x, b.y, -half.z), Vector3(a.x, a.y, -half.z), normal)
+	for side: float in [-1.0, 1.0]:
+		var z := half.z * side
+		for i in range(1, outline.size() - 1):
+			tri.call(Vector3(outline[0].x, outline[0].y, z), Vector3(outline[i].x, outline[i].y, z), Vector3(outline[i + 1].x, outline[i + 1].y, z), Vector3(0, 0, side))
+	_blades[key] = tool.commit()
+	return _blades[key]
 
 
 # --- Armas ------------------------------------------------------------------------
@@ -748,21 +775,35 @@ func _build_weapon() -> void:
 	_merge_weapon()
 
 
-## v1.0: las piezas de cada pivote del arma se funden (ModelMerger). Antes cada pieza era
-## una llamada de dibujo y su contorno otra: las dagas, 8 piezas y 14 pasadas. La hoja
-## se funde aparte (comparte el material de la calidad) y sigue en `_blade_parts`;
-## el resto, por color. Brillos y destellos buscan las mallas por pivote: no cambian.
+## Las piezas del arma se funden en una malla por mano (v1.0.1; en la v1.0, una por material:
+## las dagas eran 10 llamadas de dibujo y ahora son 4). La hoja brilla con la calidad y las
+## demás piezas con lo suyo: cada valor va en su vértice (ModelMerger.whole). `_blade_parts`
+## queda con las mallas que llevan hoja.
 func _merge_weapon() -> void:
-	# El resto se separa antes de fundir: merge libera las piezas originales.
-	var rest: Array[MeshInstance3D] = []
-	for mesh in _weapon_meshes:
-		if not mesh in _blade_parts:
-			rest.append(mesh)
-	var blades := ModelMerger.merge(_blade_parts)
-	rest = ModelMerger.merge(rest, [], true)
-	_blade_parts = blades
-	_weapon_meshes = rest
-	_weapon_meshes.append_array(blades)
+	var merged: Array[MeshInstance3D] = []
+	var bladed: Array[MeshInstance3D] = []
+	for pivot: Node3D in [sword, offhand]:
+		var held: Array[MeshInstance3D] = []
+		var blade: MeshInstance3D = null
+		for mesh in _weapon_meshes:
+			if pivot.is_ancestor_of(mesh):
+				held.append(mesh)
+				if mesh in _blade_parts:
+					blade = mesh
+		if held.is_empty():
+			continue
+		var bladed_here := blade != null
+		var blade_name: String = blade.name if blade else ""
+		held = ModelMerger.whole(pivot, held, [], true)
+		merged.append_array(held)
+		if bladed_here:
+			# Una sola pieza no se funde y sigue siendo la suya.
+			if not is_instance_valid(blade):
+				blade = held[-1]
+				blade.name = blade_name
+			bladed.append(blade)
+	_weapon_meshes = merged
+	_blade_parts = bladed
 
 
 ## Pieza de un modelo propio (WeaponData.model) → material. La hoja recibe el de la
@@ -819,8 +860,7 @@ func _build_sword() -> void:
 	_part(sword, _cylinder(0.035, 0.035, 0.18, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
 	_part(sword, _sphere(0.055, 10), gold_color, Vector3(0, 0.14, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
 	_part(sword, _capsule(0.05, 0.34), gold_color, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
-	_blade_parts.append(_part(sword, _box(Vector3(0.1, 0.74, 0.035)), metal_color, Vector3(0, -0.47, 0)))
-	_blade_parts.append(_part(sword, _tip(0.1, 0.16), metal_color, Vector3(0, -0.92, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	_blade_parts.append(_part(sword, _blade(Vector3(0.1, 0.74, 0.035), 0.16), metal_color, Vector3(0, -0.47, 0)))
 
 
 ## Escudo redondo en el antebrazo izquierdo. Su orientación se calculó con la
@@ -848,16 +888,14 @@ func _build_greatsword() -> void:
 	_part(sword, _cylinder(0.04, 0.04, 0.3, 8), leather_color, Vector3(0, 0.08, 0), Vector3.ONE, Vector3.ZERO, false)
 	_part(sword, _sphere(0.07, 10), accent, Vector3(0, 0.25, 0), Vector3.ONE, Vector3.ZERO, true, 0.4, 0.6)
 	_part(sword, _capsule(0.06, 0.56), accent, Vector3(0, -0.08, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
-	_blade_parts.append(_part(sword, _box(Vector3(0.18, 1.2, 0.05)), metal_color, Vector3(0, -0.72, 0)))
-	_blade_parts.append(_part(sword, _tip(0.18, 0.26), metal_color, Vector3(0, -1.45, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	_blade_parts.append(_part(sword, _blade(Vector3(0.18, 1.2, 0.05), 0.26), metal_color, Vector3(0, -0.72, 0)))
 	_part(sword, _box(Vector3(0.04, 0.95, 0.056)), metal_color.darkened(0.35), Vector3(0, -0.68, 0), Vector3.ONE, Vector3.ZERO, false)
 
 
 func _build_dagger(pivot: Node3D) -> void:
 	_part(pivot, _cylinder(0.03, 0.03, 0.14, 8), leather_color, Vector3(0, 0.03, 0), Vector3.ONE, Vector3.ZERO, false)
 	_part(pivot, _capsule(0.035, 0.2), weapon_accent, Vector3(0, -0.05, 0), Vector3(1.0, 1.0, 0.8), Vector3(0, 0, PI * 0.5), true, 0.4, 0.6)
-	_blade_parts.append(_part(pivot, _box(Vector3(0.08, 0.34, 0.03)), metal_color, Vector3(0, -0.24, 0)))
-	_blade_parts.append(_part(pivot, _tip(0.08, 0.14), metal_color, Vector3(0, -0.48, 0), Vector3.ONE, Vector3(0, 0, PI)))
+	_blade_parts.append(_part(pivot, _blade(Vector3(0.08, 0.34, 0.03), 0.14), metal_color, Vector3(0, -0.24, 0)))
 
 
 func _build_staff() -> void:
@@ -1002,6 +1040,7 @@ static func lite_mesh(mesh: Mesh) -> Mesh:
 	var light := ArrayMesh.new()
 	light.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, light_arrays, [], {}, flags)
 	light.surface_set_material(0, mesh.surface_get_material(0))
+	ModelMerger.drop_dead(_lite_cache)
 	_lite_cache[mesh.get_instance_id()] = weakref(light)
 	return light
 

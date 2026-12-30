@@ -45,6 +45,9 @@ func _ready() -> void:
 	_light.omni_range = 7.0
 	_light.light_energy = 0.0
 	_light.position = Vector3(0, 2.2, 0)
+	# v1.0.1: apagada del todo hasta encenderla. Con energía 0 no alumbraba, pero contaba
+	# igual entre las luces que cada píxel cercano repasa.
+	_light.visible = false
 	add_child(_light)
 	_flame.visible = false
 	_core.visible = false
@@ -66,6 +69,7 @@ func light(animated: bool = true) -> void:
 		return
 	lit = true
 	interactable.enabled = false
+	_light.visible = true
 	_flame.visible = true
 	_core.visible = true
 	for rune in _runes:

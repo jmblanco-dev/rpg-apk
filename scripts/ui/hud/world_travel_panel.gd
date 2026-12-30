@@ -109,7 +109,7 @@ func _build() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	add_child(UiStyle.vignette())
-	var screen := get_viewport_rect().size
+	var screen := SafeAreaFrame.centered_room(get_viewport())
 	var side := clampf(minf(screen.x - 440.0, screen.y - 120.0), 300.0, 820.0)
 	var panel := PanelContainer.new()
 	UiStyle.ornate_panel(panel, 20)

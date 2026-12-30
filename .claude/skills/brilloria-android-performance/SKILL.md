@@ -83,6 +83,7 @@ Ya ha pasado:
 | ¿Cuánto dibuja el héroe? | `tools/preview/measure_hero.gd` | con y sin silueta |
 | ¿Qué script se lleva la CPU en una pelea? | `tools/balance/measure_cpu.gd -- [caso] [--split]` | `--headless --fixed-fps 60` |
 | ¿Cuánto tarda en cargar cada lugar y cuánta memoria usa? | `tools/region/load_times.gd [-- lugar…]` | en frío y en caliente |
+| ¿Se queda algo en memoria tras muchos viajes? | `tools/region/soak.gd -- [--laps 6] [--fight 12] [--slot N]` | `--headless --fixed-fps 60`; con ventana, también la memoria gráfica; sale con 1 si un lugar crece en cada vuelta |
 | ¿Aguanta el mapa por trozos? | `tools/streaming/bench_streaming.gd [-- --seconds 40 --vsync]` | |
 
 Las que dibujan se lanzan con `tools/godot_bg.sh`. Al leer las cifras:

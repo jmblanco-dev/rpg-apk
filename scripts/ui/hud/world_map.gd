@@ -137,7 +137,7 @@ func _build() -> void:
 	add_child(dim)
 	add_child(UiStyle.vignette())
 
-	var screen := get_viewport_rect().size
+	var screen := SafeAreaFrame.centered_room(get_viewport())
 	var side := clampf(minf(screen.x - 420.0, screen.y - 142.0), 280.0, 860.0)
 	var panel := PanelContainer.new()
 	panel.name = "Panel"

@@ -112,10 +112,7 @@ func _build() -> void:
 	add_child(UiStyle.vignette())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 30)
-	for side in ["top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 14)
+	SafeAreaFrame.pad(margin, 30, 14)
 	add_child(margin)
 	var frame := UiCard.new()
 	frame.color = Color(0.11, 0.12, 0.22)

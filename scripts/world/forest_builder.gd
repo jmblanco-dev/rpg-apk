@@ -82,7 +82,7 @@ const SHALLOW_POOL := 0.9
 const SHALLOW_ALPHA := 0.5
 var _water_live := false
 ## Rocas del lado de la cámara que se quitan con el héroe tras la cascada.
-var _grotto_occluders: Array[MeshInstance3D] = []
+var _grotto_occluders: Node3D
 var _temple_seal_shapes: Array[CollisionShape3D] = []
 ## Puzzle de la cascada: una palanca por compuerta.
 var levers: Array[Interactable] = []
@@ -127,6 +127,8 @@ var shortcuts: Dictionary = {}
 ## (TempleDoor fuera del templo). El SapJug los riega y abre.
 ## Piezas de las secundarias de la v0.60.0 (canal, miradores y círculo de la Penumbra).
 var side: SideProps.Built
+## Piezas que se mueven, a la espera de `_merge_moving`.
+var _moving: Array[MeshInstance3D] = []
 var sap_beds: Dictionary = {}
 var sap_gates: Dictionary = {}
 
@@ -180,6 +182,7 @@ func build() -> void:
 	_build_river()
 	_build_barriers()
 	side = SideProps.build(self)
+	_merge_moving()
 	ForestDressing.build(self)
 	_batch.commit(self)
 	_blooms = Node3D.new()
@@ -793,18 +796,13 @@ func _add_cliff_rock(at: Vector3, size: float) -> void:
 	_put(PropFactory.crag(_rng.randi() % 2), at + Vector3(0, -0.15, 0), _cliff_scale(size), _vary(CRAG_TINT, 0.05), _rng.randf() * TAU)
 
 
-## Como _add_cliff_rock, pero un nodo suelto (para poder esconderlo). El material del
+## Como _add_cliff_rock, pero en un lote aparte, para poder esconderla. El material del
 ## decorado ya se ve a través si tapa al héroe y se apaga con la Penumbra.
-func _loose_cliff_rock(at: Vector3, size: float) -> MeshInstance3D:
-	var rock := MeshInstance3D.new()
-	rock.mesh = PropFactory.crag(_rng.randi() % 2)
+func _loose_cliff_rock(batch: MeshBatcher, at: Vector3, size: float) -> void:
+	var mesh := PropFactory.crag(_rng.randi() % 2)
 	_rng.randf()  # el tono de antes: que las tiradas de después no cambien.
-	rock.material_override = tint_material(ToonMaterials.Sway.NONE, true)
-	rock.position = at + Vector3(0, -0.15, 0)
-	rock.scale = _cliff_scale(size)
-	rock.rotation.y = _rng.randf() * TAU
-	add_child(rock)
-	return rock
+	var basis := Basis(Vector3.UP, _rng.randf() * TAU) * Basis.from_scale(_cliff_scale(size))
+	batch.add(mesh, tint_material(ToonMaterials.Sway.NONE, true), Transform3D(basis, at + Vector3(0, -0.15, 0)))
 
 
 func _cliff_scale(size: float) -> Vector3:
@@ -858,6 +856,11 @@ static func _fall_sheet(width: float, height: float) -> ArrayMesh:
 
 func _build_waterfall() -> void:
 	var fall := RegionOne.WATERFALL
+	# Las dos peñas que tapan la gruta se esconden a la vez: una malla (v1.0.1).
+	var occluders := MeshBatcher.new()
+	occluders.bake_cell = ForestDressing.WHOLE
+	occluders.shadow_cell = ForestDressing.WHOLE
+	occluders.material_added = _batch.material_added
 	# Acantilado de la cascada, más alto, con el salto de agua en medio.
 	for side: float in [-1.0, 1.0]:
 		for k in 3:
@@ -868,7 +871,7 @@ func _build_waterfall() -> void:
 				_add_cliff_rock(rock_at + Vector3(2.4, 0, -1.4), 2.2)
 			elif side > 0.0 and k == 1:
 				# Ésta tapa el fondo del hueco desde la cámara: se quita con el héroe dentro.
-				_grotto_occluders.append(_loose_cliff_rock(rock_at, 3.2 - k * 0.3))
+				_loose_cliff_rock(occluders, rock_at, 3.2 - k * 0.3)
 			elif side < 0.0 and k == 2:
 				# v1.0.1: tapaba media escalera del molinero (y al héroe en ella).
 				_add_cliff_rock(rock_at + Vector3(0.7, 0, 0.3), 1.5)
@@ -932,10 +935,14 @@ func _build_waterfall() -> void:
 	var hollow := RegionOne.FALL_HOLLOW
 	for side: float in [-1.0, 1.0]:
 		if side > 0.0:
-			_grotto_occluders.append(_loose_cliff_rock(hollow + Vector3(side * 4.8, 0, 0.2), 2.0))
+			_loose_cliff_rock(occluders, hollow + Vector3(side * 4.8, 0, 0.2), 2.0)
 		else:
 			_add_cliff_rock(hollow + Vector3(side * 4.8, 0, 0.2), 1.8)
 		_collider(hollow + Vector3(side * 4.6, 0, 0.6), Vector3(1.6, 3, 2.6))
+	_grotto_occluders = Node3D.new()
+	_grotto_occluders.name = "GrottoOccluders"
+	add_child(_grotto_occluders)
+	occluders.commit(_grotto_occluders)
 	_curtain_shapes.append(_collider(hollow + Vector3(0, 0, 1.4), Vector3(8.0, 3, 0.6)))
 	_build_grotto()
 	# Canal de piedra: fuente (al pie del acantilado, al este) → 3 compuertas → rueda.
@@ -1014,11 +1021,10 @@ func _build_waterfall() -> void:
 		lever.position = lever_at
 		add_child(lever)
 		levers.append(lever)
-	# v1.0.1: las tres losas en un lote y las tres palancas en otro (MovingLot): 6 llamadas en vez de 18.
 	var slab := BoxMesh.new()
 	slab.size = Vector3(1.3, 0.9, 0.22)
-	add_child(MovingLot.create(slab, ToonMaterials.toon(STONE.darkened(0.1), 0.25, true), _gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0))))
-	add_child(MovingLot.create(PropFactory.trunk(), ToonMaterials.toon(DEAD_WOOD, 0.25, true), _lever_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0))))
+	add_moving(slab, STONE.darkened(0.1), _gates, Transform3D(Basis.IDENTITY, Vector3(0, 0.45, 0)))
+	add_moving(PropFactory.trunk(), DEAD_WOOD, _lever_arms, Transform3D(Basis.from_scale(Vector3(0.08, 1.0, 0.08)), Vector3(0, 0.45, 0)))
 	# Rueda del molino viejo.
 	_wheel = Node3D.new()
 	_wheel.position = wheel_at + Vector3(0, 1.2, 0)
@@ -1048,6 +1054,28 @@ func _build_waterfall() -> void:
 	ModelMerger.merge(pieces)
 	_dim_tree(_wheel)
 	_add_obstacle(wheel_at, 1.2)
+
+
+## Una pieza igual en cada nodo de `pivots`, que la mueve: las compuertas y palancas de la
+## cascada y del canal viejo. `local`: dónde va respecto a su nodo.
+func add_moving(mesh: Mesh, color: Color, pivots: Array[Node3D], local: Transform3D) -> void:
+	for pivot in pivots:
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.material_override = ToonMaterials.toon(color, 0.25, true)
+		part.transform = local
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pivot.add_child(part)
+		_moving.append(part)
+
+
+## v1.0.1: todas ellas en una malla con un hueso por nodo. Sueltas eran 42 llamadas contando
+## contorno y sombra; en cuatro lotes, 12; así son 3.
+func _merge_moving() -> void:
+	for mesh in ModelMerger.whole(self, _moving):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mesh.lod_bias = 1.0
+	_moving.clear()
 
 
 func _collider(center: Vector3, size: Vector3) -> CollisionShape3D:
@@ -1474,8 +1502,7 @@ func _fade_grotto(hero: Vector3, delta: float) -> void:
 		return
 	_grotto_fade = move_toward(_grotto_fade, goal, delta * 3.0)
 	_tint_curtain()
-	for rock in _grotto_occluders:
-		rock.visible = _grotto_fade < 0.5
+	_grotto_occluders.visible = _grotto_fade < 0.5
 
 
 func _tint_curtain() -> void:

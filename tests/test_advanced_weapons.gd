@@ -237,5 +237,11 @@ func test_procedural_weapon_pieces_are_merged() -> void:
 	assert_eq(model._blade_parts.size(), 2, "una hoja fundida por daga")
 	for blade in model._blade_parts:
 		assert_true(blade.material_override != null and blade.material_override == model._blade_parts[0].material_override, "las hojas comparten el material de la calidad")
-	assert_true(model._weapon_meshes.size() <= 6, "las dagas ya no son 8 piezas sueltas (%d)" % model._weapon_meshes.size())
+	assert_eq(model._weapon_meshes.size(), 2, "v1.0.1: cada daga, una sola malla")
+	var glow: PackedByteArray = model._blade_parts[0].mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM1]
+	var quality := WeaponQuality.color(G.EPIC)
+	var lit := false
+	for i in range(0, glow.size(), 4):
+		lit = lit or (glow[i] == quality.r8 and glow[i + 1] == quality.g8 and glow[i + 2] == quality.b8)
+	assert_true(lit, "la hoja guarda el color de la calidad en sus vértices")
 	model.free()

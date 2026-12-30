@@ -100,7 +100,11 @@ func test_natural_terrace_is_a_mound_not_a_box() -> void:
 	var box := mound.get_aabb()
 	# El talud sale más allá del llano (no es un bloque de paredes rectas).
 	assert_true(box.size.x > 4.0 + 0.6 and box.size.z > 4.0 + 0.6, "el talud ensancha la base (%s)" % box.size)
-	assert_true(node.get_node_or_null("Dressing") != null, "piedras y matas en el borde")
+	# v1.0.1: talud, peldaños y piedras, en una malla con contorno por pieza; las muchas
+	# plantas de una loma de tierra, aparte y sin él; la sombra, en la suya.
+	assert_eq(node.find_children("*", "MeshInstance3D", true, false).size(), 3, "la loma, sus plantas y su sombra")
+	assert_eq(mound.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	assert_true(mound.mesh.surface_get_arrays(0)[Mesh.ARRAY_CUSTOM0] != null, "cada pieza guarda la dirección de su contorno")
 	assert_true(node.get_node_or_null("Plants") != null, "hierba y flores")
 	holder.free()
 	Ground.reset()
@@ -251,3 +255,20 @@ func test_hill_top_wears_the_ground_material() -> void:
 	assert_true(TerraceBuilder.build(holder, hill, TerraceBuilder.EARTH).get_node_or_null("Turf") == null, "sin material, como antes (cueva)")
 	holder.free()
 	Ground.reset()
+
+
+## v1.0.1: una parte de `painted` puede ir sin contorno dentro de una malla que lo lleva.
+func test_painted_part_can_skip_the_outline() -> void:
+	var mesh := PropFactory.painted([
+		[PropFactory.box(), Transform3D.IDENTITY, Color.WHITE],
+		[PropFactory.box(), Transform3D(Basis.IDENTITY, Vector3(3, 0, 0)), Color.WHITE, false],
+	], false, true)
+	var arrays := mesh.surface_get_arrays(0)
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var directions: PackedFloat32Array = arrays[Mesh.ARRAY_CUSTOM0]
+	for i in vertices.size():
+		var direction := Vector3(directions[i * 4], directions[i * 4 + 1], directions[i * 4 + 2])
+		if vertices[i].x > 1.5:
+			assert_true(direction.is_zero_approx(), "la segunda, sin contorno")
+		else:
+			assert_true(direction.dot(vertices[i]) > 0.0, "la primera, hacia fuera")
