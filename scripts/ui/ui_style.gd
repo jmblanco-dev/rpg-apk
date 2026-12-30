@@ -145,11 +145,20 @@ static func bar(canvas, rect: Rect2, fill: Color, ratio: float, trail_ratio: flo
 static func round_button(canvas, center: Vector2, radius: float, color: Color, pressed: float = 0.0) -> void:
 	var drop := 6.0 * (1.0 - pressed)
 	var c := center + Vector2(0, 6.0 - drop)
-	canvas.draw_circle(c + Vector2(0, drop), radius + 4.0, Color(INK, 0.4))
+	# Sombra en dos capas, tinta y el canto oscuro que da el grosor.
+	canvas.draw_circle(c + Vector2(0, drop + 4.0), radius + 6.0, Color(INK, 0.16))
+	canvas.draw_circle(c + Vector2(0, drop), radius + 4.0, Color(INK, 0.42))
 	canvas.draw_circle(c, radius + 4.0, INK)
-	canvas.draw_circle(c, radius, color.darkened(0.22))
-	canvas.draw_circle(c - Vector2(0, radius * 0.1), radius * 0.92, color)
-	_ellipse(canvas, c - Vector2(0, radius * 0.5), Vector2(radius * 0.55, radius * 0.22), Color(1, 1, 1, 0.38))
+	canvas.draw_circle(c, radius, color.darkened(0.4))
+	# Cara abombada (v1.0.1): tres tonos de abajo arriba en vez de un color plano.
+	var face := c - Vector2(0, radius * 0.1)
+	canvas.draw_circle(face, radius * 0.93, color.darkened(0.14))
+	canvas.draw_circle(face - Vector2(0, radius * 0.05), radius * 0.86, color)
+	canvas.draw_circle(face - Vector2(0, radius * 0.16), radius * 0.68, color.lightened(0.1))
+	# Bisel: un filo claro arriba y un aro fino que recorta la cara.
+	canvas.draw_arc(face, radius * 0.93, 0.0, TAU, 48, Color(INK, 0.22), maxf(1.5, radius * 0.035), true)
+	canvas.draw_arc(face, radius * 0.84, PI * 1.14, PI * 1.86, 24, Color(1, 1, 1, 0.5), maxf(2.0, radius * 0.06), true)
+	_ellipse(canvas, face + Vector2(-radius * 0.36, -radius * 0.5), Vector2(radius * 0.15, radius * 0.085), Color(1, 1, 1, 0.55))
 
 
 static func _ellipse(canvas, center: Vector2, radii: Vector2, color: Color) -> void:
@@ -266,6 +275,46 @@ static func _top_box(color: Color, radius: int) -> StyleBoxFlat:
 		style.anti_aliasing = true
 		_keep_box(key, style)
 	return _boxes[key]
+
+
+## Control segmentado (v1.0.1): pista hundida y un pulgar de color que se desliza hasta el
+## segmento elegido. `at` es la posición del pulgar en segmentos (2.0 = el tercero; con
+## decimales mientras se desliza). Devuelve el rectángulo del pulgar. Los rótulos los pone
+## quien llama, con `segment_rect`.
+static func segmented(canvas, rect: Rect2, count: int, at: float, color: Color) -> Rect2:
+	var radius := int(rect.size.y * 0.5)
+	# Pista: hueco oscuro con sombra dentro arriba y un filo de luz abajo.
+	canvas.draw_style_box(box(Color(1, 1, 1, 0.1), radius), Rect2(rect.position + Vector2(0, 2), rect.size))
+	canvas.draw_style_box(box(INK, radius), rect)
+	canvas.draw_style_box(box(Color(0.075, 0.06, 0.15), radius - 2), rect.grow(-2.0))
+	canvas.draw_style_box(_top_box(Color(0.045, 0.035, 0.1), radius - 2), Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4.0, rect.size.y * 0.5)))
+	# Pulgar: halo, canto oscuro, cara con degradado y un filo claro arriba.
+	var width := rect.size.x / count
+	var thumb := Rect2(rect.position + Vector2(width * at, 0), Vector2(width, rect.size.y)).grow(-5.0)
+	var thumb_radius := int(thumb.size.y * 0.5)
+	canvas.draw_style_box(box(Color(color, 0.2), thumb_radius + 5), thumb.grow(5.0))
+	canvas.draw_style_box(box(color.darkened(0.45), thumb_radius), Rect2(thumb.position + Vector2(0, 3), thumb.size))
+	canvas.draw_style_box(box(color.darkened(0.08), thumb_radius), thumb)
+	canvas.draw_style_box(_top_box(color.lightened(0.22), thumb_radius), Rect2(thumb.position, Vector2(thumb.size.x, thumb.size.y * 0.55)))
+	canvas.draw_style_box(box(color.lightened(0.12), thumb_radius - 3), Rect2(thumb.position + Vector2(3, thumb.size.y * 0.3), Vector2(thumb.size.x - 6.0, thumb.size.y * 0.5)))
+	canvas.draw_style_box(box(Color(1, 1, 1, 0.55), 2), Rect2(thumb.position + Vector2(thumb_radius * 0.7, 3), Vector2(thumb.size.x - thumb_radius * 1.4, 2.5)))
+	return thumb
+
+
+static func segment_rect(rect: Rect2, count: int, index: int) -> Rect2:
+	var width := rect.size.x / count
+	return Rect2(rect.position + Vector2(width * index, 0), Vector2(width, rect.size.y))
+
+
+## Texto oscuro sobre una cara clara (el pulgar de un control segmentado): sin contorno,
+## con un filo de luz debajo que lo graba.
+const ON_LIGHT := Color(0.24, 0.13, 0.06)
+
+
+static func text_on_light(canvas, position: Vector2, value: String, size: int, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1.0, color: Color = ON_LIGHT) -> void:
+	var f := font()
+	canvas.draw_string(f, position + Vector2(0, 1.5), value, align, width, size, Color(1, 1, 1, 0.4))
+	canvas.draw_string(f, position, value, align, width, size, color)
 
 
 ## Píldora oscura con icono y número (puntos, monedas…).

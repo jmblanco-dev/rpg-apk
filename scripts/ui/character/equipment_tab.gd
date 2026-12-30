@@ -599,15 +599,14 @@ func _refresh_materials_selection() -> void:
 ## Control segmentado de las secciones de la mochila.
 func _draw_views() -> void:
 	var rect := Rect2(Vector2.ZERO, _views.size)
-	var radius := int(rect.size.y * 0.5)
-	_views.draw_style_box(UiStyle.box(Color(0.07, 0.05, 0.13), radius, UiStyle.INK, 3), rect)
-	var width := rect.size.x / VIEW_TITLES.size()
+	var count := VIEW_TITLES.size()
+	UiStyle.segmented(_views, rect, count, float(bag_view), Color(0.4, 0.75, 1.0))
 	for view: BagView in VIEW_TITLES:
-		var segment := Rect2(Vector2(width * view, 0), Vector2(width, rect.size.y)).grow(-4.0)
-		var active := view == bag_view
-		if active:
-			UiStyle.card(_views, segment, Color(0.4, 0.75, 1.0), int(segment.size.y * 0.5), Color.TRANSPARENT, true)
-		UiStyle.text(_views, Vector2(segment.position.x, segment.get_center().y + 7), VIEW_TITLES[view], 18, Color.WHITE if active else Color(0.7, 0.68, 0.82), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 6 if active else 4)
+		var segment := UiStyle.segment_rect(rect, count, view)
+		if view == bag_view:
+			UiStyle.text_on_light(_views, Vector2(segment.position.x, segment.get_center().y + 7), VIEW_TITLES[view], 18, HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, Color(0.06, 0.16, 0.3))
+		else:
+			UiStyle.text(_views, Vector2(segment.position.x, segment.get_center().y + 7), VIEW_TITLES[view], 18, Color(0.8, 0.78, 0.92), HORIZONTAL_ALIGNMENT_CENTER, segment.size.x, 5)
 
 
 func _on_views_input(event: InputEvent) -> void:

@@ -22,7 +22,10 @@ var _progression: CharacterProgression
 var _tab: Tab = Tab.HERO
 var _tabs: Control
 var _pill: Control
-var _level_label: Label
+var _identity: Control
+## Dónde está el pulgar de las pestañas, en segmentos: se desliza hasta la elegida.
+var _thumb_at := 0.0
+var _thumb_tween: Tween
 
 
 func _init() -> void:
@@ -58,7 +61,17 @@ func show_tab(tab: Tab) -> void:
 	if not is_tab_open(_progression, tab):
 		Sfx.play(Sfx.SKILL_FAIL)
 		return
+	var slide := _tabs.is_visible_in_tree() and _tab != tab and modulate.a >= 1.0
 	_tab = tab
+	if _thumb_tween:
+		_thumb_tween.kill()
+	if slide:
+		_thumb_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_thumb_tween.tween_method(func(value: float) -> void:
+			_thumb_at = value
+			_tabs.queue_redraw(), _thumb_at, float(tab), 0.18)
+	else:
+		_thumb_at = float(tab)
 	hero_tab.visible = tab == Tab.HERO
 	talents_tab.visible = tab == Tab.TALENTS
 	equipment_tab.visible = tab == Tab.EQUIPMENT
@@ -80,7 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh_header() -> void:
 	_tabs.queue_redraw()
 	_pill.queue_redraw()
-	_level_label.text = "Nivel %d" % _progression.profile.level
+	_identity.queue_redraw()
 
 
 func _tab_has_points(tab: Tab) -> bool:
@@ -118,33 +131,53 @@ func _build() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 14)
 	column.add_child(header)
-	var identity := VBoxContainer.new()
-	identity.custom_minimum_size.x = 200
-	identity.add_theme_constant_override("separation", -4)
-	header.add_child(identity)
-	identity.add_child(UiStyle.make_label(_progression.profile.display_name, 26, Color.WHITE, 9))
-	_level_label = UiStyle.make_label("", 15, UiStyle.GOLD, 5)
-	identity.add_child(_level_label)
+	_identity = Control.new()
+	_identity.custom_minimum_size = Vector2(210, 58)
+	_identity.draw.connect(_draw_identity)
+	header.add_child(_identity)
 
 	var tabs_holder := CenterContainer.new()
 	tabs_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(tabs_holder)
 	_tabs = Control.new()
-	_tabs.custom_minimum_size = Vector2(620, 54)
+	_tabs.custom_minimum_size = Vector2(640, 58)
 	_tabs.mouse_filter = Control.MOUSE_FILTER_STOP
 	_tabs.draw.connect(_draw_tabs)
 	_tabs.gui_input.connect(_on_tabs_input)
 	tabs_holder.add_child(_tabs)
 
 	_pill = Control.new()
-	_pill.custom_minimum_size = Vector2(236, 50)
+	_pill.custom_minimum_size = Vector2(226, 50)
 	_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_pill.draw.connect(_draw_pill)
 	header.add_child(_pill)
-	var close_button := UiStyle.make_button("✕", Color(0.86, 0.33, 0.38), Vector2(58, 54), 24)
-	UiStyle.tighten_button(close_button)
+	var close_button := Button.new()
+	close_button.flat = true
+	close_button.focus_mode = Control.FOCUS_NONE
+	close_button.custom_minimum_size = Vector2(58, 58)
+	close_button.draw.connect(func() -> void:
+		var center := close_button.size * 0.5 - Vector2(0, 3)
+		var down := 1.0 if close_button.button_pressed else 0.0
+		UiStyle.round_button(close_button, center, 22.0, Color(0.92, 0.36, 0.42), down)
+		var at := center + Vector2(0, 6.0 * down - 2.0)
+		for side: float in [-1.0, 1.0]:
+			UiStyle.icon_line(close_button, PackedVector2Array([at + Vector2(-8, -8 * side), at + Vector2(8, 8 * side)]), Color.WHITE, 4.5))
+	close_button.button_down.connect(close_button.queue_redraw)
 	close_button.pressed.connect(close)
 	header.add_child(close_button)
+
+	# Filo bajo la cabecera: la separa del contenido sin otra caja.
+	var rule := Control.new()
+	rule.custom_minimum_size.y = 3
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.draw.connect(func() -> void:
+		var half := rule.size.x * 0.5
+		for i in 12:
+			var t := i / 12.0
+			var alpha := 0.55 * (1.0 - t) * (1.0 - t)
+			rule.draw_rect(Rect2(half + half * t, 1, half / 12.0 + 1.0, 1.5), Color(UiStyle.GOLD, alpha))
+			rule.draw_rect(Rect2(half - half * t - half / 12.0, 1, half / 12.0 + 1.0, 1.5), Color(UiStyle.GOLD, alpha)))
+	column.add_child(rule)
 
 	var body := Control.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -162,33 +195,55 @@ func _build() -> void:
 	sets_tab.setup(_progression)
 
 
-## Control segmentado: pista oscura y segmento activo dorado.
+## Medallón de nivel con el aro de experiencia, nombre y cuánto falta para subir.
+func _draw_identity() -> void:
+	var experience := _progression.experience
+	var center := Vector2(29, _identity.size.y * 0.5)
+	_identity.draw_circle(center + Vector2(0, 3), 28.0, Color(UiStyle.INK, 0.45))
+	_identity.draw_circle(center, 28.0, UiStyle.INK)
+	_identity.draw_circle(center, 24.5, Color(0.2, 0.16, 0.34))
+	_identity.draw_arc(center, 24.5, 0.0, TAU, 40, Color(0.09, 0.07, 0.16), 5.0, true)
+	var ratio := 1.0 if experience.is_max_level() else experience.get_progress()
+	if ratio > 0.005:
+		_identity.draw_arc(center, 24.5, -PI * 0.5, -PI * 0.5 + TAU * ratio, 40, UiStyle.GOLD, 5.0, true)
+	UiStyle.text(_identity, center + Vector2(-30, 8), str(_progression.profile.level), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60, 7)
+	var room := _identity.size.x - 66.0
+	UiStyle.text_fit(_identity, Vector2(66, 25), _progression.profile.display_name, 24, 16, room, Color.WHITE, 8)
+	var detail := "Nivel máximo" if experience.is_max_level() else "Nivel %d · %d %%" % [_progression.profile.level, roundi(ratio * 100.0)]
+	UiStyle.text(_identity, Vector2(66, 46), detail, 14, UiStyle.GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+
+
+## Pestañas: control segmentado con un pulgar dorado que se desliza hasta la elegida. La
+## elegida va con el texto oscuro grabado; las demás, en lavanda; la cerrada, con candado.
 func _draw_tabs() -> void:
 	var rect := Rect2(Vector2.ZERO, _tabs.size)
-	var radius := int(rect.size.y * 0.5)
-	_tabs.draw_style_box(UiStyle.box(Color(UiStyle.INK, 0.4), radius), Rect2(rect.position + Vector2(0, 3), rect.size))
-	_tabs.draw_style_box(UiStyle.box(Color(0.07, 0.05, 0.13), radius, UiStyle.INK, 3), rect)
-	var width := rect.size.x / TAB_TITLES.size()
+	var count := TAB_TITLES.size()
+	UiStyle.segmented(_tabs, rect, count, _thumb_at, UiStyle.GOLD)
 	for tab: Tab in TAB_TITLES:
-		var segment := Rect2(Vector2(width * tab, 0), Vector2(width, rect.size.y)).grow(-5.0)
+		var segment := UiStyle.segment_rect(rect, count, tab)
+		var middle := segment.get_center()
 		var active := tab == _tab
-		if active:
-			UiStyle.card(_tabs, segment, UiStyle.GOLD, int(segment.size.y * 0.5), Color.TRANSPARENT, true)
 		var open := is_tab_open(_progression, tab)
 		# Icono + nombre, centrados juntos en el segmento.
 		var title: String = TAB_TITLES[tab]
-		var text_width := UiStyle.font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-		var left := segment.get_center().x - (text_width + 30.0) * 0.5
-		var tint := Color.WHITE if active else (Color(0.7, 0.68, 0.82) if open else Color(0.42, 0.4, 0.52))
-		if open:
-			UiIcons.draw(_tabs, TAB_ICONS[tab], Vector2(left + 10.0, segment.get_center().y), 10.0, UiStyle.GOLD.lightened(0.4) if active else Color(0.62, 0.58, 0.76))
+		var left := middle.x - (UiStyle.text_width(title, 21) + 32.0) * 0.5
+		if not open:
+			UiIcons.padlock(_tabs, Vector2(left + 10.0, middle.y), 9.0, Color(0.5, 0.47, 0.62))
+			UiStyle.text(_tabs, Vector2(left + 32.0, middle.y + 8), title, 21, Color(0.44, 0.42, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+		elif active:
+			UiIcons.draw(_tabs, TAB_ICONS[tab], Vector2(left + 10.0, middle.y), 11.0, UiStyle.ON_LIGHT)
+			UiStyle.text_on_light(_tabs, Vector2(left + 32.0, middle.y + 8), title, 21)
 		else:
-			UiIcons.padlock(_tabs, Vector2(left + 10.0, segment.get_center().y), 9.0, Color(0.55, 0.52, 0.66))
-		UiStyle.text(_tabs, Vector2(left + 30.0, segment.get_center().y + 8), title, 21, tint, HORIZONTAL_ALIGNMENT_LEFT, -1, 7 if active else 5)
+			UiIcons.draw(_tabs, TAB_ICONS[tab], Vector2(left + 10.0, middle.y), 10.0, Color(0.66, 0.62, 0.84))
+			UiStyle.text(_tabs, Vector2(left + 32.0, middle.y + 8), title, 21, Color(0.8, 0.78, 0.92), HORIZONTAL_ALIGNMENT_LEFT, -1, 5)
+		# Separador fino entre dos pestañas sin elegir.
+		if tab > 0 and not active and tab - 1 != _tab:
+			_tabs.draw_rect(Rect2(segment.position.x - 1.0, rect.size.y * 0.3, 2.0, rect.size.y * 0.4), Color(1, 1, 1, 0.08))
 		if _tab_has_points(tab):
-			var dot := Vector2(segment.end.x - 14, segment.position.y + 12)
-			_tabs.draw_circle(dot, 8, UiStyle.INK)
-			_tabs.draw_circle(dot, 5.5, Color(1.0, 0.32, 0.3))
+			var dot := Vector2(segment.end.x - 18, segment.position.y + 13)
+			_tabs.draw_circle(dot, 8.5, UiStyle.INK)
+			_tabs.draw_circle(dot, 6.0, Color(1.0, 0.34, 0.32))
+			_tabs.draw_circle(dot - Vector2(1.5, 1.8), 2.0, Color(1, 1, 1, 0.75))
 
 
 ## Rectángulo en pantalla de una pestaña (para las guías, que la resaltan).

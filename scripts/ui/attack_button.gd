@@ -89,9 +89,13 @@ func _draw() -> void:
 func _draw_batched() -> void:
 	var center := get_center()
 	var r := radius * (1.0 - 0.05 * _press_anim)
-	UiStyle.round_button(_batch, center, r, color, _press_anim)
 	var face := center + Vector2(0, 6.0 * _press_anim)
-	UiIcons.weapon_glyph(_batch, style, face, 1.45)
+	# Doble aro: el botón principal del HUD (v1.0.1).
+	_batch.draw_arc(face, r + 7.0, 0.0, TAU, 64, UiStyle.INK, 10.0, true)
+	_batch.draw_arc(face, r + 7.0, 0.0, TAU, 64, color.darkened(0.35), 6.0, true)
+	_batch.draw_arc(face, r + 8.0, PI * 1.05, PI * 1.95, 32, color.lightened(0.35), 2.5, true)
+	UiStyle.round_button(_batch, center, r, color, _press_anim)
+	SkillIcons.weapon(_batch, style, face - Vector2(0, r * 0.07), r * 1.02, color)
 	if _press_anim > 0.0:
 		_batch.draw_arc(face, r + 8.0 + 12.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.7), 5.0, true)
 

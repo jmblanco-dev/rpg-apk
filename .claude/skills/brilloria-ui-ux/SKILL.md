@@ -21,6 +21,8 @@ No hay temas `.tres` ni texturas de interfaz. Lo que ya existe:
 | Fuente, etiquetas, botones, cajas, barras, tarjetas, marcos y títulos de ventana | `UiStyle` (`make_label`, `make_button`, `panel_box`, `card`, `bar`, `ornate_panel`, `window_title`, `section_title`…) |
 | Aros dorados, placas, remaches, estrella de objetivo | `HudArt` |
 | Iconos de atributos, estadísticas, talentos y sendas | `UiIcons` (vectoriales) |
+| Icono de una habilidad, del arma en el botón de ataque, de rodar | `SkillIcons` (uno por habilidad; hoja: `tools/preview/skill_icons_sheet.gd`) |
+| Pestañas o un selector de dos o más opciones | `UiStyle.segmented` + `segment_rect`; el rótulo elegido, con `text_on_light` |
 | Icono de un objeto | `ItemIcon`; los de arma son PNG sacados del modelo (brilloria-art) |
 | Color de la calidad de una pieza | `WeaponQuality`, el mismo en todo el juego |
 

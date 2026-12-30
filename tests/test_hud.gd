@@ -104,6 +104,36 @@ func test_long_objective_wraps_instead_of_cutting() -> void:
 	tracker.free()
 
 
+# --- Iconos de acción (v1.0.1) ---------------------------------------------------------
+
+func test_every_skill_has_its_own_icon() -> void:
+	var seen := {}
+	for file in DirAccess.get_files_at("res://resources/weapons"):
+		var weapon := load("res://resources/weapons/" + file.trim_suffix(".remap")) as WeaponData
+		if weapon == null:
+			continue
+		for skill: WeaponSkill in [weapon.skill, weapon.ultimate]:
+			if skill:
+				seen[skill.display_name] = SkillIcons.key(skill)
+	for skill: WeaponSkill in SkillCatalog.get_default().skills:
+		seen[skill.display_name] = SkillIcons.key(skill)
+	assert_true(seen.size() >= 25, "las habilidades de las armas y las del catálogo")
+	var used := {}
+	for title: String in seen:
+		var key: StringName = seen[title]
+		assert_true(key in SkillIcons.GLYPHS, "%s tiene dibujo" % title)
+		assert_false(used.has(key), "%s no comparte dibujo con %s" % [title, used.get(key, "")])
+		used[key] = title
+	# Cada dibujo sale entero por CanvasBatch (una llamada de dibujo por botón).
+	var item := Control.new()
+	var batch := CanvasBatch.new(item)
+	for key: StringName in SkillIcons.GLYPHS:
+		batch.begin()
+		SkillIcons.glyph(batch, key, Vector2(100, 100), 50.0, Color.ORANGE)
+		assert_true(batch.pending_triangles() > 20, "%s dibuja algo" % key)
+	item.free()
+
+
 # --- CanvasBatch: las figuras del HUD en un solo lote ----------------------------------
 
 func test_canvas_batch_collects_shapes_into_one_batch() -> void:

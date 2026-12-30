@@ -44,6 +44,7 @@ los enemigos heridos y la flecha del objetivo), que ocupan la pantalla entera.
 | `ApothecaryScreen` | `ui/forge/apothecary_screen.gd` | Botica de la Plaza, la atiende Malva (pausa): comprar pociones (+1, «Llenar todo») y las mejoras Potencia, Capacidad y Destilado con oro. | `PotionBelt`, `Wallet` |
 | `HudBanner` | `ui/hud/hud_banner.gd` | Avisos breves y la cinta de subida de nivel. | `Hud` |
 | Joystick, ataque, rodar, habilidades | `ui/touch_joystick.gd`, `attack_button.gd`, `dodge_button.gd`, `skill_button.gd` | Sin cambios de comportamiento. Ahora miden el toque con `make_input_local()` porque el marco no empieza en (0, 0). | `Player`, `PlayerSkill`, `PlayerDodge` |
+| Iconos de acción | `ui/skill_icons.gd` | (v1.0.1) Un dibujo propio por habilidad (25), por arma en el botón de ataque, y para rodar y parpadear: formas rellenas a dos tonos con contorno de tinta, teñidas del color de la habilidad. La clave es el `id` de la habilidad o, en las iniciales, su script (`SkillIcons.key`). Una habilidad nueva añade su dibujo a `glyph()` y a `GLYPHS`; lo exige `test_every_skill_has_its_own_icon`. Hoja con todos: `tools/preview/skill_icons_sheet.gd`. | `SkillButton`, `AttackButton`, `DodgeButton` |
 
 ## Reglas
 

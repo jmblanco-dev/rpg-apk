@@ -92,39 +92,10 @@ func _draw_batched() -> void:
 	if _press_anim > 0.0:
 		_batch.draw_arc(face, r + 8.0 + 14.0 * (1.0 - _press_anim), 0.0, TAU, 48, Color(1, 1, 1, _press_anim * 0.8), 5.0, true)
 	var icon := Color(1, 1, 1, 1.0 if ready_ else 0.7)
-	var k := r / 62.0
-	if blink:
-		_draw_blink_icon(face, k, icon)
-		return
-	# Icono: doble chevrón con estela, blanco con contorno.
-	for i in 2:
-		var x := face.x + (-8.0 + i * 20.0) * k
-		UiStyle.icon_line(_batch, PackedVector2Array([Vector2(x - 9 * k, face.y - 17 * k), Vector2(x + 8 * k, face.y), Vector2(x - 9 * k, face.y + 17 * k)]), icon, 8.0 * k)
-	for i in 3:
-		var y := face.y + (-11.0 + i * 11.0) * k
-		var length := (10.0 - (i % 2) * 4.0) * k
-		UiStyle.icon_line(_batch, PackedVector2Array([Vector2(face.x - 38 * k, y), Vector2(face.x - 38 * k + length, y)]), Color(icon, icon.a * 0.85), 4.0 * k)
+	SkillIcons.glyph(_batch, &"blink" if blink else &"dodge", face - Vector2(0, r * 0.07), r * 1.12, color, icon.a)
 
 
 const BLINK_COLOR := Color(0.62, 0.45, 1.0)
-
-
-## Parpadeo: un rombo hueco que se queda atrás, una estela de puntos y el rombo lleno
-## donde reaparece.
-func _draw_blink_icon(face: Vector2, k: float, icon: Color) -> void:
-	var from := face + Vector2(-22, 10) * k
-	var to := face + Vector2(20, -10) * k
-	var ghost := PackedVector2Array([from + Vector2(0, -13) * k, from + Vector2(9, 0) * k, from + Vector2(0, 13) * k, from + Vector2(-9, 0) * k, from + Vector2(0, -13) * k])
-	UiStyle.icon_line(_batch, ghost, Color(icon, icon.a * 0.6), 4.0 * k)
-	for i in 3:
-		var at := from.lerp(to, 0.32 + i * 0.16)
-		_batch.draw_circle(at, (2.2 + i) * k, Color(icon, icon.a * (0.5 + 0.2 * i)))
-	var gem := PackedVector2Array([to + Vector2(0, -20) * k, to + Vector2(13, 0) * k, to + Vector2(0, 20) * k, to + Vector2(-13, 0) * k])
-	_batch.draw_colored_polygon(gem, Color(UiStyle.INK, icon.a))
-	var inner := PackedVector2Array()
-	for p in gem:
-		inner.append(to + (p - to) * 0.72)
-	_batch.draw_colored_polygon(inner, icon)
 
 
 ## Sólo se redibuja si cambió algo de lo que se pinta (cada redibujado vuelve a
