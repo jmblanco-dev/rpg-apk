@@ -32,6 +32,7 @@ const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL
 const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW, TIDE]
 const TIDE_HALF := 13.0
 const TIDE_ENTRY := Vector3(10.0, 0.0, 10.0)
+const TIDE_BOARD := Vector3(3.0, 0, 9.5)
 const TIDE_ALTAR := Vector3(10.0, 0.0, 3.5)
 const TEMPLE_FLOORS := 3
 

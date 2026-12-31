@@ -1323,6 +1323,24 @@ func _check_tide(from_main: Node) -> Node:
 	await _frames(4)
 	hud.dialogue.skip_all()
 	_check(play.tide != null and not play.running and tide.altar.enabled, "la torre espera con el pedestal encendido")
+	# El tablón de marcas: se abre, pausa, apunta un código pegado y se cierra.
+	hero.global_position = tide.board.global_position
+	await _frames(2)
+	tide.board.interact(hero)
+	await _frames(3)
+	var board: TideBoard = null
+	for node in hud.get_children():
+		if node is TideBoard:
+			board = node
+	_check(board != null and paused, "el tablón de marcas se abre y pausa el juego")
+	if board:
+		board.paste_code("no es un código")
+		var refused := board.status()
+		board.paste_code(TideTower.make_code("Ana", TideTower.week(), 17, 1100.0))
+		_check(refused == "Ese código no vale" and board.status() == "Marca de Ana apuntada" and TideTower.board(region.story).size() == 1, "pegar un código apunta la marca; uno malo se rechaza")
+		board.close_board()
+		await _frames(3)
+		_check(not paused and not is_instance_valid(board), "al cerrar el tablón sigue el juego")
 	hero.global_position = tide.altar.global_position
 	await _frames(2)
 	tide.altar.interact(hero)

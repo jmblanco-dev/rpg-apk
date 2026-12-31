@@ -1285,3 +1285,46 @@ func test_tide_tower_week() -> void:
 		assert_true(MaterialCatalog.get_default().find(reward[2]) != null and reward[2] != &"sylvaryn_scale", "el material del premio existe y no es del Draco")
 	assert_eq(TideTower.describe_reward({"gold": 200, "gems": 5, "materials": {}}), "200 de oro · 5 gemas", "el premio se escribe en una línea")
 
+
+## v1.6: compartir la marca de la torre por código, tablón y títulos.
+func test_tide_tower_sharing() -> void:
+	var monday := WeeklyBoss.WEEK * 100 - WeeklyBoss.MONDAY_SHIFT
+	var week := TideTower.week(monday)
+	var code := TideTower.make_code("  Ana María la del Río  ", week, 17, 1100.9)
+	assert_true(code.begins_with("MAREA-") and not " " in code and not "=" in code and not "+" in code and not "/" in code, "el código es una sola palabra que se puede pegar en un mensaje (%s)" % code)
+	var entry := TideTower.read_code("  %s \n" % code)
+	assert_true(entry.get("name") == "Ana María la d" and entry.get("week") == week and entry.get("floors") == 17 and entry.get("time") == 1100.0, "el código se lee de vuelta: nombre recortado, semana, pisos y tiempo")
+	assert_eq(TideTower.make_code("Ana", week, 0, 0.0), "", "sin pisos no hay código")
+	var broken := code.replace("-", "-x") if false else code.left(code.length() - 1) + ("0" if not code.ends_with("0") else "1")
+	for bad: String in ["", "hola", "MAREA-", "MAREA-abc", broken, code.substr(0, 12), TideTower.make_code("Ana", week, 18, 1100.0).left(20) + code.substr(20)]:
+		assert_true(TideTower.read_code(bad).is_empty(), "un código roto o cambiado no vale («%s»)" % bad)
+	var profile := CharacterProfile.create("Lia", CharacterProfile.Sex.FEMALE, "rogue")
+	var story := StoryProgress.new(profile)
+	assert_eq(TideTower.my_code(story, monday), "", "sin marca esta semana no hay código propio")
+	TideTower.record_week(story, 12, 734.0, monday)
+	assert_eq(TideTower.read_code(TideTower.my_code(story, monday)).get("name"), "Lia", "mi código lleva mi nombre")
+	assert_eq(TideTower.add_rival(story, code, monday), "", "se apunta la marca de un código")
+	assert_eq(TideTower.add_rival(story, TideTower.make_code("Kai", week, 9, 500.0), monday), "", "y otra")
+	assert_true(TideTower.add_rival(story, TideTower.make_code("Kai", week, 8, 100.0), monday) != "" and TideTower.rivals(story, monday).size() == 2, "una marca peor del mismo nombre no entra")
+	assert_true(TideTower.add_rival(story, TideTower.make_code("Kai", week, 12, 800.0), monday) == "" and TideTower.rivals(story, monday).size() == 2, "una mejor sustituye a la anterior")
+	assert_eq(TideTower.add_rival(story, TideTower.make_code("Leo", week - 1, 30, 900.0), monday), "Ese código es de otra semana", "un código de otra semana no entra")
+	assert_eq(TideTower.add_rival(story, "MAREA-zzz-000000", monday), "Ese código no vale", "ni uno inventado")
+	var names: Array = TideTower.board(story, monday).map(func(row: Dictionary) -> String: return row["name"])
+	assert_eq(str(names), str(["Ana María la d", "Lia", "Kai"]), "el tablón va de la mejor a la peor: a igualdad de pisos gana el tiempo")
+	assert_true(TideTower.board(story, monday)[1]["me"] and not TideTower.board(story, monday)[0]["me"], "y marca cuál es la tuya")
+	for k in TideTower.MAX_RIVALS + 3:
+		TideTower.add_rival(story, TideTower.make_code("Rival %d" % k, week, 3 + k, 100.0), monday)
+	assert_eq(TideTower.rivals(story, monday).size(), TideTower.MAX_RIVALS, "el tablón tiene tope")
+	assert_true(TideTower.board(story, monday + WeeklyBoss.WEEK).is_empty(), "la semana siguiente el tablón empieza vacío")
+	# El guardado pasa por JSON: los números vuelven como decimales.
+	story.set_flag(TideTower.RIVALS, JSON.parse_string(JSON.stringify(story.flag(TideTower.RIVALS))))
+	assert_eq(TideTower.board(story, monday).size(), TideTower.MAX_RIVALS + 1, "el tablón se lee igual tras guardar y cargar")
+	# Títulos.
+	var progression := CharacterProgression.create(profile)
+	assert_true(TideTower.claim_titles(progression, 9).is_empty(), "con nueve pisos no hay título")
+	assert_eq(str(TideTower.claim_titles(progression, 26)), str(["Rompeolas", "Quien remonta la Marea"]), "veintiséis pisos dan los dos primeros")
+	assert_true(TideTower.claim_titles(progression, 26).is_empty() and "Rompeolas" in GemRewards.earned_titles(progression), "cada título se gana una vez y queda en la lista")
+	assert_eq(str(TideTower.claim_titles(progression, 50)), str(["Señora de la Marea"]), "el último, con su forma femenina")
+	for id: StringName in TideTower.TITLE_FLOORS:
+		assert_true(GemRewards.TITLES.has(id) and GemRewards.gems_of(id) == 0, "el logro %s da título y no gemas" % id)
+

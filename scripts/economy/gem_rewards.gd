@@ -47,6 +47,10 @@ const ACHIEVEMENTS := {
 	&"r1_diary_50": ["Descubre la mitad del bosque", 0],
 	&"r1_diary_75": ["Descubre tres cuartos del bosque", 0],
 	&"r1_diary_100": ["Descubre todo el bosque", 0],
+	# v1.6: la Torre de la Marea (TideTower.TITLE_FLOORS). Sólo dan título.
+	&"tide_10": ["Supera 10 pisos de la Torre de la Marea en una subida", 0],
+	&"tide_25": ["Supera 25 pisos de la Torre de la Marea en una subida", 0],
+	&"tide_50": ["Supera 50 pisos de la Torre de la Marea en una subida", 0],
 }
 ## Cada esquirla de la región 1 es un logro pequeño («Esquirla: …», RegionOne.SHARD_GEMS).
 const SHARD_PREFIX := "Esquirla: "
@@ -63,6 +67,9 @@ const TITLES := {
 	&"r1_dusk_trial": "Vencedor de la Penumbra",
 	&"r1_diary_100": "Corazón del bosque",
 	&"boss_sylvaryn": "Domador de musgo",
+	&"tide_10": "Rompeolas",
+	&"tide_25": "Quien remonta la Marea",
+	&"tide_50": "Señor de la Marea",
 }
 ## v1.0: forma femenina de los títulos que cambian (los demás valen para todos).
 const TITLES_FEMALE := {
@@ -74,6 +81,7 @@ const TITLES_FEMALE := {
 	&"r1_barrow": "Portadora de la llama",
 	&"r1_dusk_trial": "Vencedora de la Penumbra",
 	&"boss_sylvaryn": "Domadora de musgo",
+	&"tide_50": "Señora de la Marea",
 }
 
 

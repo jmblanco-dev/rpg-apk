@@ -577,7 +577,7 @@ una se ve una vez por partida (marca `scene:<id>` de la historia). Están en `Re
 Para fotografiarlas: `capture_place.gd -- <lugar> x,z nombre --scene gate|fig|stag|sentinel --at S`.
 
 
-## Torre de la Marea (v1.4 fase 1, v1.5 fase 2)
+## Torre de la Marea (v1.4 fase 1, v1.5 fase 2, v1.6 fase 3)
 
 Modo de reto para después del capítulo, fuera de la economía de la región: aquí los enemigos
 no dan experiencia ni botín y caer no cuesta nada. Se entra por un portal de la Plaza
@@ -616,4 +616,11 @@ no dan experiencia ni botín y caer no cuesta nada. Se entra por un portal de la
   | 25 | 600 | 5 | 3 fragmentos comodín |
 
   Tope semanal: 2 000 de oro y 25 gemas. Se cobran al acabar la subida.
-- Pendiente (fase 3): compartir la marca por código y títulos.
+- **Compartir** (fase 3): no hay servidor. En la sala hay un tablón de marcas
+  (`RegionOne.TIDE_BOARD`, `TideBoard`): tu marca de la semana sale como un código
+  («MAREA-…», con semana, pisos, tiempo y nombre) que se copia al portapapeles; al pegar el
+  de otro, su marca entra en tu tablón de esa semana (hasta 20; un nombre, una marca; los
+  de otra semana se rechazan). El código lleva una comprobación contra errores de copia, no
+  contra trampas: sin servidor no se puede impedir que alguien se invente una marca.
+- **Títulos** (sólo título, sin gemas), por pisos superados en una subida: 10 «Rompeolas»,
+  25 «Quien remonta la Marea», 50 «Señor/Señora de la Marea».

@@ -23,7 +23,7 @@ extends SceneTree
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
 ## `--scene gate|fig|stag|sentinel [--at S]` (v1.3): lanza esa escena y hace la foto S segundos
 ## después (la del Centinela: `barrow 3,-12 --flag r1_barrow_lit=31 --scene sentinel`).
-## `--tide N [--tide-result] [--tide-choice] [--tide-bless] [--tide-week N]` (v1.4): en la torre, una subida
+## `--tide N [--tide-result] [--tide-choice] [--tide-bless] [--tide-week N] [--tide-board]` (v1.4): en la torre, una subida
 ## en el piso N; su tarjeta de resultado; la elección de bendición; con bendiciones ya tomadas; semana fija.
 ## `--flame` (v1.2): en el Túmulo de ceniza, con la llama en la mano.
 ## `--sluices` (v1.0.1): sube las compuertas y gira las palancas, y dice si su malla las sigue.
@@ -546,6 +546,13 @@ func _run() -> void:
 		await create_timer(0.5).timeout
 	# --tide N (v1.4): en la Torre de la Marea, una subida ya en el piso N; con --tide-result,
 	# la tarjeta de resultado tras caer en ese piso.
+	if args.has("--tide-board") and main.get("region") and main.region.tide_play.tide:
+		var tale: StoryProgress = main.story
+		TideTower.record_week(tale, 12, 734.0)
+		for rival: Array in [["Ana", 17, 1100.0], ["Bruno el Largo", 12, 690.0], ["Kai", 9, 500.0], ["Marta", 4, 210.0]]:
+			TideTower.add_rival(tale, TideTower.make_code(rival[0], TideTower.week(), rival[1], rival[2]))
+		main.region.tide_play.open_board()
+		await create_timer(0.5).timeout
 	var tide_at := args.find("--tide")
 	if tide_at >= 0 and main.get("region") and main.region.tide_play.tide:
 		var climb: TidePlay = main.region.tide_play

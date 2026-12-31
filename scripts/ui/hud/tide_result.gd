@@ -26,14 +26,14 @@ func open(data: Dictionary) -> void:
 	UiStyle.ornate_panel(panel)
 	center.add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", 5)
 	panel.add_child(box)
 	var floors := int(data["floors"])
 	var title := "TE RETIRAS DE LA TORRE" if data["retired"] else "LA MAREA TE ALCANZA"
 	_add(box, title, 30, TidePlay.COLOR if data["retired"] else Color(1.0, 0.5, 0.45))
 	var rule := String(data.get("rule", ""))
 	_add(box, "Torre de la Marea · %s" % rule if rule != "" else "Torre de la Marea", 16, Color(0.8, 0.84, 0.95))
-	_add(box, "%d" % floors, 76, UiStyle.GOLD)
+	_add(box, "%d" % floors, 64, UiStyle.GOLD)
 	_add(box, "piso superado" if floors == 1 else "pisos superados", 20, Color.WHITE)
 	if floors > 0:
 		_add(box, "Tiempo: %s" % TideTower.format_time(float(data["time"])), 22, Color.WHITE)
@@ -51,6 +51,8 @@ func open(data: Dictionary) -> void:
 		_add(box, "¡Mejor marca de la semana!", 20, Color(0.6, 1.0, 0.6))
 	elif int(data.get("week_floor", 0)) > 0 and not data["record"]:
 		_add(box, "Esta semana: %s" % TideTower.describe(int(data["week_floor"]), float(data.get("week_time", 0.0))), 16, Color(0.8, 0.84, 0.95))
+	if String(data.get("titles", "")) != "":
+		_add(box, "Título nuevo: %s" % data["titles"], 18, Color(0.6, 1.0, 0.6))
 	if String(data.get("reward", "")) != "":
 		_add(box, "Premio de la semana: %s" % data["reward"], 18, UiStyle.GOLD)
 	if data.has("rewards_left"):

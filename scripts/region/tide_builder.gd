@@ -13,6 +13,8 @@ const RING := 7.5
 
 ## Donde empieza la subida.
 var altar: Interactable
+## Tablón de marcas de la semana (fase 3).
+var board: Interactable
 var _orb: MeshInstance3D
 var _seal: MeshInstance3D
 
@@ -48,6 +50,7 @@ func build() -> void:
 	_seal.position = Vector3(0, 0.03, 0)
 	add_child(_seal)
 	_build_altar(RegionOne.TIDE_ALTAR)
+	_build_board(RegionOne.TIDE_BOARD)
 
 
 func arrival_point() -> Vector3:
@@ -63,6 +66,7 @@ func spawn_point(index: int, count: int, turn: float) -> Vector3:
 ## La subida en marcha: el pedestal se apaga.
 func show_running(on: bool) -> void:
 	altar.enabled = not on
+	board.enabled = not on
 	_orb.visible = not on
 	_seal.set_instance_shader_parameter(&"tint", Color(T_TIDE, 0.4 if on else 0.22))
 
@@ -77,6 +81,33 @@ func _build_crystal(at: Vector3) -> void:
 	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh.position = at
 	add_child(mesh)
+
+
+func _build_board(at: Vector3) -> void:
+	var mesh := MeshInstance3D.new()
+	mesh.name = "TideBoard"
+	mesh.mesh = PropFactory.painted([
+		[PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.9, 0.22, 0.7)), Vector3(0, 0.11, 0)), T_DARK],
+		[PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.6, 1.9, 0.28)), Vector3(0, 1.15, 0)), T_STONE],
+		[PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.3, 0.1, 0.06)), Vector3(0, 1.6, 0.17)), T_TIDE],
+		[PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.0, 0.1, 0.06)), Vector3(-0.15, 1.25, 0.17)), T_TIDE],
+		[PropFactory.box(), Transform3D(Basis.from_scale(Vector3(1.15, 0.1, 0.06)), Vector3(-0.07, 0.9, 0.17)), T_TIDE],
+	])
+	mesh.material_override = ToonMaterials.vertex_colored(0.3, true)
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mesh.position = at
+	mesh.rotation.y = PI * 0.25
+	add_child(mesh)
+	_box_collider(at, Vector3(1.4, 1.8, 1.4))
+	_add_obstacle(at, 1.0)
+	_sign(at + Vector3(0, 2.9, 0), "Marcas", T_TIDE)
+	board = Interactable.new()
+	board.name = "TideBoardUse"
+	board.prompt = "Ver las marcas"
+	board.radius = 2.2
+	board.glint = true
+	board.position = at + Vector3(0.8, 0, 0.8)
+	add_child(board)
 
 
 func _build_altar(at: Vector3) -> void:

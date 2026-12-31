@@ -69,6 +69,16 @@ const REWARDS: Array = [
 	[200, 5, &"slime_gel", 3], [300, 5, &"spore_dust", 3], [400, 5, &"iron_ore", 3],
 	[500, 5, &"wild_fragment", 2], [600, 5, &"wild_fragment", 3],
 ]
+## Fase 3: marcas de otros, pegadas por código, de esta semana: [{"name", "floors", "time"}].
+const RIVALS := "tide_rivals"
+const MAX_RIVALS := 20
+const NAME_LENGTH := 14
+const CODE_PREFIX := "MAREA"
+## El código lleva una comprobación para que un error al copiarlo se note. No es un candado:
+## sin servidor, quien quiera inventarse una marca puede.
+const CODE_SALT := "torre-de-la-marea-1"
+## Títulos por pisos superados en una subida (logro → pisos). Los textos, en GemRewards.
+const TITLE_FLOORS := {&"tide_10": 10, &"tide_25": 25, &"tide_50": 50}
 ## Para capturas y pruebas: semana fija (-1 = la de verdad).
 static var week_override := -1
 
@@ -212,6 +222,7 @@ static func sync_week(story: StoryProgress, now: int = -1) -> void:
 	story.set_flag(WEEK_FLOOR, 0)
 	story.set_flag(WEEK_TIME, 0.0)
 	story.set_flag(WEEK_CLAIMED, 0)
+	story.set_flag(RIVALS, [])
 
 
 static func week_floor(story: StoryProgress, now: int = -1) -> int:
@@ -270,6 +281,106 @@ static func describe_reward(given: Dictionary) -> String:
 static func rewards_left(story: StoryProgress, now: int = -1) -> int:
 	var claimed := int(story.flag(WEEK_CLAIMED, 0)) if int(story.flag(WEEK, -1)) == week(now) else 0
 	return REWARDS.size() - claimed
+
+
+# --- Compartir (fase 3) -------------------------------------------------------------------
+
+## Código de una marca: «MAREA-<datos>-<comprobación>». Vacío si no hay marca.
+static func make_code(hero: String, week_: int, floors: int, seconds: float) -> String:
+	if floors <= 0:
+		return ""
+	var payload := "%d.%d.%d.%s" % [week_, floors, int(seconds), clean_name(hero)]
+	var data := Marshalls.utf8_to_base64(payload).replace("+", "-").replace("/", "_").replace("=", "")
+	return "%s-%s-%s" % [CODE_PREFIX, data, _check(payload)]
+
+
+## Lee un código: {"name", "week", "floors", "time"}, o vacío si no vale.
+static func read_code(text: String) -> Dictionary:
+	var clean := text.strip_edges().replace(" ", "").replace("\n", "")
+	if not clean.to_upper().begins_with(CODE_PREFIX + "-"):
+		return {}
+	var rest := clean.substr(CODE_PREFIX.length() + 1)
+	var cut := rest.rfind("-")
+	if cut <= 0:
+		return {}
+	var data := rest.substr(0, cut).replace("-", "+").replace("_", "/")
+	while data.length() % 4 != 0:
+		data += "="
+	var payload := Marshalls.base64_to_utf8(data)
+	if payload == "" or _check(payload) != rest.substr(cut + 1).to_lower():
+		return {}
+	var parts := payload.split(".", true, 3)
+	if parts.size() != 4 or not parts[0].is_valid_int() or not parts[1].is_valid_int() or not parts[2].is_valid_int():
+		return {}
+	var entry := {"name": clean_name(parts[3]), "week": int(parts[0]), "floors": int(parts[1]), "time": float(int(parts[2]))}
+	if entry["floors"] <= 0 or entry["floors"] > 9999 or entry["time"] < 0.0:
+		return {}
+	return entry
+
+
+static func clean_name(hero: String) -> String:
+	var name := hero.strip_edges().replace("\n", " ").left(NAME_LENGTH)
+	return name if name != "" else "Sin nombre"
+
+
+static func _check(payload: String) -> String:
+	return (payload + CODE_SALT).sha256_text().left(6)
+
+
+## Mi código de esta semana («» si aún no hay marca).
+static func my_code(story: StoryProgress, now: int = -1) -> String:
+	return make_code(story.profile.display_name, week(now), week_floor(story, now), week_time(story, now))
+
+
+static func rivals(story: StoryProgress, now: int = -1) -> Array:
+	if int(story.flag(WEEK, -1)) != week(now):
+		return []
+	var list: Variant = story.flag(RIVALS, [])
+	return list if list is Array else []
+
+
+## Apunta la marca de un código pegado. Devuelve "" si entró, o por qué no.
+static func add_rival(story: StoryProgress, text: String, now: int = -1) -> String:
+	var entry := read_code(text)
+	if entry.is_empty():
+		return "Ese código no vale"
+	if entry["week"] != week(now):
+		return "Ese código es de otra semana"
+	sync_week(story, now)
+	var list := rivals(story, now).duplicate()
+	for k in list.size():
+		if str(list[k]["name"]) == entry["name"]:
+			if not better(entry["floors"], entry["time"], int(list[k]["floors"]), float(list[k]["time"])):
+				return "Ya tienes una marca mejor de %s" % entry["name"]
+			list.remove_at(k)
+			break
+	if list.size() >= MAX_RIVALS:
+		return "El tablón está lleno (%d marcas)" % MAX_RIVALS
+	list.append({"name": entry["name"], "floors": entry["floors"], "time": entry["time"]})
+	story.set_flag(RIVALS, list)
+	return ""
+
+
+## El tablón de la semana, del mejor al peor: [{"name", "floors", "time", "me"}].
+static func board(story: StoryProgress, now: int = -1) -> Array:
+	var rows: Array = []
+	if week_floor(story, now) > 0:
+		rows.append({"name": clean_name(story.profile.display_name), "floors": week_floor(story, now), "time": week_time(story, now), "me": true})
+	for rival: Dictionary in rivals(story, now):
+		rows.append({"name": str(rival["name"]), "floors": int(rival["floors"]), "time": float(rival["time"]), "me": false})
+	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return better(a["floors"], a["time"], b["floors"], b["time"]))
+	return rows
+
+
+## Da los títulos que tocan con `floors` pisos superados. Devuelve los nuevos (texto).
+static func claim_titles(progression: CharacterProgression, floors: int) -> Array[String]:
+	var fresh: Array[String] = []
+	for id: StringName in TITLE_FLOORS:
+		if floors >= TITLE_FLOORS[id] and not GemRewards.has_claimed(progression, id):
+			GemRewards.claim(progression, id)
+			if GemRewards.has_claimed(progression, id):
+				fresh.append(GemRewards.title_text(id, progression))
+	return fresh
 
 
 static func format_time(seconds: float) -> String:

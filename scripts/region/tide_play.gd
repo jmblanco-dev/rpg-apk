@@ -49,6 +49,7 @@ func setup() -> void:
 	tide = director.arena as TideBuilder
 	tide.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _on_door())
 	tide.altar.interacted.connect(func(_who: Player) -> void: start())
+	tide.board.interacted.connect(func(_who: Player) -> void: open_board())
 	tide.show_running(false)
 	# El cartel de la sala dice la regla de la semana.
 	var now := TideTower.rule_of(TideTower.week())
@@ -141,6 +142,7 @@ func finish(retired: bool) -> void:
 	var week_before := TideTower.week_floor(story)
 	var week_record := was_running and TideTower.record_week(story, cleared, cleared_time)
 	var reward := TideTower.claim(director.player.progression, story, cleared) if was_running else {}
+	var titles: Array[String] = TideTower.claim_titles(director.player.progression, cleared) if was_running else ([] as Array[String])
 	if choice:
 		choice.queue_free()
 		choice = null
@@ -154,10 +156,21 @@ func finish(retired: bool) -> void:
 		"rule": TideTower.rule_name(rule), "blessings": TideTower.describe_blessings(blessings),
 		"week_record": week_record and week_before > 0 and not record,
 		"week_floor": TideTower.week_floor(story), "week_time": TideTower.week_time(story),
+		"titles": ", ".join(PackedStringArray(titles)),
 		"reward": TideTower.describe_reward(reward), "rewards_left": TideTower.rewards_left(story),
 		"reset": WeeklyBoss.countdown_text(WeeklyBoss.seconds_to_reset(WeeklyBoss.local_now())),
 	})
 	result.chosen.connect(func(again: bool) -> void: director.main.leave_tide(again))
+
+
+## El tablón de marcas de la semana (fase 3).
+func open_board() -> TideBoard:
+	if running or result != null or director.hud == null:
+		return null
+	var panel := TideBoard.new()
+	director.hud.add_child(panel)
+	panel.open(director.story)
+	return panel
 
 
 func _on_door() -> void:
