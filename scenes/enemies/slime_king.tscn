@@ -24,6 +24,7 @@ shape = SubResource("CylinderShape3D_body")
 
 [node name="Model" type="Node3D" parent="."]
 script = ExtResource("3_model")
+look = 1
 
 [node name="Health" type="Node" parent="."]
 script = ExtResource("4_health")

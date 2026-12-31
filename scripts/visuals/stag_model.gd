@@ -91,7 +91,7 @@ func _build_parts() -> void:
 		_build_leg(leg, i < 2)
 		legs.append(leg)
 	for tip in _ember_tips:
-		_glow_part(head, PropFactory.pebble(0), tip, Vector3(0.075, 0.075, 0.075))
+		_glow_part(head, PropFactory.pebble(0), tip, Vector3(0.095, 0.095, 0.095))
 
 
 func _build_body() -> void:
@@ -101,15 +101,29 @@ func _build_body() -> void:
 	_add(PropFactory.blob_mid(3, 0.05), _at(Vector3(0, 1.25, 0.2), Vector3(0.42, 0.28, 0.8)), ASH_LIGHT)
 	# Cola corta y crin de ceniza a lo largo del lomo.
 	_add(PropFactory.cone(6), _at(Vector3(0, 1.7, -1.18), Vector3(0.14, 0.34, 0.12), Vector3(-2.2, 0, 0)), ASH_LIGHT)
+	# v1.2: crin alta y oscura (la cámara mira desde arriba: el lomo es lo que más se ve).
+	for i in 7:
+		var z := 0.95 - i * 0.3
+		var tall := 0.56 - absf(i - 2.0) * 0.06
+		_add(PropFactory.cone(5), _at(Vector3(0, 2.02 - absf(z) * 0.1 + tall * 0.3, z), Vector3(0.13, tall, 0.2), Vector3(-0.55, 0, 0)), ASH_DARK)
+	# Melena de ceniza clara colgando del pecho.
 	for i in 5:
-		var z := 0.9 - i * 0.38
-		_add(PropFactory.cone(5), _at(Vector3(0, 1.98 - absf(z) * 0.08, z), Vector3(0.1, 0.32, 0.1), Vector3(-0.5, 0, 0)), ASH_DARK)
+		var x := (i - 2) * 0.17
+		_add(PropFactory.cone(5), _at(Vector3(x, 1.28 - absf(x) * 0.3, 1.02 - absf(x) * 0.25), Vector3(0.16, 0.6 - absf(x) * 0.4, 0.14), Vector3(PI - 0.35, 0, x * 0.6)), ASH_LIGHT)
+	# Lomo más oscuro, como una manta de ceniza: el cuerpo deja de ser de un solo gris.
+	_add(PropFactory.blob_mid(1, 0.05), _at(Vector3(0, 1.72, -0.05), Vector3(0.5, 0.34, 1.12)), ASH_DARK)
 	_flush(body)
+	# El corazón de brasa asoma por el pecho, y la cola humea.
+	_glow_part(body, PropFactory.pebble(0), Vector3(0, 1.62, 1.1), Vector3(0.16, 0.2, 0.08))
+	_glow_part(body, PropFactory.pebble(1), Vector3(0, 1.86, -1.36), Vector3(0.08, 0.08, 0.08))
 	# Grietas de brasa en los costados.
 	for side: float in [-1.0, 1.0]:
 		for i in 3:
-			var crack := _glow_part(body, PropFactory.box(), Vector3(side * 0.56, 1.5 + (i - 1) * 0.12, 0.35 - i * 0.42), Vector3(0.03, 0.05, 0.36))
-			crack.rotation = Vector3(0.3 * (i - 1), 0, 0)
+			var crack := _glow_part(body, PropFactory.box(), Vector3(side * 0.57, 1.5 + (i - 1) * 0.14, 0.35 - i * 0.42), Vector3(0.04, 0.08, 0.42))
+			crack.rotation = Vector3(0.45 * (i - 1) + 0.2, 0, 0)
+		# Una grieta sube por el lomo: se ve desde la cámara alta.
+		var top := _glow_part(body, PropFactory.box(), Vector3(side * 0.34, 2.0, -0.1), Vector3(0.07, 0.06, 0.75))
+		top.rotation = Vector3(0, side * 0.25, 0)
 
 
 func _build_neck_and_head() -> void:
@@ -121,23 +135,28 @@ func _build_neck_and_head() -> void:
 	_add(PropFactory.blob_mid(0, 0.04), _at(Vector3(0, 0.0, 0.05), Vector3(0.24, 0.24, 0.36)), ASH)
 	_add(PropFactory.blob_mid(2, 0.04), _at(Vector3(0, -0.08, 0.36), Vector3(0.15, 0.14, 0.22)), ASH_LIGHT)
 	_add(PropFactory.pebble(2), _at(Vector3(0, -0.04, 0.56), Vector3(0.07, 0.05, 0.04)), HOOF)
+	# v1.2: testuz de hueso entre las cuernas, como una calavera a medio asomar.
+	_add(PropFactory.blob_mid(1, 0.03), _at(Vector3(0, 0.15, 0.1), Vector3(0.2, 0.12, 0.3), Vector3(-0.2, 0, 0)), BONE)
 	for side: float in [-1.0, 1.0]:
 		_add(PropFactory.cone(6), _at(Vector3(side * 0.24, 0.16, -0.06), Vector3(0.08, 0.26, 0.05), Vector3(0, 0, side * -1.1)), ASH_DARK)
 		_build_antler(side)
 	_flush(head)
 	for side: float in [-1.0, 1.0]:
-		_glow_part(head, PropFactory.pebble(1), Vector3(side * 0.17, 0.06, 0.24), Vector3(0.06, 0.04, 0.05))
+		_glow_part(head, PropFactory.pebble(1), Vector3(side * 0.18, 0.05, 0.24), Vector3(0.08, 0.05, 0.06))
 
 
 ## Cornamenta: un tronco que sube hacia fuera y atrás, con cuatro puntas.
 func _build_antler(side: float) -> void:
-	var points := [Vector3(side * 0.12, 0.2, -0.04), Vector3(side * 0.42, 0.62, -0.14), Vector3(side * 0.62, 1.05, -0.3), Vector3(side * 0.72, 1.42, -0.5)]
+	# v1.2: más abierta y más gruesa, con seis puntas por lado en vez de cuatro.
+	var points := [Vector3(side * 0.12, 0.2, -0.04), Vector3(side * 0.52, 0.66, -0.16), Vector3(side * 0.86, 1.12, -0.34), Vector3(side * 1.02, 1.6, -0.58)]
 	for i in points.size() - 1:
-		_segment(points[i], points[i + 1], 0.1 - i * 0.02, 0.085 - i * 0.02, BONE)
-	var tines := [[points[1], Vector3(side * 0.42, 0.98, 0.18)], [points[2], Vector3(side * 0.95, 1.3, -0.1)], [points[2], Vector3(side * 0.48, 1.38, -0.02)], [points[3], Vector3(side * 0.62, 1.72, -0.66)]]
-	for tine: Array in tines:
-		_segment(tine[0], tine[1], 0.065, 0.03, BONE)
-	_ember_tips.append_array([Vector3(side * 0.42, 0.98, 0.18), Vector3(side * 0.95, 1.3, -0.1), Vector3(side * 0.48, 1.38, -0.02), Vector3(side * 0.62, 1.72, -0.66), points[3]])
+		_segment(points[i], points[i + 1], 0.13 - i * 0.025, 0.105 - i * 0.025, BONE)
+	var ends := [Vector3(side * 0.5, 1.06, 0.26), Vector3(side * 1.3, 1.34, -0.08), Vector3(side * 0.62, 1.52, 0.0), Vector3(side * 0.84, 1.98, -0.76), Vector3(side * 1.34, 1.78, -0.42), Vector3(side * 0.24, 0.6, 0.3)]
+	var roots := [points[1], points[2], points[2], points[3], points[3], points[0]]
+	for i in ends.size():
+		_segment(roots[i], ends[i], 0.08, 0.035, BONE)
+	_ember_tips.append_array(ends)
+	_ember_tips.append(points[3])
 
 
 func _build_leg(leg: Node3D, front: bool) -> void:
@@ -147,7 +166,9 @@ func _build_leg(leg: Node3D, front: bool) -> void:
 	_segment(Vector3.ZERO, knee, 0.16, 0.1, ASH)
 	_segment(knee, ankle, 0.09, 0.07, ASH)
 	_segment(ankle, foot, 0.07, 0.06, ASH_DARK)
-	_add(PropFactory.pebble(3), _at(foot + Vector3(0, 0.0, 0.03), Vector3(0.1, 0.07, 0.13)), HOOF)
+	_add(PropFactory.pebble(3), _at(foot + Vector3(0, 0.0, 0.03), Vector3(0.12, 0.08, 0.15)), HOOF)
+	# v1.2: mechón de ceniza en el menudillo.
+	_add(PropFactory.cone(5), _at(ankle + Vector3(0, -0.02, -0.07), Vector3(0.09, 0.26, 0.09), Vector3(PI - 0.5, 0, 0)), ASH_LIGHT)
 	_flush(leg)
 
 
