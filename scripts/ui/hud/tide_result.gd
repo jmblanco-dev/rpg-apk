@@ -31,19 +31,32 @@ func open(data: Dictionary) -> void:
 	var floors := int(data["floors"])
 	var title := "TE RETIRAS DE LA TORRE" if data["retired"] else "LA MAREA TE ALCANZA"
 	_add(box, title, 30, TidePlay.COLOR if data["retired"] else Color(1.0, 0.5, 0.45))
-	_add(box, "Torre de la Marea", 16, Color(0.8, 0.84, 0.95))
+	var rule := String(data.get("rule", ""))
+	_add(box, "Torre de la Marea · %s" % rule if rule != "" else "Torre de la Marea", 16, Color(0.8, 0.84, 0.95))
 	_add(box, "%d" % floors, 76, UiStyle.GOLD)
 	_add(box, "piso superado" if floors == 1 else "pisos superados", 20, Color.WHITE)
 	if floors > 0:
 		_add(box, "Tiempo: %s" % TideTower.format_time(float(data["time"])), 22, Color.WHITE)
 	_add(box, "Caíste en el piso %d" % int(data["reached"]) if not data["retired"] and int(data["reached"]) > 0 else "", 16, Color(0.8, 0.84, 0.95))
 	_add(box, "%s · nivel %d" % [data["weapon"], int(data["level"])], 16, Color(0.8, 0.84, 0.95))
+	if String(data.get("blessings", "")) != "":
+		_add(box, "Bendiciones: %s" % data["blessings"], 15, TidePlay.COLOR)
 	if data["record"]:
 		_add(box, "¡Nueva mejor marca!", 24, Color(0.6, 1.0, 0.6))
 		if int(data["best_floor"]) > 0:
 			_add(box, "Antes: %s" % TideTower.describe(int(data["best_floor"]), float(data["best_time"])), 16, Color(0.8, 0.84, 0.95))
 	else:
 		_add(box, "Mejor marca: %s" % TideTower.describe(int(data["best_floor"]), float(data["best_time"])), 18, Color(0.8, 0.84, 0.95))
+	if data.get("week_record", false):
+		_add(box, "¡Mejor marca de la semana!", 20, Color(0.6, 1.0, 0.6))
+	elif int(data.get("week_floor", 0)) > 0 and not data["record"]:
+		_add(box, "Esta semana: %s" % TideTower.describe(int(data["week_floor"]), float(data.get("week_time", 0.0))), 16, Color(0.8, 0.84, 0.95))
+	if String(data.get("reward", "")) != "":
+		_add(box, "Premio de la semana: %s" % data["reward"], 18, UiStyle.GOLD)
+	if data.has("rewards_left"):
+		var left := int(data["rewards_left"])
+		var next := "Quedan %d premios esta semana" % left if left != 1 else "Queda 1 premio esta semana"
+		_add(box, "%s · cambia en %s" % [next if left > 0 else "Premios de la semana cobrados", data.get("reset", "")], 14, Color(0.7, 0.75, 0.88))
 	var buttons := HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override("separation", 18)

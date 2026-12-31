@@ -27,6 +27,13 @@ var cleared := 0
 var cleared_time := 0.0
 var time := 0.0
 var result: TideResult
+## Fase 2: la semana de esta subida, su regla, las bendiciones tomadas y la elección abierta.
+var week := 0
+var rule: StringName = &""
+var blessings: Array[StringName] = []
+var choice: TideBlessing
+var _sign: Label3D
+const BUFF := &"tide"
 var _waves: Array = []
 var _wait := 0.0
 var _tick := 0.0
@@ -43,6 +50,11 @@ func setup() -> void:
 	tide.exit_door.interactable.interacted.connect(func(_who: Player) -> void: _on_door())
 	tide.altar.interacted.connect(func(_who: Player) -> void: start())
 	tide.show_running(false)
+	# El cartel de la sala dice la regla de la semana.
+	var now := TideTower.rule_of(TideTower.week())
+	tide._sign(RegionOne.TIDE_ALTAR + Vector3(0, 3.6, 0), TideTower.rule_name(now), COLOR)
+	_sign = tide.get_child(tide.get_child_count() - 1) as Label3D
+	tide.altar.prompt = "Empezar la subida"
 
 
 func process(delta: float) -> void:
@@ -59,7 +71,7 @@ func process(delta: float) -> void:
 	if player.health.is_dead:
 		finish(false)
 		return
-	if not running:
+	if not running or choice != null:
 		return
 	time += delta
 	_tick -= delta
@@ -97,6 +109,13 @@ func start() -> void:
 	cleared = 0
 	cleared_time = 0.0
 	time = 0.0
+	week = TideTower.week()
+	rule = TideTower.rule_of(week)
+	blessings.clear()
+	_apply_buffs()
+	if _sign:
+		_sign.visible = false
+	director.hud.show_toast("%s: %s" % [TideTower.rule_name(rule), TideTower.rule_text(rule).to_lower()], COLOR, 4.0)
 	tide.show_running(true)
 	tide.exit_door.interactable.prompt = "Retirarse de la subida"
 	Sfx.play(Sfx.BOSS_DIE)
@@ -119,6 +138,12 @@ func finish(retired: bool) -> void:
 	var before_floor := TideTower.best_floor(story)
 	var before_time := TideTower.best_time(story)
 	var record := was_running and TideTower.record(story, cleared, cleared_time)
+	var week_before := TideTower.week_floor(story)
+	var week_record := was_running and TideTower.record_week(story, cleared, cleared_time)
+	var reward := TideTower.claim(director.player.progression, story, cleared) if was_running else {}
+	if choice:
+		choice.queue_free()
+		choice = null
 	GameSession.save_now()
 	result = TideResult.new()
 	hud.add_child(result)
@@ -126,6 +151,11 @@ func finish(retired: bool) -> void:
 		"retired": retired, "floors": cleared, "time": cleared_time, "record": record,
 		"reached": floor, "best_floor": before_floor, "best_time": before_time,
 		"weapon": _weapon_name(), "level": director.player.level.level,
+		"rule": TideTower.rule_name(rule), "blessings": TideTower.describe_blessings(blessings),
+		"week_record": week_record and week_before > 0 and not record,
+		"week_floor": TideTower.week_floor(story), "week_time": TideTower.week_time(story),
+		"reward": TideTower.describe_reward(reward), "rewards_left": TideTower.rewards_left(story),
+		"reset": WeeklyBoss.countdown_text(WeeklyBoss.seconds_to_reset(WeeklyBoss.local_now())),
 	})
 	result.chosen.connect(func(again: bool) -> void: director.main.leave_tide(again))
 
@@ -151,7 +181,7 @@ func _next_floor(rest: float) -> void:
 		_waves = [[[TideTower.boss_of(floor), "boss"]]]
 		subtitle = "Jefe: %s" % TideTower.BOSS_NAMES[TideTower.boss_of(floor)]
 	else:
-		_waves = TideTower.waves_of(floor)
+		_waves = TideTower.waves_of(floor, week, rule)
 		subtitle = "%d oleadas" % _waves.size()
 	director.hud.banner.show_ribbon("PISO %d" % floor, subtitle, COLOR, 2.2)
 	_show_status()
@@ -166,8 +196,39 @@ func _floor_cleared() -> void:
 		var health := director.player.health
 		health.heal(roundi(health.max_health * BOSS_HEAL))
 		director.hud.boss_bar.hide_boss()
-		director.hud.show_toast("¡Jefe vencido! Recuperas algo de vida", COLOR, 2.4)
+		_offer_blessing()
+		return
 	_next_floor(REST)
+
+
+## Tras un jefe: una de tres bendiciones. La subida (y su reloj) espera a la elección.
+func _offer_blessing() -> void:
+	choice = TideBlessing.new()
+	director.hud.add_child(choice)
+	choice.open(TideTower.blessing_options(floor, week), floor)
+	choice.chosen.connect(take_blessing)
+
+
+func take_blessing(id: StringName) -> void:
+	if choice == null:
+		return
+	choice.queue_free()
+	choice = null
+	blessings.append(id)
+	_apply_buffs()
+	Sfx.play(Sfx.BLOOM_FIG)
+	director.hud.show_toast("%s: %s" % [TideTower.blessing_name(id), TideTower.blessing_text(id)], COLOR, 2.6)
+	_next_floor(REST)
+
+
+## Bendiciones y regla de la semana, como un solo efecto que dura la subida.
+func _apply_buffs() -> void:
+	var modifiers := TideTower.blessing_modifiers(blessings)
+	if rule == TideTower.RULE_COLD:
+		modifiers.append(StatModifier.make(Stat.DAMAGE_TAKEN, TideTower.COLD_DAMAGE, StatModifier.Op.PERCENT))
+	if modifiers.is_empty():
+		return
+	director.player.add_buff(BUFF, modifiers, 1.0e9)
 
 
 func _spawn_wave() -> void:
@@ -183,8 +244,18 @@ func _spawn_wave() -> void:
 			_spawn_boss(kind)
 			continue
 		var scene: PackedScene = director.spawner.camp_scenes.get(kind)
-		if scene:
-			director.spawner.spawn_special(scene, 0.0, at, true, title)
+		if scene == null:
+			continue
+		var affix: StringName = members[k][2]
+		var enemy: Enemy
+		if affix != &"":
+			enemy = scene.instantiate() as Enemy
+			enemy.data = EliteAffix.make_data(enemy.data, affix)
+			director.spawner.add_extra(enemy, at)
+			CombatFX.spawn_puff(enemy.global_position)
+		else:
+			enemy = director.spawner.spawn_special(scene, 0.0, at, true, title)
+		_quicken(enemy)
 	EnemyScaling.zone_levels = before
 	if _waves.size() > 1:
 		director.hud.show_toast("Oleada %d de %d" % [wave + 1, _waves.size()], COLOR, 1.3)
@@ -197,10 +268,19 @@ func _spawn_boss(id: StringName) -> void:
 	var boss: Enemy = director.spawner.spawn_special(scene, 0.0, at, true, leader)
 	if boss:
 		director.hud.boss_bar.show_boss(boss, TideTower.BOSS_NAMES[id])
+		_quicken(boss)
+
+
+## Marea viva: los enemigos andan más rápido (su ficha ya es una copia: va escalada al piso).
+func _quicken(enemy: Enemy) -> void:
+	if enemy == null or rule != TideTower.RULE_SWIFT:
+		return
+	enemy.data = enemy.data.duplicate() as EnemyData
+	enemy.data.move_speed *= TideTower.SWIFT_SPEED
 
 
 func _show_status() -> void:
 	if not running:
 		return
 	var what := "Jefe" if TideTower.is_boss_floor(floor) else "Oleada %d de %d" % [clampi(wave + 1, 1, _waves.size()), _waves.size()]
-	director.hud.notice.hold("PISO %d" % floor, "%s · %s" % [what, TideTower.format_time(time)], COLOR)
+	director.hud.notice.hold("PISO %d · %s" % [floor, TideTower.rule_name(rule).to_upper()], "%s · %s" % [what, TideTower.format_time(time)], COLOR)

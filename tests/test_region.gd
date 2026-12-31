@@ -1236,3 +1236,52 @@ func test_tide_tower_rules() -> void:
 	assert_true(TideTower.better(3, 90.0, 2, 10.0) and TideTower.better(3, 80.0, 3, 90.0) and not TideTower.better(3, 90.0, 3, 90.0) and not TideTower.better(0, 0.0, 0, 0.0), "gana quien supera más pisos; a igualdad, quien tarda menos")
 	assert_eq(TideTower.describe(3, 161.0), "3 pisos · 2:41", "la marca se escribe en pisos y tiempo")
 	assert_eq(TideTower.describe(0, 0.0), "sin marca", "sin pisos no hay marca")
+
+
+## v1.5: la semana de la torre: regla, bendiciones, marca y premios.
+func test_tide_tower_week() -> void:
+	var seen := {}
+	for week in TideTower.RULES.size():
+		seen[TideTower.rule_of(week)] = true
+		assert_true(TideTower.rule_name(TideTower.rule_of(week)) != "" and TideTower.rule_text(TideTower.rule_of(week)) != "", "cada regla tiene nombre y texto")
+	assert_eq(seen.size(), TideTower.RULES.size(), "las reglas rotan: una distinta cada semana")
+	assert_eq(TideTower.week(WeeklyBoss.WEEK * 100 - WeeklyBoss.MONDAY_SHIFT), TideTower.week(WeeklyBoss.WEEK * 100 - WeeklyBoss.MONDAY_SHIFT + WeeklyBoss.WEEK - 1), "de lunes a domingo es la misma semana")
+	assert_true(TideTower.week(WeeklyBoss.WEEK * 100 - WeeklyBoss.MONDAY_SHIFT) != TideTower.week(WeeklyBoss.WEEK * 101 - WeeklyBoss.MONDAY_SHIFT), "el lunes cambia")
+	assert_eq(TideTower.waves_of(3, 7, TideTower.RULE_HIGH).size(), TideTower.waves_of(3, 7).size() + 1, "Marea alta: una oleada más")
+	for floor_ in [2, 4, 9]:
+		for wave: Array in TideTower.waves_of(floor_, 7, TideTower.RULE_ELITE):
+			var elites := 0
+			for member: Array in wave:
+				elites += int(member[2] != &"")
+				assert_true(member[2] == &"" or (EliteAffix.AFFIXES.has(member[2]) and member[1] == ""), "el élite lleva un rasgo conocido y no es el jefe de grupo")
+			assert_eq(elites, 1, "Marea brava: un élite por oleada (piso %d)" % floor_)
+	for wave: Array in TideTower.waves_of(4, 7):
+		for member: Array in wave:
+			assert_eq(member[2], &"", "sin esa regla no hay élites")
+	var options := TideTower.blessing_options(5, 7)
+	assert_true(options.size() == 3 and options[0] != options[1] and options[1] != options[2] and options[0] != options[2], "se ofrecen tres bendiciones distintas")
+	assert_eq(str(options), str(TideTower.blessing_options(5, 7)), "las mismas para todos esa semana")
+	for id: StringName in TideTower.BLESSINGS:
+		assert_true(TideTower.blessing_name(id) != "" and TideTower.blessing_text(id) != "" and not TideTower.blessing_modifiers([id]).is_empty(), "la bendición %s tiene nombre, texto y efecto" % id)
+	assert_eq(TideTower.describe_blessings([&"edge", &"shell", &"edge"]), "Filo de la Marea ×2, Concha", "las bendiciones se cuentan juntas")
+	# Marca y premios de la semana.
+	var profile := CharacterProfile.new()
+	var story := StoryProgress.new(profile)
+	var progression := CharacterProgression.create(profile)
+	var monday := WeeklyBoss.WEEK * 100 - WeeklyBoss.MONDAY_SHIFT
+	assert_true(TideTower.record_week(story, 6, 300.0, monday) and not TideTower.record_week(story, 4, 100.0, monday), "la marca de la semana se queda con la mejor subida")
+	var gold := progression.wallet.gold()
+	var gems := progression.wallet.gems()
+	var given := TideTower.claim(progression, story, 11, monday)
+	assert_eq(given["gold"], TideTower.REWARDS[0][0] + TideTower.REWARDS[1][0], "once pisos son dos jefes: dos premios")
+	assert_true(progression.wallet.gold() == gold + given["gold"] and progression.wallet.gems() == gems + given["gems"] and progression.wallet.material(&"slime_gel") == TideTower.REWARDS[0][3], "el premio llega a la cartera")
+	assert_eq(TideTower.claim(progression, story, 11, monday)["gold"], 0, "cada premio, una vez por semana")
+	assert_eq(TideTower.claim(progression, story, 16, monday)["gold"], TideTower.REWARDS[2][0], "subir más da sólo lo que faltaba")
+	assert_eq(TideTower.claim(progression, story, 999, monday)["gems"], TideTower.REWARDS[3][1] + TideTower.REWARDS[4][1], "pasado el último premio no hay más")
+	assert_eq(TideTower.rewards_left(story, monday), 0, "premios de la semana cobrados")
+	assert_true(TideTower.week_floor(story, monday + WeeklyBoss.WEEK) == 0 and TideTower.rewards_left(story, monday + WeeklyBoss.WEEK) == TideTower.REWARDS.size(), "la semana siguiente la marca y los premios vuelven a cero")
+	assert_eq(TideTower.claim(progression, story, 5, monday + WeeklyBoss.WEEK)["gold"], TideTower.REWARDS[0][0], "y se vuelven a cobrar")
+	for reward: Array in TideTower.REWARDS:
+		assert_true(MaterialCatalog.get_default().find(reward[2]) != null and reward[2] != &"sylvaryn_scale", "el material del premio existe y no es del Draco")
+	assert_eq(TideTower.describe_reward({"gold": 200, "gems": 5, "materials": {}}), "200 de oro · 5 gemas", "el premio se escribe en una línea")
+

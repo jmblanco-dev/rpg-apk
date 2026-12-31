@@ -577,7 +577,7 @@ una se ve una vez por partida (marca `scene:<id>` de la historia). Están en `Re
 Para fotografiarlas: `capture_place.gd -- <lugar> x,z nombre --scene gate|fig|stag|sentinel --at S`.
 
 
-## Torre de la Marea (v1.4, fase 1)
+## Torre de la Marea (v1.4 fase 1, v1.5 fase 2)
 
 Modo de reto para después del capítulo, fuera de la economía de la región: aquí los enemigos
 no dan experiencia ni botín y caer no cuesta nada. Se entra por un portal de la Plaza
@@ -594,5 +594,26 @@ no dan experiencia ni botín y caer no cuesta nada. Se entra por un portal de la
   superados, tiempo, arma y mejor marca, con «Subir otra vez» y «Volver a la Plaza».
 - Marca: pisos superados y, a igualdad, el tiempo en que se superó el último (marcas
   `tide_best_floor`, `tide_best_time`, `tide_runs`).
-- Los pisos salen de una semilla (`TideTower.waves_of(piso, semilla)`): en la fase 2 será la
-  semana. Pendiente: reglas semanales, bendiciones, premios (fase 2) y compartir la marca (fase 3).
+- **Semana** (fase 2): los pisos salen de una semilla, que es la semana (lunes a domingo,
+  como el Draco). Todos suben la misma torre, con la misma regla y las mismas bendiciones.
+- **Regla de la semana**, por turno: Marea brava (un élite por oleada), Marea fría (recibes
+  un 25 % más de daño), Marea alta (una oleada más por piso), Marea viva (enemigos un 25 %
+  más rápidos). La dice el cartel de la sala y el aviso del piso.
+- **Bendiciones:** al vencer a cada jefe se elige una de tres (el reloj espera); duran la
+  subida y se pueden repetir. Filo de la Marea (+12 % daño), Concha (−10 % daño recibido),
+  Pleamar (+15 % vida), Brisa (+8 % velocidad), Resaca (+10 % velocidad de ataque), Aliento
+  (+30 % resistencia recuperada), Calma (habilidades un 10 % antes).
+- **Marca de la semana** aparte de la mejor de siempre (`tide_week*`); vuelve a cero el lunes.
+- **Premios de la semana:** uno por cada jefe vencido por primera vez esa semana, hasta el
+  quinto. Sólo oro, gemas y materiales, nunca equipo:
+
+  | Jefe del piso | Oro | Gemas | Material |
+  |---|---|---|---|
+  | 5 | 200 | 5 | 3 gel de limo |
+  | 10 | 300 | 5 | 3 polvo de esporas |
+  | 15 | 400 | 5 | 3 mineral de hierro |
+  | 20 | 500 | 5 | 2 fragmentos comodín |
+  | 25 | 600 | 5 | 3 fragmentos comodín |
+
+  Tope semanal: 2 000 de oro y 25 gemas. Se cobran al acabar la subida.
+- Pendiente (fase 3): compartir la marca por código y títulos.

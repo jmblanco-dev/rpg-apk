@@ -1291,6 +1291,8 @@ func _check_mill(forest_main: Node) -> void:
 ## v1.4: la Torre de la Marea. Desde donde esté el héroe: viaja a la torre, sube un piso
 ## con los enemigos retirados a mano, comprueba un piso de jefe y la tarjeta al retirarse.
 func _check_tide(from_main: Node) -> Node:
+	# Semana fija: la de la Marea brava (un élite por oleada).
+	TideTower.week_override = 0
 	var tide_main := await _travel_region(from_main, func() -> void: from_main.travel(RegionOne.TIDE), TideBuilder)
 	if tide_main == null:
 		_check(false, "se entra en la Torre de la Marea")
@@ -1340,6 +1342,10 @@ func _check_tide(from_main: Node) -> Node:
 	var plain := load(first.scene_file_path).instantiate() as Enemy
 	_check(first.health.max_health == EnemyScaling.health_at(plain.data, TideTower.level_of(1)), "los enemigos llevan la vida del nivel del piso (%d)" % TideTower.level_of(1))
 	plain.free()
+	var elites := 0
+	for node in region.spawner.get_children():
+		elites += int(node is Enemy and node.data.rank == EnemyData.Rank.ELITE and node.data.affix != &"")
+	_check(play.rule == TideTower.RULE_ELITE and elites == 1, "Marea brava: la oleada trae un enemigo de élite")
 	var kills := hud.get_kills()
 	if first:
 		_clear_iframes(first)
@@ -1363,21 +1369,36 @@ func _check_tide(from_main: Node) -> Node:
 	hero.health.take_damage(hero.health.current / 2)
 	var hurt := hero.health.current
 	clear.call()
-	await until.call(func() -> bool: return play.floor > TideTower.BLOCK, 120)
+	await until.call(func() -> bool: return play.choice != null, 120)
 	_check(play.cleared == TideTower.BLOCK and hero.health.current > hurt, "vencer al jefe devuelve algo de vida")
+	_check(play.choice != null and play.choice.options.size() == 3 and play.floor == TideTower.BLOCK, "tras el jefe se elige una de tres bendiciones y la subida espera")
+	var clock := play.time
+	await _frames(30)
+	_check(play.time == clock and play.floor == TideTower.BLOCK, "mientras se elige, el reloj no corre")
+	if play.choice:
+		var speed := hero.get_move_speed()
+		play.take_blessing(&"breeze")
+		await _frames(2)
+		_check(play.blessings == [&"breeze"] and hero.has_buff(TidePlay.BUFF) and hero.get_move_speed() > speed and play.floor == TideTower.BLOCK + 1, "la bendición elegida se nota y sube el piso siguiente")
 	# Retirarse: tarjeta y marca.
 	clear.call()
 	hero.global_position = tide.exit_door.global_position + Vector3(-1.2, 0, -1.2)
 	await _frames(2)
+	var wallet := hero.progression.wallet
+	var purse := Vector2i(wallet.gold(), wallet.gems())
 	tide.exit_door.interactable.interact(hero)
 	await _frames(4)
 	var story := region.story
+	var prize: Array = TideTower.REWARDS[0]
+	_check(Vector2i(wallet.gold(), wallet.gems()) == purse + Vector2i(prize[0], prize[1]) and TideTower.week_floor(story) == TideTower.BLOCK and TideTower.rewards_left(story) == TideTower.REWARDS.size() - 1, "el primer jefe de la semana da su premio (oro y gemas)")
+	_check(play.result != null and "\n".join(play.result.lines()).contains("Premio de la semana") and "\n".join(play.result.lines()).contains("Marea brava") and "\n".join(play.result.lines()).contains("Brisa"), "la tarjeta dice la regla, la bendición y el premio")
 	_check(play.result != null and not play.running and TideTower.best_floor(story) == TideTower.BLOCK, "al retirarse sale la tarjeta y queda la marca (%s)" % TideTower.describe(TideTower.best_floor(story), TideTower.best_time(story)))
 	_check(play.result != null and "¡Nueva mejor marca!" in play.result.lines() and "pisos superados" in play.result.lines(), "la tarjeta dice los pisos y que es la mejor marca")
 	if play.result == null:
 		return tide_main
 	var plaza := await _travel_region(tide_main, func() -> void: play.result.chosen.emit(false), ArenaBuilder)
 	_check(plaza != null and plaza.location == StoryProgress.PLAZA and plaza.tide_gate != null, "de la torre se vuelve a la Plaza, donde está su portal")
+	TideTower.week_override = -1
 	return plaza
 
 

@@ -23,7 +23,8 @@ extends SceneTree
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
 ## `--scene gate|fig|stag|sentinel [--at S]` (v1.3): lanza esa escena y hace la foto S segundos
 ## después (la del Centinela: `barrow 3,-12 --flag r1_barrow_lit=31 --scene sentinel`).
-## `--tide N [--tide-result]` (v1.4): en la torre, una subida en el piso N (o su tarjeta de resultado).
+## `--tide N [--tide-result] [--tide-choice] [--tide-bless] [--tide-week N]` (v1.4): en la torre, una subida
+## en el piso N; su tarjeta de resultado; la elección de bendición; con bendiciones ya tomadas; semana fija.
 ## `--flame` (v1.2): en el Túmulo de ceniza, con la llama en la mano.
 ## `--sluices` (v1.0.1): sube las compuertas y gira las palancas, y dice si su malla las sigue.
 ## `--census` (v1.0.1): qué hay dentro de la cámara y en cuántas pasadas, por rama y material.
@@ -35,7 +36,7 @@ extends SceneTree
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--tide", "--scene", "--at", "--talk", "--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
+const VALUE_OPTIONS := ["--tide", "--tide-week", "--scene", "--at", "--talk", "--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
 ## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
 const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
 
@@ -548,13 +549,20 @@ func _run() -> void:
 	var tide_at := args.find("--tide")
 	if tide_at >= 0 and main.get("region") and main.region.tide_play.tide:
 		var climb: TidePlay = main.region.tide_play
+		if args.has("--tide-week"):
+			TideTower.week_override = int(args[args.find("--tide-week") + 1])
 		climb.start()
+		if args.has("--tide-bless"):
+			climb.blessings.assign([&"edge", &"edge", &"shell"])
 		climb.floor = int(args[tide_at + 1]) - 1
 		climb.cleared = climb.floor
 		climb.cleared_time = 61.0 * climb.floor
 		climb.time = climb.cleared_time
 		climb._next_floor(0.1)
 		await create_timer(2.4).timeout
+		if args.has("--tide-choice"):
+			climb._offer_blessing()
+			await create_timer(0.6).timeout
 		if args.has("--tide-result"):
 			climb.finish(false)
 			await create_timer(0.8).timeout
