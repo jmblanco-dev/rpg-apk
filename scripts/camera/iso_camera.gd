@@ -42,6 +42,11 @@ const SURVEY_REACH := 4.0
 const SURVEY_OPEN := 0.1
 var _survey := 0.0
 var _survey_hold := 0.0
+## Escenas (v1.3, Cutscene): mientras `scene_point` no sea INF, el encuadre va a ese punto
+## en vez de seguir al héroe. `scene_zoom` 0.15 = un 15 % más cerca; negativo, se aleja.
+var scene_point := Vector3.INF
+var scene_zoom := 0.0
+var _scene_zoom := 0.0
 
 
 func _ready() -> void:
@@ -83,18 +88,26 @@ func _process(delta: float) -> void:
 		_zoom_hold -= real
 		if _zoom_hold <= 0.0:
 			_zoom_target = 0.0
-	if _zoom == _zoom_target and _zoom == 0.0 and _survey == 0.0 and size == view_height:
+	if _zoom == _zoom_target and _zoom == 0.0 and _survey == 0.0 and _scene_zoom == 0.0 and scene_zoom == 0.0 and size == view_height:
 		return
 	# Entra deprisa y sale despacio.
 	var sharp := 14.0 if _zoom_target > _zoom else 3.5
 	_zoom = lerpf(_zoom, _zoom_target, 1.0 - exp(-sharp * real))
 	if absf(_zoom - _zoom_target) < 0.001:
 		_zoom = _zoom_target
-	size = view_height * (1.0 - _zoom + SURVEY_OPEN * _survey)
+	_scene_zoom = lerpf(_scene_zoom, scene_zoom, 1.0 - exp(-3.0 * real))
+	if absf(_scene_zoom - scene_zoom) < 0.001:
+		_scene_zoom = scene_zoom
+	size = view_height * (1.0 - _zoom + SURVEY_OPEN * _survey - _scene_zoom)
 
 
 func _physics_process(delta: float) -> void:
 	if target == null or not is_instance_valid(target):
+		return
+	if scene_point != Vector3.INF:
+		_focus = _focus.lerp(scene_point, 1.0 - exp(-3.2 * delta))
+		_place()
+		_apply_shake(delta)
 		return
 	var desired_ahead := (ahead_offset() + framing_offset()).limit_length(4.6 if _boss_target() else 3.6)
 	_look_ahead_offset = _look_ahead_offset.lerp(desired_ahead, 1.0 - exp(-2.5 * delta))

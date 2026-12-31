@@ -21,10 +21,14 @@ func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
+## Durante una escena (Cutscene) no se dibuja.
+var muted := false
+
+
 func _process(delta: float) -> void:
 	_pulse += delta
 	# v1.0.1: en combate se desvanece (caía encima del enemigo) y vuelve al calmarse.
-	modulate.a = move_toward(modulate.a, 0.0 if quiet else 1.0, delta * 4.0)
+	modulate.a = move_toward(modulate.a, 0.0 if quiet or muted else 1.0, delta * 4.0)
 	visible = target != Vector3.INF and camera != null and player != null
 	queue_redraw()
 

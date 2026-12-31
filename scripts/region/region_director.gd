@@ -886,9 +886,12 @@ func _wake_fig(index: int) -> void:
 		return
 	if place == RegionOne.FOREST:
 		var forest := arena as ForestBuilder
-		forest.restore_fig(index)
-		forest.rama_model.set_vigor(_rama_vigor())
-		_celebrate_color(false)
+		await RegionScenes.fig_bloom(self, RegionOne.FIGS[index], func() -> void:
+			forest.restore_fig(index)
+			forest.rama_model.set_vigor(_rama_vigor())
+			_celebrate_color(false))
+		if not is_inside_tree():
+			return
 	else:
 		Sfx.play(Sfx.LEVEL_UP)
 	hud.show_toast("La higuera despierta (%d/3)" % state.figs_restored(), Color(0.6, 1.0, 0.55), 2.8)
@@ -1587,6 +1590,8 @@ func _check_boss_rooms() -> void:
 		var brain := spawned.brain as StagAI
 		if brain and not brain.guard_raised.is_connected(_on_stag_guard):
 			brain.guard_raised.connect(_on_stag_guard)
+		if brain:
+			RegionScenes.boss_intro(self, spawned, RegionScenes.STAG, "CIERVO DE CENIZA", "Guardián del Cristal de Vida", Color(1.0, 0.55, 0.25))
 
 
 var _guard_hint := false

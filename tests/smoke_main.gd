@@ -13,6 +13,8 @@ var _failures: Array[String] = []
 func _initialize() -> void:
 	# Campamentos siempre iguales: los élites con rasgo se prueban aparte.
 	EliteAffix.chance = 0.0
+	# Sin escenas (v1.3): se prueban aparte, en el Túmulo.
+	Cutscene.enabled = false
 	_run.call_deferred()
 
 
@@ -1325,7 +1327,21 @@ func _check_barrow(forest_main: Node) -> Node:
 	for enemy in play.alive:
 		enemy.queue_free()
 	await touch.call(3)
+	# v1.3: escenas. La reja se alza con la cámara en ella; se puede saltar.
+	Cutscene.enabled = true
+	var eye := barrow_main.get_viewport().get_camera_3d() as IsoCamera
 	await touch.call(4)
+	var gate_scene := Cutscene.current
+	_check(gate_scene != null and bearer.scripted and bearer.health.invulnerable and eye.scene_point != Vector3.INF and play.all_lit(), "al encender el último pebetero empieza una escena: el héroe espera y la cámara va a la reja")
+	await create_timer(0.5).timeout
+	_check(hud.joystick.modulate.a < 0.05 and hud.hero_panel.modulate.a < 0.05 and hud.dialogue.modulate.a > 0.9 and barrow._gate.visible, "durante la escena el HUD se aparta y la reja aún no se ha ido")
+	if gate_scene:
+		gate_scene.skip()
+	for _i in 90:
+		await _frames(1)
+		if Cutscene.current == null:
+			break
+	_check(Cutscene.current == null and not bearer.scripted and not bearer.health.invulnerable and eye.scene_point == Vector3.INF and hud.joystick.modulate.a > 0.95 and region.story.has_seen("scene:r1_barrow_gate"), "saltada la escena, vuelven el control, la cámara y el HUD")
 	for enemy in play.alive:
 		if is_instance_valid(enemy):
 			enemy.queue_free()
@@ -1337,6 +1353,18 @@ func _check_barrow(forest_main: Node) -> Node:
 		if play.fighting:
 			break
 	_check(play.fighting and play.alive.size() == 3, "en la cripta despierta el Centinela con su escolta")
+	var intro := Cutscene.current
+	var guard := play.alive[0] as Enemy
+	await create_timer(1.7).timeout
+	_check(intro != null and guard.model.visible and guard.held and (play.alive[1] as Enemy).held and bearer.scripted, "el Centinela se presenta: sale de su tumba y todos esperan mientras dura la escena")
+	if intro:
+		intro.skip()
+	for _i in 90:
+		await _frames(1)
+		if Cutscene.current == null:
+			break
+	_check(Cutscene.current == null and not guard.held and not bearer.scripted and region.story.has_seen("scene:r1_sentinel"), "acabada la presentación empieza la pelea")
+	Cutscene.enabled = false
 	# v1.2: repertorio propio del Centinela, el soplo que apaga la llama y la furia.
 	var sentinel := play.alive[0] as Enemy
 	var mind := sentinel.brain as BeastAI

@@ -10,6 +10,8 @@ extends Control
 ## para aprender sin recibir golpes mientras se lee.
 
 signal finished
+## Alto de los comentarios de Lumo (los que no pausan). Una escena los sube (Cutscene).
+var say_top := 236.0
 ## Empieza o acaba una conversación (v1.0.1): el HUD aparta los controles mientras dura. En
 ## el prólogo no avisa: ahí se habla justo de esos controles.
 signal talk_changed(talking: bool)
@@ -185,7 +187,7 @@ func _layout() -> void:
 	var needed := font.get_multiline_string_size(_text.text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y
 	box.y = maxf(box.y, needed + 42.0 + 18.0)
 	_panel.size = box
-	_panel.position = Vector2((area.x - box.x) * 0.5, area.y - box.y - 24.0 if _talk else 236.0)
+	_panel.position = Vector2((area.x - box.x) * 0.5, area.y - box.y - 24.0 if _talk else say_top)
 	_name_label.position = Vector2(left, 12)
 	_text.position = Vector2(left, 42)
 	_text.size = Vector2(width, box.y - 52.0)

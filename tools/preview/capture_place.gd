@@ -21,6 +21,8 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
+## `--scene gate|fig|stag|sentinel [--at S]` (v1.3): lanza esa escena y hace la foto S segundos
+## después (la del Centinela: `barrow 3,-12 --flag r1_barrow_lit=31 --scene sentinel`).
 ## `--flame` (v1.2): en el Túmulo de ceniza, con la llama en la mano.
 ## `--sluices` (v1.0.1): sube las compuertas y gira las palancas, y dice si su malla las sigue.
 ## `--census` (v1.0.1): qué hay dentro de la cámara y en cuántas pasadas, por rama y material.
@@ -32,7 +34,7 @@ extends SceneTree
 const SAVE_DIR := "user://tests/capture_save"
 const OUT := "res://.preview/"
 ## Opciones que llevan valor detrás (ese valor no es el nombre de la captura).
-const VALUE_OPTIONS := ["--talk", "--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
+const VALUE_OPTIONS := ["--scene", "--at", "--talk", "--loot", "--fuse", "--pick-bag", "--quality", "--size", "--level", "--bag", "--codex", "--hud", "--flag", "--floor", "--boss", "--hide", "--pin", "--set", "--craft", "--slot", "--scroll", "--branch", "--talent", "--invest", "--senda"]
 ## Arma avanzada del Bosque de cada estilo (--set la pone con el conjunto).
 const SET_WEAPONS := {WeaponData.Style.SWORD_SHIELD: &"antler_aegis", WeaponData.Style.GREATSWORD: &"ember_cleaver", WeaponData.Style.DAGGERS: &"bark_fangs", WeaponData.Style.STAFF: &"sap_staff", WeaponData.Style.BOW: &"ivy_bow"}
 
@@ -540,6 +542,27 @@ func _run() -> void:
 	if args.has("--flame") and main.get("region") and main.region.barrow_play and main.region.barrow_play.barrow:
 		main.region.barrow_play._on_brazier(0)
 		await create_timer(0.5).timeout
+	# --scene NOMBRE [--at S] (v1.3): lanza esa escena y hace la foto S segundos después.
+	var scene_at := args.find("--scene")
+	if scene_at >= 0 and scene_at + 1 < args.size():
+		var stage := main.region as RegionDirector
+		var actor := main.get_node("Player") as Player
+		match args[scene_at + 1]:
+			"gate":
+				RegionScenes.barrow_gate(stage, func() -> void: (stage.arena as BarrowBuilder).show_gate(true, true))
+			"fig":
+				var grove := stage.arena as ForestBuilder
+				RegionScenes.fig_bloom(stage, RegionOne.FIGS[0], func() -> void:
+					grove.restore_fig(0)
+					stage._celebrate_color(false))
+			"sentinel":
+				actor.global_position = RegionOne.BARROW_CRYPT + Vector3(2.0, 0, 1.0)
+			"stag":
+				var stag: Enemy = main.get("spawner").spawn_special(load("res://scenes/enemies/ash_stag.tscn"), 0.0, actor.global_position + Vector3(-6, 0, -6), false)
+				main.get_node("HUD").boss_bar.show_boss(stag)
+				RegionScenes.boss_intro(stage, stag, RegionScenes.STAG, "CIERVO DE CENIZA", "Guardián del Cristal de Vida", Color(1.0, 0.55, 0.25))
+		var at_at := args.find("--at")
+		await create_timer(float(args[at_at + 1]) if at_at >= 0 else 2.0).timeout
 	# --sluices (v1.0.1): las compuertas subidas y las palancas a medio girar, y si su malla las sigue.
 	if args.has("--sluices"):
 		var canal := main.find_child("Arena", true, false).get_node("RigDriver") as ModelMerger.RigDriver

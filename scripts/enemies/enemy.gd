@@ -76,6 +76,8 @@ func is_alive() -> bool:
 ## Dormido (v0.73.0): en una sala del templo en la que el héroe no está. No se ve, no
 ## piensa, no se le puede apuntar ni golpear (deja el grupo &"enemies" y su capa).
 var dormant := false
+## Durante una escena (Cutscene) espera quieto: su IA no corre, su animación sí.
+var held := false
 var _awake_layer := 0
 
 
@@ -228,7 +230,7 @@ func _physics_process(delta: float) -> void:
 	stunned_left = maxf(0.0, stunned_left - delta)
 	if brain.guard:
 		brain.guard.tick(delta, health.max_health)
-	var desired := brain.physics_tick(delta)
+	var desired: Vector3 = Vector3.ZERO if held else brain.physics_tick(delta)
 	# v1.0: la Escarcha le frena (no al empuje que recibe).
 	if status:
 		desired *= status.speed_multiplier()

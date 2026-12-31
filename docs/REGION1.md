@@ -558,3 +558,20 @@ cofre raro `r_sima`.
 `BarrowBuilder.blocked` da los muros y las espinas a las pruebas, que recorren la planta
 (`tests/test_region.gd`). Las espinas van en el lote (una llamada de dibujo). El logro no da
 gemas. Duración estimada de la región: 4 h 12 min.
+
+## Escenas (v1.3)
+
+Escenas cortas dentro del juego, sobre `Cutscene` (`scripts/story/cutscene.gd`): el héroe
+espera y no recibe daño, los enemigos esperan (`Enemy.held`), el HUD se aparta salvo la caja
+de diálogo, entran dos bandas negras y la cámara viaja (`IsoCamera.scene_point`,
+`scene_zoom`). Botón «Saltar»: las esperas acaban y lo que tenía que pasar pasa igual. Cada
+una se ve una vez por partida (marca `scene:<id>` de la historia). Están en `RegionScenes`.
+
+| Escena | Cuándo | Qué se ve |
+|---|---|---|
+| `r1_stag` | el Ciervo de ceniza aparece en el templo | la cámara va a él, ruge y sale su nombre |
+| `r1_fig` | despierta la primera higuera | la cámara se aleja y se ve entera la onda de color |
+| `r1_barrow_gate` | se enciende el último pebetero del Túmulo | la cámara va a la reja, que se hunde, con una luz propia |
+| `r1_sentinel` | se entra en la cripta | el Centinela sale de su tumba y sale su nombre |
+
+Para fotografiarlas: `capture_place.gd -- <lugar> x,z nombre --scene gate|fig|stag|sentinel --at S`.

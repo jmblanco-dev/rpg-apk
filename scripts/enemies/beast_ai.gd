@@ -536,6 +536,14 @@ func _burrowed(player: Player, _delta: float) -> Vector3:
 	return offset.limit_length(enemy.data.move_speed * 2.4 * minf(1.0, offset.length() * 2.0))
 
 
+## Sale ya de su escondite (la presentación del Centinela).
+func surface() -> void:
+	if state == State.BURROWED:
+		_emerge()
+		_gap = 0.6
+		_set_state(State.CHASE)
+
+
 func _hide_underground() -> void:
 	enemy.model.visible = false
 	# Esperando emboscado, el montículo es más bajo: una pista, no un aviso.

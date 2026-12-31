@@ -123,6 +123,8 @@ func process(_delta: float) -> void:
 		Sfx.play(Sfx.BOSS_DIE)
 		director.hud.banner.show_ribbon(SENTINEL.to_upper(), "Guarda el sueño de la ceniza", COLOR, 2.6)
 		_spawn(GUARD[0], crypt + Vector3(-3.0, 0, -2.0), GUARD_LEVELS, 3.0)
+		if not alive.is_empty():
+			RegionScenes.boss_intro(director, alive[0], RegionScenes.SENTINEL, SENTINEL.to_upper(), "Guarda el sueño de la ceniza", COLOR)
 
 
 ## La entrada, en el Bosque: un dolmen al fondo de la meseta de la Cresta.
@@ -203,8 +205,9 @@ func _on_brazier(index: int) -> void:
 	for k in RegionOne.BARROW_BRAZIERS.size():
 		count += int(k > 0 and is_lit(k))
 	if all_lit():
-		barrow.show_gate(true, true)
-		director.hud.show_toast("Los cuatro fuegos arden: la reja de la cripta se alza", COLOR, 3.0)
+		if RegionScenes.seen(director, RegionScenes.GATE) or not Cutscene.enabled:
+			director.hud.show_toast("Los cuatro fuegos arden: la reja de la cripta se alza", COLOR, 3.0)
+		RegionScenes.barrow_gate(director, func() -> void: barrow.show_gate(true, true))
 	else:
 		director.hud.show_toast("Pebetero encendido (%d de %d)" % [count, RegionOne.BARROW_BRAZIERS.size() - 1], COLOR, 2.2)
 	if AMBUSHES.has(index):
