@@ -159,7 +159,12 @@ func _process(delta: float) -> void:
 
 ## Profundidad a la que se hunde: lo bastante para que no asome nada.
 func burrow_depth() -> float:
-	return 1.7 if _model.shape == BeastModel.Shape.WRAITH else 1.1
+	match _model.shape:
+		BeastModel.Shape.WRAITH:
+			return 1.7
+		BeastModel.Shape.SENTINEL:
+			return 2.4
+	return 1.1
 
 
 func is_rising() -> bool:
@@ -222,7 +227,7 @@ func play_death() -> float:
 			CombatFX.burst(at + Vector3(0, 0.6, 0), enemy.data.accent_color.lightened(0.3), 22, 2.2, 0.2, 1.1, 1.5, 80.0)
 			CombatFX.burst(at + Vector3(0, 0.3, 0), color, 10, 3.5, 0.12, 0.5, -10.0, 70.0)
 			return 0.55
-		BeastModel.Shape.WRAITH:
+		BeastModel.Shape.WRAITH, BeastModel.Shape.SENTINEL:
 			# v1.0.1: se marchita. Se yergue un instante, se retuerce, se encoge y vuelve a la
 			# tierra de la que salió (antes subía estirado y parecía un poste clavado).
 			tween.tween_property(rig, "scale", Vector3(0.9, 1.15, 0.9), 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

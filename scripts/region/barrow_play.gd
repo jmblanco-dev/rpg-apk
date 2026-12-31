@@ -24,7 +24,9 @@ const AMBUSHES := {
 }
 const AMBUSH_LEVELS := Vector2i(7, 9)
 ## El guardián y su escolta.
-const GUARD: Array = [[[&"wraith", SENTINEL], [&"wraith", ""], [&"beetle", ""]]]
+const GUARD: Array = [[[&"sentinel", SENTINEL], [&"wraith", ""], [&"beetle", ""]]]
+## Modelo propio (BeastModel.Shape.SENTINEL); pelea como un espectro jefe de grupo.
+const SENTINEL_SCENE := preload("res://scenes/enemies/ash_sentinel.tscn")
 const GUARD_LEVELS := Vector2i(10, 10)
 const CRYPT_TRIGGER := 6.5
 const COLOR := Color(1.0, 0.72, 0.4)
@@ -201,7 +203,7 @@ func _spawn(members: Array, center: Vector3, levels: Vector2i, spread: float) ->
 	var before := EnemyScaling.zone_levels
 	EnemyScaling.zone_levels = levels
 	for k in members.size():
-		var scene: PackedScene = director.spawner.camp_scenes.get(members[k][0])
+		var scene: PackedScene = SENTINEL_SCENE if members[k][0] == &"sentinel" else director.spawner.camp_scenes.get(members[k][0])
 		if scene == null:
 			continue
 		var spot := center

@@ -529,7 +529,12 @@ La luz la pone la llama que se lleva en la mano:
 Tres muros hacen un recorrido en zigzag: antesala (pebetero 0, siempre encendido) → galería
 de las espinas (pebeteros 1 y 2) → sala de los dos fuegos (3 y 4) → cripta. Los pebeteros 2
 y 4 despiertan una emboscada al encenderse. Con los cuatro, se alza la reja de la cripta:
-dentro espera el Centinela de ceniza (espectro jefe de grupo, nivel 10) con su escolta.
+dentro espera el Centinela de ceniza (nivel 10) con su escolta. Tiene modelo propio
+(`BeastModel.Shape.SENTINEL`, `scenes/enemies/ash_sentinel.tscn`): una urna funeraria con un
+pebetero encendido por cabeza y dos cadenas con incensario. Pelea como un espectro jefe de grupo.
+
+En la cueva, el fondo de la galería alta, donde estuvo esta esquirla, guarda desde la v1.2 el
+cofre raro `r_sima`.
 
 | Meta | Cómo |
 |---|---|

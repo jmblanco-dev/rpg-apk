@@ -307,6 +307,8 @@ const CHESTS := {
 	&"r_alcove": [CAVE, 0, Vector3(17.0, 0.0, -1.5), Chest.RARE, &""],
 	&"e_fall": [GROTTO, 0, Vector3(3.6, 0.0, -6.2), Chest.EPIC, &"sluice"],
 	&"e_ledge": [CAVE, 0, Vector3(-15.5, 0.0, 11.0), Chest.EPIC, &""],
+	# v1.2: el fondo de la galería, donde estuvo la esquirla que se mudó al Túmulo.
+	&"r_sima": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), Chest.RARE, &""],
 	&"e_torches": [TEMPLE, 1, Vector3(-22.0, 0.0, -4.0), Chest.EPIC, &"torches"],
 	&"e_king": [TEMPLE, 2, Vector3(-22.0, 0.0, -5.0), Chest.EPIC, &"king"],
 	&"l_stag": [TEMPLE, 3, Vector3(-12.0, 0.0, -23.0), Chest.LEGENDARY, &"stag"],
