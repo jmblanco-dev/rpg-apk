@@ -531,7 +531,20 @@ de las espinas (pebeteros 1 y 2) → sala de los dos fuegos (3 y 4) → cripta. 
 y 4 despiertan una emboscada al encenderse. Con los cuatro, se alza la reja de la cripta:
 dentro espera el Centinela de ceniza (nivel 10) con su escolta. Tiene modelo propio
 (`BeastModel.Shape.SENTINEL`, `scenes/enemies/ash_sentinel.tscn`): una urna funeraria con un
-pebetero encendido por cabeza y dos cadenas con incensario. Pelea como un espectro jefe de grupo.
+pebetero encendido por cabeza y dos cadenas con incensario.
+
+Repertorio propio (`BeastAI.Kit.SENTINEL`); se mueve hundiéndose en su tumba, como el espectro:
+
+| Ataque | Aviso | Qué hace |
+|---|---|---|
+| Cadenazo | no | barrido de 180° por delante, a 3 m |
+| Molinete de incensarios | círculo | golpea todo a 3,2 m alrededor |
+| Lluvia de brasas | círculo ×3 | tres marcas seguidas bajo el héroe (la 2.ª y la 3.ª, con aviso más corto) |
+| Soplo de ceniza | franja | poco daño; a quien alcanza le apaga la llama (`BeastAI.snuffed` → `BarrowPlay`) |
+
+A media vida se enfurece: la llama del pebetero se dobla y los avisos duran un 20 % menos.
+En la cripta hay un pebetero siempre encendido (`BARROW_CRYPT_FLAME`) para recuperar la llama;
+no cuenta para la reja.
 
 En la cueva, el fondo de la galería alta, donde estuvo esta esquirla, guarda desde la v1.2 el
 cofre raro `r_sima`.

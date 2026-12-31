@@ -31,7 +31,7 @@ script = ExtResource("4_health")
 
 [node name="AI" type="Node" parent="."]
 script = ExtResource("5_ai")
-kit = 3
+kit = 4
 
 [node name="Animator" type="Node" parent="."]
 script = ExtResource("6_animator")

@@ -1337,6 +1337,30 @@ func _check_barrow(forest_main: Node) -> Node:
 		if play.fighting:
 			break
 	_check(play.fighting and play.alive.size() == 3, "en la cripta despierta el Centinela con su escolta")
+	# v1.2: repertorio propio del Centinela, el soplo que apaga la llama y la furia.
+	var sentinel := play.alive[0] as Enemy
+	var mind := sentinel.brain as BeastAI
+	_check(mind != null and mind.kit == BeastAI.Kit.SENTINEL and mind._attacks.size() == 4, "el Centinela pelea con su propio repertorio")
+	bearer.global_position = barrow.crypt_brazier.global_position + Vector3(0.3, 0, 0.3)
+	await _frames(2)
+	play.carrying = false
+	barrow.crypt_brazier.interact(bearer)
+	_check(play.carrying, "en la cripta hay un pebetero encendido donde tomar la llama")
+	if mind:
+		_clear_iframes(bearer)
+		mind.attack = mind._attacks[3]
+		mind._from = bearer.global_position + Vector3(-2.0, 0, 0)
+		mind._aim = Vector3(1, 0, 0)
+		for _try in 8:
+			_clear_iframes(bearer)
+			mind._snuff()
+			if not play.carrying:
+				break
+		_check(not play.carrying, "el Soplo de ceniza apaga la llama que llevas")
+		mind.attack = {}
+		sentinel.health.current = int(sentinel.health.max_health * 0.4)
+		await _frames(4)
+		_check(mind.enraged and sentinel.model.head.has_node(^"Fury"), "a media vida el Centinela se enfurece y su llama crece")
 	for enemy in play.alive:
 		if is_instance_valid(enemy):
 			enemy.queue_free()

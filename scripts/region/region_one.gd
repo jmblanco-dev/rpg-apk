@@ -101,6 +101,9 @@ const BARROW_ENTRY := Vector3(16.0, 0.0, 16.0)
 const BARROW_BRAZIERS: Array[Vector3] = [Vector3(11.0, 0.0, 12.0), Vector3(-13.0, 0.0, 1.5), Vector3(13.5, 0.0, 1.0), Vector3(15.0, 0.0, -11.0), Vector3(4.0, 0.0, -18.0)]
 const BARROW_GATE := Vector3(-2.0, 0.0, -14.0)
 const BARROW_CRYPT := Vector3(-12.0, 0.0, -14.0)
+## Pebetero de la cripta, siempre encendido: el Soplo de ceniza del Centinela apaga la
+## llama y aquí se recupera.
+const BARROW_CRYPT_FLAME := Vector3(-5.5, 0.0, -19.5)
 ## El Molino hundido: la puerta (la del molino, de cara a la poza) y su planta.
 const MILL_DOOR := Vector3(35.9, 0.0, -79.7)
 const MILL_HALF := 22.0

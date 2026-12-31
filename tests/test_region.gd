@@ -338,6 +338,13 @@ func test_achievements_titles_and_shard_bonus() -> void:
 	assert_false(barrow_near.call(walked, RegionOne.BARROW_CRYPT) or barrow_near.call(walked, RegionOne.CHESTS[&"e_barrow"][2]), "la cripta está cerrada hasta alzar la reja")
 	var opened: Dictionary = barrow_reach.call(true, true)
 	assert_true(barrow_near.call(opened, RegionOne.BARROW_CRYPT) and barrow_near.call(opened, RegionOne.CHESTS[&"e_barrow"][2]), "con la reja alzada se entra a la cripta")
+	assert_false(barrow_near.call(walked, RegionOne.BARROW_CRYPT_FLAME), "el pebetero de la cripta queda tras la reja")
+	assert_true(barrow_near.call(opened, RegionOne.BARROW_CRYPT_FLAME), "con la reja alzada se llega al pebetero de la cripta")
+	assert_false(BarrowBuilder.blocked(Vector2(RegionOne.BARROW_CRYPT_FLAME.x + 0.9, RegionOne.BARROW_CRYPT_FLAME.z + 0.9), 0.4, true, true), "junto al pebetero de la cripta se puede estar")
+	var kit := BeastAI.kit_attacks(BeastAI.Kit.SENTINEL)
+	assert_eq(kit.size(), 4, "el Centinela tiene cuatro ataques")
+	for item: Dictionary in kit:
+		assert_true(item["kind"] == BeastAI.Kind.STRIKE or item.get("telegraph", false), "%s avisa (sólo el golpe corto va sin aviso)" % item["name"])
 	for index: int in BarrowPlay.AMBUSHES:
 		assert_true(index > 0 and index < RegionOne.BARROW_BRAZIERS.size())
 	var barrow_state := RegionState.new(hero.story)

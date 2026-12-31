@@ -76,6 +76,7 @@ func setup() -> void:
 	for k in barrow.braziers.size():
 		barrow.braziers[k].interacted.connect(func(_who: Player) -> void: _on_brazier(k))
 		barrow.show_brazier(k, is_lit(k))
+	barrow.crypt_brazier.interacted.connect(func(_who: Player) -> void: _take_flame())
 	barrow.show_gate(all_lit())
 	hand_light = OmniLight3D.new()
 	hand_light.name = "HandLight"
@@ -168,14 +169,27 @@ func _show_light(animated: bool) -> void:
 		hand_light.light_energy = energy
 
 
+func _take_flame() -> void:
+	if carrying:
+		return
+	carrying = true
+	Sfx.play(Sfx.UI_TAP)
+	_show_light(true)
+	director.hud.show_toast("Llevas la llama. Rodar la apaga.", COLOR, 2.0)
+
+
+## El Soplo de ceniza del Centinela alcanzó al héroe.
+func _on_snuffed(_who: Player) -> void:
+	if not carrying:
+		return
+	carrying = false
+	_show_light(true)
+	director.hud.show_toast("El soplo de ceniza apaga tu llama: hay un pebetero en la cripta", GLOW, 2.6)
+
+
 func _on_brazier(index: int) -> void:
 	if is_lit(index):
-		if carrying:
-			return
-		carrying = true
-		Sfx.play(Sfx.UI_TAP)
-		_show_light(true)
-		director.hud.show_toast("Llevas la llama. Rodar la apaga.", COLOR, 2.0)
+		_take_flame()
 		return
 	if not carrying:
 		director.hud.show_toast("El pebetero está frío: hace falta una llama", GLOW, 2.0)
@@ -212,7 +226,10 @@ func _spawn(members: Array, center: Vector3, levels: Vector2i, spread: float) ->
 			spot = center + Vector3(cos(angle), 0, sin(angle)) * spread
 			if not BarrowBuilder.blocked(Vector2(spot.x, spot.z), 0.8, true, true):
 				break
-		alive.append(director.spawner.spawn_special(scene, 0.0, spot, true, members[k][1]))
+		var enemy: Enemy = director.spawner.spawn_special(scene, 0.0, spot, true, members[k][1])
+		alive.append(enemy)
+		if enemy and enemy.brain is BeastAI:
+			(enemy.brain as BeastAI).snuffed.connect(_on_snuffed)
 	EnemyScaling.zone_levels = before
 
 

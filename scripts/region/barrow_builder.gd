@@ -48,6 +48,8 @@ const WALL_HALF := 0.5
 
 ## Pebeteros {índice: Interactable}, en el orden de RegionOne.BARROW_BRAZIERS.
 var braziers: Array[Interactable] = []
+## El de la cripta, siempre encendido (RegionOne.BARROW_CRYPT_FLAME).
+var crypt_brazier: Interactable
 var _flames: Array[MeshInstance3D] = []
 var _lights: Array[OmniLight3D] = []
 var _gate: Node3D
@@ -95,6 +97,12 @@ func build() -> void:
 	_batch.commit(self)
 	for k in RegionOne.BARROW_BRAZIERS.size():
 		_build_brazier(k, RegionOne.BARROW_BRAZIERS[k])
+	# El de la cripta no cuenta para la reja: se saca de las listas y queda encendido.
+	_build_brazier(RegionOne.BARROW_BRAZIERS.size(), RegionOne.BARROW_CRYPT_FLAME)
+	crypt_brazier = braziers.pop_back()
+	crypt_brazier.prompt = "Tomar la llama"
+	_flames.pop_back()
+	_lights.pop_back()
 	_build_gate()
 
 

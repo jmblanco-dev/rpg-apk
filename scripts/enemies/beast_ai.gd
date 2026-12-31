@@ -28,10 +28,12 @@ extends EnemyBrain
 ## dice dónde saldrá; al salir el animador lo hace brotar en vez de aparecer de golpe.
 
 enum State { IDLE, CHASE, WINDUP, ACTIVE, RECOVER, STAGGER, STUNNED, BURROWED, SINKING }
-enum Kind { STRIKE, LEAP, SLAM, CHARGE, CLOUD, ERUPT, BURROW }
-enum Kit { WOLF, BEETLE, SHROOM, WRAITH }
+enum Kind { STRIKE, LEAP, SLAM, CHARGE, CLOUD, ERUPT, BURROW, SNUFF }
+enum Kit { WOLF, BEETLE, SHROOM, WRAITH, SENTINEL }
 
 signal state_changed(state: State)
+## El Soplo de ceniza del Centinela alcanzó al héroe (BarrowPlay le apaga la llama).
+signal snuffed(player: Player)
 
 @export var kit: Kit = Kit.WOLF
 @export var stagger_time: float = 0.18
@@ -49,6 +51,10 @@ const BURROW_LOCK := 0.45
 ## Marca de salida: color tierra, ni roja ni dorada como la del objetivo del héroe (salir no hace daño).
 const EXIT_COLOR := Color(0.62, 0.38, 0.18, 0.95)
 const DIRT_COLOR := Color(0.5, 0.38, 0.26)
+## Centinela de ceniza (v1.2): a media vida se enfurece y sus avisos duran esto.
+const FURY_AT := 0.5
+const FURY_WINDUP := 0.8
+const ASH_COLOR := Color(0.72, 0.7, 0.72)
 
 var state: State = State.IDLE
 var state_time: float = 0.0
@@ -60,12 +66,17 @@ var active_progress: float = 0.0
 var walk_phase: float = 0.0
 var moving: bool = false
 var recover_duration: float = 0.5
+## Furia del Centinela (a media vida).
+var enraged := false
 
 var _attacks: Array[Dictionary] = []
 var _cooldowns: Array[float] = []
 var _gap: float = 0.0
 var _stun_time: float = 0.0
 var _hit_done := false
+## Lo que dura el aviso en curso y las repeticiones que le quedan ("repeat" del ataque).
+var _windup_time := 0.5
+var _repeat_left := 0
 var _from: Vector3
 var _to: Vector3
 var _aim := Vector3.FORWARD
@@ -116,6 +127,15 @@ static func kit_attacks(which: Kit) -> Array[Dictionary]:
 				{"name": "Latigazo", "kind": Kind.STRIKE, "range": Vector2(0.0, 2.6), "windup": 0.3, "active": 0.16, "recover": 0.45, "damage": 0.8, "radius": 2.6, "arc": 120.0, "lunge": 0.0, "cooldown": 1.4, "weight": 3.0},
 				{"name": "Raíces", "kind": Kind.ERUPT, "telegraph": true, "range": Vector2(0.0, 8.0), "windup": 1.0, "active": 0.25, "recover": 0.85, "damage": 1.3, "radius": 1.5, "cooldown": 4.5, "weight": 2.5},
 			]
+		Kit.SENTINEL:
+			# Guardián del Túmulo: cadenazo ancho sin aviso; molinete alrededor, tres brasas
+			# seguidas bajo el héroe y un soplo de ceniza que apaga la llama, con aviso.
+			return [
+				{"name": "Cadenazo", "kind": Kind.STRIKE, "range": Vector2(0.0, 3.0), "windup": 0.34, "active": 0.18, "recover": 0.5, "damage": 0.85, "radius": 3.0, "arc": 180.0, "lunge": 0.0, "cooldown": 1.5, "weight": 3.0},
+				{"name": "Molinete de incensarios", "kind": Kind.SLAM, "telegraph": true, "range": Vector2(0.0, 2.8), "windup": 1.0, "active": 0.3, "recover": 1.0, "damage": 1.3, "radius": 3.2, "cooldown": 5.5, "weight": 2.0},
+				{"name": "Lluvia de brasas", "kind": Kind.ERUPT, "telegraph": true, "range": Vector2(2.5, 9.0), "windup": 0.9, "repeat": 3, "repeat_windup": 0.6, "active": 0.2, "recover": 0.9, "damage": 1.0, "radius": 1.4, "cooldown": 6.5, "weight": 2.5},
+				{"name": "Soplo de ceniza", "kind": Kind.SNUFF, "telegraph": true, "range": Vector2(0.0, 5.0), "windup": 1.0, "active": 0.25, "recover": 0.9, "damage": 0.4, "radius": 1.0, "length": 5.5, "cooldown": 9.0, "weight": 1.6},
+			]
 	return []
 
 
@@ -147,7 +167,7 @@ func setup(owner_enemy: Enemy) -> void:
 	add_child(_line)
 	_strafe_sign = 1.0 if randf() < 0.5 else -1.0
 	# El espectro espera bajo tierra hasta que el héroe se acerca.
-	if kit == Kit.WRAITH:
+	if kit in [Kit.WRAITH, Kit.SENTINEL]:
 		_to = Vector3.INF
 		_hide_underground()
 		_set_state(State.BURROWED)
@@ -161,6 +181,8 @@ func physics_tick(delta: float) -> Vector3:
 	var data := enemy.data
 	var player := find_player()
 	moving = false
+	if kit == Kit.SENTINEL and not enraged and enemy.health.current <= enemy.health.max_health * FURY_AT and enemy.is_alive():
+		_enrage()
 	match state:
 		State.IDLE:
 			if player and _distance_to(player) <= data.aggro_range:
@@ -212,7 +234,7 @@ func _chase(player: Player, delta: float) -> Vector3:
 			_begin(choice, player)
 			return Vector3.ZERO
 	# El espectro se mueve bajo tierra cuando el héroe está lejos.
-	if kit == Kit.WRAITH and distance > 4.5 and _gap <= 0.0:
+	if kit in [Kit.WRAITH, Kit.SENTINEL] and distance > 4.5 and _gap <= 0.0:
 		_burrow_toward(player)
 		return Vector3.ZERO
 	var desired := toward
@@ -260,6 +282,8 @@ func _begin(index: int, player: Player) -> void:
 	attack = _attacks[index]
 	_cooldowns[index] = float(attack["cooldown"])
 	_hit_done = false
+	_repeat_left = int(attack.get("repeat", 1)) - 1
+	_windup_time = float(attack["windup"]) * (FURY_WINDUP if enraged else 1.0)
 	_from = enemy.global_position
 	_aim = _flat(player.global_position - _from).normalized()
 	if _aim.length_squared() < 0.001:
@@ -273,7 +297,7 @@ func _begin(index: int, player: Player) -> void:
 		Kind.CLOUD, Kind.ERUPT:
 			_to = Vector3(player.global_position.x, 0, player.global_position.z)
 			_show_circle(_to, attack["radius"])
-		Kind.CHARGE:
+		Kind.CHARGE, Kind.SNUFF:
 			_to = _from + _aim * float(attack["length"])
 			_update_line(0.0)
 			_line.visible = true
@@ -285,7 +309,7 @@ func _begin(index: int, player: Player) -> void:
 # --- Aviso y golpe ----------------------------------------------------------------
 
 func _windup(player: Player, delta: float) -> Vector3:
-	var windup := float(attack["windup"])
+	var windup := _windup_time
 	var progress := clampf(state_time / windup, 0.0, 1.0)
 	match attack["kind"]:
 		Kind.STRIKE:
@@ -296,7 +320,7 @@ func _windup(player: Player, delta: float) -> Vector3:
 			if player and progress < ERUPT_LOCK:
 				_to = Vector3(player.global_position.x, 0, player.global_position.z)
 				_circle.global_position = _to + Vector3(0, 0.05, 0)
-		Kind.CHARGE:
+		Kind.CHARGE, Kind.SNUFF:
 			_update_line(progress)
 		Kind.BURROW:
 			_trail(0.1)
@@ -321,6 +345,9 @@ func _start_active() -> void:
 		Kind.ERUPT:
 			_circle.visible = false
 			_erupt(_to)
+		Kind.SNUFF:
+			_line.visible = false
+			_snuff()
 		Kind.LEAP, Kind.CHARGE:
 			enemy.set_collision_mask_value(PLAYER_LAYER, false)
 		Kind.BURROW:
@@ -386,6 +413,14 @@ func _active(player: Player, _delta: float) -> Vector3:
 				return _flat(goal - enemy.global_position).limit_length(data.move_speed * 2.2)
 			return Vector3.ZERO
 	if active_progress >= 1.0:
+		if attack["kind"] == Kind.ERUPT and _repeat_left > 0 and player:
+			# Otra brasa: nueva marca bajo el héroe, con un aviso más corto.
+			_repeat_left -= 1
+			_to = Vector3(player.global_position.x, 0, player.global_position.z)
+			_show_circle(_to, attack["radius"])
+			_windup_time = float(attack.get("repeat_windup", attack["windup"])) * (FURY_WINDUP if enraged else 1.0)
+			_set_state(State.WINDUP)
+			return Vector3.ZERO
 		_end_attack(false)
 	return Vector3.ZERO
 
@@ -434,6 +469,37 @@ func _erupt(center: Vector3) -> void:
 	var player := find_player()
 	if player and TargetFinder.flat_distance(center, player.global_position) <= radius + 0.25:
 		player.receive_hit(_damage(), center, data.attack_knockback * 0.8)
+
+
+## Soplo de ceniza: una franja por delante. Hace poco daño; a quien alcanza le apaga la
+## llama (señal `snuffed`).
+func _snuff() -> void:
+	var length := float(attack["length"])
+	var half := _strip_width() * 0.5
+	for i in 4:
+		var at := _from + _aim * length * (i + 0.6) / 4.0
+		CombatFX.burst(at + Vector3(0, 0.7, 0), ASH_COLOR, 12, 3.0, 0.2, 0.7, 0.6, 70.0)
+	CombatFX.shake(0.15)
+	var player := find_player()
+	if player == null:
+		return
+	var offset := _flat(player.global_position - _from)
+	var along := offset.dot(_aim)
+	var across := absf(offset.cross(_aim).y)
+	if along >= -0.3 and along <= length and across <= half:
+		if player.receive_hit(_damage(), enemy.global_position, enemy.data.attack_knockback * 0.5):
+			snuffed.emit(player)
+
+
+## A media vida: la llama crece y los avisos se acortan.
+func _enrage() -> void:
+	enraged = true
+	var at := enemy.global_position
+	CombatFX.floating_text(at + Vector3(0, enemy.data.bar_height, 0), "¡Furia!", enemy.data.accent_color, true)
+	CombatFX.shockwave(at, Color(enemy.data.accent_color, 0.8), 2.6, 0.4)
+	CombatFX.burst(at + Vector3(0, 2.2, 0), enemy.data.accent_color, 18, 4.0, 0.14, 0.7, 2.0, 120.0)
+	if enemy.model and enemy.model.has_method(&"set_fury"):
+		enemy.model.call(&"set_fury")
 
 
 # --- Bajo tierra ------------------------------------------------------------------
@@ -611,9 +677,14 @@ func _update_line(progress: float) -> void:
 	var length := float(attack["length"])
 	# v1.0: la línea mide lo que golpea la carga (body_radius + radius del centro, menos el
 	# cuerpo del héroe): el escarabajo la dibujaba de 2,2 m y golpeaba a 3,9 m de ancho.
-	var hit_width := 2.0 * (enemy.data.body_radius + float(attack["radius"])) - 0.6
-	var width := maxf(float(attack["radius"]) * 2.0, hit_width) * lerpf(1.5, 1.0, progress)
+	var width := _strip_width() * lerpf(1.5, 1.0, progress)
 	_line.global_transform = Transform3D(Basis.looking_at(-_aim, Vector3.UP) * Basis.from_scale(Vector3(width, 1.0, length)), _from + _aim * length * 0.5 + Vector3(0, 0.04, 0))
+
+
+## Ancho de la franja del ataque en curso (lo que golpea).
+func _strip_width() -> float:
+	var hit_width := 2.0 * (enemy.data.body_radius + float(attack["radius"])) - 0.6
+	return maxf(float(attack["radius"]) * 2.0, hit_width)
 
 
 func _distance_to(player: Player) -> float:

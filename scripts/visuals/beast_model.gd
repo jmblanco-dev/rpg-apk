@@ -335,6 +335,18 @@ func _build_sentinel() -> void:
 		arms.append(arm)
 
 
+## Furia del Centinela (BeastAI._enrage): la llama del pebetero se dobla.
+func set_fury() -> void:
+	if shape != Shape.SENTINEL or head == null or head.has_node(^"Fury"):
+		return
+	var ember := ToonMaterials.toon(_accent, 0.1, false, _accent, 1.6)
+	var fury := _pivot(head, "Fury", Vector3(0, 0.55, 0))
+	_part(fury, _cone(0.32, 1.05), ember, Vector3(0, 0.5, 0))
+	for i in 4:
+		var angle := TAU * i / 4.0 + 0.4
+		_part(fury, _cone(0.16, 0.6), ember, Vector3(cos(angle) * 0.26, 0.3, sin(angle) * 0.26), Vector3.ONE, Vector3(sin(angle) * 0.35, 0, -cos(angle) * 0.35))
+
+
 static func _tube(top: float, bottom: float, height: float) -> CylinderMesh:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = top
