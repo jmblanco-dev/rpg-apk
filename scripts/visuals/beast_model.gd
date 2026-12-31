@@ -129,20 +129,35 @@ func _build_wolf() -> void:
 	# Pecho más ancho y lomo con brasas.
 	_part(body, SlimeModel._sphere(0.32, 12), fur, Vector3(0, 0.04, 0.28), Vector3(1.0, 1.0, 1.0))
 	for i in 4:
-		_part(body, SlimeModel._sphere(0.07, 8), ember, Vector3(0.05 * (1 if i % 2 == 0 else -1), 0.26, 0.25 - i * 0.18), Vector3(1.0, 0.6, 1.4))
+		_part(body, SlimeModel._sphere(0.07, 8), ember, Vector3(0.13 * (1 if i % 2 == 0 else -1), 0.24, 0.25 - i * 0.18), Vector3(1.0, 0.6, 1.4))
+	# v1.2: lomo erizado, pechera clara y grupa: deja de ser una cápsula con patas.
+	var pale := ToonMaterials.toon(_main.lightened(0.3), 0.35, true)
+	for i in 5:
+		_part(body, _cone(0.075, 0.3 - absf(i - 1.0) * 0.035), dark, Vector3(0, 0.33, 0.42 - i * 0.2), Vector3(0.7, 1.0, 1.3), Vector3(-0.55, 0, 0))
+	_part(body, SlimeModel._sphere(0.2, 8), pale, Vector3(0, -0.12, 0.42), Vector3(1.1, 1.0, 0.9))
+	_part(body, SlimeModel._sphere(0.27, 8), fur, Vector3(0, 0.02, -0.36))
 	head = _pivot(body, "Head", Vector3(0, 0.18, 0.55))
 	_part(head, SlimeModel._sphere(0.24, 12), fur, Vector3.ZERO, Vector3(1.0, 0.92, 1.05))
 	_part(head, _capsule(0.1, 0.34), dark, Vector3(0, -0.06, 0.24), Vector3(1.0, 1.0, 1.0), Vector3(PI / 2, 0, 0))
 	_part(head, SlimeModel._sphere(0.05, 8), ToonMaterials.unshaded(Color(0.08, 0.06, 0.08)), Vector3(0, -0.02, 0.41))
 	for side in [-1.0, 1.0]:
-		_part(head, _cone(0.08, 0.2), dark, Vector3(0.13 * side, 0.22, -0.04), Vector3.ONE, Vector3(-0.2, 0, -0.35 * side))
-		_part(head, SlimeModel._sphere(0.045, 8), ToonMaterials.unshaded(_accent.lightened(0.3)), Vector3(0.1 * side, 0.06, 0.2), Vector3(1.0, 0.7, 0.6))
+		_part(head, _cone(0.1, 0.3), dark, Vector3(0.14 * side, 0.24, -0.04), Vector3.ONE, Vector3(-0.2, 0, -0.35 * side))
+		_part(head, SlimeModel._sphere(0.05, 8), ToonMaterials.unshaded(_accent.lightened(0.3)), Vector3(0.1 * side, 0.06, 0.2), Vector3(1.0, 0.7, 0.6))
+		# Ceño, carrillos de pelo y colmillos.
+		_part(head, _box(Vector3(0.13, 0.035, 0.05)), dark, Vector3(0.1 * side, 0.125, 0.2), Vector3.ONE, Vector3(0, 0, 0.45 * side))
+		_part(head, _cone(0.075, 0.24), pale, Vector3(0.23 * side, -0.06, -0.02), Vector3.ONE, Vector3(0, 0, -side * (PI * 0.5 + 0.35)))
+		_part(head, _cone(0.028, 0.1), ToonMaterials.unshaded(Color(1.0, 0.97, 0.9)), Vector3(0.06 * side, -0.13, 0.36), Vector3.ONE, Vector3(PI, 0, 0))
+	# Mandíbula entreabierta.
+	_part(head, _box(Vector3(0.13, 0.05, 0.28)), dark, Vector3(0, -0.2, 0.22), Vector3.ONE, Vector3(0.28, 0, 0))
 	tail = _pivot(body, "Tail", Vector3(0, 0.12, -0.55))
-	_part(tail, _cone(0.1, 0.5), dark, Vector3(0, 0.08, -0.2), Vector3.ONE, Vector3(-2.2, 0, 0))
-	_part(tail, SlimeModel._sphere(0.06, 8), ember, Vector3(0, 0.2, -0.42))
+	_part(tail, _cone(0.14, 0.5), dark, Vector3(0, 0.08, -0.2), Vector3.ONE, Vector3(-2.2, 0, 0))
+	_part(tail, _cone(0.11, 0.42), fur, Vector3(0, 0.27, -0.44), Vector3.ONE, Vector3(-1.2, 0, 0))
+	_part(tail, SlimeModel._sphere(0.08, 8), ember, Vector3(0, 0.36, -0.66))
 	for at: Vector3 in [Vector3(0.17, 0.5, 0.36), Vector3(-0.17, 0.5, -0.34), Vector3(-0.17, 0.5, 0.36), Vector3(0.17, 0.5, -0.34)]:
 		var leg := _pivot(rig, "Leg", at)
 		_part(leg, _capsule(0.075, 0.5), dark, Vector3(0, -0.24, 0))
+		# Zarpa clara.
+		_part(leg, SlimeModel._sphere(0.09, 6), pale, Vector3(0, -0.46, 0.04), Vector3(1.0, 0.6, 1.35))
 		legs.append(leg)
 
 
@@ -153,7 +168,23 @@ func _build_beetle() -> void:
 	var under := ToonMaterials.toon(_main.darkened(0.45), 0.3, true)
 	var stripe := ToonMaterials.toon(_accent, 0.4, false, Color.BLACK, 1.0, 0.4)
 	body = _pivot(rig, "Body", Vector3(0, 0.55, 0))
-	_part(body, SlimeModel._sphere(0.78, 22), shell, Vector3(0, 0.05, -0.05), Vector3(1.0, 0.68, 1.2))
+	_part(body, SlimeModel._sphere(0.78, 16), shell, Vector3(0, 0.05, -0.05), Vector3(1.0, 0.68, 1.2))
+	# v1.2: el caparazón va en placas (tres juntas oscuras), con púas en el borde y un
+	# escudo tras la cabeza: deja de ser un óvalo liso.
+	var seam := ToonMaterials.toon(_main.darkened(0.4), 0.3, false)
+	# La junta es un disco: su perfil lo dan los anillos, no los lados.
+	var disc := SphereMesh.new()
+	disc.radius = 0.78
+	disc.height = 1.56
+	disc.radial_segments = 6
+	disc.rings = 8
+	for d: float in [0.36, -0.04, -0.46]:
+		var f := sqrt(1.0 - pow(d / 0.936, 2.0))
+		_part(body, disc, seam, Vector3(0, 0.05, -0.05 + d), Vector3(1.012 * f, 0.7 * f, 0.035))
+		var g := sqrt(1.0 - pow((d - 0.2) / 0.936, 2.0))
+		for side in [-1.0, 1.0]:
+			_part(body, _cone(0.1, 0.42), stripe, Vector3(0.86 * g * side, 0.06, -0.25 + d), Vector3.ONE, Vector3(0, 0, -side * (PI * 0.5 - 0.3)))
+	_part(body, SlimeModel._sphere(0.5, 10), under, Vector3(0, 0.14, 0.62), Vector3(1.2, 0.62, 0.55))
 	_part(body, SlimeModel._sphere(0.72, 18), under, Vector3(0, -0.12, -0.05), Vector3(1.02, 0.35, 1.15))
 	# Línea entre los élitros y motas claras.
 	_part(body, _box(Vector3(0.06, 0.08, 1.5)), stripe, Vector3(0, 0.55, -0.05), Vector3.ONE, Vector3(0.12, 0, 0))
@@ -162,9 +193,12 @@ func _build_beetle() -> void:
 	head = _pivot(body, "Head", Vector3(0, -0.02, 0.86))
 	_part(head, SlimeModel._sphere(0.3, 14), under, Vector3.ZERO, Vector3(1.1, 0.8, 0.9))
 	# Cuerno hacia delante y arriba.
-	_part(head, _cone(0.12, 0.62), stripe, Vector3(0, 0.22, 0.24), Vector3.ONE, Vector3(1.0, 0, 0))
+	_part(head, _cone(0.13, 0.66), stripe, Vector3(0, 0.22, 0.24), Vector3.ONE, Vector3(1.0, 0, 0))
 	for side in [-1.0, 1.0]:
 		_part(head, SlimeModel._sphere(0.06, 8), ToonMaterials.unshaded(Color(1.0, 0.85, 0.35)), Vector3(0.17 * side, 0.06, 0.2))
+		# Cuerno en horquilla y mandíbulas.
+		_part(head, _cone(0.06, 0.32), stripe, Vector3(0.09 * side, 0.44, 0.46), Vector3.ONE, Vector3(0.5, 0, -0.75 * side))
+		_part(head, _cone(0.055, 0.26), under, Vector3(0.13 * side, -0.1, 0.3), Vector3.ONE, Vector3(PI * 0.5, 0, 0.35 * side))
 	for i in 3:
 		for side in [-1.0, 1.0]:
 			var leg := _pivot(rig, "Leg", Vector3(0.6 * side, 0.35, 0.4 - i * 0.42))
@@ -202,9 +236,9 @@ func _build_wraith() -> void:
 	var glow := ToonMaterials.toon(_accent, 0.1, false, _accent, 2.0)
 	body = _pivot(rig, "Body", Vector3(0, 0.0, 0))
 	# Base de raíces que se hunden en la tierra.
-	for i in 5:
-		var angle := TAU * i / 5.0
-		_part(body, _cone(0.12, 0.7), bark_dark, Vector3(cos(angle) * 0.35, 0.12, sin(angle) * 0.35), Vector3.ONE, Vector3(sin(angle) * 1.2, 0, -cos(angle) * 1.2))
+	for i in 7:
+		var angle := TAU * i / 7.0 + 0.2
+		_part(body, _cone(0.14, 0.95 if i % 2 == 0 else 0.7), bark_dark if i % 2 == 0 else bark, Vector3(cos(angle) * 0.42, 0.12, sin(angle) * 0.42), Vector3.ONE, Vector3(sin(angle) * 1.25, 0, -cos(angle) * 1.25))
 	# Tronco en tramos que se estrechan y se tuercen.
 	var widths := [0.38, 0.32, 0.26]
 	for i in widths.size():
@@ -215,20 +249,36 @@ func _build_wraith() -> void:
 		segment.radial_segments = 8
 		segment.rings = 1
 		_part(body, segment, bark if i % 2 == 0 else bark_dark, Vector3(0.04 * (i - 1), 0.4 + i * 0.48, 0), Vector3.ONE, Vector3(0, i * 0.5, 0.08 * (1 - i)))
+	# v1.2: hueco en el pecho con un corazón de luz, hombros con tocones rotos, cara hundida
+	# y copa astillada: deja de ser un poste con dos ojos.
+	var hollow := ToonMaterials.unshaded(Color(0.07, 0.05, 0.06))
+	_part(body, SlimeModel._sphere(0.17, 8), hollow, Vector3(0, 1.02, 0.25), Vector3(1.0, 1.35, 0.4))
+	_part(body, SlimeModel._sphere(0.085, 6), glow, Vector3(0, 1.02, 0.29))
+	for side in [-1.0, 1.0]:
+		_part(body, SlimeModel._sphere(0.19, 6), bark_dark, Vector3(0.31 * side, 1.3, 0.02), Vector3(1.2, 0.9, 1.0))
+		_part(body, _cone(0.08, 0.46), bark, Vector3(0.46 * side, 1.52, -0.06), Vector3.ONE, Vector3(-0.2, 0, -0.75 * side))
 	head = _pivot(body, "Head", Vector3(0, 1.62, 0.02))
 	_part(head, SlimeModel._sphere(0.3, 12), bark, Vector3.ZERO, Vector3(1.0, 1.15, 0.9))
+	_part(head, SlimeModel._sphere(0.22, 8), hollow, Vector3(0, 0.0, 0.17), Vector3(1.05, 1.0, 0.5))
 	for side in [-1.0, 1.0]:
-		_part(head, SlimeModel._sphere(0.07, 8), glow, Vector3(0.11 * side, 0.04, 0.24), Vector3(1.0, 1.3, 0.5))
-		_part(head, _cone(0.05, 0.35), bark_dark, Vector3(0.18 * side, 0.3, -0.04), Vector3.ONE, Vector3(-0.3, 0, -0.6 * side))
+		_part(head, SlimeModel._sphere(0.085, 8), glow, Vector3(0.11 * side, 0.05, 0.26), Vector3(1.0, 1.4, 0.5), Vector3(0, 0, 0.3 * side))
+		_part(head, _box(Vector3(0.07, 0.035, 0.04)), glow, Vector3(0.05 * side, -0.15, 0.27), Vector3.ONE, Vector3(0, 0, 0.5 * side))
+	for i in 5:
+		var angle := TAU * i / 5.0 + PI * 0.5 + 0.63
+		_part(head, _cone(0.07, 0.42 if i % 2 == 0 else 0.28), bark_dark, Vector3(cos(angle) * 0.2, 0.36, sin(angle) * 0.17), Vector3.ONE, Vector3(sin(angle) * 0.4, 0, -cos(angle) * 0.4))
 	# Látigos: tres tramos que el animador ondula.
 	for side in [-1.0, 1.0]:
 		var arm := _pivot(body, "Arm", Vector3(0.3 * side, 1.25, 0.05))
 		var link := arm
 		for k in 3:
 			var piece := _pivot(link, "Whip", Vector3(0, 0, 0) if k == 0 else Vector3(0, -0.3, 0))
-			_part(piece, _capsule(0.06 - k * 0.012, 0.36), bark_dark if k < 2 else bark, Vector3(0, -0.15, 0))
+			_part(piece, _capsule(0.08 - k * 0.014, 0.36), bark_dark if k < 2 else bark, Vector3(0, -0.15, 0))
 			link = piece
-		_part(link, SlimeModel._sphere(0.05, 6), glow, Vector3(0, -0.33, 0))
+		# Garra: una yema de luz y tres uñas.
+		_part(link, SlimeModel._sphere(0.07, 6), glow, Vector3(0, -0.34, 0))
+		for claw in 3:
+			var spread := (claw - 1) * 0.5
+			_part(link, _cone(0.03, 0.2), bark_dark, Vector3(sin(spread) * 0.07, -0.44, 0.03), Vector3.ONE, Vector3(PI - 0.3, 0, spread))
 		arm.rotation.z = 0.5 * side
 		arms.append(arm)
 
