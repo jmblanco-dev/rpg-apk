@@ -575,3 +575,24 @@ una se ve una vez por partida (marca `scene:<id>` de la historia). Están en `Re
 | `r1_sentinel` | se entra en la cripta | el Centinela sale de su tumba y sale su nombre |
 
 Para fotografiarlas: `capture_place.gd -- <lugar> x,z nombre --scene gate|fig|stag|sentinel --at S`.
+
+
+## Torre de la Marea (v1.4, fase 1)
+
+Modo de reto para después del capítulo, fuera de la economía de la región: aquí los enemigos
+no dan experiencia ni botín y caer no cuesta nada. Se entra por un portal de la Plaza
+(`Main.TIDE_GATE`), encendido cuando el Bosque está restaurado. Es un lugar más
+(`RegionOne.TIDE`): sala en `TideBuilder`, subida en `TidePlay`, reglas en `TideTower`.
+
+- Se empieza en el pedestal, siempre desde el piso 1. Bloques de cinco pisos: cuatro de
+  oleadas (2; 3 desde el piso 11; de 3 a 6 enemigos) y el quinto con un jefe, en este orden:
+  Raíz Apagada, Rey Limo, Guardián de gel, Ciervo de ceniza, Centinela de ceniza; luego se
+  repiten. El cuarto piso de cada bloque acaba con un jefe de grupo «de la Marea».
+- Nivel de los enemigos: `7 + ⌈piso × 0,6⌉` (máx. 80), sea cual sea el del héroe.
+- Respiro de 4 s entre pisos; vencer a un jefe devuelve el 30 % de la vida.
+- Caer o retirarse por la puerta acaba la subida y sale la tarjeta (`TideResult`): pisos
+  superados, tiempo, arma y mejor marca, con «Subir otra vez» y «Volver a la Plaza».
+- Marca: pisos superados y, a igualdad, el tiempo en que se superó el último (marcas
+  `tide_best_floor`, `tide_best_time`, `tide_runs`).
+- Los pisos salen de una semilla (`TideTower.waves_of(piso, semilla)`): en la fase 2 será la
+  semana. Pendiente: reglas semanales, bendiciones, premios (fase 2) y compartir la marca (fase 3).

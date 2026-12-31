@@ -686,13 +686,18 @@ func _toggle_perf() -> void:
 	banner.show_text("Rendimiento: %s" % ("visible" if PerfMonitor.enabled else "oculto"), Color(0.7, 0.9, 1.0), 1.0, 26)
 
 
+## La Torre de la Marea pone su propia tarjeta en vez de «Has caído» (TidePlay).
+var game_over_enabled := true
+
+
 func _on_player_died() -> void:
 	for control: CanvasItem in [joystick, dodge_button, attack_button, skill_button, main_skill_button, interaction_prompt, menu_button, health_potion_button, mana_potion_button]:
 		if control:
 			control.visible = false
 	interaction_prompt.set_process(false)
 	await get_tree().create_timer(1.0).timeout
-	_build_game_over()
+	if game_over_enabled:
+		_build_game_over()
 
 
 func set_death_info(note: String, retry_text: String) -> void:

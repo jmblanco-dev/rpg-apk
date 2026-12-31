@@ -75,6 +75,7 @@ var side_quests: SideQuests
 var shard_trials: ShardTrials
 var shrines: Shrines
 var mill_play: MillPlay
+var tide_play: TidePlay
 var barrow_play: BarrowPlay
 ## v0.82.0: el Draco semanal (la boca de la Hondonada, la misión y el combate).
 var dragon_lair: DragonLair
@@ -121,6 +122,8 @@ func setup(main_node: Node) -> void:
 	sap_jug.setup()
 	mill_play = MillPlay.new(self)
 	mill_play.setup()
+	tide_play = TidePlay.new(self)
+	tide_play.setup()
 	barrow_play = BarrowPlay.new(self)
 	barrow_play.setup()
 	if place == RegionOne.TEMPLE:
@@ -443,6 +446,8 @@ func _process(delta: float) -> void:
 		shrines.process(delta)
 	if mill_play:
 		mill_play.process(delta)
+	if tide_play:
+		tide_play.process(delta)
 	if barrow_play:
 		barrow_play.process(delta)
 	if player == null or player.health.is_dead or _climbing:
@@ -1511,7 +1516,7 @@ const VILLAGE_MUSIC_RADIUS := 17.0
 
 func music_here() -> StringName:
 	match place:
-		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO, RegionOne.DAWN, RegionOne.MILL, RegionOne.BARROW:
+		RegionOne.TEMPLE, RegionOne.CAVE, RegionOne.LAIR, RegionOne.GROTTO, RegionOne.DAWN, RegionOne.MILL, RegionOne.BARROW, RegionOne.TIDE:
 			return Sfx.MUSIC_TEMPLE
 		RegionOne.FOREST:
 			if player and Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(RegionOne.ZONES[&"village"][1].x, RegionOne.ZONES[&"village"][1].z)) < VILLAGE_MUSIC_RADIUS:

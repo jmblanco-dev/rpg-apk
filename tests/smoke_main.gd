@@ -1288,6 +1288,99 @@ func _check_mill(forest_main: Node) -> void:
 
 ## v1.2 · El Túmulo de ceniza: el dolmen de la Cresta, la llama en la mano (rodar la apaga),
 ## los cuatro pebeteros, una emboscada, la reja y el Centinela.
+## v1.4: la Torre de la Marea. Desde donde esté el héroe: viaja a la torre, sube un piso
+## con los enemigos retirados a mano, comprueba un piso de jefe y la tarjeta al retirarse.
+func _check_tide(from_main: Node) -> Node:
+	var tide_main := await _travel_region(from_main, func() -> void: from_main.travel(RegionOne.TIDE), TideBuilder)
+	if tide_main == null:
+		_check(false, "se entra en la Torre de la Marea")
+		return null
+	# Caer: sale la tarjeta de la torre (no «Has caído»), no se pierde nada y se puede volver a subir.
+	var fall := (tide_main.region as RegionDirector).tide_play
+	var faller := tide_main.get_node("Player") as Player
+	var gold := faller.progression.wallet.gold()
+	await _frames(4)
+	fall.start()
+	await _frames(10)
+	_clear_iframes(faller)
+	faller.health.take_damage(faller.health.max_health * 3)
+	await create_timer(1.6).timeout
+	_check(faller.health.is_dead and fall.result != null and tide_main.hud._game_over == null and "LA MAREA TE ALCANZA" in fall.result.lines() and faller.progression.wallet.gold() == gold, "al caer sale la tarjeta de la torre y no se pierde oro")
+	if fall.result == null:
+		return tide_main
+	tide_main = await _travel_region(tide_main, func() -> void: fall.result.chosen.emit(true), TideBuilder)
+	if tide_main == null:
+		return null
+	var revived := tide_main.get_node("Player") as Player
+	_check(not revived.health.is_dead and revived.health.current == revived.health.max_health and tide_main.location == RegionOne.TIDE, "«Subir otra vez» devuelve al pie de la torre con la vida llena")
+	var region := tide_main.region as RegionDirector
+	var play := region.tide_play
+	var tide := tide_main.arena as TideBuilder
+	var hero := tide_main.get_node("Player") as Player
+	var hud := tide_main.hud as Hud
+	await _frames(4)
+	hud.dialogue.skip_all()
+	_check(play.tide != null and not play.running and tide.altar.enabled, "la torre espera con el pedestal encendido")
+	hero.global_position = tide.altar.global_position
+	await _frames(2)
+	tide.altar.interact(hero)
+	var clear := func() -> void:
+		for node in region.spawner.get_children():
+			if node is Enemy:
+				node.queue_free()
+	var until := func(test: Callable, frames: int) -> void:
+		for _i in frames:
+			await _frames(1)
+			if test.call():
+				break
+	await until.call(func() -> bool: return play.living() > 0, 240)
+	var first := region.spawner.get_child(region.spawner.get_child_count() - 1) as Enemy
+	var xp_before := hero.level.xp
+	_check(play.running and play.floor == 1 and play.living() == TideTower.waves_of(1)[0].size() and not tide.altar.enabled, "al tocar el pedestal empieza el piso 1 con su primera oleada")
+	var plain := load(first.scene_file_path).instantiate() as Enemy
+	_check(first.health.max_health == EnemyScaling.health_at(plain.data, TideTower.level_of(1)), "los enemigos llevan la vida del nivel del piso (%d)" % TideTower.level_of(1))
+	plain.free()
+	var kills := hud.get_kills()
+	if first:
+		_clear_iframes(first)
+		first.take_hit(first.health.max_health * 3, hero.global_position, 0.0, false)
+	await _frames(4)
+	_check(hud.get_kills() == kills + 1 and hero.level.xp == xp_before, "una baja en la torre cuenta, pero no da experiencia")
+	for _w in 4:
+		clear.call()
+		await until.call(func() -> bool: return play.floor >= 2 or play.living() > 0, 200)
+		if play.floor >= 2:
+			break
+	_check(play.floor == 2 and play.cleared == 1 and play.cleared_time > 0.0, "vaciado el piso sube el siguiente y se apunta el superado")
+	# Un piso de jefe.
+	clear.call()
+	await _frames(3)
+	play.floor = TideTower.BLOCK - 1
+	play.cleared = play.floor
+	play._next_floor(0.05)
+	await until.call(func() -> bool: return play.living() > 0, 120)
+	_check(play.floor == TideTower.BLOCK and play.living() == 1 and hud.boss_bar.is_active(), "el quinto piso es de un jefe, con su barra")
+	hero.health.take_damage(hero.health.current / 2)
+	var hurt := hero.health.current
+	clear.call()
+	await until.call(func() -> bool: return play.floor > TideTower.BLOCK, 120)
+	_check(play.cleared == TideTower.BLOCK and hero.health.current > hurt, "vencer al jefe devuelve algo de vida")
+	# Retirarse: tarjeta y marca.
+	clear.call()
+	hero.global_position = tide.exit_door.global_position + Vector3(-1.2, 0, -1.2)
+	await _frames(2)
+	tide.exit_door.interactable.interact(hero)
+	await _frames(4)
+	var story := region.story
+	_check(play.result != null and not play.running and TideTower.best_floor(story) == TideTower.BLOCK, "al retirarse sale la tarjeta y queda la marca (%s)" % TideTower.describe(TideTower.best_floor(story), TideTower.best_time(story)))
+	_check(play.result != null and "¡Nueva mejor marca!" in play.result.lines() and "pisos superados" in play.result.lines(), "la tarjeta dice los pisos y que es la mejor marca")
+	if play.result == null:
+		return tide_main
+	var plaza := await _travel_region(tide_main, func() -> void: play.result.chosen.emit(false), ArenaBuilder)
+	_check(plaza != null and plaza.location == StoryProgress.PLAZA and plaza.tide_gate != null, "de la torre se vuelve a la Plaza, donde está su portal")
+	return plaza
+
+
 func _check_barrow(forest_main: Node) -> Node:
 	var outside := forest_main.region as RegionDirector
 	var hero := forest_main.get_node("Player") as Player
@@ -3908,6 +4001,7 @@ func _run() -> void:
 	await _frames(30)
 	await _check_temple()
 	await _frames(30)
+	await _check_tide(current_scene)
 	await _check_world_travel()
 	await _frames(30)
 	var game_hud := current_scene.get_node("HUD") as Hud

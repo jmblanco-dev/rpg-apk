@@ -26,8 +26,13 @@ const DAWN := "dawn"
 const MILL := "mill"
 ## v1.2: el Túmulo de ceniza, bajo la Cresta (BarrowBuilder, BarrowPlay).
 const BARROW := "barrow"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW]
-const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW]
+## La Torre de la Marea (v1.4): modo de reto; se entra desde la Plaza (TidePlay).
+const TIDE := "tide"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW, TIDE]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW, TIDE]
+const TIDE_HALF := 13.0
+const TIDE_ENTRY := Vector3(10.0, 0.0, 10.0)
+const TIDE_ALTAR := Vector3(10.0, 0.0, 3.5)
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -496,6 +501,8 @@ const LEVELS := {
 	"grotto": Vector2i(2, 9),
 	"mill": Vector2i(5, 9),
 	"barrow": Vector2i(7, 10),
+	# La torre pone el nivel de cada piso (TideTower.level_of).
+	"tide": Vector2i(8, 80),
 }
 
 

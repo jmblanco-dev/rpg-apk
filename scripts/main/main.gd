@@ -39,6 +39,7 @@ const REGION_SCRIPTS := {
 	RegionOne.DAWN: preload("res://scripts/region/dawn_builder.gd"),
 	RegionOne.MILL: preload("res://scripts/region/mill_builder.gd"),
 	RegionOne.BARROW: preload("res://scripts/region/barrow_builder.gd"),
+	RegionOne.TIDE: preload("res://scripts/region/tide_builder.gd"),
 }
 const FOREST_ENEMIES: Array[PackedScene] = [
 	preload("res://scenes/enemies/dim_slime.tscn"),
@@ -61,6 +62,7 @@ const REGION_OBJECTIVES := {
 	RegionOne.FOREST: "Explora el bosque",
 	RegionOne.CAVE: "Explora la cueva de raíces",
 	RegionOne.TEMPLE: "Explora el templo",
+	RegionOne.TIDE: "Sube la Torre de la Marea",
 	WorldRegions.DUNES_LOCATION: "Explora las Dunas Doradas",
 }
 ## Plaza en calma: sólo muñecos.
@@ -206,12 +208,17 @@ func _ready() -> void:
 	# La gruta de la cascada (v1.0): un rincón tranquilo, sin enemigos.
 	if location == RegionOne.GROTTO or location == RegionOne.DAWN:
 		spawner.paused = true
+	# La Torre de la Marea (v1.4): sólo sale lo que pone TidePlay.
+	if location == RegionOne.TIDE:
+		spawner.paused = true
 	if location == StoryProgress.PLAZA:
 		# La Plaza está siempre en calma: sólo muñecos, y golpearlos no da nada.
 		spawner.paused = true
 		set_practice(true)
 		_place_dummies()
 	story = player.progression.story
+	if location == StoryProgress.PLAZA:
+		_setup_tide_gate()
 	_restore_vitals()
 	# Sistema de personaje: reiniciar atributos y talentos y cargar sets, sólo en la Plaza.
 	player.progression.at_base = location == StoryProgress.PLAZA
@@ -292,6 +299,9 @@ func _ready() -> void:
 		warm.append_array([BOSS_SCENES[&"slime_king"], BOSS_SCENES[&"ash_stag"]] as Array[PackedScene])
 	if arena is LairBuilder:
 		warm.append(BOSS_SCENES[&"sylvaryn"])
+	if arena is TideBuilder:
+		for boss_id: StringName in TideTower.BOSSES:
+			warm.append(load("res://scenes/enemies/%s.tscn" % boss_id) as PackedScene)
 	if region or arena is DunesBuilder:
 		warm.append_array(BEAST_SCENES.values() as Array[PackedScene])
 	ShaderPrewarm.run(self, player.global_position, player.model, warm)
@@ -359,6 +369,10 @@ func _on_enemy_killed(enemy: Enemy) -> void:
 	if enemy.data.is_important():
 		GameSettings.vibrate(GameSettings.Haptic.BIG_KILL)
 	Sfx.play(Sfx.BOSS_DIE if enemy.data.is_important() else Sfx.ENEMY_DIE)
+	if location == RegionOne.TIDE:
+		# Torre de la Marea (v1.4): modo de reto. Ni experiencia, ni botín, ni misiones.
+		hud.register_kill()
+		return
 	# v1.0: la experiencia de los dracos guardianes va con su premio semanal (DragonLair):
 	# repetir la práctica daba 600 XP cada vez y rompía la curva de la región.
 	if not WeeklyBoss.is_dragon(enemy.data.id):
@@ -846,6 +860,8 @@ static func travel_title(from: String, place: String) -> String:
 			return "Bajando al Molino hundido"
 		RegionOne.BARROW:
 			return "Bajando al Túmulo de ceniza"
+		RegionOne.TIDE:
+			return "Entrando en la Torre de la Marea"
 		WorldRegions.DUNES_LOCATION:
 			return "Cruzando a las Dunas Doradas"
 	return "Viajando"
@@ -961,6 +977,7 @@ func _zone_label() -> String:
 		RegionOne.DAWN: return "Cámara del Alba"
 		RegionOne.MILL: return "Molino hundido"
 		RegionOne.BARROW: return "Túmulo de ceniza"
+		RegionOne.TIDE: return "Torre de la Marea"
 		WorldRegions.DUNES_LOCATION: return "Dunas"
 	return location
 
@@ -997,12 +1014,15 @@ func _restore_vitals() -> void:
 
 ## Al morir: se cobra la penalización de la incursión y se prepara la pantalla.
 func _on_player_died() -> void:
-	if region:
+	if region and location != RegionOne.TIDE:
 		ChapterFinale.count(story, ChapterFinale.DEATHS)
 	if story:
 		story.set_flag(VITALS_FLAG, null)
 	if practice or in_prologue:
 		hud.set_death_info("", "Reintentar")
+		return
+	if location == RegionOne.TIDE:
+		# En la torre caer no cuesta nada: la tarjeta de resultado la pone TidePlay.
 		return
 	var lost := RaidLedger.apply_death(story, player.progression.wallet)
 	var lost_text := RaidLedger.describe(lost)
@@ -1014,6 +1034,51 @@ func _on_player_died() -> void:
 		back = "Volver a la fogata"
 	hud.set_death_info(note, back)
 	GameSession.save_now()
+
+
+## Salir de la Torre de la Marea (v1.4) tras una subida: a la Plaza o, con `again`, otra vez
+## al pie de la torre. Con la vida y el maná llenos, también si se había caído.
+func leave_tide(again: bool) -> void:
+	if _leaving:
+		return
+	_leaving = true
+	Engine.time_scale = 1.0
+	story.set_flag(VITALS_FLAG, null)
+	if not again:
+		story.set_location(StoryProgress.PLAZA)
+	GameSession.save_now()
+	await SceneTransition.cover(get_tree(), "Volviendo al pie de la torre" if again else "Volviendo a la Plaza del Corazón")
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+## Portal de la Torre de la Marea en la Plaza: encendido al terminar el capítulo del Bosque.
+const TIDE_GATE := Vector3(-8.6, 0.0, 6.2)
+var tide_gate: PortalArch
+
+
+func _setup_tide_gate() -> void:
+	tide_gate = PortalArch.new()
+	tide_gate.name = "TideGate"
+	arena.add_child(tide_gate)
+	tide_gate.global_position = TIDE_GATE
+	tide_gate.rotation.y = PI * 0.25
+	tide_gate.setup("Entrar en la torre", TidePlay.COLOR)
+	arena._sign(TIDE_GATE + Vector3(0, 4.0, 0), "Torre de la Marea", TidePlay.COLOR)
+	arena.obstacles.append({"position": TIDE_GATE, "radius": 1.2})
+	var open := TideTower.unlocked(story)
+	if open:
+		tide_gate.light(false)
+		var best := TideTower.best_floor(story)
+		if best > 0:
+			tide_gate.interactable.prompt = "Entrar (%s)" % TideTower.describe(best, TideTower.best_time(story))
+	else:
+		tide_gate.interactable.prompt = "Portal dormido"
+	tide_gate.interactable.interacted.connect(func(_who: Player) -> void:
+		if TideTower.unlocked(story):
+			travel(RegionOne.TIDE)
+		else:
+			hud.show_toast("La Marea duerme: devuelve antes el color al Bosque", TidePlay.COLOR, 2.6))
 
 
 ## Reaparecer: el prólogo y la Plaza se recargan; si no, la última fogata de la región

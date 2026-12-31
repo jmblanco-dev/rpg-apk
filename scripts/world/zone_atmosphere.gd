@@ -76,6 +76,14 @@ const ZONES := {
 		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
 		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(-0.01, 0.01, 0.02),
 	},
+	## Torre de la Marea (v1.4): piedra azulada y luz fría de marea.
+	RegionOne.TIDE: {
+		"sun": Color(0.82, 0.88, 1.0), "sun_energy": 0.85,
+		"ambient": Color(0.6, 0.66, 0.8), "ambient_energy": 1.0,
+		"contrast": 1.07, "saturation": 1.0, "brightness": 0.97,
+		"fog": Color(0.08, 0.11, 0.2), "fog_amount": 0.5,
+		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.05), "light": Vector3(-0.01, 0.01, 0.03),
+	},
 	## Región 1 · Túmulo de ceniza (v1.2): a oscuras; la luz la ponen la llama y los pebeteros.
 	RegionOne.BARROW: {
 		"sun": Color(0.6, 0.66, 0.8), "sun_energy": 0.07,

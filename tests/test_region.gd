@@ -1206,3 +1206,33 @@ func test_diary_objective_names_the_next_goal() -> void:
 	assert_true(RegionCompletion.percent_now(story, null) > before, "sube con lo que se hace en el bosque")
 	assert_eq(RegionCompletion.percent_now(story, null, state), RegionCompletion.percent_now(story, null), "con el estado de la región o sin él")
 	assert_eq(RegionCompletion.percent_now(null, null), 0)
+
+
+## v1.4: reglas de la Torre de la Marea.
+func test_tide_tower_rules() -> void:
+	assert_true(TideTower.is_boss_floor(5) and TideTower.is_boss_floor(10) and not TideTower.is_boss_floor(4) and not TideTower.is_boss_floor(0), "hay jefe cada cinco pisos")
+	var seen := {}
+	for block in TideTower.BOSSES.size():
+		var id := TideTower.boss_of((block + 1) * TideTower.BLOCK)
+		seen[id] = true
+		assert_true(ResourceLoader.exists("res://scenes/enemies/%s.tscn" % id) and TideTower.BOSS_NAMES.has(id), "el jefe %s existe y tiene nombre" % id)
+	assert_eq(seen.size(), TideTower.BOSSES.size(), "en los primeros bloques sale cada jefe una vez")
+	assert_eq(TideTower.boss_of((TideTower.BOSSES.size() + 1) * TideTower.BLOCK), TideTower.BOSSES[0], "tras el último jefe vuelve el primero: no hay techo")
+	var level := 0
+	for floor_ in range(1, 200):
+		assert_true(TideTower.level_of(floor_) >= level and TideTower.level_of(floor_) <= TideTower.MAX_LEVEL, "el nivel no baja al subir ni pasa del máximo (piso %d)" % floor_)
+		level = TideTower.level_of(floor_)
+	for floor_ in [1, 4, 9, 14, 23]:
+		var waves := TideTower.waves_of(floor_)
+		assert_eq(str(waves), str(TideTower.waves_of(floor_)), "el mismo piso sale siempre igual (%d)" % floor_)
+		var leaders := 0
+		for wave: Array in waves:
+			assert_true(wave.size() >= 3 and wave.size() <= 6, "cada oleada lleva de tres a seis enemigos")
+			for member: Array in wave:
+				assert_true(member[0] in [&"slime", &"spore", &"wolf", &"shroom", &"beetle", &"wraith"], "sólo salen comunes conocidos")
+				leaders += int(member[1] != "")
+		assert_eq(leaders, int(floor_ % TideTower.BLOCK == TideTower.BLOCK - 1), "el cuarto piso de cada bloque lleva un jefe de grupo, y sólo él (piso %d)" % floor_)
+	assert_true(str(TideTower.waves_of(3, 1)) != str(TideTower.waves_of(3, 2)), "otra semilla, otra torre")
+	assert_true(TideTower.better(3, 90.0, 2, 10.0) and TideTower.better(3, 80.0, 3, 90.0) and not TideTower.better(3, 90.0, 3, 90.0) and not TideTower.better(0, 0.0, 0, 0.0), "gana quien supera más pisos; a igualdad, quien tarda menos")
+	assert_eq(TideTower.describe(3, 161.0), "3 pisos · 2:41", "la marca se escribe en pisos y tiempo")
+	assert_eq(TideTower.describe(0, 0.0), "sin marca", "sin pisos no hay marca")
