@@ -34,6 +34,7 @@ const ACHIEVEMENTS := {
 	&"r1_shrines": ["Supera los tres santuarios del bosque", 0],
 	# v1.2: mazmorras pequeñas. Dan cofre épico y título, no gemas.
 	&"r1_mill": ["Acalla la muela del Molino hundido", 0],
+	&"r1_barrow": ["Vence al Centinela del Túmulo de ceniza", 0],
 	&"r1_all_shards": ["Recompón el Espejo del Alba con las 12 esquirlas", 60],
 	&"r1_temple_puzzles": ["Resuelve los tres enigmas del templo", 25],
 	&"r1_sluice": ["Haz girar el molino de la cascada", 10],
@@ -56,6 +57,7 @@ const TITLES := {
 	&"r1_all_shards": "Quien recompuso el alba",
 	&"r1_shrines": "Peregrino de los santuarios",
 	&"r1_mill": "Molinero del agua honda",
+	&"r1_barrow": "Portador de la llama",
 	&"r1_temple_puzzles": "Descifrador",
 	&"r1_explorer": "Caminante del bosque",
 	&"r1_dusk_trial": "Vencedor de la Penumbra",
@@ -69,6 +71,7 @@ const TITLES_FEMALE := {
 	&"r1_temple_puzzles": "Descifradora",
 	&"r1_shrines": "Peregrina de los santuarios",
 	&"r1_mill": "Molinera del agua honda",
+	&"r1_barrow": "Portadora de la llama",
 	&"r1_dusk_trial": "Vencedora de la Penumbra",
 	&"boss_sylvaryn": "Domadora de musgo",
 }

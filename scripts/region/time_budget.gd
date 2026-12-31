@@ -23,6 +23,8 @@ const MIRROR := 4.0
 const SHRINE := 3.0
 ## v1.2 · Molino hundido: tres ruedas, cuatro balsas, dos campamentos y la sala de la muela.
 const MILL := 12.0
+## v1.2 · Túmulo de ceniza: cuatro pebeteros, dos emboscadas, dos campamentos y el Centinela.
+const BARROW := 15.0
 const SECRET := 0.5
 const QUEST := 0.6
 const PUZZLE := 2.5
@@ -91,7 +93,7 @@ static func stages() -> Array:
 	late += CHEST * (SideQuests.LOOKOUTS.size() + 2)
 	# v1.2 · Santuarios de reto (Shrines): llegar, un par de intentos y su cofre.
 	late += SHRINE * Shrines.SHRINES.size()
-	late += MILL
+	late += MILL + BARROW
 	var result := [["Prólogo", PROLOGUE]]
 	for stage: Array in [["Bosque y cueva", forest], ["Templo y Rama", temple], ["Cántaro y Raíces hondas", sap], ["Secundarias y la Prueba", late]]:
 		result.append([stage[0], float(stage[1]) * (1.0 + OVERHEAD)])

@@ -456,7 +456,7 @@ templo. Es contenido opcional: la historia principal se acaba igual sin ellas. D
 | `shard_alcove` | Pebetero de la Cresta | Llama: llevarla 6 s sin rodar |
 | `shard_thorns` | Entre espinas | Tiempo: la piedra que canta la suelta 7 s |
 | `shard_stumps` | Corro de tocones | Combate: dos oleadas (la segunda, con jefe de grupo) |
-| `shard_ledge` | Cornisa de la sima (cueva) | Provisional: pasará al Túmulo de ceniza |
+| `shard_ledge` | Nicho del Túmulo de ceniza | Tras las espinas: se entra rodando, y por tanto a oscuras |
 | `shard_fall` | Alcoba del Molino hundido | Con el agua segunda en el brazo del oeste (rueda b) |
 | `shard_torches` | Templo 1, lecho de la galería | Savia: sólo con el estanque seco |
 | `shard_blocks` | Templo 2, balsa de la antesala | Savia: sólo anegado |
@@ -511,3 +511,32 @@ Nadie se queda encerrado: las cámaras sin rueda no cambian mientras se está de
 recorre `tests/test_region.gd`). Campamentos: cámara suroeste y cámara de la alberca. El
 logro no da gemas (la región sigue en 380). La gruta de la cascada conserva la llama de
 Ondra, el cofre épico del canal y la estela.
+
+## El Túmulo de ceniza (v1.2)
+
+Mazmorra pequeña y opcional, de antes del templo (`RegionOne.BARROW`, `BarrowBuilder`,
+`BarrowPlay`). Se baja por un dolmen al fondo de la meseta de la Cresta (`BARROW_DOOR`).
+Niveles 7–10; unos 15 minutos.
+
+La cripta (44 × 44 m) está a oscuras: sol y luz ambiente casi a cero (`ZoneAtmosphere`).
+La luz la pone la llama que se lleva en la mano:
+
+- Sin llama, sólo el resplandor de Lumo (5 m).
+- La llama se toma en un pebetero encendido (10 m de luz) y enciende los apagados, que
+  quedan encendidos para siempre (`r1_barrow_lit`, máscara de bits) y alumbran su sala.
+- Rodar la apaga. Las espinas sólo se cruzan rodando.
+
+Tres muros hacen un recorrido en zigzag: antesala (pebetero 0, siempre encendido) → galería
+de las espinas (pebeteros 1 y 2) → sala de los dos fuegos (3 y 4) → cripta. Los pebeteros 2
+y 4 despiertan una emboscada al encenderse. Con los cuatro, se alza la reja de la cripta:
+dentro espera el Centinela de ceniza (espectro jefe de grupo, nivel 10) con su escolta.
+
+| Meta | Cómo |
+|---|---|
+| Esquirla `shard_ledge` (nicho de la antesala) | Cruzar rodando las espinas que lo cierran: dentro no hay luz |
+| Cofre común `c_barrow` | Sala de los dos fuegos |
+| Cofre épico `e_barrow`, logro `r1_barrow` y título «Portador de la llama» | Vencer al Centinela |
+
+`BarrowBuilder.blocked` da los muros y las espinas a las pruebas, que recorren la planta
+(`tests/test_region.gd`). Las espinas van en el lote (una llamada de dibujo). El logro no da
+gemas. Duración estimada de la región: 4 h 12 min.

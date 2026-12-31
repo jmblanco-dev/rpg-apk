@@ -76,6 +76,14 @@ const ZONES := {
 		"fog": Color(0.12, 0.16, 0.22), "fog_amount": 0.5,
 		"clouds": 0.0, "shade": Vector3(-0.02, 0.0, 0.04), "light": Vector3(-0.01, 0.01, 0.02),
 	},
+	## Región 1 · Túmulo de ceniza (v1.2): a oscuras; la luz la ponen la llama y los pebeteros.
+	RegionOne.BARROW: {
+		"sun": Color(0.6, 0.66, 0.8), "sun_energy": 0.07,
+		"ambient": Color(0.34, 0.36, 0.48), "ambient_energy": 0.34,
+		"contrast": 1.08, "saturation": 0.96, "brightness": 0.96,
+		"fog": Color(0.03, 0.03, 0.05), "fog_amount": 0.6,
+		"clouds": 0.0, "shade": Vector3(-0.02, -0.01, 0.03), "light": Vector3(0.03, 0.01, -0.02),
+	},
 	## Región 1 · Molino hundido (v1.2): piedra mojada, luz fría de agua y faroles cálidos.
 	RegionOne.MILL: {
 		"sun": Color(0.8, 0.88, 0.98), "sun_energy": 0.55,

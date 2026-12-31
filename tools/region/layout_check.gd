@@ -105,6 +105,7 @@ static func targets() -> Array:
 	for id: StringName in SideQuests.LOOKOUTS:
 		list.append(["mirador %s" % id, SideQuests.LOOKOUTS[id][1]])
 	list.append(["puerta del Molino hundido", RegionOne.MILL_DOOR])
+	list.append(["dolmen del Túmulo de ceniza", RegionOne.BARROW_DOOR + Vector3(0, 0, 2.0)])
 	# v1.2: santuarios de reto y las luces de la senda.
 	for id: StringName in Shrines.SHRINES:
 		list.append(["santuario %s" % id, Shrines.SHRINES[id]["at"]])

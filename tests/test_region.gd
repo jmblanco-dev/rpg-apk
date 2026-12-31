@@ -307,6 +307,43 @@ func test_achievements_titles_and_shard_bonus() -> void:
 	assert_false(mill_state.chest_available(&"e_mill"), "el cofre épico del molino espera a la sala de la muela")
 	hero.story.set_flag(MillPlay.FLAG_DONE, true)
 	assert_true(mill_state.chest_available(&"e_mill") and GemRewards.ACHIEVEMENTS.has(MillPlay.ACHIEVEMENT))
+	# v1.2 · Túmulo de ceniza: andando (sin rodar, con la llama) se llega a los pebeteros y,
+	# con la reja alzada, a la cripta; al nicho de la esquirla sólo cruzando las espinas.
+	var barrow_reach := func(thorns: bool, gate_open: bool) -> Dictionary:
+		var cells := {}
+		var todo: Array[Vector2i] = [Vector2i(roundi((RegionOne.BARROW_ENTRY.x - 2.0) * 2.0), roundi((RegionOne.BARROW_ENTRY.z - 2.0) * 2.0))]
+		while not todo.is_empty():
+			var cell: Vector2i = todo.pop_back()
+			if cells.has(cell) or BarrowBuilder.blocked(Vector2(cell) * 0.5, 0.45, thorns, gate_open):
+				continue
+			cells[cell] = true
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				todo.append(cell + step)
+		return cells
+	var barrow_near := func(cells: Dictionary, at: Vector3) -> bool:
+		for dx in range(-3, 4):
+			for dz in range(-3, 4):
+				if cells.has(Vector2i(roundi(at.x * 2.0) + dx, roundi(at.z * 2.0) + dz)):
+					return true
+		return false
+	var walked: Dictionary = barrow_reach.call(true, false)
+	for brazier: Vector3 in RegionOne.BARROW_BRAZIERS:
+		assert_true(barrow_near.call(walked, brazier), "al pebetero %s se llega con la llama (sin rodar)" % brazier)
+	for camp: Dictionary in RegionOne.CAMPS["barrow"]:
+		assert_true(barrow_near.call(walked, camp["at"]), "campamento del túmulo en suelo libre")
+	assert_true(barrow_near.call(walked, RegionOne.CHESTS[&"c_barrow"][2]))
+	var barrow_shard: Vector3 = RegionOne.SHARDS[&"shard_ledge"][2]
+	assert_true(RegionOne.SHARDS[&"shard_ledge"][0] == RegionOne.BARROW and not barrow_near.call(walked, barrow_shard), "al nicho de la esquirla no se llega sin cruzar las espinas")
+	assert_true(barrow_near.call(barrow_reach.call(false, false), barrow_shard), "y rodando por ellas, sí")
+	assert_false(barrow_near.call(walked, RegionOne.BARROW_CRYPT) or barrow_near.call(walked, RegionOne.CHESTS[&"e_barrow"][2]), "la cripta está cerrada hasta alzar la reja")
+	var opened: Dictionary = barrow_reach.call(true, true)
+	assert_true(barrow_near.call(opened, RegionOne.BARROW_CRYPT) and barrow_near.call(opened, RegionOne.CHESTS[&"e_barrow"][2]), "con la reja alzada se entra a la cripta")
+	for index: int in BarrowPlay.AMBUSHES:
+		assert_true(index > 0 and index < RegionOne.BARROW_BRAZIERS.size())
+	var barrow_state := RegionState.new(hero.story)
+	assert_false(barrow_state.chest_available(&"e_barrow"), "el cofre épico del túmulo espera al Centinela")
+	hero.story.set_flag(BarrowPlay.FLAG_DONE, true)
+	assert_true(barrow_state.chest_available(&"e_barrow") and GemRewards.ACHIEVEMENTS.has(BarrowPlay.ACHIEVEMENT))
 	for id: StringName in DawnMirror.TRIALS:
 		assert_true(RegionOne.SHARDS.has(id) and RegionOne.SHARDS[id][0] == RegionOne.FOREST, "la prueba de %s es del bosque" % id)
 

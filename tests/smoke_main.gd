@@ -1275,11 +1275,81 @@ func _check_mill(forest_main: Node) -> void:
 	miller.global_position = mill.exit_door.global_position + Vector3(-1.2, 0, -1.2)
 	var out := await _travel_region(mill_main, func() -> void: mill.exit_door.interactable.interact(miller), ForestBuilder)
 	_check(out != null and (out.get_node("Player") as Player).global_position.distance_to(RegionOne.MILL_DOOR) < 4.0, "al subir se aparece ante la puerta del molino")
+	if out != null:
+		out = await _check_barrow(out)
 	# Las comprobaciones que siguen cuentan con el héroe en el llano de la aldea, no al pie
-	# de la cascada (alturas distintas a un paso).
+	# de la cascada ni en la meseta (alturas distintas a un paso).
 	if out != null:
 		(out.get_node("Player") as Player).global_position = RegionOne.DAWN_DOOR + Vector3(1.4, 0, 2.2)
 		await _frames(2)
+
+
+## v1.2 · El Túmulo de ceniza: el dolmen de la Cresta, la llama en la mano (rodar la apaga),
+## los cuatro pebeteros, una emboscada, la reja y el Centinela.
+func _check_barrow(forest_main: Node) -> Node:
+	var outside := forest_main.region as RegionDirector
+	var hero := forest_main.get_node("Player") as Player
+	_check(outside.barrow_play.door != null, "en la Cresta está el dolmen del Túmulo")
+	hero.global_position = outside.barrow_play.door.global_position + Vector3(0.4, 0, 1.6)
+	await _frames(2)
+	var barrow_main := await _travel_region(forest_main, func() -> void: outside.barrow_play.door.interactable.interact(hero), BarrowBuilder)
+	if barrow_main == null:
+		return null
+	var region := barrow_main.region as RegionDirector
+	var barrow := barrow_main.arena as BarrowBuilder
+	var play := region.barrow_play
+	var bearer := barrow_main.get_node("Player") as Player
+	var hud := barrow_main.hud as Hud
+	await _frames(4)
+	hud.dialogue.skip_all()
+	_check(not play.carrying and is_equal_approx(play.hand_light.omni_range, BarrowPlay.GLOW_RANGE) and play.is_lit(0) and not play.is_lit(1), "se entra a oscuras: sólo arde el pebetero de la antesala")
+	var touch := func(index: int) -> void:
+		bearer.global_position = barrow.braziers[index].global_position + Vector3(0.3, 0, 0.3)
+		await _frames(2)
+		barrow.braziers[index].interact(bearer)
+		await _frames(3)
+	await touch.call(1)
+	_check(not play.is_lit(1), "sin llama, un pebetero frío no prende")
+	await touch.call(0)
+	await create_timer(0.4).timeout
+	_check(play.carrying and play.hand_light.omni_range > BarrowPlay.GLOW_RANGE + 2.0, "la llama se toma del pebetero encendido y alumbra lejos")
+	var rolled := bearer.dodge.try_dodge(Vector3(-1, 0, 0))
+	await _frames(4)
+	_check(rolled and not play.carrying, "rodar apaga la llama")
+	await create_timer(0.8).timeout
+	await touch.call(0)
+	await touch.call(1)
+	_check(play.is_lit(1) and play.carrying and barrow._lights[1].visible and not barrow._gate_shape.disabled, "con la llama se enciende un pebetero, que queda alumbrando")
+	await touch.call(2)
+	_check(play.alive.size() == BarrowPlay.AMBUSHES[2].size(), "encender el tercero despierta una emboscada")
+	for enemy in play.alive:
+		enemy.queue_free()
+	await touch.call(3)
+	await touch.call(4)
+	for enemy in play.alive:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	await _frames(6)
+	_check(play.all_lit() and barrow._gate_shape.disabled and not region._chests.has(&"e_barrow"), "con los cuatro fuegos se alza la reja de la cripta")
+	bearer.global_position = RegionOne.BARROW_CRYPT + Vector3(2.0, 0, 1.0)
+	for _i in 30:
+		await _frames(1)
+		if play.fighting:
+			break
+	_check(play.fighting and play.alive.size() == 3, "en la cripta despierta el Centinela con su escolta")
+	for enemy in play.alive:
+		if is_instance_valid(enemy):
+			enemy.queue_free()
+	for _i in 60:
+		await _frames(1)
+		if play.done():
+			break
+	_check(play.done() and region._chests.has(&"e_barrow") and region.story.profile.gem_awards.has(String(BarrowPlay.ACHIEVEMENT)), "vencido el Centinela aparece el cofre épico y se gana el logro")
+	hud.dialogue.skip_all()
+	bearer.global_position = barrow.exit_door.global_position + Vector3(-1.2, 0, -1.2)
+	var out := await _travel_region(barrow_main, func() -> void: barrow.exit_door.interactable.interact(bearer), ForestBuilder)
+	_check(out != null and (out.get_node("Player") as Player).global_position.distance_to(Vector3(RegionOne.BARROW_DOOR.x, (out.get_node("Player") as Player).global_position.y, RegionOne.BARROW_DOOR.z)) < 4.5, "al salir se aparece ante el dolmen, en la meseta")
+	return out
 
 
 ## v0.76.0: segunda fase de un jefe (aviso, séquito, círculos que estallan, música de jefe
@@ -1450,8 +1520,11 @@ func _check_elites(main: Node, hero: Player) -> void:
 	var vampire := made[EliteAffix.VAMPIRIC] as Enemy
 	vampire.take_hit(30, hero.global_position, 0.0, false)
 	var hurt := vampire.health.current
-	_clear_iframes(hero)
-	hero.receive_hit(20, vampire.global_position, 0.0)
+	# El arma del héroe puede bloquear el golpe al azar: se repite hasta que uno entra.
+	for _try in 8:
+		_clear_iframes(hero)
+		if hero.receive_hit(20, vampire.global_position, 0.0):
+			break
 	_check(vampire.health.current > hurt, "el Vampírico se cura al pegarte (%d → %d)" % [hurt, vampire.health.current])
 	var splitter := made[EliteAffix.SPLITTER] as Enemy
 	var count_before := get_nodes_in_group("enemies").size()

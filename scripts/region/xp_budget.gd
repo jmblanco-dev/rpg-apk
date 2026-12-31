@@ -84,6 +84,8 @@ static func stages() -> Array:
 	var late: int = quest_xp["late"] + dusk_xp()
 	# v1.2: el Molino hundido (sus dos campamentos y la sala de la muela, una vez).
 	late += camps_xp([RegionOne.MILL]) + pairs_xp(MillPlay.WAVES)
+	# v1.2: el Túmulo de ceniza (campamentos, emboscadas y el Centinela con su escolta).
+	late += camps_xp([RegionOne.BARROW]) + pairs_xp(BarrowPlay.AMBUSHES.values()) + pairs_xp(BarrowPlay.GUARD)
 	# v1.2: los dos santuarios de combate (Shrines), una vez.
 	for id: StringName in Shrines.SHRINES:
 		late += pairs_xp(Shrines.SHRINES[id].get("waves", []))

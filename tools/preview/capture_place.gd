@@ -21,6 +21,7 @@ extends SceneTree
 ## sin lanzarla: sólo los estados y las cargas de la regla en el HUD).
 ## Final del capítulo (v1.0): `--idle` deja la partida sin misión en curso y con la llegada a
 ## las Dunas hecha: se ve el objetivo «en calma» de la Plaza, el Bosque y las Dunas.
+## `--flame` (v1.2): en el Túmulo de ceniza, con la llama en la mano.
 ## `--sluices` (v1.0.1): sube las compuertas y gira las palancas, y dice si su malla las sigue.
 ## `--census` (v1.0.1): qué hay dentro de la cámara y en cuántas pasadas, por rama y material.
 ## `--motion` (v1.0.1): seis fotos sin interfaz cada 0,25 s y cuánto cambia la imagen.
@@ -535,6 +536,10 @@ func _run() -> void:
 		await _breakdown(main)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	# --seq: además, una captura cada segundo durante 8 s (para efectos que pasan).
+	# --flame (v1.2): en el Túmulo de ceniza, con la llama en la mano.
+	if args.has("--flame") and main.get("region") and main.region.barrow_play and main.region.barrow_play.barrow:
+		main.region.barrow_play._on_brazier(0)
+		await create_timer(0.5).timeout
 	# --sluices (v1.0.1): las compuertas subidas y las palancas a medio girar, y si su malla las sigue.
 	if args.has("--sluices"):
 		var canal := main.find_child("Arena", true, false).get_node("RigDriver") as ModelMerger.RigDriver

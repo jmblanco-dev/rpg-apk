@@ -24,8 +24,10 @@ const GROTTO := "grotto"
 const DAWN := "dawn"
 ## v1.2: el Molino hundido, bajo el molino de la cascada (MillBuilder, MillPlay).
 const MILL := "mill"
-const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL]
-const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL]
+## v1.2: el Túmulo de ceniza, bajo la Cresta (BarrowBuilder, BarrowPlay).
+const BARROW := "barrow"
+const LOCATIONS: Array[String] = [FOREST, CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW]
+const INTERIORS: Array[String] = [CAVE, TEMPLE, LAIR, GROTTO, DAWN, MILL, BARROW]
 const TEMPLE_FLOORS := 3
 
 # --- Exterior ------------------------------------------------------------------------
@@ -91,6 +93,14 @@ const GROTTO_DOOR := Vector3(40.0, 0.0, -86.3)
 ## con el espejo entero; y la Cámara por dentro (redonda, como la gruta).
 const MIRROR_FRAME := Vector3(87.6, 0.0, 63.6)
 const MIRROR_FRAME_YAW := PI * 0.25
+## El Túmulo de ceniza: el dolmen (al fondo de la meseta de la Cresta) y su planta.
+const BARROW_DOOR := Vector3(108.0, 0.0, -43.4)
+const BARROW_HALF := 22.0
+const BARROW_ENTRY := Vector3(16.0, 0.0, 16.0)
+## Pebeteros: el 0 (antesala) arde siempre; los otros cuatro alzan la reja de la cripta.
+const BARROW_BRAZIERS: Array[Vector3] = [Vector3(11.0, 0.0, 12.0), Vector3(-13.0, 0.0, 1.5), Vector3(13.5, 0.0, 1.0), Vector3(15.0, 0.0, -11.0), Vector3(4.0, 0.0, -18.0)]
+const BARROW_GATE := Vector3(-2.0, 0.0, -14.0)
+const BARROW_CRYPT := Vector3(-12.0, 0.0, -14.0)
 ## El Molino hundido: la puerta (la del molino, de cara a la poza) y su planta.
 const MILL_DOOR := Vector3(35.9, 0.0, -79.7)
 const MILL_HALF := 22.0
@@ -264,7 +274,7 @@ const SHARDS := {
 	&"shard_pool": [FOREST, 0, Vector3(19.5, 0.0, -94.0), "Sobre la cascada"],
 	&"shard_fall": [MILL, 0, Vector3(-16.0, 0.0, -4.8), "Alcoba del Molino hundido"],
 	&"shard_fig": [FOREST, 0, Vector3(65.5, 0.0, 29.0), "Recodo del río"],
-	&"shard_ledge": [CAVE, 0, Vector3(-15.5, 0.0, -15.0), "Cornisa de la sima"],
+	&"shard_ledge": [BARROW, 0, Vector3(-18.6, 0.0, 17.2), "Nicho del Túmulo de ceniza"],
 	&"shard_alcove": [FOREST, 0, Vector3(102.6, 0.0, -38.2), "Pebetero de la Cresta"],
 	&"shard_deep": [CAVE, 1, Vector3(15.5, 0.0, -14.5), "Fondo de las Raíces hondas"],
 	&"shard_torches": [TEMPLE, 1, Vector3(15.4, 0.0, -3.0), "Lecho de la galería"],
@@ -359,6 +369,9 @@ const CHESTS := {
 	# v1.2 · Molino hundido: el islote de la alberca y la sala de la muela.
 	&"r_mill_pond": [MILL, 0, Vector3(13.0, 0.0, -13.0), Chest.RARE, &""],
 	&"e_mill": [MILL, 0, Vector3(-17.5, 0.0, -18.5), Chest.EPIC, &"mill_done"],
+	# v1.2 · Túmulo de ceniza: la sala de los dos fuegos y la cripta del Centinela.
+	&"c_barrow": [BARROW, 0, Vector3(19.0, 0.0, -19.5), Chest.COMMON, &""],
+	&"e_barrow": [BARROW, 0, Vector3(-18.5, 0.0, -19.0), Chest.EPIC, &"barrow_done"],
 	# v1.2 · Santuarios de reto (Shrines): un cofre raro junto a cada altar, al superarlo.
 	&"r_shrine_time": [FOREST, 0, Vector3(24.6, 0.0, -26.0), Chest.RARE, &"shrine_time"],
 	&"r_shrine_poise": [FOREST, 0, Vector3(-23.4, 0.0, 16.0), Chest.RARE, &"shrine_poise"],
@@ -437,6 +450,11 @@ const CAMPS := {
 		{"at": Vector3(-14.0, 0, 9.0), "members": [&"shroom", &"shroom"]},
 		{"at": Vector3(9.0, 0, -15.0), "members": [&"wolf", &"wolf", &"wolf"], "leader": LEADER_WOLF},
 	],
+	# v1.2 · Túmulo de ceniza: la galería de las espinas y la sala de los dos fuegos.
+	"barrow": [
+		{"at": Vector3(17.0, 0, -2.5), "members": [&"wraith", &"wraith"]},
+		{"at": Vector3(10.0, 0, -17.5), "members": [&"shroom", &"beetle", &"wraith"]},
+	],
 	# v1.2 · Molino hundido: la cámara suroeste y la de la alberca.
 	"mill": [
 		{"at": Vector3(-12.0, 0, 12.5), "members": [&"beetle", &"shroom", &"shroom"]},
@@ -472,6 +490,7 @@ const LEVELS := {
 	"lair": Vector2i(13, 14),
 	"grotto": Vector2i(2, 9),
 	"mill": Vector2i(5, 9),
+	"barrow": Vector2i(7, 10),
 }
 
 
